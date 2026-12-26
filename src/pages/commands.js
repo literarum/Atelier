@@ -73,6 +73,7 @@ export class Commands {
       mountList: () => this.#networks("mounts"),
       pointSchedule: () => this.#networks("points"),
       survey: () => this.#survey(),
+      ar: () => studio.ar.open(),
       material: (options) => this.workshops.material(options),
       cabinet: () => this.workshops.editCabinet(),
       kitchen: () => this.workshops.editKitchen(),

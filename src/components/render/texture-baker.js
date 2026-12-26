@@ -77,7 +77,7 @@ export class TextureBaker {
     renderer.setRenderTarget(previous);
     draft.dispose();
     const [map, normalMap, armMap] = result.textures;
-    return { map, normalMap, armMap, span, dispose: () => result.dispose() };
+    return { map, normalMap, armMap, span, target: result, dispose: () => result.dispose() };
   }
   #draw(material, target) {
     this.quad.material = material;

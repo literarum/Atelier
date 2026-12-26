@@ -2,14 +2,16 @@
 import { LIMITS } from "../core/constants.js";
 import { canvasBlob } from "../core/dom.js";
 import { html } from "../core/html.js";
-import { deep } from "../core/utils.js";
+import { deep, fmt } from "../core/utils.js";
 import { drawSheet } from "../components/plan/print-sheet.js";
 import { INITIAL } from "../data/initial-project.js";
+import { TEMPLATES } from "../data/templates.js";
 import { downloadBlob, downloadText } from "../services/download.js";
 import { dxfFile, svgFile } from "../services/drawing.js";
 import { clearProject } from "../services/editing.js";
 import { imagePdf } from "../services/pdf.js";
 import { estimateCsv, networkCsv, scheduleCsv } from "../services/schedule.js";
+import { parseScan, projectFromScan } from "../services/scan.js";
 import { embedImage, extractImage } from "../services/underlay.js";
 import { normalizeProject, parseProject } from "../services/validation.js";
 
@@ -95,7 +97,13 @@ export class ProjectFiles {
       return;
     }
     try {
-      const project = await extractImage(parseProject(await file.text()));
+      const text = await file.text();
+      const scan = parseScan(text, file.name);
+      if (scan) {
+        this.#importScan(scan, file.name);
+        return;
+      }
+      const project = await extractImage(parseProject(text));
       this.#replace(project, {
         title: "Заменить текущий проект?",
         text: "Импорт заменит текущую модель. Замену можно отменить до перезагрузки страницы.",
@@ -105,6 +113,17 @@ export class ProjectFiles {
     } catch (error) {
       this.studio.notify(`Импорт отклонён: ${error.message}`);
     }
+  }
+
+  #importScan(scan, file) {
+    const { project, report: r } = projectFromScan(TEMPLATES.find((t) => t.id === "blank").create(), scan, file.replace(/\.[^.]+$/, "").slice(0, 60) || "Скан квартиры");
+    const lost = r.lostOpenings ? ` Не удалось поставить проёмов: ${r.lostOpenings}, добавьте их вручную.` : "";
+    this.#replace(project, {
+      title: "Открыть скан?",
+      text: `Помещений: ${r.rooms}, ${fmt(r.area)} м² в чистоте. Дверей и окон: ${r.openings}, предметов: ${r.objects}.${lost} Скан заменит текущую модель; замену можно отменить до перезагрузки страницы.`,
+      action: "Открыть",
+      done: "Скан открыт. Проверьте главные размеры рулеткой",
+    });
   }
 
   restoreReference() {

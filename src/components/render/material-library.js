@@ -105,7 +105,7 @@ export class MaterialLibrary {
     } else {
       const entry = this.textureOf(s, large ? this.quality.large : this.quality.texture);
       entry.users++;
-      material.userData.texture = entry;
+      Object.assign(material.userData, { texture: entry, tile });
       Object.assign(material, { map: entry.map, normalMap: entry.normalMap, roughnessMap: entry.armMap, roughness: 1, metalness: 1 });
       const a = ((s.turn ?? 0) + angle) * RAD;
       const [c, n] = [Math.cos(a), Math.sin(a)];

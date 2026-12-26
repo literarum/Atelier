@@ -1,4 +1,5 @@
 /** Экран редактора: создаёт компоненты, связывает их с состоянием и переключает режимы. */
+import { Ar } from "./ar.js";
 import { HIDDEN_TOOLS, OPENING_STYLES, STORAGE_KEYS, TOOLS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
 import { fmt } from "../core/utils.js";
@@ -144,6 +145,7 @@ export class Studio {
       workshop: (kind) => this.commands.workshops.create(kind),
     }, new Shelf(this.preferences.items, (id) => CATALOG_MAP.has(id), (value) => this.savePreference("items", value)));
     this.repair = new Repair(this);
+    this.ar = new Ar(this);
     this.inspector = new Inspector(this.store, {
       changeField: (field, value) => this.edits.changeField(field, value),
       changeControl: (name, value) => this.edits.changeControl(name, value),

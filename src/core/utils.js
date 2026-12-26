@@ -4,6 +4,8 @@ export const round = (x, digits = 3) => Math.round(x * 10 ** digits) / 10 ** dig
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const deep = (value) => structuredClone(value);
 export const finite = (x) => typeof x === "number" && Number.isFinite(x);
+/** Середина ряда: не сбивается из-за одного странного значения. */
+export const median = (values) => values.toSorted((a, b) => a - b)[values.length >> 1];
 export const sum = (items, pick = (value) => value) => items.reduce((total, item) => total + pick(item), 0);
 /** Map.groupBy есть не во всех браузерах, которые поддерживает приложение. */
 export function groupBy(items, pick) {

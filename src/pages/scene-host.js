@@ -42,6 +42,25 @@ export class SceneHost {
     });
     return this.loading;
   }
+  /** Ждёт, пока вся квартира собрана на видеокарте. @returns движок или null, если 3D работает без него */
+  async whole() {
+    this.studio.setView("3d");
+    await this.load();
+    const end = performance.now() + 60000;
+    while (performance.now() < end) {
+      const { engine } = this.view ?? {};
+      if (!engine) return null;
+      if (engine.stage.data === this.studio.store.data && !engine.stage.pending.length) {
+        // Для макета нужны все стены, даже те, что вид убирает со стороны камеры, и открытый верх.
+        engine.sync(this.studio.store.data, { cutSides: [], hidden: new Set(), walking: false, ceiling: false }, null);
+        this.view.stale = true;
+        return engine;
+      }
+      this.view.invalidate();
+      await new Promise((done) => setTimeout(done, 60));
+    }
+    throw new Error("сборка заняла слишком много времени");
+  }
   async #create() {
     this.#status("");
     this.started = performance.now();
