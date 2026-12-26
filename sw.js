@@ -3,10 +3,10 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "beb32ed3ce09";
+const VERSION = "56026b8cc73d";
 const FILES = {
-  "./": "8382406969d1",
-  "index.html": "8382406969d1",
+  "./": "67bcfd4e9178",
+  "index.html": "67bcfd4e9178",
   "site.webmanifest": "6558a832aa97",
   "src/theme-early.js": "1d7bf24092ea",
   "src/file-guard.js": "290ad97d413b",
@@ -235,8 +235,9 @@ const FILES = {
   "src/data/tour-options.js": "fbc810026b7d",
   "src/services/cost.js": "059065a6b897",
   "src/data/prices.js": "1908751f0f05",
-  "src/services/quantities.js": "8c986345002a",
-  "src/services/estimate.js": "82a160d78d12",
+  "src/services/quantities.js": "0e4628d326a4",
+  "src/services/estimate.js": "e48294eb63ef",
+  "src/services/quantities-fit.js": "f5a126a0a87e",
   "src/services/quantities-items.js": "b97b383d22e5",
   "src/services/quantities-systems.js": "80f2310a7ba6",
   "src/services/renovation.js": "d8f9a2d4cf93",

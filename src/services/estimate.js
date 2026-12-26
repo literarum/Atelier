@@ -3,6 +3,7 @@ import { round, sum } from "../core/utils.js";
 import { ESTIMATE_DEFAULTS } from "../data/materials.js";
 import { facesOf, wallFaces } from "./faces.js";
 import { finishInfo, floorTiles } from "./finish.js";
+import { trimGoods } from "./quantities-fit.js";
 import { clearFloor } from "./walls.js";
 import { isOutdoor, mainPart, zoneKey, zoneParts } from "./zones.js";
 
@@ -36,8 +37,8 @@ export function roomQuantities(data, { balcony = false } = {}) {
     const skirting = room.plinth === "none" || (outdoor && !room.plinth) ? 0 : Math.max(0, perimeter - doors);
     return {
       key: zoneKey(room), id: room.id, outdoor, name: room.name, floor: room.floor ?? NO_FLOOR, lay: room.lay, floorArea: clearFloor(data, zoneParts(data.rooms, room)), tiles: floorTiles(data, room),
-      perimeter, plinth: skirting, plinthKind: room.plinth ?? "mid", finishes, wallArea: sum([...finishes.values()], (v) => v.area),
-      cornice: ["cove", "step", "light"].includes(room.cornice) ? perimeter : 0, corniceKind: room.cornice ?? "none", ceiling: room.ceiling?.type ?? "",
+      perimeter, plinth: skirting, trim: trimGoods(room), finishes, wallArea: sum([...finishes.values()], (v) => v.area),
+      cornice: ["cove", "step", "light"].includes(room.cornice) ? perimeter : 0, ceiling: room.ceiling?.type ?? "",
     };
   });
 }

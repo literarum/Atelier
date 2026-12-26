@@ -4,12 +4,12 @@
  */
 import { round, sum } from "../core/utils.js";
 import { BUDGET_DEFAULTS, CEILING_WORK, FLOOR_WORK, NORMS, TILED, WALL_WORK, WORK_NAMES } from "../data/budget-options.js";
-import { CORNICES, PLINTHS } from "../data/materials.js";
 import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { roomQuantities } from "./estimate.js";
 import { PLAIN_CEILING, finishInfo } from "./finish.js";
 import { contains } from "./geometry.js";
 import { openingName, styleOf } from "./openings.js";
+import { fitLines } from "./quantities-fit.js";
 import { objectLines } from "./quantities-items.js";
 import { systemLines } from "./quantities-systems.js";
 import { renovationReport } from "./renovation.js";
@@ -101,17 +101,16 @@ export function groutRate({ tile, joint }, thickness) {
 }
 
 function trimLines(room, base, norms, work) {
-  const title = (list, kind) => list.find(([key]) => key === kind)?.[1];
+  const { plinth, cornice } = room.trim;
   const lines = [];
-  if (room.plinth) {
-    const kind = room.plinthKind;
-    const own = { article: `s:plinth:${kind}`, guide: "s:plinth", kind: "material", name: `Плинтус ${title(PLINTHS, kind)}`, place: PLACES.plinth };
-    lines.push({ ...base, ...own, key: `plinth:${room.key}:${kind}`, net: room.plinth, waste: 5, unit: "м", pack: norms.plinthLength }, ...work("plinth", "w:plinth", room.plinth, "м"));
+  if (room.plinth && plinth) {
+    const own = { ...base, kind: "material", place: PLACES.plinth, net: room.plinth, waste: 5, unit: "м" };
+    lines.push({ ...own, article: plinth.article, guide: "s:plinth", name: plinth.name, key: `plinth:${room.key}:${plinth.article.slice(9)}`, pack: norms.plinthLength }, ...work("plinth", "w:plinth", room.plinth, "м"));
+    if (plinth.lit) lines.push({ ...own, article: "s:plinthlit", name: "Лента подсветки пола с профилем", key: `plinth:${room.key}:lit` });
   }
-  if (room.corniceKind !== "none") {
-    const kind = room.corniceKind;
-    const own = { article: `s:cornice:${kind}`, kind: "material", name: `Карниз: ${title(CORNICES, kind).toLowerCase()}`, place: PLACES.cornice };
-    lines.push({ ...base, ...own, key: `cornice:${room.key}:${kind}`, net: room.perimeter, waste: 10, unit: "м" }, ...work("cornice", "w:cove", room.perimeter, "м"));
+  if (cornice) {
+    lines.push({ ...base, kind: "material", place: PLACES.cornice, article: cornice.article, name: cornice.name, key: `cornice:${room.key}:${cornice.article.slice(10)}`, net: room.perimeter, waste: 10, unit: "м" },
+      ...work("cornice", "w:cove", room.perimeter, "м"));
   }
   return lines;
 }
@@ -156,10 +155,10 @@ function openingLines(data) {
     const design = DOOR_DESIGNS.find(([key]) => key === o.design)?.[1];
     const area = round(o.width * o.height, 4);
     const goods = { ...base, key: `opening:${o.id}`, kind: "goods", waste: 0, unit: "шт.", net: 1, name: (NAMES[style] ?? openingName(o)) + (design && !entry ? `, ${design.toLowerCase()}` : "") };
-    if (o.kind === "window") return [{ ...goods, article: `o:window:${styleOf(o)}:${round(o.width, 2)}x${round(o.height, 2)}`, guide: "o:window", scale: area }];
+    if (o.kind === "window") return [{ ...goods, article: `o:window:${styleOf(o)}:${round(o.width, 2)}x${round(o.height, 2)}`, guide: "o:window", scale: area }, ...fitLines(o, base, 1)];
     const lines = [{ ...goods, article: `o:${style}${o.design && !entry ? `:${o.design}` : ""}`, guide: `o:${style}` }];
     // Обычная и входная двери в найденных прайсах уже с установкой.
     if (style === "sliding" || style === "double") lines.push(workLine(`opening:${o.id}`, "w:door", { ...base, net: 1, unit: "шт." }));
-    return lines;
+    return [...lines, ...fitLines(o, base, style === "double" ? 2 : 1)];
   });
 }
