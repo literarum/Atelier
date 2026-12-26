@@ -54,7 +54,7 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
   // Без видеокарты настоящее 3D рисует процессор, и страница отвечает заметно медленнее.
-  page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" && welcomed && !init ? 15000 : 45000);
+  page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" ? 15000 : 45000);
   page.problems = [];
   page.on("pageerror", (error) => page.problems.push(error.stack));
   page.on("console", (message) => {
@@ -63,11 +63,11 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   page.on("requestfailed", (request) => page.problems.push(`не загружен ${request.url()}`));
   // Знакомство показывается один раз; в остальных тестах оно закрывало бы экран.
   // Без видеокарты настоящий 3D-кадр занимает процессор целиком, поэтому он включён только там, где проверяется.
-  if (welcomed) await page.addInitScript((value) => {
+  await page.addInitScript((preferences) => {
     try {
-      localStorage.atelier8_preferences_v1 ??= JSON.stringify({ welcomed: true, quality: value });
+      localStorage.atelier8_preferences_v1 ??= JSON.stringify(preferences);
     } catch { /* сценарий без хранилища */ }
-  }, quality);
+  }, { quality, ...(welcomed && { welcomed }) });
   if (init) await page.addInitScript(init.script, init.arg);
   await page.goto(url);
   await ready(page);

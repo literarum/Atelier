@@ -95,6 +95,8 @@ test("автономный файл работает по file://, а исход
   const path = join(await mkdtemp(join(tmpdir(), "atelier-")), "atelier8.html");
   await writeFile(path, await buildStandalone());
   const page = await env.browser.newPage();
+  page.setDefaultTimeout(60000);
+  await page.addInitScript(() => (localStorage.atelier8_preferences_v1 ??= JSON.stringify({ quality: "low" })));
   const problems = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));

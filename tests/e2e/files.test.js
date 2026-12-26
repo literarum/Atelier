@@ -118,8 +118,13 @@ test("проект прежней версии можно открыть", async
 });
 
 scenario("запрет localStorage не мешает работать", {
-  expected: /не прочитан|Автосохранение недоступно/,
-  init: { script: () => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("denied", "SecurityError"); } }) },
+  expected: /не прочитан|Автосохранение недоступно|программный рендер|Error creating WebGL/,
+  // Качество без хранилища не задать, поэтому лёгкий 3D-вид включается отказом видеокарты.
+  init: { script: () => {
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("denied", "SecurityError"); } });
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type.startsWith("webgl") ? null : getContext.call(this, type, ...rest); };
+  } },
 }, async (page) => {
   await page.getByRole("button", { name: "Начать", exact: true }).click();
   await addItem(page, "chair");

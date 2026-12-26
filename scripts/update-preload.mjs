@@ -1,5 +1,5 @@
 /**
- * Перечисляет все модули в index.html. Без списка браузер узнаёт о вложенных импортах по одному
+ * Перечисляет в index.html модули, нужные при запуске. Без списка браузер узнаёт о вложенных импортах по одному
  * уровню за запрос, и на медленной сети цепочка заметно задерживает запуск.
  */
 import { createHash } from "node:crypto";
@@ -29,8 +29,10 @@ export async function moduleGraph(entry = "src/main.js", { lazy = true } = {}) {
 }
 
 export async function withPreload(page) {
-  const files = [...(await moduleGraph()).keys()].slice(1);
   const eager = new Set((await moduleGraph("src/main.js", { lazy: false })).keys());
+  // Крупный план для мастерских загружается вместе с ними: предзагрузка была бы лишней.
+  const scene = await moduleGraph("src/components/scene/scene-module.js", { lazy: false });
+  const files = [...(await moduleGraph()).keys()].slice(1).filter((file) => eager.has(file) || scene.has(file));
   // На телефоне открыт только план, поэтому 3D заранее загружает лишь широкий экран.
   const links = files.map((file) => `  <link rel="modulepreload" href="${file}"${eager.has(file) ? "" : ' media="(min-width: 700px)"'}>\n`).join("");
   return page.replace(BLOCK, `$1${links}$2`);

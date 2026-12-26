@@ -8,7 +8,7 @@ const showEverything = (page) => inStudio(page, ({ store }) => void store.commit
   p.rooms.forEach((r, i) => (r.floor = ["laminate", "tile", "parquet"][i % 3]));
 }));
 const SHOTS = {
-  desktop: [{}, async (page) => { await showEverything(page); await loadScene(page); }],
+  desktop: [{ quality: "low" }, async (page) => { await showEverything(page); await loadScene(page); }],
   opening: [{}, (page) => inStudio(page, (studio) => studio.select({ kind: "opening", id: studio.store.data.openings[0].id }))],
   dark: [{ colorScheme: "dark" }, async (page) => { await loadScene(page); await run(page, "pdf"); }],
   phone: [{ width: 375, height: 667, touch: true }, showEverything],
