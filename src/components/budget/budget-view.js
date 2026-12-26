@@ -118,7 +118,7 @@ export class BudgetView {
       <div class="budget__actions">
         <button type="button" class="btn" data-act="settings">${icon("sliders")}<span>Настройки</span></button>
         <button type="button" class="btn" data-act="addExtra">${icon("plus")}<span>Своя строка</span></button>
-        <button type="button" class="btn" data-act="csv" aria-label="Скачать смету CSV">${icon("download")}<span>CSV</span></button>
+        <button type="button" class="btn" data-act="csv" aria-label="Скачать смету CSV">${icon("upload")}<span>CSV</span></button>
         <button type="button" class="btn" data-act="pdf" aria-label="Скачать смету PDF">${icon("printer")}<span>PDF</span></button></div>
       <dl class="budget__facts">
         <div><dt>Лимит</dt><dd>${cost.rest === null ? html`<button type="button" class="btn btn--small" data-act="settings">Задать</button>` : money(budget.limit)}</dd></div>

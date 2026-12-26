@@ -267,7 +267,7 @@ class CabinetWorkshop {
     return html`<section><h3 class="label">Итого</h3><dl class="stats">${[["Деталей", parts], ...plates.map(([name, v]) => [name, `${fmt(v)} м²`]), ["Кромка", `${fmt(edge, 1)} м`], ["Масса, примерно",
       `${fmt(weight, 0)} кг`]].map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>
         ${notes.length ? noticeList(notes) : html`<p class="notice notice--ok">${icon("check")}<span>Замечаний к конструкции нет.</span></p>`}
-        <div class="stack">${actButton("csv", "download", "Деталировка CSV")}</div></section>
+        <div class="stack">${actButton("csv", "upload", "Деталировка CSV")}</div></section>
       ${quoteSection("Стоимость деталей", this.quote(this.state))}
       <section><h3 class="label">Детали, мм</h3>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Список деталей"><table>

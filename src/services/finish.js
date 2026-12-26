@@ -1,7 +1,9 @@
 /** Отделка помещений: какая поверхность лежит на полу, стене и потолке, как она уложена и как называется. */
 import { finite, isHexColor } from "../core/utils.js";
+import { CORNICE_USUAL, PLINTH_USUAL } from "../data/fit-options.js";
 import { LEGACY_NAMES, LEGACY_SURFACES } from "../data/materials.js";
 import { COLLECTION_MAP, LAYS, SHAPED_LAYS, SURFACE_MAP } from "../data/surfaces.js";
+import { fitOf } from "./fit.js";
 import { bounds, outline } from "./geometry.js";
 import { triangulate } from "./polygon.js";
 import { countTiles } from "./tiles.js";
@@ -32,6 +34,22 @@ export function finishOf(type, color, lay) {
   const id = legacy?.id ?? type;
   const base = SURFACE_MAP.get(id);
   return [base ? id : PLAIN_FLOOR, { ...legacy?.options, ...(color && color !== base?.color && { color }), ...(base?.lay && layOptions(lay)) }];
+}
+
+/** Плинтус и карниз помещения с размерами. @returns {{plinth: object | null, cornice: object | null}} */
+export function trimOf(room) {
+  const kind = room.plinth ?? (room.kind === "balcony" ? "none" : "mid");
+  const top = room.cornice ?? "none";
+  const fit = fitOf("trim", room.trim, trimUsual(room));
+  return {
+    plinth: kind === "none" ? null : { form: fit.plinthForm, h: fit.plinthH, d: fit.plinthD, lit: fit.plinthLit },
+    cornice: top === "none" ? null : { form: top, h: fit.corniceH, d: fit.corniceD },
+  };
+}
+export function trimUsual({ plinth, cornice }) {
+  const [plinthH, plinthD] = PLINTH_USUAL[plinth] ?? PLINTH_USUAL.mid;
+  const [corniceH, corniceD] = CORNICE_USUAL[cornice] ?? CORNICE_USUAL.step;
+  return { plinthH, plinthD, corniceH, corniceD };
 }
 
 /** Полное описание покрытия с учётом раскладки. laid — уложено плитками или планками, shaped — форму задаёт сама плитка. */

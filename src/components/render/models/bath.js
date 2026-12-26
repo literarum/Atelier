@@ -1,5 +1,7 @@
 /** Сантехника. Керамика строится сечениями, поэтому борта и чаши остаются гладкими. */
 import { ellipse } from "../geometry.js";
+import { plate } from "../plate.js";
+import { run, stream } from "./carcass.js";
 
 /** Чаша по сечениям: каждое — [высота, полуширина, полуглубина, сдвиг по z, «квадратность»]. */
 function loft(k, slot, sections, at = [0, 0, 0], sides = 72) {
@@ -33,11 +35,15 @@ export function faucet(k, o, p) {
   const h = o.h;
   const reach = o.d * 0.86;
   const z = -o.d / 2 + 0.03;
+  const fall = p.fall ?? 0.1;
+  const lever = { x: 24, wall: 40, arc: -30 };
   if (p.kind === "wall") {
     for (const s of [-1, 1])
       k.lathe("metal", [s * 0.075, h / 2, -o.d / 2], [[0, 0], [0.032, 0], [0.032, 0.004], [0.022, 0.012], [0.013, 0.016], [0.013, 0.05]], { turn: [90, 0, 0] });
     k.cyl("metal", [-0.11, h / 2, -o.d / 2 + 0.055], 0.022, 0.22, { turn: [0, 0, -90], bevel: 0.006 });
     k.curve("metal", [[0, h / 2, -o.d / 2 + 0.06], [0, h / 2 - 0.012, 0], [0, h / 2 - 0.02, o.d / 2 - 0.02], [0, h / 2 - 0.05, o.d / 2 - 0.01]], 0.011);
+    k.moves(run({ kind: "turn", axis: "x", angle: lever.wall }), [0.125, h / 2, -o.d / 2 + 0.055], () => k.box("metal", [0, 0, 0.03], [0.022, 0.008, 0.075], 0.003, { steps: 3 }));
+    stream(k, [0, h / 2 - 0.05, o.d / 2 - 0.01], fall + 0.35, 0.008);
     return;
   }
   k.lathe("metal", [0, 0, z], [[0, 0], [0.027, 0], [0.027, 0.004], [0.021, 0.009], [0.021, h * 0.34], [0.019, h * 0.36], [0, h * 0.365]], { sides: 40 });
@@ -54,13 +60,13 @@ export function faucet(k, o, p) {
     ];
     k.tube("metal", path, 0.0125, { sides: 22 });
     k.cyl("metal", [0, h - r - 0.12, z + 2 * r], 0.0155, 0.07, { bevel: 0.003 });
-    k.at([0.02, h * 0.24, z], () =>
-      k.pipe("metal", [[0, 0, 0], [0.035, 0.006, 0], [0.05, 0.075, 0]], 0.0062, 0.015),
-    );
+    k.moves(run({ kind: "turn", axis: "z", angle: lever.arc }), [0.02, h * 0.24, z], () => k.pipe("metal", [[0, 0, 0], [0.035, 0.006, 0], [0.05, 0.075, 0]], 0.0062, 0.015));
+    stream(k, [0, h - r - 0.12, z + 2 * r], h - r - 0.12 + fall, 0.0075);
   } else {
     k.at([0, h * 0.62, z], () => k.box("metal", [0, -0.011, reach * 0.42], [0.034, 0.022, reach], 0.009, { steps: 4 }), { rx: -6 });
     k.cyl("metal", [0, h * 0.36, z], 0.021, h * 0.34, { bevel: 0.004 });
-    k.at([0, h * 0.72, z], () => k.box("metal", [0, 0, 0.032], [0.03, 0.01, 0.1], 0.0045, { steps: 3 }), { rx: -12 });
+    k.moves(run({ kind: "turn", axis: "x", angle: -lever.x }), [0, h * 0.72, z], () => k.box("metal", [0, 0, 0.032], [0.03, 0.01, 0.1], 0.0045, { steps: 3, turn: [-12, 0, 0] }));
+    stream(k, [0, h * 0.62 - 0.012, z + reach * 0.84], h * 0.6 + fall, 0.007);
   }
 }
 
@@ -94,16 +100,25 @@ export function toilet(k, o, p) {
   k.moves({ kind: "turn", axis: "x", angle: -98 }, [0, rim + 0.012, z + 0.06], () => {
     k.slab("seat", [0, 0.008, zc - z - 0.06 + 0.01], ellipse(a * 1.0, b * 0.98, 72, 2.3), 0.018, { r: 0.008, steps: 5 });
   });
-  k.slab("seat", [0, rim, zc + 0.01], ellipse(a * 0.99, b * 0.97, 72, 2.3), 0.014, { r: 0.005 });
+  k.moves({ kind: "turn", axis: "x", angle: -96 }, [0, rim + 0.002, z + 0.06], () => k.add("seat", plate(ellipse(a * 0.99, b * 0.97, 72, 2.3), [ellipse(a * 0.66, b * 0.68, 72, 2.2)], 0.014, 0.003), [0, 0,
+    zc - z - 0.05]));
+  k.moves(run({ kind: "show" }), [0, rim - 0.16, zc - 0.018], () => k.tube("water", Array.from({ length: 40 }, (_, i) => [Math.cos(i * 0.5) * a * (0.6 - i * 0.008), -i * 0.0012 + 0.08,
+    Math.sin(i * 0.5) * b * (0.6 - i * 0.008)]), 0.007, { sides: 8 }));
   if (p.wall) {
     k.box("plate", [0, 1.0, -d / 2 + 0.004], [0.245, 0.165, 0.012], 0.004);
     for (const [x, r] of [[-0.05, 0.035], [0.055, 0.026]])
-      k.cyl("metal", [x, 1.082, -d / 2 + 0.01], r, 0.006, { turn: [90, 0, 0] });
+      k.moves(run({ kind: "slide", shift: [0, 0, -0.004] }), [x, 1.082, -d / 2 + 0.01], () => k.cyl("metal", [0, 0, 0], r, 0.006, { turn: [90, 0, 0] }));
     if (p.box) k.box("panel", [0, 0, -d / 2 - 0.0], [Math.max(w, 0.9), 1.14, 0.004], 0.001);
   } else {
-    k.box("main", [0, rim - 0.02, -d / 2 + 0.09], [w * 0.98, h - rim - 0.01, 0.165], 0.03, { steps: 6 });
-    k.box("main", [0, h - 0.032, -d / 2 + 0.09], [w, 0.03, 0.175], 0.012, { steps: 5 });
-    k.cyl("metal", [0, h - 0.004, -d / 2 + 0.09], 0.022, 0.008);
+    k.box("main", [0, rim - 0.02, -d / 2 + 0.09], [w * 0.98, h - rim - 0.014, 0.165], 0.03, { steps: 6 });
+    // Крышка бачка снимается: под ней поплавок, колонна слива и вода.
+    k.moves({ kind: "slide", shift: [0, 0.16, 0], group: "tank" }, [0, h - 0.032, -d / 2 + 0.09], () => k.box("main", [0, 0, 0], [w, 0.03, 0.175], 0.012, { steps: 5 }));
+    k.moves({ kind: "slide", shift: [0, 0.16, 0], group: "tank" }, [0, h - 0.004, -d / 2 + 0.09], () => k.cyl("metal", [0, 0, 0], 0.022, 0.008));
+    k.inside(() => {
+      k.box("water", [0, h - 0.034, -d / 2 + 0.09], [w * 0.88, 0.003, 0.14], 0.001);
+      k.cyl("pipeblue", [0, h - 0.034, -d / 2 + 0.09], 0.03, 0.05);
+      k.box("plate", [w * 0.3, h - 0.034, -d / 2 + 0.09], [0.06, 0.03, 0.05], 0.004);
+    });
     k.box("main", [0, 0.12, -d / 2 + 0.14], [w * 0.52, rim - 0.12, 0.16], 0.02, { steps: 4 });
   }
 }
@@ -167,7 +182,7 @@ export function basin(k, o, p) {
   if (p.kind === "pedestal")
     k.lathe("main", [0, 0, -b * 0.1], [[0, 0], [0.105, 0], [0.108, 0.01], [0.082, 0.12], [0.07, y * 0.5], [0.085, y - 0.18]], { sides: 48 });
   k.cyl("metal", [0, y - deep - 0.01, b * 0.14], 0.022, 0.004);
-  if (p.tap !== false) k.at([0, y - 0.002, -b + 0.075], () => faucet(k, { w: 0.05, d: 0.15, h: 0.16 }, { kind: p.tap }));
+  if (p.tap !== false) k.at([0, y - 0.002, -b + 0.075], () => faucet(k, { w: 0.05, d: 0.15, h: 0.16 }, { kind: p.tap, fall: deep }));
 }
 
 export function bathtub(k, o, p) {
@@ -230,8 +245,13 @@ export function bathtub(k, o, p) {
   k.cyl("metal", [-a * 0.62, low + (free ? 0.062 : 0.112), 0], 0.026, 0.004);
   k.at([-a + wall + 0.075, h * 0.76, 0], () => k.cyl("metal", [0, 0, 0], 0.03, 0.006), { rz: -70 });
   if (p.tap === "floor") {
+    stream(k, [a * 0.3, h + 0.33, -b + 0.13], h * 0.6 + 0.2, 0.01);
+    k.moves(run({ kind: "turn", axis: "z", angle: -40 }), [a * 0.3 + 0.02, h + 0.18, -b - 0.06], () => k.box("metal", [0.03, 0, 0], [0.07, 0.012, 0.016], 0.004));
     k.lathe("metal", [a * 0.3, 0, -b - 0.06], [[0, 0], [0.055, 0], [0.055, 0.006], [0.02, 0.012], [0.017, 0.03], [0.017, h + 0.3]], { sides: 36 });
     k.curve("metal", [[a * 0.3, h + 0.28, -b - 0.06], [a * 0.3, h + 0.4, -b - 0.02], [a * 0.3, h + 0.4, -b + 0.09], [a * 0.3, h + 0.33, -b + 0.13]], 0.014);
+  }
+  if (p.tap === "wall") {
+    k.at([a * 0.55, h - 0.002, -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: h * 0.6 }));
   }
   if (p.water) water(k, [0, h * 0.66, 0], a * 0.82, b * 0.78, power);
 }

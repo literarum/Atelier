@@ -9,7 +9,7 @@ import { roundedRect, slab, sphere } from "./geometry.js";
 import { MaterialLibrary } from "./material-library.js";
 import { roomUniforms } from "./material-patch.js";
 import { buildModel } from "./models/index.js";
-import { poseMatrix } from "./pose.js";
+import { poseMatrix, shownAt } from "./pose.js";
 
 const FOV = 24;
 const RAD = Math.PI / 180;
@@ -93,7 +93,7 @@ export class Preview {
     const box = new Box3();
     this.nodes.forEach(({ mesh, part }) => {
       mesh.geometry.computeBoundingBox();
-      box.union(part ? mesh.geometry.boundingBox.clone().applyMatrix4(poseMatrix(part, 0)) : mesh.geometry.boundingBox);
+      if (!part || shownAt(part, 0)) box.union(part ? mesh.geometry.boundingBox.clone().applyMatrix4(poseMatrix(part, 0)) : mesh.geometry.boundingBox);
     });
     const [size, at] = [box.getSize(new Vector3()), box.getCenter(new Vector3())];
     return { w: size.x, h: size.y, d: size.z, at, r: size.length() / 2 };
@@ -146,6 +146,7 @@ export class Preview {
       if (!part) continue;
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(poseMatrix(part, share));
+      mesh.visible = shownAt(part, share);
     }
     this.renderer.shadowMap.needsUpdate = true;
   }

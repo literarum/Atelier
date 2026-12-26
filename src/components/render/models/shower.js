@@ -1,13 +1,14 @@
 /** Душевые, полотенцесушители, водонагреватели и мелочи санузла. */
 import { ellipse, roundedRect } from "../geometry.js";
 import { faucet } from "./bath.js";
+import { run } from "./carcass.js";
 
 export function showerset(k, o, p) {
   const { h } = o;
   const z = -o.d / 2 + 0.03;
   k.cyl("metal", [0, 0.98, z], 0.011, h - 1.02);
   for (const y of [1.02, h - 0.12]) k.cyl("metal", [0, y, -o.d / 2], 0.019, 0.032, { turn: [90, 0, 0] });
-  k.at([0, 0.94, 0], () => faucet(k, { w: 0.24, d: o.d * 0.4, h: 0.08 }, { kind: "wall" }));
+  k.at([0, 0.94, 0], () => faucet(k, { w: 0.24, d: o.d * 0.4, h: 0.08 }, { kind: "wall", fall: 0.45 }));
   if (p.rain !== false) {
     k.pipe("metal", [[0, h - 0.04, z], [0, h - 0.01, z], [0, h - 0.01, o.d / 2 - 0.13]], 0.011, 0.05);
     k.cyl("metal", [0, h - 0.05, o.d / 2 - 0.13], 0.013, 0.05);
@@ -19,6 +20,12 @@ export function showerset(k, o, p) {
       const q = Math.sqrt(i / 37) * r * 0.86;
       k.cyl("dark", [Math.cos(a) * q, h - 0.0625, o.d / 2 - 0.13 + Math.sin(a) * q], 0.0024, 0.003, { sides: 8 });
     }
+    k.moves(run({ kind: "grow" }), [0, h - 0.064, o.d / 2 - 0.13], () => {
+      for (let i = 0; i < 37; i++) {
+        const [a, q] = [i * 2.39996, Math.sqrt(i / 37) * r * 0.86];
+        k.cyl("water", [Math.cos(a) * q, -h + 0.1, Math.sin(a) * q], 0.0014, h - 0.1, { sides: 6 });
+      }
+    });
   }
   k.at(
     [0.03, 1.5, z + 0.05],
@@ -156,6 +163,13 @@ export function boiler(k, o, p) {
       [[0, 0], [w * 0.36, 0.004], [w * 0.47, 0.03], [w * 0.5, 0.07], [w * 0.5, h - 0.07], [w * 0.47, h - 0.03], [w * 0.36, h - 0.004], [0, h]],
       { sides: 72 },
     );
+  // Сервисная крышка: под ней ТЭН, анод и термостат.
+  k.moves({ kind: "turn", axis: "y", angle: -110 }, [-0.08, 0.03, d / 2 - (p.flat ? 0 : 0.03)], () => k.box("main", [0.08, 0, 0.003], [0.16, 0.1, 0.004], 0.002));
+  k.inside(() => {
+    k.box("dark", [0, 0.035, d / 2 - (p.flat ? 0.0005 : 0.031)], [0.14, 0.09, 0.002], 0.001);
+    k.cyl("steel", [0, 0.08, d / 2 - (p.flat ? 0 : 0.03)], 0.03, 0.006, { turn: [90, 0, 0] });
+    k.box("pipered", [0.045, 0.06, d / 2 - (p.flat ? 0 : 0.03)], [0.02, 0.03, 0.01], 0.002);
+  });
   k.box("screen", [0, h * 0.2, d / 2 - 0.004], [0.1, 0.05, 0.01], 0.003);
   for (const s of [-1, 1]) {
     k.cyl(s < 0 ? "pipeblue" : "pipered", [s * 0.05, -0.02, 0], 0.0115, 0.03);
@@ -185,7 +199,8 @@ export function bathextra(k, o, p) {
     k.cyl("metal", [0, h * 0.3, 0], 0.0065, h * 0.7);
   } else if (p.kind === "hamper") {
     k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.4, 0], [w * 0.42, 0.01], [w * 0.5, h * 0.9], [w * 0.5, h * 0.93], [w * 0.47, h * 0.93]], { sides: 56, sz: d / w });
-    k.slab("lid", [0, h * 0.93, 0], ellipse(w * 0.505, d * 0.505), h * 0.07, { r: 0.008 });
+    k.moves({ kind: "turn", axis: "x", angle: -80 }, [0, h * 0.93, -d / 2], () => k.slab("lid", [0, 0, d / 2], ellipse(w * 0.505, d * 0.505), h * 0.07, { r: 0.008 }));
+    k.inside(() => k.cushion("sheet", [0, h * 0.5, 0], [w * 0.62, h * 0.34, d * 0.62], { r: 0.06, puff: [0.04, 0.05, 0.04], wrinkle: 0.02 }));
   } else if (p.kind === "dispenser") {
     k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.44, 0], [w * 0.47, 0.005], [w * 0.47, h * 0.62], [w * 0.36, h * 0.68], [0.014, h * 0.7], [0.014, h * 0.78]], { sides: 40 });
     k.pipe("metal", [[0, h * 0.76, 0], [0, h * 0.95, 0], [0, h * 0.95, d * 0.5]], 0.0052, 0.01);

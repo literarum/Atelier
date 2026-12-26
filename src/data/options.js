@@ -1,6 +1,6 @@
 /**
  * Исполнение предметов: что можно настроить у модели каждого вида.
- * Запись: [ключ, подпись, варианты] — список, [ключ, подпись] — переключатель, [ключ, подпись, {min, max, step, unit, k}] — число.
+ * Запись: [ключ, подпись, варианты, виды kind, у которых настройка есть] — список, [ключ, подпись] — переключатель, [ключ, подпись, {min, max, step, unit, k}] — число.
  */
 import { FRONTS, HANDLES } from "./cabinet-options.js";
 
@@ -9,10 +9,13 @@ const cm = (min, max, step = 0.01) => ({ min, max, step, unit: "м" });
 const lumen = ["lm", "Световой поток", { min: 100, max: 8000, step: 50, unit: "лм", light: true }];
 const kelvin = ["k", "Цветовая температура", { min: 2200, max: 6500, step: 100, unit: "К", light: true }];
 const LIGHT = [lumen, kelvin];
+const STUFF = ["stuff", "Что внутри", [["clothes", "Одежда"], ["kitchen", "Посуда"], ["books", "Книги"], ["bath", "Средства и полотенца"], ["boxes", "Коробки"], ["none", "Пусто"]]];
 const frames = [["thin", "Тонкая"], ["wide", "Широкая"]];
 
 export const OPTIONS = Object.freeze({
   sofa: [
+    ["fold", "Механизм", [["none", "Не раскладывается"], ["euro", "Еврокнижка"], ["book", "Книжка"], ["click", "Клик-кляк"], ["accordion", "Аккордеон"], ["dolphin", "Дельфин"],
+      ["telescope", "Выкатной (телескоп)"], ["puma", "Пума"], ["panto", "Тик-так (пантограф)"], ["cot", "Раскладушка (седафлекс)"]]],
     ["arm", "Подлокотники", [["box", "Прямые"], ["slim", "Узкие"], ["soft", "Мягкие"], ["roll", "Валиком"], ["pillow", "Подушкой"], ["none", "Без подлокотников"]]],
     ["armH", "Высота подлокотника", cm(0.35, 0.9)], ["armW", "Ширина подлокотника", cm(0.06, 0.35)], ["seat", "Высота сиденья", cm(0.3, 0.55)], ["backD", "Толщина спинки", cm(0.1, 0.35)],
     ["n", "Мест", { min: 1, max: 6, step: 1 }], legs, ["leg", "Высота опор", cm(0.02, 0.25)],
@@ -42,8 +45,8 @@ export const OPTIONS = Object.freeze({
   nesting: [["shape", "Форма", [["rect", "Прямоугольная"], ["round", "Круглая"], ["oval", "Овальная"]]], ["legs", "Опоры", [["hairpin", "«Шпильки»"], ["taper", "Конусные"], ["sled", "Полозья"], ["straight",
     "Прямые"]]]],
   vanity: [["mirror", "Зеркало"]],
-  cabinet: [["style", "Фасады", FRONTS], ["handle", "Ручки", HANDLES]],
-  kitchenrun: [["style", "Фасады", FRONTS], ["handle", "Ручки", HANDLES], ["glass", "Стекло в верхних шкафах"], ["gas", "Газовая варочная"], ["builtin", "Встроенный холодильник"]],
+  cabinet: [["style", "Фасады", FRONTS], ["handle", "Ручки", HANDLES], STUFF],
+  kitchenrun: [["style", "Фасады", FRONTS], ["handle", "Ручки", HANDLES], ["glass", "Стекло в верхних шкафах"], ["gas", "Газовая варочная"], ["builtin", "Встроенный холодильник"], STUFF],
   bed: [
     ["head", "Изголовье", [["soft", "Мягкое"], ["panel", "Щитовое"], ["channels", "Вертикальные каналы"], ["tiles", "Мягкие плитки"], ["tufted", "Каретная стяжка"], ["wings", "С крыльями"], ["slats", "Реечное"],
       ["cane", "Ротанг"], ["metal", "Металлическое"], ["none", "Без изголовья"]]],
@@ -95,7 +98,23 @@ export const OPTIONS = Object.freeze({
   tablelamp: [["kind", "Вид", [["shade", "С абажуром"], ["desk", "Рабочая"], ["mushroom", "«Гриб»"], ["globe", "Шар"], ["ceramic", "Керамическая"]]], ...LIGHT],
   sconce: [["kind", "Вид", [["shade", "С абажуром"], ["updown", "Вверх и вниз"], ["globe", "Шар"], ["bar", "Линейное"], ["swing", "На кронштейне"]]], ...LIGHT],
   garland: LIGHT,
+  structure: [
+    ["profile", "Сечение", [["rect", "Прямоугольное"], ["ledge", "С полками"], ["ibeam", "Двутавр"], ["channel", "Швеллер"], ["timber", "Брус с хомутами"], ["truss", "Ферма"]], ["beam"]],
+    ["profile", "Сечение", [["rect", "Прямоугольное"], ["round", "Круглое"], ["ibeam", "Двутавр"], ["classic", "С капителью"]], ["column"]],
+    ["vault", "Форма свода", [["round", "Полукруг"], ["ellipse", "Эллипс"], ["segment", "Пологая дуга"], ["gothic", "Стрельчатая"], ["trapeze", "Трапеция"], ["portal", "Прямой портал"]], ["arch"]],
+    ["post", "Ширина опоры", cm(0.02, 0.6, 0.001), ["arch"]], ["rise", "Подъём свода", cm(0.05, 1.6, 0.001), ["arch"]], ["keystone", "Замковый камень", undefined, ["arch"]],
+    ["n", "Количество: ступеней, ниш, секций", { min: 1, max: 24, step: 1 }, ["steps", "niches", "screen"]], ["rows", "Рядов", { min: 1, max: 8, step: 1 }, ["niches", "screen"]],
+    ["open", "Без подступенков", undefined, ["steps"]], ["rails", "Поручни", undefined, ["steps", "ramp"]], ["land", "Площадка наверху", cm(0, 3, 0.001), ["ramp"]], ["lit", "Подсветка", undefined,
+      ["steps", "platform", "niches"]],
+    ["drawers", "Ящиков в подиуме", { min: 0, max: 6, step: 1 }, ["platform"]], ["round", "Круглый", undefined, ["platform"]], ["deep", "Глубина ниш, доля", { min: 0.2, max: 0.95, step: 0.05 }, ["niches"]],
+      ["arched", "Арочный верх", undefined, ["niches"]],
+    ["panel", "Заполнение", [["glass", "Прозрачное стекло"], ["frost", "Матовое стекло"], ["slats", "Рейки"], ["blocks", "Стеклоблоки"]], ["screen"]], ["door", "Раздвижная створка", undefined, ["screen"]],
+    ["hatch", "Ревизионный люк", undefined, ["shaft"]], ["depth", "Изгиб", cm(0.1, 2, 0.01), ["curve"]],
+  ],
 });
+
+/** Настройки модели с учётом её вида: у балки и арки они разные. */
+export const optionsOf = (name, kind) => (OPTIONS[name] ?? []).filter(([, , , kinds]) => !kinds || kinds.includes(kind));
 
 /** Подписи частей и назначение материала: [подпись, для чего подбирать]. */
 export const SLOTS = Object.freeze({
@@ -120,6 +139,7 @@ export const SLOT_NAMES = Object.freeze({
   fridge: { main: ["Корпус", "front"] }, stove: { main: ["Корпус", "front"] }, washer: { main: ["Корпус", "front"] }, dishwasher: { main: ["Корпус", "front"] }, hood: { main: ["Корпус", "front"] },
     radiator: { main: ["Секции", "metal"] },
   pendant: { main: ["Плафон", "furniture"] }, ceilinglamp: { main: ["Корпус", "metal"] }, sconce: { main: ["Корпус", "metal"] }, tablelamp: { main: ["Корпус", "furniture"] }, mirror: { metal: ["Рама", "metal"] },
+  structure: { main: ["Отделка", "wall"], base: ["Основание", "wall"], top: ["Полка", "top"] },
   electric: { plate: ["Рамка и клавиши", "metal"], metal: ["Контакты", "metal"] }, device: { main: ["Корпус", "metal"], plate: ["Корпус", "metal"] },
 });
 /** Материал частей, которым каталог ничего не назначил. */
@@ -141,6 +161,8 @@ export const FALLBACK = Object.freeze({
   cane: "rattan.natural",
   leather: "leather.cognac",
   glass: "glass.clear",
+  frosted: "glass.frosted",
+  ply: "plywood.birch",
   shade: "linen.ecru",
   plate: "plastic.white",
   panel: "enamelmatt.white",

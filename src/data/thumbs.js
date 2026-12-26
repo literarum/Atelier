@@ -75,6 +75,12 @@ export const SHEETS = Object.freeze({
     "chair", "chair_soft", "chair_green", "chair_cross", "chair_spindle", "chair_shell", "chair_tub", "chair_tub_steel", "chair_sled", "chair_metal", "chair_folding", "chair_arms",
     "bench", "barstool", "bar_soft", "bar_disc", "bar_low", "stool",
   ] },
+  "i-stroyka": { kind: "item", group: "Стройка", cell: 224, ids: [
+    "beam", "beam_ledge", "beam_wall", "beam_i", "beam_channel", "beam_wood", "beam_truss", "lintel", "column", "column_round", "column_steel", "column_classic", "pilaster", "shaft",
+    "ventshaft", "pipebox", "soffit", "arch_round", "arch_ellipse", "arch_segment", "arch_gothic", "arch_trapeze", "portal", "arch_brick", "ramp", "ramp_rail", "step_one", "steps",
+    "steps_wood", "stairs", "podium", "podium_drawers", "podium_lit", "podium_round", "niche_wall", "niche_lit", "niche_arch", "bath_niche", "wall_block", "wall_low", "wall_curve",
+    "screen_loft", "screen_door", "screen_frost", "screen_slats", "screen_blocks",
+  ] },
   "i-tehnika": { kind: "item", group: "Техника", cell: 224, ids: [
     "tv", "tv_stand2", "tv_frame", "tv_75", "tv_85", "projector", "projectorscreen", "monitor", "monitor_wide", "laptop", "pc", "router", "speaker_floor", "speaker", "soundbar",
     "speaker_smart", "vinyl", "robot", "vacuum", "ironing", "clotheshorse", "ceilingdryer", "bin", "ladder", "storagebox", "scale", "safe", "sewing",

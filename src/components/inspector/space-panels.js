@@ -2,13 +2,18 @@
 import { LIMITS, STATUSES } from "../../core/constants.js";
 import { html, icon } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
+import { CEILING_BASES } from "../../data/ceiling-options.js";
+import { SHELL_FIT, TRIM_FIT } from "../../data/fit-options.js";
 import { BEARING, CORNICES, PLINTHS, WALL_MATERIALS } from "../../data/materials.js";
+import { ceilingHeight, overOf } from "../../services/ceiling.js";
+import { trimUsual } from "../../services/finish.js";
+import { usualValue } from "../../services/fit.js";
 import { endpoints } from "../../services/lines.js";
 import { roomSlots, wallSlot } from "../../services/slots.js";
 import { clearSize } from "../../services/survey.js";
 import { allWalls, roomsBeside, wallThickness } from "../../services/walls.js";
 import { mergeCandidates, roomArea, zoneArea, zoneParts } from "../../services/zones.js";
-import { actionButton, fieldPair, iconAction, materialRow, numberField, selectField, selectRow, statList, textField } from "./fields.js";
+import { actionButton, fieldPair, fitSection, iconAction, materialRow, numberField, selectField, selectRow, statList, textField } from "./fields.js";
 
 export function roomPanel(room, data) {
   const parts = zoneParts(data.rooms, room);
@@ -25,9 +30,14 @@ export function roomPanel(room, data) {
       ])}
       ${actionButton("survey", "tape", room.survey ? "Обмерить заново" : "Обмерить рулеткой")}
     </section>
+    <section>${selectField("Назначение", "roomKind", [["", "Помещение квартиры"], ["balcony", "Балкон или лоджия"]], room.kind ?? "")}</section>
+    ${room.kind === "balcony" && fitSection("Балкон", SHELL_FIT, room.shell, usualValue, "shell")}
     <section><h3 class="label">Отделка</h3><ul class="list">${roomSlots(room).map((row) => materialRow(row.label, row.target, row))}</ul>
       ${fieldPair(selectField("Плинтус", "plinth", PLINTHS, room.plinth ?? "mid"), selectField("Карниз", "cornice", CORNICES, room.cornice ?? "none"))}
+      ${actionButton("ceiling", "ceiling", room.over ? "Изменить потолок и свет" : "Мастерская потолка")}
+      ${room.over && html`<p class="hint">${ceilingNote(room, data)}</p>`}
       <p class="hint">Одну стену можно отделать иначе: выберите её на плане или в 3D.</p></section>
+    ${trimSection(room)}
     <section><h3 class="label">Размеры по осям стен</h3>
       ${fieldPair(numberField("Ширина, м", "w", room.w, sides), numberField("Глубина, м", "d", room.d, sides))}
       ${fieldPair(numberField("Левый край X, м", "x", room.x), numberField("Верхний край Y, м", "y", room.y))}
@@ -42,6 +52,21 @@ export function roomPanel(room, data) {
     ${candidates.length > 0 && html`<section>${selectField("Объединить с соседним", "mergeWith", [["", "Выберите помещение"], ...candidates.map((r) => [r.id, r.name])], "")}
       <p class="hint">Стена между ними исчезнет вместе с дверью в ней.</p></section>`}
     <section>${actionButton("remove", "trash", "Удалить помещение", "btn--danger-quiet")}</section>`;
+}
+
+function ceilingNote(room, { settings }) {
+  const { base, lines, spots } = overOf(room);
+  const parts = [CEILING_BASES.find(([id]) => id === base)[1], `высота ${fmt(ceilingHeight(settings, room))} м`, ...(lines.length ? [`линий света: ${lines.length}`] : []),
+    ...(spots.length ? [`спотов: ${spots.length}`] : [])];
+  return `${parts.join(", ")}.`;
+}
+
+/** Профиль и размеры погонажа: только того, который в комнате есть. */
+function trimSection(room) {
+  const none = { Плинтус: (room.plinth ?? "mid") === "none", Карниз: (room.cornice ?? "none") === "none" };
+  const groups = TRIM_FIT.filter(([name]) => !none[name]);
+  const own = trimUsual(room);
+  return groups.length > 0 && fitSection("Точная настройка погонажа", groups, room.trim, (option) => own[option[0]] ?? usualValue(option), "trim");
 }
 
 /** Стены списком: без мыши их иначе не выбрать. */
@@ -71,7 +96,7 @@ function vertexSection(room) {
 export function wallPanel(wall, data) {
   const { a, b } = roomsBeside(wall, data);
   const [[x1, y1], [x2, y2]] = endpoints(wall);
-  if (wall.balconyExterior) return html`<section>${statList([["Длина по оси", `${fmt(wall.end - wall.start)} м`]])}<p class="hint">Ограждение балкона не редактируется как стена.</p></section>`;
+  if (wall.balconyExterior) return html`<section>${statList([["Длина по оси", `${fmt(wall.end - wall.start)} м`]])}<p class="hint">Вид ограждения и остекление выбираются в свойствах балкона.</p></section>`;
   const finish = (key, room) => room && materialRow(`Со стороны «${room.name}»`, key, wallSlot(wall, key, room));
   return html`
     <section>${statList([["Длина по оси", `${fmt(wall.end - wall.start)} м`], ["Площадь одной стороны", `${fmt((wall.end - wall.start) * data.settings.wallHeight)} м²`]])}
@@ -81,6 +106,7 @@ export function wallPanel(wall, data) {
     </section>
     <section><h3 class="label">Конструкция</h3>
       ${numberField("Толщина, м", "thickness", round3(wallThickness(wall, data.settings)), { min: 0.03, max: 1 })}
+      ${wall.glazed && selectField("Заполнение", "infill", [["", "Остекление"], ["solid", "Глухая стена"]], wall.infill ?? "")}
       ${selectField("Материал", "material", WALL_MATERIALS, wall.material ?? "")}
       ${selectField("Несущая", "bearing", BEARING, wall.bearing ?? "")}
       ${selectField("Перепланировка", "status", STATUSES, wall.status ?? "existing")}

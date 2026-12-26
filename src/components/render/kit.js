@@ -48,6 +48,10 @@ export class Kit {
     this.stack = parent;
     return this;
   }
+  /** Внутренности: видны, только пока у предмета что-нибудь открыто. */
+  inside(build) {
+    return this.moves({ kind: "stay", inside: true }, [0, 0, 0], build);
+  }
   /** Внутри build части получают другие материалы: у мойки в столешнице корпус стальной, а не цвета шкафов. */
   as(names, build) {
     const outer = this.names;

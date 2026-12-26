@@ -1,5 +1,6 @@
 /** Отопление, вентиляция и уборка. */
 import { ellipse } from "../geometry.js";
+import { run } from "./carcass.js";
 
 export function radiator(k, o, p) {
   const { w, d, h } = o;
@@ -95,7 +96,13 @@ export function conditioner(k, o, p) {
       [0.6, d],
     );
   k.box("dark", [0, 0.004, d * 0.22], [w * 0.86, 0.028, d * 0.5], 0.008);
-  k.at([0, 0.03, d * 0.42], () => k.box("main", [0, -0.012, 0], [w * 0.86, 0.006, 0.07], 0.0025), { rx: 32 });
+  k.moves(run({ kind: "turn", axis: "x", angle: 46 }), [0, 0.03, d * 0.42], () => k.box("main", [0, -0.012, 0], [w * 0.86, 0.006, 0.07], 0.0025, { turn: [10, 0, 0] }));
+  // Лицевая панель поднимается, за ней сетчатые фильтры и теплообменник.
+  k.moves({ kind: "turn", axis: "x", angle: -62 }, [0, h * 0.93, d * 0.44], () => k.box("main", [0, -h * 0.64, 0.012], [w * 0.96, h * 0.64, 0.006], 0.003));
+  k.inside(() => {
+    for (const s of [-1, 1]) k.box("mesh", [s * w * 0.235, h * 0.3, d * 0.5 - 0.006], [w * 0.45, h * 0.6, 0.002], 0.0005);
+    for (let i = 0; i < 40; i++) k.box("steel", [-w * 0.46 + (w * 0.92 * i) / 39, h * 0.3, d * 0.5 - 0.0095], [0.0015, h * 0.6, 0.004], 0);
+  });
   k.box("dark", [0, h * 0.26, d / 2 - 0.008], [w * 0.985, 0.0016, 0.006], 0.0005);
   k.box("screen", [w * 0.36, h * 0.5, d / 2 - 0.0035], [0.055, 0.022, 0.001], 0.0004);
   return k;
@@ -108,7 +115,7 @@ export function fan(k, o, p) {
     k.cyl("metal", [0, 0.1, 0], 0.012, h - 0.12);
     k.lathe("metal", [0, 0.02, 0], [[0, 0], [0.07, 0.004], [0.11, 0.035], [0.1, 0.075], [0.03, 0.1]], { sides: 56 });
     k.ball("glow", [0, 0.026, 0], [0.09, 0.05, 0.09], { to: 0.5, sides: 48 });
-    for (let i = 0; i < 5; i++)
+    k.moves(run({ kind: "spin", axis: "y", speed: 5 }), [0, 0, 0], () => { for (let i = 0; i < 5; i++)
       k.at(
         [0, 0.058, 0],
         () =>
@@ -125,7 +132,7 @@ export function fan(k, o, p) {
             [w / 2, 0.15],
           ),
         { ry: i * 72 },
-      );
+      ); });
     return k.light([0, -0.04, 0], { power: 900, kelvin: 3000 });
   }
   k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.36, 0], [w * 0.36, 0.01], [w * 0.1, 0.028], [0.015, 0.05], [0.013, h - w * 0.5]], { sides: 56 });
@@ -142,8 +149,8 @@ export function fan(k, o, p) {
       for (const q of [0.12, 0.3, 0.49])
         k.tube("metal", ellipse(w * q, w * q, 60).map(([x, y]) => [x, y, z + (q > 0.4 ? (z > 0 ? -0.03 : 0.03) : 0.012)]), 0.0017, { closed: true, sides: 6 });
     }
-    for (let i = 0; i < 5; i++)
-      k.at([0, 0, 0.03], () => k.sheet("legs", [0, 0, 0], (u, v) => [(v - 0.5) * w * 0.26 * Math.sin(0.5 + u * 2.3), 0.03 + u * w * 0.38, (v - 0.5) * 0.045], 14, 6, [0.2, 0.1]), { rz: i * 72 });
+    k.moves(run({ kind: "spin", axis: "z", speed: 14 }), [0, 0, 0], () => { for (let i = 0; i < 5; i++)
+      k.at([0, 0, 0.03], () => k.sheet("legs", [0, 0, 0], (u, v) => [(v - 0.5) * w * 0.26 * Math.sin(0.5 + u * 2.3), 0.03 + u * w * 0.38, (v - 0.5) * 0.045], 14, 6, [0.2, 0.1]), { rz: i * 72 }); });
     k.cyl("metal", [0, 0, 0.02], 0.034, 0.055, { turn: [90, 0, 0] });
   });
   return k;

@@ -3,6 +3,7 @@ import { COLORS, LIMITS, SETTING_RANGES } from "../core/constants.js";
 import { finite, isHexColor, round, uid } from "../core/utils.js";
 import { CATALOG_MAP, DEFAULT_KITCHEN } from "../data/catalog.js";
 import { DEFAULT_FINISH } from "../data/materials.js";
+import { ceilingHeight, rehang } from "./ceiling.js";
 import { contains } from "./geometry.js";
 import { endpoints, lineFields, lineOf, pointAt } from "./lines.js";
 import { checkOpening, doorLeaf, fitIntoWall, hasLeaf, markEstimated, openingError } from "./openings.js";
@@ -28,7 +29,9 @@ export function applyField(project, selection, field, raw) {
   if (selection) applyItemField(project, selection, field, raw);
   else if (PROJECT_TEXT.includes(field)) project.meta[field] = String(raw).trim().slice(0, LIMITS[field]);
   else if (SETTING_RANGES[field]) {
+    const heights = new Map(project.rooms.map((r) => [r.id, ceilingHeight(project.settings, r)]));
     project.settings[field] = parseNumber(raw);
+    if (field === "wallHeight") for (const r of project.rooms) rehang(project, [r], heights.get(r.id));
     if (project.openings.some((o) => o.sill + o.height > project.settings.wallHeight)) {
       throw Error("Высота стены меньше существующего проёма");
     }
@@ -149,7 +152,7 @@ export function createPolygonRoom(points, name) {
 export { toPolygon };
 
 /** Отделка, общая для всех частей зоны. */
-export const ZONE_FINISH = Object.freeze(["color", "floor", "lay", "finish", "ceiling", "plinth", "cornice", "plinthMaterial", "corniceMaterial"]);
+export const ZONE_FINISH = Object.freeze(["color", "floor", "lay", "finish", "ceiling", "plinth", "cornice", "plinthMaterial", "corniceMaterial", "trim", "over", "shell"]);
 
 /** Объединяет помещение с соседней зоной: стена между ними исчезает. */
 export function mergeRooms(project, room, other) {

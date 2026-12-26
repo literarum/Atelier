@@ -83,7 +83,7 @@ export const estimateDialog = (data, actions) => {
     body: html`<div id="estimateResult"></div>
       <h3>Нормы расхода</h3>
       <div class="field-pair">${OPTIONS.map(([key, label, step]) => number(key, label, norms[key], { min: 0, step }))}</div>
-      ${act("csv", "download", "Скачать расчёт CSV")}
+      ${act("csv", "upload", "Скачать расчёт CSV")}
       <p class="hint">Площади считаются между стенами, проёмы вычтены, балкон не входит. Запас — обычный для материала: для диагональной укладки и крупного рисунка нужен больше. Точную норму берите с упаковки.</p>`,
   };
 };

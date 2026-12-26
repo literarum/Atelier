@@ -3,15 +3,17 @@ import { DOOR_PRESETS, LIMITS, OPENING_STATUSES, OPENING_STYLES } from "../../co
 import { html, icon } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { CATALOG_MAP, KITCHEN_MODULES } from "../../data/catalog.js";
+import { DOOR_FIT, WINDOW_FIT } from "../../data/fit-options.js";
 import { DOOR_DESIGNS } from "../../data/opening-options.js";
-import { OPTIONS } from "../../data/options.js";
+import { optionsOf } from "../../data/options.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { objectWarnings } from "../../services/diagnostics.js";
 import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
+import { usualValue } from "../../services/fit.js";
 import { objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
 import { groupBounds } from "../../services/arrange.js";
-import { doorLeaf, doorPreset, hasLeaf, isSwinging, styleOf } from "../../services/openings.js";
-import { actionButton, checkField, fieldPair, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
+import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, sashesOf, styleOf } from "../../services/openings.js";
+import { actionButton, checkField, fieldPair, fitSection, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
 
@@ -60,8 +62,8 @@ function workshopSection(o, { model }) {
 const slotsSection = (rows, target) => rows.length > 0 && html`<section><h3 class="label">Материалы</h3><ul class="list">${rows.map((row) => materialRow(row.label, target, row, row.slot))}</ul></section>`;
 
 function optionsSection(o, { model: [name] }) {
-  const list = OPTIONS[name] ?? [];
   const usual = modelOf({ ...o, params: undefined })[1];
+  const list = optionsOf(name, o.params?.kind ?? usual.kind);
   const field = (option) => optionField(option, o.params?.[option[0]], usual[option[0]]);
   // У собранного в мастерской шкафа фасады и ручки задаются там же.
   const look = o.build ? [] : list.filter(([, , spec]) => !spec?.light);
@@ -109,7 +111,7 @@ export function openingPanel(o) {
   return html`
     <section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
       ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
-      ${leaf && styleOf(o) !== "entry" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? "flat")}</section>
+      ${leaf && styleOf(o) !== "folding" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? (styleOf(o) === "entry" ? "entry" : "flat"))}</section>
     ${slotsSection(openingSlots(o), "slot")}
     <section><h3 class="label">Размеры</h3>
       ${isDoor && styleOf(o) === "swing" && doorFields(o)}
@@ -126,7 +128,20 @@ export function openingPanel(o) {
       ${checkField("Размеры сверены мной на месте", "measured", o.confidence === "measured")}
       <p class="hint">Ваша отметка, а не независимая проверка. Изменение геометрии её снимает.</p>
     </section>
+    ${isDoor ? styleOf(o) !== "empty" && doorFit(o, leaf) : windowFit(o)}
     <section>${actionButton("remove", "trash", isDoor ? "Удалить дверь" : "Удалить окно", "btn--danger-quiet")}</section>`;
+}
+const SWING_ONLY = new Set(["edge", "split", "angle", "hinges", "hingeN", "stopper", "eye"]);
+function doorFit(o, leaf) {
+  const own = DOOR_USUAL[styleOf(o)];
+  const shown = ([key]) => (key !== "split" || styleOf(o) === "double") && (isSwinging(o) || !SWING_ONLY.has(key));
+  const groups = DOOR_FIT.filter(([name]) => leaf || ["Коробка", "Наличник"].includes(name)).map(([name, list]) => [name, list.filter(shown)]);
+  return fitSection("Точная настройка двери", groups, o.fit, (option) => own?.[option[0]] ?? usualValue(option));
+}
+function windowFit(o) {
+  const n = sashesOf(o).length;
+  const groups = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => !key.startsWith("sash") || Number(key.slice(4)) <= n)]);
+  return fitSection("Точная настройка окна", groups, o.fit, (option) => (option[0] === "n" ? n : usualValue(option)));
 }
 const wallNote = (o) => (o.axis === "s" ? "Наклонная стена."
   : `${o.axis === "h" ? "Горизонтальная" : "Вертикальная"} стена, ${o.axis === "h" ? "Y" : "X"} = ${fmt(o.coord)} м.`);

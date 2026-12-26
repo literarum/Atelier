@@ -32,7 +32,7 @@ float edge(float d, float w){ return smoothstep(0., w, d); }
 /** Каждая функция заполняет C — цвет, H — высоту в метрах, R — поправку шероховатости. */
 const RECIPES = {
   flat: `void surface(vec2 p, vec2 z, vec3 q){ C = A; }`,
-  paint: `void surface(vec2 p, vec2 z, vec3 q){ C = A * (.985 + .03 * fbm(p, vec2(2.), 3)); H = .00022 * fbm(p, vec2(260.), 2) + .0001 * vn(p, vec2(90.)); R = .06 * (vn(p, vec2(30.)) - .5); }`,
+  paint: `void surface(vec2 p, vec2 z, vec3 q){ C = A * (.996 + .008 * fbm(p, vec2(1.), 2)); H = .000006 * fbm(p, vec2(220.), 2); R = .02 * (vn(p, vec2(3.)) - .5); }`,
   wood: `
 uniform float rings, knots, brushed, wide;
 void surface(vec2 p, vec2 z, vec3 q){

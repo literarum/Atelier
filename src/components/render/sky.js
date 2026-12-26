@@ -22,6 +22,41 @@ void blocks(inout vec3 c, float turn, float up, float count, float tall, vec3 ti
   vec3 wall = tint * (.9 + .2 * hash(id * 5. + seed)) * mix(1., .82, pane * (1. - night));
   c = mix(c, wall + vec3(1., .72, .4) * lit * night * .3, inside);
 }
+float soft(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1., 0.)), f.x), mix(hash2(i + vec2(0., 1.)), hash2(i + 1.), f.x), f.y);
+}
+/** Двор сверху: газон, дорожки, проезд с машинами и кроны деревьев с тенью. */
+vec3 courtyard(vec2 p, vec3 light) {
+  vec3 c = light * mix(vec3(.3, .42, .2), vec3(.42, .5, .27), soft(p * 1.3) * .6 + soft(p * 7.) * .4);
+  float walk = abs(p.y * .6 + p.x * .35 + sin(p.x * .7) * .5 - 1.2);
+  c = mix(c, light * (.62 + .06 * soft(p * 30.)), smoothstep(.16, .13, walk));
+  float road = abs(p.x - 3.4 - sin(p.y * .35) * .25);
+  c = mix(c, light * (.34 + .04 * soft(p * 24.)), smoothstep(.5, .46, road));
+  vec2 bay = vec2((p.x - 3.4 - sin(p.y * .35) * .25) * 2.6, p.y * 3.);
+  vec2 slot = fract(bay) - .5;
+  float id = hash2(floor(bay) + 3.);
+  float car = step(.45, id) * step(.3, road) * step(road, .5) * smoothstep(.02, 0., max(abs(slot.x) - .42, abs(slot.y) - .3));
+  c = mix(c, light * mix(vec3(.75), vec3(id, fract(id * 7.), fract(id * 13.)) * .7, .55), car);
+  for (int k = 0; k < 2; k++) {
+    float size = k == 0 ? .55 : 1.1;
+    vec2 q = p / size + float(k) * 5.3, cell = floor(q), best = vec2(0.);
+    float near = 9., tone = 0.;
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+      vec2 o = cell + vec2(float(a), float(b));
+      float pick = hash2(o + 11.);
+      if (pick < .52) continue;
+      vec2 to = q - o - .25 - .5 * vec2(hash2(o + 1.), hash2(o + 2.));
+      float r = length(to) / (.24 + .2 * pick) + .22 * (soft(q * 6.) - .5);
+      if (r < near) { near = r; best = to; tone = pick; }
+    }
+    c *= mix(1., .62, smoothstep(1.5, 1., near));
+    vec3 crown = light * mix(vec3(.13, .23, .09), vec3(.25, .34, .13), tone) * (1.15 - near * .45 + .35 * (soft(q * 16.) - .5) + dot(best, vec2(.9, -.6)));
+    c = mix(c, crown, smoothstep(1., .9, near));
+  }
+  return c;
+}
 void main() {
   vec3 d = normalize(dir);
   float up = d.y;
@@ -39,9 +74,7 @@ void main() {
     for (int i = 0; i < 5; i++) { float q = turn * 130. * wide; float f = fract(q); f = f * f * (3. - 2. * f); leaf += mix(hash(floor(q)), hash(floor(q) + 1.), f) / wide; wide *= 2.1; }
     float crown = .012 + .016 * leaf;
     vec3 green = ground * vec3(.34, .46, .27);
-    vec2 yard = d.xz / max(-up, .02) * 1.4;
-    float patchy = hash2(floor(yard * 1.7)) * .3 + hash2(floor(yard * 6.)) * .2;
-    vec3 below = mix(green * (.75 + patchy), haze, .5 * exp(min(up, 0.) * 14.));
+    vec3 below = mix(courtyard(d.xz / max(-up, .03) * 1.7, ground * 1.5), haze, .75 * exp(min(up, 0.) * 9.));
     c = mix(c, mix(green * (.8 + .35 * hash(floor(turn * 2600.))), haze, .42), smoothstep(crown + .003, crown - .003, y));
     c = mix(c, below, smoothstep(-.01, -.09, up));
   }

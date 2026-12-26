@@ -5,6 +5,9 @@
 import { Color, Matrix3, ShaderChunk, Vector3, Vector4 } from "../../../vendor/three.js";
 
 export const ROOM_LAMPS = 6;
+/** Сдвиг узора выборки теней: меняется каждый кадр, поэтому при накоплении край тени становится гладким. */
+export const GRAIN = { value: 0 };
+const TAPS = 12;
 
 /** Общие для всех материалов комнаты параметры: меняются в одном месте и сразу видны всем. */
 export function roomUniforms() {
@@ -68,12 +71,29 @@ const MAPS = ShaderChunk.lights_fragment_maps.replace(
 );
 const AO = ShaderChunk.aomap_fragment.replace("#ifdef USE_AOMAP", "#ifdef USE_ROUGHNESSMAP").replace("( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0", "texelRoughness.r");
 
+/** Лампа, светящая вниз, помечена чуть большим decay: на потолок рядом с собой она не светит. */
+const POINTS = ShaderChunk.lights_pars_begin.replace(
+  "light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );",
+  `light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );
+  if (pointLight.decay > 2.0005) light.color *= smoothstep(-.12, .5, normalize((vec4(light.direction, 0.) * viewMatrix).xyz).y);`,
+);
+
+const SOFT_SHADOW = `shadow = 0.;
+for (int i = 0; i < ${TAPS}; i++) shadow += texture(shadowMap, vec3(shadowCoord.xy + vogelDiskSample(i, ${TAPS}, phi) * radius, shadowCoord.z));
+shadow /= ${TAPS}.;`;
+/** Больше проб на тень и подвижный узор: край тени лампы мягкий, без зубцов и постоянной ряби. */
+const SHADOWS = ShaderChunk.shadowmap_pars_fragment
+  .replace("dot( position, vec2( 0.06711056, 0.00583715 ) )", "dot( position + grain * 5.588238, vec2( 0.06711056, 0.00583715 ) )")
+  .replace(/shadow = \(\s*texture\([\s\S]*?\) \* 0\.2;/, SOFT_SHADOW)
+  .replace("for ( int i = 0; i < 5; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, 5, phi );", `for ( int i = 0; i < ${TAPS}; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, ${TAPS}, phi );`)
+  .replace("shadow *= 0.2;", `shadow /= ${TAPS}.;`);
+
 /** @param room параметры комнаты; tile — поворот и масштаб рисунка; glass — блики не тускнеют вместе с прозрачностью */
 export function patchMaterial(material, room, { tile = null, glass = false, mirror = null } = {}) {
   const own = { tileMatrix: { value: tile ?? new Matrix3() } };
   if (mirror) Object.assign(own, mirror);
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, room, own);
+    Object.assign(shader.uniforms, room, own, { grain: GRAIN });
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nuniform mat3 tileMatrix; varying vec3 roomAt;")
       .replace(
@@ -83,7 +103,9 @@ export function patchMaterial(material, room, { tile = null, glass = false, mirr
       )
       .replace("#include <project_vertex>", "#include <project_vertex>\nroomAt = (modelMatrix * vec4(transformed, 1.)).xyz;");
     let f = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 roomAt;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 roomAt; uniform float grain;")
+      .replace("#include <lights_pars_begin>", POINTS)
+      .replace("#include <shadowmap_pars_fragment>", SHADOWS)
       .replace("#include <envmap_physical_pars_fragment>", `${PARS}\n${ENV}`)
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = metalness;\n#ifdef USE_ROUGHNESSMAP\nmetalnessFactor *= texelRoughness.b;\n#endif")
       .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace("#if defined( RE_IndirectDiffuse )", `${LAMPS}\n#if defined( RE_IndirectDiffuse )`))

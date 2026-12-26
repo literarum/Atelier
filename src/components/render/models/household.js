@@ -1,5 +1,8 @@
 /** Хозяйственные вещи, музыка, камины. */
 
+import { bin, hollow } from "./carcass.js";
+import { fill } from "./stuff.js";
+
 const TAU = Math.PI * 2;
 
 export function household(k, o, p) {
@@ -41,13 +44,16 @@ export function household(k, o, p) {
       break;
     case "bin":
       k.lathe("main", [0, 0.01, 0], [[0, 0], [w * 0.46, 0], [w * 0.48, 0.006], [w * 0.49, h * 0.86], [w * 0.5, h * 0.87]], { sides: 64, sz: d / w });
-      k.lathe("main", [0, h * 0.885, 0], [[w * 0.5, 0], [w * 0.5, h * 0.03], [w * 0.36, h * 0.1], [0, h * 0.115]], { sides: 64, sz: d / w });
+      k.moves({ kind: "turn", axis: "x", angle: -82, group: "lid" }, [0, h * 0.885, -d * 0.48], () => k.lathe("main", [0, 0, d * 0.48], [[w * 0.5, 0], [w * 0.5, h * 0.03], [w * 0.36, h * 0.1], [0, h * 0.115]], {
+        sides: 64, sz: d / w }));
+      k.inside(() => k.lathe("dark", [0, h * 0.5, 0], [[0, 0], [w * 0.4, 0.004], [w * 0.44, h * 0.36], [w * 0.47, h * 0.385]], { sides: 56, sz: d / w }));
       k.lathe("dark", [0, 0, 0], [[0, 0], [w * 0.49, 0], [w * 0.49, 0.02], [0, 0.02]], { sides: 64, sz: d / w });
-      k.box("metal", [0, 0.012, d * 0.5 + 0.018], [0.09, 0.011, 0.05], 0.004);
+      k.moves({ kind: "turn", axis: "x", angle: 12, group: "lid" }, [0, 0.018, d * 0.5], () => k.box("metal", [0, -0.006, 0.018], [0.09, 0.011, 0.05], 0.004));
       break;
     case "box":
-      k.box("main", [0, 0, 0], [w, h * 0.84, d], 0.012, { steps: 4 });
-      k.box("main", [0, h * 0.83, 0], [w + 0.006, h * 0.17, d + 0.006], 0.01, { steps: 4 });
+      bin(k, "main", [0, 0, 0], [w, h * 0.84, d], 0.012);
+      k.inside(() => fill(k, "clothes", { x: 0, y: 0.014, z: 0, w: w - 0.04, h: h * 0.8, d: d - 0.04 }));
+      k.moves({ kind: "slide", shift: [0, 0.2, d * 0.5] }, [0, h * 0.83, 0], () => k.box("main", [0, 0, 0], [w + 0.006, h * 0.17, d + 0.006], 0.01, { steps: 4 }));
       for (const s of [-1, 1]) k.box("accent", [s * w * 0.503, h * 0.48, 0], [0.004, 0.022, 0.09], 0.0015);
       break;
     case "ladder":
@@ -61,7 +67,12 @@ export function household(k, o, p) {
       }
       break;
     case "safe":
-      k.box("main", [0, 0, -0.006], [w, h, d - 0.012], 0.006);
+      hollow(k, "main", [0, 0, -0.006], [w, h, d - 0.012], 0.025, { lining: "print" });
+      k.inside(() => {
+        k.box("print", [0, h * 0.5, 0], [w - 0.052, 0.006, d - 0.06], 0.001);
+        for (let i = 0; i < 6; i++) k.box("leaf", [-w * 0.2, 0.027 + i * 0.013, 0], [0.16, 0.012, 0.07], 0.001);
+        k.box("paper", [w * 0.18, h * 0.5 + 0.006, 0], [0.12, 0.03, 0.2], 0.002);
+      });
       k.moves({ kind: "turn", axis: "y", angle: -95 }, [-w / 2 + 0.01, 0.012, d / 2 - 0.006], () => {
         k.box("main", [w / 2 - 0.01, 0, 0], [w - 0.02, h - 0.024, 0.02], 0.004);
         k.box("dark", [w * 0.62, h * 0.5, 0.01], [0.09, 0.11, 0.005], 0.002);

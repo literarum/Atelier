@@ -1,7 +1,7 @@
 /** Столешница по контуру из services/worktop.js: профиль кромки, вырезы, бортики, боковины и техника в вырезах. */
 import { contour, cutRing, presetWorktop } from "../../../services/worktop.js";
 import { CUT_MAP } from "../../../data/worktop-options.js";
-import { hob } from "./appliances.js";
+import { hob } from "./cooking.js";
 import { faucet } from "./bath.js";
 import { sink } from "./home.js";
 import { face, plate, skin } from "../plate.js";

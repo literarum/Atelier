@@ -62,7 +62,7 @@ export function overviewPanel(data) {
     </section>
     <section><h3 class="label">Экспорт</h3><div class="stack">
       ${actionButton("pdf", "printer", "PDF в масштабе")}
-      ${actionButton("exportCsv", "download", "Экспликация CSV")}
+      ${actionButton("exportCsv", "upload", "Экспликация CSV")}
       ${actionButton("exportPlan", "image", "План PNG")}
       ${actionButton("exportScene", "image", "3D-вид PNG")}</div>
     </section>

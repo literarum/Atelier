@@ -1,6 +1,7 @@
 /** Кухонный гарнитур: ряд модулей с общей столешницей, цоколем и верхними шкафами. */
-import { dishwasher, fridge, hood, ovenFace, washer } from "./appliances.js";
 import { cabinet } from "./cabinet.js";
+import { hood, ovenFace } from "./cooking.js";
+import { dishwasher, fridge, washer } from "./cooling.js";
 import { buildWorktop } from "./worktop.js";
 import { kitchenWorktops } from "../../../services/worktop.js";
 
@@ -24,6 +25,7 @@ export function kitchenrun(k, o, p = {}) {
   const spec = (columns, extra = {}) => ({ t: 0.016, back: true, base: "none", baseH: 0, top: 0, over: 0, style, handle, edge: 1, sliding: 0, gap: 0.003, rails: true, columns, ...extra });
   const single = (cells) => [{ w: null, cells }];
   const [bodyD, bodyH] = [o.d - OVER, o.h - (o.worktop?.t ?? TOP)];
+  const stuff = { stuff: p.stuff ?? "kitchen" };
   let x = -o.w / 2;
   let run = null;
   const flush = () => {
@@ -62,8 +64,8 @@ export function kitchenrun(k, o, p = {}) {
         else if (m.kind === "washer") k.at([0, -PLINTH, 0], () => k.as({ main: "unit" }, () => washer(k, { w: w - 0.004, d: bodyD, h: bodyH - 0.004 }, {})));
         else if (m.kind === "hob") {
           cabinet(k, { ...size, build: { ...spec(single([cell("empty")])), back: true } });
-          k.at([0, size.h / 2, size.d / 2 + 0.001], () => ovenFace(k, w - 0.006, size.h - 0.004));
-        } else cabinet(k, { ...size, build: spec(single(m.kind === "drawers" ? [cell("drawers", "none", 3)] : [cell("shelves", w > 0.5 ? "pair" : "left", 1)])) });
+          k.at([0, size.h / 2, size.d / 2 + 0.001], () => ovenFace(k, w - 0.006, size.h - 0.004, size.d - 0.07));
+        } else cabinet(k, { ...size, build: spec(single(m.kind === "drawers" ? [cell("drawers", "none", 3)] : [cell("shelves", w > 0.5 ? "pair" : "left", 1)])) }, stuff);
       });
     }
     x += w;

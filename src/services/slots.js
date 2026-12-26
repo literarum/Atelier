@@ -6,7 +6,7 @@ import { DEFAULT_FINISH, LEGACY_NAMES } from "../data/materials.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { PLAIN_CEILING, finishOf } from "./finish.js";
 import { pointModel } from "./furnish.js";
-import { hasLeaf, styleOf } from "./openings.js";
+import { doorShape, hasLeaf, styleOf } from "./openings.js";
 
 const row = (slot, [label, purpose], choice, usual) => {
   const id = choice?.id ?? choice ?? usual;
@@ -54,12 +54,27 @@ export function wallSlot(wall, key, room) {
   return finishRow(key, room.name, "wall", type, color);
 }
 
+/** Какие части есть у двери: остальные показывать незачем. */
+const PART_SHOWN = {
+  frame: (o) => !["empty", "round"].includes(styleOf(o)),
+  casing: (o) => doorShape(o).sides.length > 0,
+  threshold: (o) => ["wood", "high"].includes(doorShape(o).fit.threshold),
+  glass: (o, design) => hasLeaf(o) && (["glass", "loft"].includes(design) || (o.fit?.transom ?? 0) > 0),
+};
 export function openingSlots(o) {
   const design = o.design ?? (styleOf(o) === "entry" ? "entry" : "flat");
   return OPENING_SLOTS[o.kind]
-    .filter(([slot]) => (slot === "frame" ? styleOf(o) !== "empty" : o.kind === "window" || (hasLeaf(o) && (slot !== "glass" || ["glass", "loft"].includes(design)))))
-    // Наличник повторяет полотно, пока для него не выбран свой материал.
-    .map(([slot, label, purpose, usual]) => row(slot, [label, purpose], o.mats?.[slot] ?? (slot === "frame" ? o.mats?.main : undefined), usual));
+    .filter(([slot]) => PART_SHOWN[slot]?.(o, design) ?? (o.kind === "window" || hasLeaf(o)))
+    .map(([slot, label, purpose, usual]) => row(slot, [label, purpose], own(o, slot), usual));
+}
+/** Коробка и наличник повторяют полотно, пока для них не выбран свой материал. */
+const FOLLOWS = { frame: ["main"], casing: ["frame", "main"], threshold: ["frame", "main"] };
+const own = (o, slot) => [slot, ...(FOLLOWS[slot] ?? [])].map((key) => o.mats?.[key]).find(Boolean);
+const TINTS = { clear: "glass.clear", frost: "glass.frosted", bronze: "glass.bronze", grey: "glass.graphite" };
+/** Материалы всех частей модели. */
+export function openingMats(o) {
+  const mats = Object.fromEntries(OPENING_SLOTS[o.kind].map(([slot, , , usual]) => [slot, own(o, slot) ?? usual]));
+  return o.kind === "window" ? { railing: "coated.graphite", ...(o.fit?.tint && { glass: TINTS[o.fit.tint] }), ...mats } : { frosted: "glass.frosted", ...mats };
 }
 
 export function pointSlots(p) {

@@ -1,4 +1,5 @@
 /** Поиск свободного места для нового предмета. */
+import { ceilingHeight, isHung } from "./ceiling.js";
 import { WALL } from "../core/constants.js";
 import { round } from "../core/utils.js";
 import { CATALOG_MAP, isFlat, shapeOf } from "../data/catalog.js";
@@ -20,7 +21,10 @@ const WALL_STEP = 0.05;
 /** Место для нового предмета: на своей опоре, у стены, если ему там положено стоять, иначе ближе к центру. */
 export function placeNew(o, target, data) {
   const { on, free } = CATALOG_MAP.get(o.type);
-  return (on && onTop(o, on, target, data)) || (!free && !isFlat(o) && alongWall(o, target, data)) || findPlacement(o, target, data);
+  const placed = (on && onTop(o, on, target, data)) || (!free && !isFlat(o) && alongWall(o, target, data)) || findPlacement(o, target, data);
+  // Люстра висит под потолком той комнаты, куда попала, а не на обычных 2,5 м.
+  if (placed && isHung(o)) o.z = round(Math.max(0, ceilingHeight(data.settings, target) - o.h));
+  return placed;
 }
 /** Выше этого предмета сверху ничего не ставят. */
 const REACH = 1.3;

@@ -20,19 +20,23 @@ import { sightFrom } from "../../services/sight.js";
 import { sunPosition } from "../../services/sun.js";
 import { FrameQueue } from "./frame-queue.js";
 import { MaterialLibrary } from "./material-library.js";
+import { GRAIN } from "./material-patch.js";
 import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
 import { Sky, skyState } from "./sky.js";
 import { HIDDEN_LAYER, Stage } from "./stage.js";
 
 export const TIERS = Object.freeze({
-  high: { texture: 1024, large: 2048, keep: 90, shadow: 4096, lamps: 4, lampShadow: 512, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
-  mid: { texture: 512, large: 1024, keep: 60, shadow: 2048, lamps: 2, lampShadow: 256, samples: 4, occlusion: true, bloom: true, still: 20, pixels: 1.8e6, ratio: 1.75, reflect: 128, mirror: 0.6, budget: 12 },
+  high: { texture: 1024, large: 2048, keep: 90, shadow: 4096, lamps: 4, lampShadow: 1024, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
+  mid: { texture: 512, large: 1024, keep: 60, shadow: 2048, lamps: 3, lampShadow: 512, samples: 4, occlusion: true, bloom: true, still: 20, pixels: 1.8e6, ratio: 1.75, reflect: 128, mirror: 0.6, budget: 12 },
   low: { texture: 256, large: 512, keep: 40, shadow: 1024, lamps: 0, lampShadow: 0, samples: 4, occlusion: false, bloom: false, still: 0, pixels: 7e5, ratio: 1.5, reflect: 64, mirror: 0, budget: 40 },
 });
 const SUN = 24;
 /** Лампы в сцене ярче, чем по отношению к солнцу в жизни: глаз привыкает к полумраку, а экран — нет. */
 const LAMP = 1 / (4 * Math.PI * 42);
+const ADAPTED = 0.26;
+/** За столько секунд тень переходит от одной лампы к другой. */
+const FADE = 0.35;
 const STUDIO = [-0.55, 1, 0.42];
 
 /** Уровень качества по видеокарте: программная отрисовка и слабые телефоны получают лёгкий режим. */
@@ -51,9 +55,9 @@ export function kelvinColor(k) {
   const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755;
   const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
   const c = new Color().setRGB(...[r, g, b].map((v) => clamp(v / 255, 0, 1)), "srgb");
-  // Баланс белого камеры наполовину компенсирует желтизну ламп.
+  // Глаз привыкает к жёлтому свету ламп: каналы сближаются пропорционально, как при хроматической адаптации, а не разбавляются белым.
   const peak = Math.max(c.r, c.g, c.b);
-  return c.multiplyScalar(1 / peak).lerp(new Color(1, 1, 1), 0.66);
+  return c.setRGB(...[c.r, c.g, c.b].map((v) => Math.max(0.02, v / peak) ** ADAPTED));
 }
 
 /** Драйвер, который не собирает и простейшую программу, не соберёт и остальные. */
@@ -108,14 +112,14 @@ export class Engine {
       const light = new PointLight(0xffffff, 0, 0, 2);
       light.castShadow = true;
       light.shadow.mapSize.set(this.tier.lampShadow, this.tier.lampShadow);
-      Object.assign(light.shadow, { normalBias: 0.02, bias: -0.004, radius: 3 });
+      Object.assign(light.shadow, { normalBias: 0.014, bias: -0.0016, radius: this.tier.lampShadow / 90 });
       light.shadow.camera.near = 0.04;
       light.shadow.camera.far = 14;
       light.visible = false;
       this.stage.scene.add(light);
       return light;
     });
-    Object.assign(this, { exposure: 1, goal: 1, mode: "", captures: [], lampKey: "", evening: 0, frames: 0 });
+    Object.assign(this, { exposure: 1, goal: 1, mode: "", captures: [], lampKey: "", frames: 0, slots: this.points.map(() => ({ id: null, part: 0 })) });
   }
 
   /** @param view {{cutSides, hidden, ceiling, walking}} */
@@ -157,7 +161,7 @@ export class Engine {
   }
 
   /** Расставляет лампы: ближайшие к камере — с тенями, остальные светят только в своей комнате. */
-  #lamps() {
+  #lamps(seconds) {
     const { settings } = this.data;
     const list = settings.lamps ? this.stage.lamps().map((l) => ({ ...l, color: kelvinColor(l.kelvin).multiplyScalar(l.power * LAMP) })) : [];
     if (this.calm) {
@@ -170,29 +174,60 @@ export class Engine {
     }
     this.lampList = list;
     const eye = this.camera.position;
+    const byId = new Map(list.map((l) => [l.id, l]));
+    const held = new Set(this.slots.map((s) => s.id));
+    // Лампа, у которой тень уже есть, уступает место, только если другая заметно ближе: иначе на ходу тени мигали бы.
     const near = list
-      .filter((l) => !l.fill)
-      .map((l) => ({ l, far: eye.distanceTo(new Vector3(...l.position)) }))
+      .filter((l) => !l.fill && !l.soft)
+      .map((l) => ({ l, far: eye.distanceTo(new Vector3(...l.position)) * (held.has(l.id) ? 0.75 : 1) }))
       .sort((a, b) => a.far - b.far)
       .slice(0, this.points.length)
-      .map(({ l }) => l);
-    const key = near.map((l) => l.id).join();
-    const chosen = new Set(near);
+      .map(({ l }) => l.id);
+    this.#share(new Set(near), byId, seconds);
+    const key = this.slots.map((s) => s.id).join();
     this.points.forEach((light, i) => {
-      const lamp = near[i];
+      const { id, part } = this.slots[i];
+      const lamp = byId.get(id);
       light.visible = settings.lamps && list.length > 0;
-      light.intensity = lamp ? 1 : 0;
+      light.intensity = lamp ? part : 0;
       if (!lamp) return;
       light.position.set(...lamp.position);
       light.color.copy(lamp.color);
+      light.decay = lamp.down ? 2.001 : 2;
     });
+    const parts = new Map(this.slots.map((s) => [s.id, s.part]));
+    const rest = (l) => ({ ...l, color: l.color.clone().multiplyScalar(1 - (parts.get(l.id) ?? 0)) });
     for (const room of [...this.stage.rooms.values(), this.stage.outside]) {
       room.lamps = list.filter((l) => l.room === room).sort((a, b) => b.power - a.power);
-      room.setLamps(room.uniforms, room.lamps.filter((l) => !chosen.has(l)));
+      room.setLamps(room.uniforms, room.lamps.filter((l) => (parts.get(l.id) ?? 0) < 1).map(rest));
     }
     if (key !== this.lampKey) this.shadowDirty = true;
     this.lampKey = key;
     this.stage.setGlow(settings.lamps ? 7 : 0, this.view.closed ? 0.9 : 0.5);
+  }
+
+  /** Передаёт карты теней нужным лампам: прежняя плавно отдаёт свет общему расчёту, новая так же плавно его забирает. */
+  #share(wanted, byId, seconds) {
+    const { slots } = this;
+    const first = !slots.some((s) => s.id);
+    const step = first || seconds > 1 ? 1 : seconds / FADE;
+    for (const slot of slots) {
+      const keep = wanted.has(slot.id);
+      if (slot.id && !byId.has(slot.id)) Object.assign(slot, { id: null, part: 0 });
+      else if (slot.id && !keep) {
+        slot.part = Math.max(0, slot.part - step);
+        if (!slot.part) slot.id = null;
+      }
+    }
+    const waiting = [...wanted].filter((id) => !slots.some((s) => s.id === id));
+    for (const slot of slots) {
+      if (!slot.id && waiting.length) Object.assign(slot, { id: waiting.shift(), part: 0 });
+      if (slot.id && wanted.has(slot.id)) slot.part = Math.min(1, slot.part + step);
+    }
+    const parts = slots.map((s) => s.part).join();
+    if (parts !== this.shares) this.pipeline.restart();
+    this.shares = parts;
+    this.sharing = slots.some((s) => s.part > 0 && s.part < 1);
   }
 
   /** @param pixels предел площади кадра; для снимка он больше обычного */
@@ -237,7 +272,7 @@ export class Engine {
       pipeline.restart();
       if (!stage.pending.length) this.needsLight = true;
     }
-    this.#lamps();
+    this.#lamps(seconds);
     this.#light(moving);
     const swinging = stage.animate(seconds);
     if (swinging || this.wasSwinging) {
@@ -252,6 +287,7 @@ export class Engine {
     if (n === 0 || (still && n < tier.still)) {
       this.#aimSun(n);
       this.#jitter(n);
+      GRAIN.value = n % 64;
       if (n === 0 || (still && n % 4 === 0)) this.#mirrors();
       pipeline.add(stage.scene, this.camera, (n * 0.618034) % 1);
       this.camera.clearViewOffset();
@@ -270,11 +306,11 @@ export class Engine {
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
       bloom: this.view.closed,
-      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1, 1, 1.01] : [1.07, 1, 0.9]) : this.view.closed ? [0.95, 1, 1.09] : [1.01, 1, 0.985],
+      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1, 1, 1.01] : [1.07, 1, 0.9]) : this.view.closed ? [0.97, 1.01, 1.07] : [1.01, 1, 0.985],
     });
     this.frames++;
     this.queue.push();
-    return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);
+    return !this.ready || swinging || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
   }
   /** Видеокарта ещё занята прежними кадрами. */
   get busy() {
@@ -336,7 +372,7 @@ export class Engine {
     d.addScaledVector(side, Math.cos(a) * r).addScaledVector(new Vector3().crossVectors(d, side), Math.sin(a) * r);
     aim(sun, d.toArray(), stage.area);
     this.points.forEach((light, i) => {
-      const lamp = this.lampList?.filter((l) => !l.fill).find((l) => l.id === this.lampKey.split(",")[i]);
+      const lamp = this.lampList?.filter((l) => !l.fill && !l.soft).find((l) => l.id === this.lampKey.split(",")[i]);
       if (lamp) light.position.set(...lamp.position).add(new Vector3(Math.cos(a), Math.sin(a * 1.7), Math.sin(a)).multiplyScalar(n ? 0.035 * Math.sqrt((n * 0.5698403) % 1) : 0));
     });
     if (n || this.shadowDirty) this.renderer.shadowMap.needsUpdate = true;
@@ -351,7 +387,9 @@ export class Engine {
     const base = this.view.closed ? 0 : 1.24;
     if (base) this.goal = base;
     else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
-      this.goal = clamp(0.54 / this.pipeline.luminance() ** 0.86, 0.12, 6);
+      // Вечером глаз привыкает не до конца: углы остаются тёмными, а свет ламп — светом.
+      const evening = this.data.settings.lamps && this.dayLight < 0.3;
+      this.goal = clamp((evening ? 0.4 : 0.54) / this.pipeline.luminance() ** (evening ? 0.8 : 0.86), 0.12, 6);
       // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
       if (!this.metered) this.snap = true;
       this.metered = this.ready;

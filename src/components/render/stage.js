@@ -1,20 +1,26 @@
 /** Сцена квартиры: держит модели, стены и лампы в согласии с проектом и меняет только то, что изменилось. */
-import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Scene } from "../../../vendor/three.js";
+import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Scene, Vector3 } from "../../../vendor/three.js";
 import { COLORS } from "../../core/constants.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
+import { ceilingHeight, ceilingLamps } from "../../services/ceiling.js";
 import { PLAIN_CEILING, PLAIN_FLOOR, finishOf } from "../../services/finish.js";
 import { furnish } from "../../services/furnish.js";
 import { bounds, contains } from "../../services/geometry.js";
+import { openingMats } from "../../services/slots.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { activeOpenings, activeWalls, allWalls, onWall, placeOn, roomsBeside, wallThickness } from "../../services/walls.js";
-import { zoneKey, zoneParts } from "../../services/zones.js";
+import { floorLevel, isBalcony, isOutdoor, shellOf, zoneKey, zoneParts } from "../../services/zones.js";
 import { isCut } from "../scene/scene-walls.js";
+import { buildCeiling } from "./ceiling.js";
 import { buildModel } from "./models/index.js";
-import { buildDoor, buildRailing, buildWindow } from "./models/openings.js";
-import { poseMatrix } from "./pose.js";
+import { buildDoor } from "./models/doors.js";
+import { buildRailing } from "./models/railing.js";
+import { buildWindow } from "./models/windows.js";
+import { advance, linked, poseMatrix, reveal } from "./pose.js";
 import { RoomLight, boxProxy, tint } from "./room-light.js";
-import { CUT_HEIGHT, cornerPosts, flat, trims, wallFaces, wallGeometry } from "./shell.js";
+import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, wallFaces, wallGeometry } from "./shell.js";
 import { groundShadow, placeGround, pointSpec } from "./stage-parts.js";
+import { trims } from "./trims.js";
 import { roomUniforms } from "./material-patch.js";
 
 const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
@@ -73,7 +79,7 @@ export class Stage {
     this.roomOf = new Map();
     for (const r of data.rooms) {
       const key = zoneKey(r);
-      if (r.kind === "balcony") {
+      if (isOutdoor(r)) {
         this.roomOf.set(r.id, this.outside);
         continue;
       }
@@ -81,8 +87,8 @@ export class Stage {
         seen.add(key);
         const parts = zoneParts(data.rooms, r);
         const wall = data.settings.wallThickness / 2;
-        if (!this.rooms.has(key)) this.rooms.set(key, new RoomLight(key, parts, data.settings.wallHeight, wall));
-        this.rooms.get(key).update(parts, data.settings.wallHeight, wall);
+        if (!this.rooms.has(key)) this.rooms.set(key, new RoomLight(key, parts, ceilingHeight(data.settings, r), wall));
+        this.rooms.get(key).update(parts, ceilingHeight(data.settings, r), wall);
       }
       this.roomOf.set(r.id, this.rooms.get(key));
     }
@@ -124,28 +130,38 @@ export class Stage {
       const parts = zoneParts(data.rooms, room);
       const light = this.roomOf.get(room.id);
       const box = bounds(parts);
-      const balcony = room.kind === "balcony";
+      const outdoor = isOutdoor(room);
       const origin = [box.x + s.wallThickness / 2, box.y + s.wallThickness / 2];
       const [id, options] = finishOf(room.floor ?? "plain", room.color, s.materials ? room.lay : null);
       const floor = s.materials ? library.surface(light, id, { ...options, large: true }) : library.surface(light, PLAIN_FLOOR, { color: room.color });
       const tag = { kind: "room", ids: parts.map((p) => p.id), zone: key };
-      this.#mesh(group, flat(parts, balcony ? -0.05 : 0, true, origin), floor, { cast: false, tag });
-      if (balcony) continue;
+      this.#mesh(group, flat(parts, floorLevel(room), true, origin), floor, { cast: false, tag });
+      if (outdoor) {
+        if (view.ceiling && shellOf(room).roof === "slab") this.#mesh(group, flat(parts, s.wallHeight, false, origin), library.surface(light, ...finishOf(room.ceiling?.type ?? PLAIN_CEILING,
+          room.ceiling?.color)), { cast: false, tag });
+        continue;
+      }
       this.#slab(group, parts);
       if (view.closed) this.#mesh(casters, flat(parts, s.wallHeight + 0.02, true, origin), casterMaterial, { receive: false });
       if (view.ceiling) {
         const c = room.ceiling ?? {};
         const [cid, copt] = finishOf(c.type ?? PLAIN_CEILING, c.color, c.lay);
-        this.#mesh(group, flat(parts, s.wallHeight, false, origin), library.surface(light, cid, { ...copt, large: true }), { cast: false, tag });
+        const { surface, parts: details } = buildCeiling(data, room, parts);
+        this.#mesh(group, surface, library.surface(light, cid, { ...copt, large: true }), { cast: false, tag });
+        const looks = { main: { id: cid, color: copt.color }, track: "coated.black", spot: "coated.white" };
+        for (const [slot, geometry] of details) this.#mesh(group, geometry, library.part(light, slot, looks[slot]), { cast: false, tag });
       }
     }
     if (!s.walls) return;
     const cap = library.surface(this.outside, "paintmatt.white", { color: COLORS.wall });
     const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
     const heights = new Map();
+    const solid = this.walls.filter((w) => !w.balconyExterior);
+    const reach = cornerReach(solid, s);
     for (const wall of this.walls) {
       if (wall.balconyExterior) {
-        const model = this.#model(["rail", wall.end - wall.start], () => buildRailing(wall.end - wall.start));
+        const { rail, railH } = shellOf(roomsBeside(wall, data).a ?? roomsBeside(wall, data).b);
+        const model = this.#model(["rail", wall.end - wall.start, rail, railH], () => buildRailing(wall.end - wall.start, rail, railH));
         const [x, z] = pointAt(wall, middleOf(wall));
         this.#place(group, model, { room: this.outside, matrix: this.#wallMatrix(wall, x, z), mats: { railing: "coated.graphite", plinth: "enamelmatt.white" }, tag: { kind: "wall", id: wall.id } });
         continue;
@@ -154,9 +170,9 @@ export class Stage {
       const height = cut ? CUT_HEIGHT : s.wallHeight;
       heights.set(wall, height);
       const beside = roomsBeside(wall, data);
-      const inner = this.roomOf.get((beside.a?.kind !== "balcony" && beside.a?.id) || beside.b?.id) ?? this.outside;
+      const inner = this.roomOf.get((!isOutdoor(beside.a) && beside.a?.id) || beside.b?.id) ?? this.outside;
       const origins = Object.fromEntries([-1, 1].map((side) => [side, faces.get(`${wall.id}:${side}`)?.spans[0][0]]));
-      const g = wallGeometry(wall, this.openings, s, height, origins);
+      const g = wallGeometry(wall, this.openings, s, height, { origins, reach: reach.get(wall), tips: openTips(solid, wall) });
       const tag = { kind: "wall", id: wall.id };
       for (const side of [-1, 1]) {
         const face = faces.get(`${wall.id}:${side}`);
@@ -165,8 +181,8 @@ export class Stage {
         const [id, options] = face ? finishOf(finish.type, finish.color, finish.lay) : ["paintmatt.white", { color: COLORS.wall }];
         this.#mesh(group, g.faces[side], library.surface(light, id, options), { cast: !view.closed, tag });
         if (face && !cut && light !== this.outside)
-          for (const [slot, geometry] of trims(face, face.room, s)) {
-            this.#mesh(group, geometry, slot === "glow" || slot === "dark" ? library.slot(light, slot) : library.part(light, slot, face.room[`${slot}Material`] ?? "enamelmatt.white"), { cast: false, tag });
+          for (const [slot, geometry] of trims(face, face.room, s, ceilingHeight(s, face.room), view.ceiling)) {
+            this.#mesh(group, geometry, ["glow", "dark", "opal"].includes(slot) ? library.slot(light, slot) : library.part(light, slot, face.room[`${slot}Material`] ?? "enamelmatt.white"), { cast: false, tag });
           }
       }
       this.#mesh(group, g.body, view.ceiling && !cut ? library.surface(inner, "paintmatt.white", { color: COLORS.wall }) : cap, { cast: !view.closed, tag });
@@ -175,7 +191,8 @@ export class Stage {
         for (const geometry of [full.faces[-1], full.faces[1], full.body]) this.#mesh(casters, geometry, casterMaterial, { receive: false });
       }
     }
-    const posts = cornerPosts([...heights.keys()], s, (w) => heights.get(w));
+    const jointed = solid.some((w) => w.axis === "s");
+    const posts = (!view.closed || jointed) && cornerPosts([...heights.keys()], s, (w) => heights.get(w));
     if (posts) this.#mesh(group, posts, cap, { cast: !view.closed });
     if (view.closed) {
       const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03);
@@ -212,23 +229,22 @@ export class Stage {
       if (!wall || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) continue;
       const t = wallThickness(wall, data.settings);
       const beside = roomsBeside(wall, data);
-      const indoor = (r) => r && r.kind !== "balcony";
+      const indoor = (r) => r && !isOutdoor(r) && !(o.glazing === undefined && isBalcony(r));
       const inside = indoor(beside.b) ? 1 : -1;
       const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
       const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : buildWindow(o, t, inside)));
       const [x, z] = pointAt(wall, placeOn(wall, o));
       const room = this.roomOf.get((inside > 0 ? beside.b : beside.a)?.id) ?? this.outside;
       const both = o.kind === "door" ? (this.roomOf.get((o.flip ? beside.b : beside.a)?.id) ?? room) : room;
-      const mats =
-        o.kind === "door"
-          ? { main: "enamelmatt.white", frame: "enamelmatt.white", handle: "metal.steel", ...o.mats }
-          : { main: "enamelmatt.white", sill: "quartz.white", handle: "metal.steel", railing: "coated.graphite", drip: "coated.white", ...o.mats };
-      if (o.kind === "door" && !o.mats?.frame) mats.frame = mats.main;
+      const own = (o.flip ? beside.a : beside.b) ?? beside.a ?? beside.b;
+      const { type, color } = own?.finish ?? { type: "paint", color: COLORS.wall };
+      const [plaster, look] = finishOf(type, color);
+      const mats = { reveal: { id: plaster, color: look.color }, ...openingMats(o) };
       this.#place(group, model, {
         room: both === this.outside ? room : both,
         matrix: this.#wallMatrix(wall, x, z),
         mats,
-        tag: { kind: "opening", id: o.id },
+        tag: o.glazing ? { kind: "wall", id: o.glazing } : { kind: "opening", id: o.id },
         key: `opening:${o.id}`,
         open: o.kind === "door" ? 1 : 0,
         cast: true,
@@ -275,6 +291,7 @@ export class Stage {
       pose(entry);
       return entry;
     });
+    reveal(moving);
     if (key && moving.length) this.motions.set(key, moving);
     group.add(holder);
     return holder;
@@ -295,13 +312,14 @@ export class Stage {
     for (const [key, { item, kind }] of wanted) {
       const spec = kind === "object" ? furnish(item) : pointSpec(item, s.wallHeight);
       if (!spec) continue;
-      const matrix = new Matrix4().makeRotationY(-item.rotation * DEGREE).setPosition(item.x, spec.y ?? item.z ?? 0, item.y);
+      const matrix = new Matrix4().makeRotationY(-item.rotation * DEGREE).setPosition(item.x, spec.y ?? item.z ?? 0, item.y).scale(new Vector3(item.mirror ? -1 : 1, 1, 1));
       const room = this.roomAt(item.x + (spec.lean?.[0] ?? 0), item.y + (spec.lean?.[1] ?? 0));
       const id = JSON.stringify([spec.model, spec.size]);
       const look = JSON.stringify([id, spec.mats, room.id]);
       const old = this.items.get(key);
       if (old?.look === look) {
         old.holder.matrix.copy(matrix);
+        if (old.item.open !== item.open) this.motions.get(key)?.forEach((m) => (m.goal = item.open ? 1 : 0));
         old.item = item;
         continue;
       }
@@ -314,7 +332,7 @@ export class Stage {
     const old = this.items.get(key);
     if (old) release(old.holder);
     const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
-    const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, cast: !LIGHTS.has(spec.model[0]) });
+    const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: item.open ? 1 : 0, cast: !LIGHTS.has(spec.model[0]) });
     this.items.set(key, { holder, look, lights: model.lights, item, spec, room });
   }
   /** Оставляет в кадре видимые предметы. @param sees проверка из services/sight.js; null — видны все. @returns {boolean} изменился ли набор */
@@ -347,6 +365,13 @@ export class Stage {
       const position = [0, 1, 2].map((r) => m[r] * center[0] + m[4 + r] * center[1] + m[8 + r] * center[2] + m[12 + r]);
       list.push({ id: item.id, room, position, power: lights.reduce((sum, l) => sum + l.power, 0), kelvin: lights[0].kelvin, down: lights.every((l) => l.down) });
     }
+    const seen = new Set();
+    for (const r of this.data.rooms) {
+      if (seen.has(zoneKey(r)) || !r.over) continue;
+      seen.add(zoneKey(r));
+      const room = this.roomOf.get(r.id);
+      ceilingLamps(this.data, r).forEach((lamp, i) => list.push({ id: `over:${zoneKey(r)}:${i}`, room, ...lamp }));
+    }
     return list;
   }
 
@@ -361,13 +386,14 @@ export class Stage {
     };
     for (const r of data.rooms) {
       const room = this.roomOf.get(r.id);
-      put(room, tint(flat([r], r.kind === "balcony" ? -0.05 : 0, true, [0, 0]), r.color, 0.9));
-      if (closed && room !== this.outside) put(room, tint(flat([r], s.wallHeight, false, [0, 0]), r.ceiling?.color ?? "#f4f3ef"));
+      put(room, tint(flat([r], floorLevel(r), true, [0, 0]), r.color, 0.9));
+      if (closed && room !== this.outside) put(room, tint(flat([r], ceilingHeight(s, r), false, [0, 0]), r.ceiling?.color ?? "#f4f3ef"));
     }
     const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
-    for (const wall of s.walls ? this.walls : []) {
-      if (wall.balconyExterior) continue;
-      const g = wallGeometry(wall, this.openings, s, s.wallHeight);
+    const solid = s.walls ? this.walls.filter((w) => !w.balconyExterior) : [];
+    const reach = cornerReach(solid, s);
+    for (const wall of solid) {
+      const g = wallGeometry(wall, this.openings, s, s.wallHeight, { reach: reach.get(wall), tips: openTips(solid, wall) });
       let inner = this.outside;
       for (const side of [-1, 1]) {
         const face = faces.get(`${wall.id}:${side}`);
@@ -407,7 +433,7 @@ export class Stage {
   toggle(key, part = null) {
     const list = this.motions.get(key);
     if (!list) return null;
-    const chosen = part === null ? list : [list[part]];
+    const chosen = part === null ? list : linked(list, part);
     const goal = chosen.every((m) => m.goal < 0.5) ? 1 : 0;
     chosen.forEach((m) => (m.goal = goal));
     return goal === 1;
@@ -416,18 +442,20 @@ export class Stage {
   animate(seconds) {
     let busy = false;
     for (const list of this.motions.values()) {
+      let moved = false;
       for (const m of list) {
-        const rest = m.goal - m.state;
-        if (!rest) continue;
-        m.state = Math.abs(rest) < 0.004 ? m.goal : m.state + rest * (1 - Math.exp(-seconds * 6));
+        const { state } = m;
+        busy = advance(m, seconds) || busy;
+        if (m.state === state) continue;
         pose(m);
-        busy ||= m.state !== m.goal;
+        moved = true;
       }
+      if (moved) reveal(list);
     }
     return busy;
   }
   isOpen(key) {
-    return this.motions.get(key)?.some((m) => m.goal > 0.5) ?? true;
+    return this.motions.get(key)?.some((m) => m.goal > 0.5 && !m.part.motion.inside) ?? true;
   }
 
   /** Включает свечение плафонов и экранов. */

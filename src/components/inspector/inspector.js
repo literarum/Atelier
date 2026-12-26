@@ -33,6 +33,9 @@ export class Inspector {
       actions.run("clearSelection");
       $("inspectorTitle").focus();
     });
+    // Раскрытые разделы настройки не схлопываются, когда панель обновляется после правки.
+    this.unfolded = new Set();
+    this.body.addEventListener("toggle", ({ target }) => target.dataset?.fold && this.unfolded[target.open ? "add" : "delete"](target.dataset.fold), true);
     this.update();
   }
 
@@ -45,6 +48,7 @@ export class Inspector {
     $("clearSelection").hidden = !selected;
     const parts = selected ? [PANELS[selection.kind](selected, data), costSection(selection, selected, data)] : [overviewPanel(data)];
     render(this.body, html`${this.costFirst ? parts.reverse() : parts}`);
+    for (const fold of this.body.querySelectorAll("[data-fold]")) fold.open = this.unfolded.has(fold.dataset.fold);
     const key = selected ? `${selection.kind}:${selection.id ?? "group"}` : "";
     if (key !== this.shownKey) $("inspectorScroll").scrollTop = 0;
     this.shownKey = key;

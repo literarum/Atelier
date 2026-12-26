@@ -7,6 +7,8 @@ import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { POINT_MAP } from "../data/utilities.js";
 import { budgetValid } from "./budget-edit.js";
 import { cabinetValid } from "./cabinet.js";
+import { overValid } from "./ceiling.js";
+import { fitValid } from "./fit.js";
 import { knownFinish, layValid } from "./finish.js";
 import { matValid, matsValid, paramsValid } from "./furnish.js";
 import { roomsOverlap } from "./geometry.js";
@@ -72,6 +74,9 @@ function checkRoom(r) {
   const listed = (options, value) => value === undefined || options.some(([key]) => key === value);
   const trim = [r.plinthMaterial, r.corniceMaterial].every((m) => m === undefined || matValid(m));
   if (!listed(PLINTHS, r.plinth) || !listed(CORNICES, r.cornice) || !trim) fail("Неизвестный плинтус или карниз");
+  if (!fitValid("trim", r.trim)) fail("Неизвестная настройка плинтуса или карниза");
+  if (!fitValid("shell", r.shell)) fail("Неизвестная настройка балкона");
+  if (!overValid(r.over)) fail("Неверное описание потолка");
   checkFinish(r.finish);
   if (r.survey !== undefined && !validSurvey(r.survey)) fail("Некорректные данные обмера");
 }
@@ -156,6 +161,7 @@ function checkOpeningShape(o, walls, all) {
     ![o.coord, o.at, o.width, o.height, o.sill].every(finite) ||
     (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
     (o.flip !== undefined && typeof o.flip !== "boolean") ||
+    !fitValid(o.kind, o.fit) ||
     (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
   if (!matsValid(o.mats) || (o.design !== undefined && !DOOR_DESIGNS.some(([key]) => key === o.design))) fail("Неизвестное исполнение двери или окна");
   const badStyle = o.style !== undefined && !OPENING_STYLES[o.kind]?.some(([key]) => key === o.style);

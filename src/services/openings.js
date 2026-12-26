@@ -4,6 +4,7 @@
  */
 import { DOOR_PRESETS, OPENING_DEFAULTS, OPENING_STYLES, WALL } from "../core/constants.js";
 import { clamp, finite, round, uid } from "../core/utils.js";
+import { fitOf } from "./fit.js";
 import { corners, polysOverlap } from "./geometry.js";
 import { frame, pointAt } from "./lines.js";
 import { activeOpenings, allWalls, onWallLine, placeOn, wallAtPoint, wallsOf } from "./walls.js";
@@ -14,10 +15,13 @@ const FRAME_ALLOWANCE = 0.11;
 const MIN_WIDTH = 0.35;
 
 export const styleOf = (o) => o.style ?? (o.kind === "door" ? "swing" : "single");
+/** Как проём показан на плане: распашной, двустворчатый, раздвижной или пустой. */
+const FAMILY = { entry: "swing", bifold: "swing", pocket: "sliding", folding: "sliding", round: "arch", empty: "arch" };
+export const doorFamily = (o) => FAMILY[styleOf(o)] ?? styleOf(o);
 /** Раздвижная дверь и арка не занимают место при открывании. */
-export const isSwinging = (o) => o.kind === "door" && ["swing", "double", "entry"].includes(styleOf(o));
+export const isSwinging = (o) => o.kind === "door" && ["swing", "double", "entry", "bifold"].includes(styleOf(o));
 /** У арки и пустого проёма полотна нет. */
-export const hasLeaf = (o) => o.kind === "door" && !["arch", "empty"].includes(styleOf(o));
+export const hasLeaf = (o) => o.kind === "door" && doorFamily(o) !== "arch";
 export const doorLeaf = (o) => o.leafWidth ?? Math.max(MIN_WIDTH, o.width - FRAME_ALLOWANCE);
 export const doorPreset = (o) =>
   DOOR_PRESETS.find((p) => Math.abs(p.opening - o.width) < 0.002 && Math.abs(p.leaf - (o.leafWidth ?? p.leaf)) < 0.002);
@@ -97,7 +101,7 @@ export function fitIntoWall(o, walls) {
 
 /** Сектор открывания одного полотна в виде многоугольника. */
 export function doorSweep(o) {
-  return sector(o, o.hinge === "end" ? -1 : 1, doorLeaf(o));
+  return sector(o, o.hinge === "end" ? -1 : 1, doorLeaf(o) / (styleOf(o) === "bifold" ? 2 : 1));
 }
 function sector(o, side, leaf) {
   const steps = 16;
@@ -122,3 +126,48 @@ export function doorSweeps(o) {
 export const conflictsDoorShape = (parts, data) =>
   activeOpenings(data).filter((p) => doorSweeps(p).some((sweep) => parts.some((part) => polysOverlap(part, sweep, 0.01))));
 export const conflictsDoor = (o, data) => conflictsDoorShape([corners(o)], data);
+
+const USUAL_SASHES = { casement2: 2, casement3: 3, french: 2 };
+/**
+ * Створки окна слева направо, если смотреть из комнаты: fix, left, right, tiltleft, tiltright, tilt, top или slide.
+ * Петли по умолчанию — у краёв окна, средняя створка тройного окна глухая.
+ */
+export function sashesOf(o) {
+  const style = styleOf(o);
+  const auto = USUAL_SASHES[style] ?? { panoramic: Math.max(1, Math.round(o.width / 0.9)), grid: Math.max(1, Math.round(o.width / 0.75)), slider: Math.max(2, Math.round(o.width / 0.85)) }[style] ?? 1;
+  const n = o.fit?.n || Math.min(8, auto);
+  return Array.from({ length: n }, (_, i) => {
+    const chosen = o.fit?.[`sash${i + 1}`];
+    if (chosen) return chosen;
+    if (style === "slider") return "slide";
+    if (style === "fixed" || (style === "panoramic" && i % 2 === 1) || (n === 3 && i === 1)) return "fix";
+    return n === 1 ? "tiltright" : i < n / 2 ? "tiltleft" : "tiltright";
+  });
+}
+
+/** Обычные значения для вида двери, если они отличаются от общих. */
+export const DOOR_USUAL = Object.freeze({
+  entry: { leafT: 0.07, threshold: "wood", lever: "plate", eye: true, hingeN: 3, casingAt: "open" },
+  sliding: { lever: "bar" }, pocket: { lever: "flush" }, bifold: { leafT: 0.034 }, arch: { casing: "flat" }, round: { casing: "none" },
+});
+export const doorFit = (o) => fitOf("door", o.fit, DOOR_USUAL[styleOf(o)]);
+/** Наличник отступает от края коробки: видна её кромка. */
+const SET = 0.012;
+/**
+ * Геометрия коробки. c — половина просвета между стойками, top — низ притолоки, edge — внутренний край наличника,
+ * sides — с каких сторон стены стоят наличники (−1 и 1 поперёк стены), flip — сторона открывания.
+ */
+export function doorShape(o) {
+  const fit = doorFit(o);
+  const flip = o.flip ? 1 : -1;
+  const c = hasLeaf(o) && o.leafWidth ? clamp(o.leafWidth / 2 + fit.gap, 0.15, o.width / 2 - 0.012) : o.width / 2 - (styleOf(o) === "round" ? 0 : fit.frame);
+  const hidden = fit.casing === "none" || (fit.edge === "flush" && isSwinging(o)) || styleOf(o) === "empty";
+  const sides = hidden ? [] : { both: [-1, 1], open: [flip], back: [-flip] }[fit.casingAt];
+  return { fit, flip, c, top: o.height - (styleOf(o) === "round" ? 0 : fit.frame), edge: c + SET + (fit.edge === "rebate" ? 0.01 : 0), sides };
+}
+/** Насколько наличник выходит за проём на стороне side: до него доходит плинтус. */
+export function casingReach(o, side) {
+  if (o.kind !== "door") return 0;
+  const { sides, edge, fit } = doorShape(o);
+  return sides.includes(side) ? Math.max(0, edge + fit.casingW - o.width / 2) : 0;
+}

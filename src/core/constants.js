@@ -51,6 +51,14 @@ export const OPENING_DEFAULTS = Object.freeze({
   double: { width: 1.31, leafWidth: 1.2 },
   sliding: { width: 0.91, leafWidth: 0.8 },
   arch: { width: 1.0, height: 2.1 },
+  round: { width: 1.0, height: 2.2 },
+  empty: { width: 0.9, height: 2.1 },
+  entry: { width: 0.96, height: 2.07, leafWidth: 0.86 },
+  pocket: { width: 0.91, leafWidth: 0.8 },
+  folding: { width: 0.91, leafWidth: 0.8 },
+  bifold: { width: 0.91, leafWidth: 0.8 },
+  french: { width: 1.5, height: 2.1, sill: 0.02 },
+  slider: { width: 2.6, height: 1.45, sill: 0.95 },
   casement2: { width: 1.45, height: 1.4, sill: 0.85 },
   casement3: { width: 2.05, height: 1.4, sill: 0.85 },
   panoramic: { width: 1.8, height: 2.1, sill: 0.1 },
@@ -58,8 +66,11 @@ export const OPENING_DEFAULTS = Object.freeze({
 
 /** Вид проёма. Первый вариант — значение по умолчанию. */
 export const OPENING_STYLES = Object.freeze({
-  door: [["swing", "Дверь"], ["double", "Двустворчатая дверь"], ["sliding", "Раздвижная дверь"], ["arch", "Арка"]],
-  window: [["single", "Окно"], ["casement2", "Двустворчатое окно"], ["casement3", "Трёхстворчатое окно"], ["panoramic", "Панорамное окно"]],
+  door: [["swing", "Дверь"], ["double", "Двустворчатая дверь"], ["entry", "Входная дверь"], ["sliding", "Раздвижная вдоль стены"], ["pocket", "Раздвижная в пенале"], ["folding", "Складная «гармошка»"],
+    ["bifold", "Складная «книжка»"],
+    ["arch", "Обрамлённый проём"], ["round", "Арка полукруглая"], ["empty", "Проём без отделки"]],
+  window: [["single", "Окно"], ["casement2", "Двустворчатое окно"], ["casement3", "Трёхстворчатое окно"], ["panoramic", "Панорамное окно"], ["grid", "Окно с раскладкой"], ["fixed", "Глухое окно"],
+    ["french", "Французский балкон"], ["slider", "Сдвижное остекление"]],
 });
 /** Состояние стены или проёма при перепланировке; отсутствие значения — существует и остаётся. */
 export const STATUSES = Object.freeze([["existing", "Без изменений"], ["demolish", "Снести"], ["new", "Возвести"]]);

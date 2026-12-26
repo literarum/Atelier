@@ -6,7 +6,7 @@ import { dxfOf, svgOf } from "./cad.js";
 import { topOf } from "./furnish.js";
 import { bounds, corners, outline } from "./geometry.js";
 import { pointAt } from "./lines.js";
-import { doorLeaf, isSwinging, styleOf } from "./openings.js";
+import { doorLeaf, doorFamily, isSwinging, styleOf } from "./openings.js";
 import { activeOpenings, activeWalls, solidSpans, wallBox, wallCorners, wallThickness } from "./walls.js";
 import { contour, cutRing, onPlan } from "./worktop.js";
 import { zoneArea } from "./zones.js";
@@ -68,7 +68,7 @@ function drawOpening(o, shape, line, items) {
     return;
   }
   for (const side of [-half, half]) line("DOORS", at(side, -0.09), at(side, 0.09));
-  if (styleOf(o) === "sliding") line("DOORS", at(-half + doorLeaf(o), 0.12), at(-half, 0.12));
+  if (doorFamily(o) === "sliding") line("DOORS", at(-half + doorLeaf(o), 0.12), at(-half, 0.12));
   if (!isSwinging(o)) return;
   const direction = o.flip ? 1 : -1;
   const leaves = styleOf(o) === "double" ? [[1, doorLeaf(o) / 2], [-1, doorLeaf(o) / 2]] : [[o.hinge === "end" ? -1 : 1, doorLeaf(o)]];

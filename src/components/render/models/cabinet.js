@@ -1,7 +1,9 @@
 /** Корпусная мебель по расчёту services/cabinet.js: каждая деталь стоит там же, где в деталировке. */
 import { buildWorktop } from "./worktop.js";
 import { cabinetParts } from "../../../services/cabinet.js";
-import { microwaveFace, ovenFace } from "./appliances.js";
+import { microwaveFace, ovenFace } from "./cooking.js";
+import { hangers } from "./home.js";
+import { fill, HABITS } from "./stuff.js";
 
 const SOFT_EDGE = 0.0009;
 
@@ -108,8 +110,21 @@ function door(k, p, b) {
     down: [{ kind: "turn", axis: "x", angle: 85 }, [0, -h / 2, t / 2]],
   };
   const [motion, pivot] = motions[kind];
+  const hinges = () => {
+    if (kind !== "left" && kind !== "right") return;
+    const s = kind === "left" ? 1 : -1;
+    const n = h > 1.6 ? 4 : h > 0.9 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const at = h / 2 + (n === 1 ? 0 : -h / 2 + 0.1 + ((h - 0.2) * i) / (n - 1)) - h / 2;
+      k.cyl("steel", [s * 0.036, at, -t - 0.0015], 0.0175, 0.003, { turn: [90, 0, 0], sides: 24 });
+      k.box("steel", [s * 0.02, at - 0.008, -t - 0.012], [0.03, 0.016, 0.02], 0.003);
+    }
+  };
   k.moves(motion, [x + pivot[0], y + pivot[1], z + pivot[2]], () =>
-    k.at(pivot.map((v) => -v), face),
+    {
+      k.at(pivot.map((v) => -v), face);
+      hinges();
+    },
   );
   return null;
 }
@@ -126,8 +141,12 @@ function slidingDoor(k, p, count) {
   });
 }
 
-/** @param o {{w, d, h, build}} */
-export function cabinet(k, o) {
+/** Что лежит в шкафу, если не выбрано иное: у кухни — посуда, у гардероба — одежда, у книжного — книги. */
+const HABIT_OF = [["clothes", /ward|chest|dress|coupe|night/], ["kitchen", /kitchen|base|wall|tall|island|buffet/], ["books", /book|shelf/], ["bath", /bath|vanity|mirror/]];
+const usualStuff = ({ auto = "" }, hasRod) => (hasRod ? "clothes" : (HABIT_OF.find(([, names]) => names.test(auto))?.[0] ?? "boxes"));
+
+/** @param o {{w, d, h, build}} @param p исполнение: stuff — содержимое */
+export function cabinet(k, o, p = {}) {
   const b = o.build;
   const { panels, cells } = cabinetParts(b, o);
   const drawers = new Map();
@@ -145,9 +164,12 @@ export function cabinet(k, o) {
       k.box(p.slot, [x, y - p.size[1] / 2, z], p.size, p.name === "Столешница" ? 0.003 : SOFT_EDGE, { grain: p.grain, turn });
     }
   }
+  let order = 0;
   for (const list of drawers.values()) {
     const front = list.find((p) => p.facade);
-    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)] }, [0, 0, 0], () => {
+    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)], group: `drawer${order++}` }, [0, 0, 0], () => {
+      const rail = list.find((p) => p.name === "Дно ящика");
+      if (rail) for (const s of [-1, 1]) k.box("metal", [rail.at[0] + s * (rail.size[0] / 2 + 0.004), rail.at[1] + 0.01, rail.at[2]], [0.008, 0.03, rail.size[2]], 0.001);
       for (const p of list) {
         if (p.facade) k.at(p.at, door(k, p, b));
         else k.box(p.slot, [p.at[0], p.at[1] - p.size[1] / 2, p.at[2]], p.size, SOFT_EDGE, { grain: p.grain });
@@ -162,7 +184,35 @@ export function cabinet(k, o) {
     k.box("metal", [0, o.h - b.top - b.t - 0.04, z], [span, 0.04, 0.084], 0.002);
   }
   for (const c of cells) furnish(k, c, b);
+  const habit = HABITS[p.stuff ?? usualStuff(p, cells.some((c) => c.fill === "rod"))];
+  if (habit) contents(k, b, cells, [...drawers.values()], habit);
   feet(k, o, b);
+}
+
+/** Вещи на полках за дверями и петли, которыми двери держатся. */
+function contents(k, b, cells, drawers, habit) {
+  cells.forEach((c, seed) => {
+    const own = b.columns[c.column].cells[c.index];
+    if (own.front === "none" && !b.sliding) return;
+    if (c.fill === "rod") {
+      k.inside(() => k.at([c.x, c.y + c.h / 2 - 0.095, c.z], () => hangers(k, c.w - 0.12, 0, Math.max(2, Math.round(c.w / 0.09)))));
+      return;
+    }
+    if (c.fill !== "shelves" && c.fill !== "empty") return;
+    const n = c.fill === "shelves" ? own.n + 1 : 1;
+    k.inside(() => {
+      for (let i = 0; i < n; i++) fill(k, habit.shelf, { x: c.x, y: c.y - c.h / 2 + (c.h * i) / n + 0.01, z: c.z - 0.01, w: c.w - 0.04, h: c.h / n - 0.03, d: c.d - 0.05 }, seed + i);
+    });
+  });
+  drawers.forEach((list, i) => {
+    const bottom = list.find((p) => p.name === "Дно ящика");
+    const front = list.find((p) => p.facade);
+    if (!bottom) return;
+    const [x, y, z] = bottom.at;
+    const [w, , d] = bottom.size;
+    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)], group: `drawer${i}` }, [0, 0, 0], () => fill(k, i === drawers.length - 1 || front.size[1] < 0.16 ? habit.first : habit.drawer, { x,
+      y: y + 0.004, z, w: w - 0.02, h: front.size[1] - 0.05, d: d - 0.03 }, i));
+  });
 }
 
 function furnish(k, c, b) {

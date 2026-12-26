@@ -2,7 +2,7 @@
 import { finite, isHexColor } from "../core/utils.js";
 import { CATALOG_MAP, shapeOf } from "../data/catalog.js";
 import { CABINET_MATS } from "../data/cabinet-options.js";
-import { OPTIONS } from "../data/options.js";
+import { optionsOf } from "../data/options.js";
 import { POINT_MODELS } from "../data/point-models.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { autoCabinet } from "./cabinet-auto.js";
@@ -84,7 +84,8 @@ const KNOWN = (value, [, , spec]) => (spec === undefined ? typeof value === "boo
 export function paramsValid(o) {
   if (o.params === undefined) return true;
   if (!o.params || typeof o.params !== "object" || Array.isArray(o.params)) return false;
-  const list = OPTIONS[modelOf({ ...o, params: undefined })[0]] ?? [];
+  const [name, usual] = modelOf({ ...o, params: undefined });
+  const list = optionsOf(name, o.params.kind ?? usual.kind);
   return Object.entries(o.params).every(([key, value]) => {
     const option = list.find(([k]) => k === key);
     return option && KNOWN(value, option);

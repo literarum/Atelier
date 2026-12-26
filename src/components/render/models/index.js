@@ -1,11 +1,13 @@
 /** Перечень генераторов: [имя, параметры] в каталоге → функция, которая строит модель. */
 import { Kit } from "../kit.js";
-import * as appliances from "./appliances.js";
 import * as bath from "./bath.js";
 import * as beds from "./beds.js";
 import { cabinet } from "./cabinet.js";
 import * as chairs from "./chairs.js";
 import * as climate from "./climate.js";
+import * as cooking from "./cooking.js";
+import * as cooling from "./cooling.js";
+import * as counter from "./counter.js";
 import * as decor from "./decor.js";
 import * as electric from "./electric.js";
 import * as home from "./home.js";
@@ -17,14 +19,15 @@ import * as plants from "./plants.js";
 import * as seating from "./seating.js";
 import * as shower from "./shower.js";
 import * as sport from "./sport.js";
+import { structure } from "./structure.js";
 import * as tables from "./tables.js";
 import * as tech from "./tech.js";
 import * as textile from "./textile.js";
 import { worktop } from "./worktop.js";
 
 const GENERATORS = new Map(Object.entries({
-  ...appliances, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
-  ...lamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, cabinet, kitchenrun, worktop,
+  ...cooking, ...cooling, ...counter, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
+  ...lamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, cabinet, kitchenrun, structure, worktop,
 }));
 export const hasGenerator = (name) => GENERATORS.has(name);
 

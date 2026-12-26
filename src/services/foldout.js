@@ -1,0 +1,49 @@
+/** Раскладные диваны: механизм, спальное место и сколько места он займёт в комнате. */
+import { round } from "../core/utils.js";
+import { modelOf } from "./furnish.js";
+
+/** Как работает каждый механизм. */
+const FOLD_NOTES = Object.freeze({
+  euro: "Сиденье выкатывается вперёд, спинка ложится на освободившееся место.", book: "Сиденье поднимается до щелчка и опускается вместе со спинкой. Сзади нужен запас.",
+  click: "Как «книжка», но с промежуточным положением полулёжа и откидными подлокотниками.", accordion: "Сиденье тянут вперёд, спинка из двух частей раскладывается гармошкой.",
+  dolphin: "Блок из-под сиденья выдвигают за петлю и поднимают вровень.", telescope: "Нижняя часть выезжает на роликах, на её место поднимается вторая подушка.",
+  puma: "Сиденье «шагает» вперёд по дуге, вторая секция сама поднимается следом. Пол не царапает.", panto: "«Еврокнижка» без роликов: сиденье переносится по дуге над полом.",
+  cot: "Подушки снимают, из короба в три сложения раскладывается каркас с тонким матрасом.",
+});
+
+/** Размеры деталей прямого дивана; их использует и модель, и расчёт места. */
+export function sofaFrame({ w, d, h }, p) {
+  const armW = p.arm === "none" ? 0 : (p.armW ?? { slim: 0.09, box: 0.16, soft: 0.2, roll: 0.2, pillow: 0.24 }[p.arm ?? "box"]);
+  const seat = p.seat ?? 0.42;
+  const backD = p.backD ?? 0.2;
+  const leg = p.leg ?? 0.12;
+  return { leg, armW, seat, backD, armH: p.armH ?? 0.6, inner: w - armW * 2, rise: h - seat, seatD: d - backD, deck: Math.max(0.08, seat - leg - 0.17) };
+}
+/** Насколько разложенный диван выходит вперёд и назад и какое спальное место даёт. */
+function reach(o, p) {
+  const { inner, rise, seatD, backD } = sofaFrame(o, p);
+  const falls = { front: rise - backD, bed: rise + seatD };
+  const leans = { back: rise - backD, bed: rise + seatD };
+  const doubles = { front: seatD, bed: seatD * 2 };
+  const cot = (seatD - 0.06) * 3;
+  const own = {
+    euro: falls, panto: falls, book: leans, click: { ...leans, side: 0.2 }, accordion: { front: rise * 2 - backD, bed: rise * 2 + seatD, along: true },
+    dolphin: doubles, telescope: doubles, puma: doubles, cot: { front: cot - seatD, bed: cot, along: true },
+  }[p.fold];
+  return { front: 0, back: 0, side: 0, long: inner, ...own };
+}
+/** @returns {{fold, front, back, side, length, width, note} | null} спальное место: length — вдоль тела */
+export function foldout(o) {
+  const [name, p] = modelOf(o);
+  if (name !== "sofa" || !p.fold || p.fold === "none") return null;
+  const r = reach(o, p);
+  return { fold: p.fold, front: round(r.front, 3), back: round(r.back, 3), side: r.side, length: round(r.along ? r.bed : r.long, 2), width: round(r.along ? r.long : r.bed, 2), note: FOLD_NOTES[p.fold] };
+}
+/** Прямоугольник разложенного дивана в координатах квартиры. */
+export function unfoldedBox(o) {
+  const r = foldout(o);
+  if (!r) return null;
+  const a = (o.rotation * Math.PI) / 180;
+  const shift = (r.front - r.back) / 2;
+  return { x: o.x - Math.sin(a) * shift, y: o.y + Math.cos(a) * shift, w: o.w + r.side * 2, d: o.d + r.front + r.back, rotation: o.rotation };
+}

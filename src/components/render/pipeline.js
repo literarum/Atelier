@@ -61,6 +61,8 @@ void main() {
   }
   color = vec4(sum / all);
 }`;
+/** Обратное преобразование к сжатию в накопителе. */
+const OPEN = "vec3 open(vec3 c) { return c / max(1. - max(c.r, max(c.g, c.b)), .002); }\n";
 /** Подмешивает кадр к накопленным: share — вес нового. */
 const GATHER = `${HEAD}
 uniform sampler2D map, shade, past; uniform float share, strength;
@@ -70,13 +72,14 @@ void main() {
   // Яркие места освещены напрямую: углы в них темнеют слабее.
   float direct = smoothstep(1.5, 7., dot(c.rgb, vec3(.21, .72, .07)));
   c.rgb = min(c.rgb * mix(ao, 1., direct * .6), vec3(400.));
+  // Яркое сжимается до усреднения: край лампы остаётся гладким, а не лесенкой.
+  c.rgb /= 1. + max(c.r, max(c.g, c.b));
   color = mix(texture(past, uv), c, share);
 }`;
-const BRIGHT = `${HEAD}
-uniform sampler2D map; uniform float exposure; uniform vec2 texel;
+const BRIGHT = `${HEAD}${OPEN}uniform sampler2D map; uniform float exposure; uniform vec2 texel;
 void main() {
   vec3 c = vec3(0.);
-  for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec4 s = texture(map, uv + (vec2(x, y) * 2. - 1.) * texel); c += min(s.rgb * exposure, vec3(30.)) * .25; }
+  for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec4 s = texture(map, uv + (vec2(x, y) * 2. - 1.) * texel); c += min(open(s.rgb) * exposure, vec3(30.)) * .25; }
   float l = max(c.r, max(c.g, c.b));
   color = vec4(c * smoothstep(1.2, 4., l), 1.);
 }`;
@@ -88,8 +91,14 @@ void main() {
   c += (texture(map, uv + texel * 3.2941176).rgb + texture(map, uv - texel * 3.2941176).rgb) * .0944704;
   color = vec4(c, 1.);
 }`;
-const FINAL = `${HEAD}
-uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline; uniform vec3 back, accent, balance; uniform vec2 texel;
+const METER = `${HEAD}${OPEN}
+uniform sampler2D map; uniform vec2 texel;
+void main() {
+  vec3 c = vec3(0.);
+  for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) c += open(texture(map, uv + (vec2(x, y) - 1.5) * .25 * texel).rgb);
+  color = vec4(c / 16., 1.);
+}`;
+const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline, refine; uniform vec3 back, accent, balance; uniform vec2 texel;
 // Khronos PBR Neutral: цвета отделки остаются такими, какими их выбрали.
 vec3 neutral(vec3 c) {
   const float start = .8 - .04, desaturation = .15;
@@ -102,11 +111,28 @@ vec3 neutral(vec3 c) {
   return mix(c, vec3(fresh), 1. - 1. / (desaturation * (peak - fresh) + 1.));
 }
 vec3 encode(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+vec3 tone(vec2 p) {
+  vec4 s = texture(map, p);
+  vec3 c = s.a > 0. ? open(s.rgb) / s.a : vec3(0.);
+  return encode(clamp(neutral(c * exposure * balance + texture(glow, p).rgb * bloom), 0., 1.));
+}
+float light(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
+/** Сглаживание по готовой картинке (приём FXAA): вдоль найденного края цвет усредняется, остальное не меняется. */
+vec3 smoothed(vec3 m) {
+  float nw = light(tone(uv + vec2(-.5, .5) * texel)), ne = light(tone(uv + vec2(.5, .5) * texel)), sw = light(tone(uv + vec2(-.5, -.5) * texel)), se = light(tone(uv + vec2(.5, -.5) * texel)), l = light(m);
+  float low = min(l, min(min(nw, ne), min(sw, se))), high = max(l, max(max(nw, ne), max(sw, se)));
+  if (high - low < max(.045, high * .11)) return m;
+  vec2 dir = vec2((sw + se) - (nw + ne), (nw + sw) - (ne + se));
+  dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + max((nw + ne + sw + se) * .03, .008)), -6., 6.) * texel;
+  vec3 a = .5 * (tone(uv + dir * (1. / 3. - .5)) + tone(uv + dir * (2. / 3. - .5)));
+  vec3 b = a * .5 + .25 * (tone(uv - dir * .5) + tone(uv + dir * .5));
+  float lb = light(b);
+  return lb < low || lb > high ? a : b;
+}
 void main() {
   vec4 s = texture(map, uv);
-  vec3 c = s.a > 0. ? s.rgb / s.a : vec3(0.);
-  c = c * exposure * balance + texture(glow, uv).rgb * bloom;
-  c = encode(clamp(neutral(c), 0., 1.));
+  vec3 c = tone(uv);
+  if (refine > 0.) c = smoothed(c);
   float wide = length((uv - .5) * vec2(1.1, 1.));
   vec3 ground = back * (1.02 - .1 * wide * wide);
   c = mix(ground, c, clamp(s.a, 0., 1.));
@@ -142,8 +168,9 @@ export class Pipeline {
       soften: pass(SOFTEN, { map: null, depthMap: null, texel: new Vector2(), near: 0.1, far: 100 }),
       gather: pass(GATHER, { map: null, shade: null, past: null, share: 1, strength: 0.85 }),
       bright: pass(BRIGHT, { map: null, exposure: 1, texel: new Vector2() }),
+      meter: pass(METER, { map: null, texel: new Vector2() }),
       blur: pass(BLUR, { map: null, texel: new Vector2() }),
-      final: pass(FINAL, { map: null, glow: null, mask: null, exposure: 1, bloom: 0, outline: 0, back: new Vector3(), accent: new Vector3(), balance: new Vector3(1, 1, 1), texel: new Vector2() }),
+      final: pass(FINAL, { map: null, glow: null, mask: null, exposure: 1, bloom: 0, outline: 0, refine: 0, back: new Vector3(), accent: new Vector3(), balance: new Vector3(1, 1, 1), texel: new Vector2() }),
     };
     this.flat = new MeshBasicMaterial({ color: "#ffffff", fog: false });
     this.meter = new WebGLRenderTarget(24, 16, { type: FloatType, depthBuffer: false });
@@ -211,7 +238,7 @@ export class Pipeline {
   /** Средняя яркость кадра: по ней подбирается экспозиция, как у глаза. */
   luminance() {
     const { renderer, meter } = this;
-    this.#run("blur", { map: this.targets.past.texture, texel: new Vector2(1 / 48, 1 / 32) }, meter);
+    this.#run("meter", { map: this.targets.past.texture, texel: new Vector2(1 / 24, 1 / 16) }, meter);
     const data = new Float32Array(meter.width * meter.height * 4);
     renderer.readRenderTargetPixels(meter, 0, 0, meter.width, meter.height, data);
     let [sum, n] = [0, 0];
@@ -264,6 +291,7 @@ export class Pipeline {
         exposure,
         bloom: bloom ? 0.32 : 0,
         outline,
+        refine: this.tier.occlusion ? 1 : 0,
         back: new Vector3(...back),
         accent: new Vector3(...accent),
         balance: new Vector3(...balance),

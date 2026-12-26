@@ -469,3 +469,20 @@
     box-shadow: 0 0 0 var(--space-2) var(--surface);
   }
 }
+
+/* --- план потолка --- */
+.shop-canvas--tall { height: clamp(320px, 56vh, 620px); }
+.cl-room { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.cl-frame { fill: var(--surface-3); stroke: var(--line-strong); }
+.cl-niche { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }
+.cl-float { fill: none; stroke: #f0b64a; stroke-width: 4; }
+.cl-glow { fill: none; stroke: #f6c96a59; stroke-linejoin: round; pointer-events: none; }
+.cl-glow.is-off { display: none; }
+.cl-line { fill: none; stroke: #c98413; stroke-linejoin: round; pointer-events: none; }
+.cl-line--track { stroke: var(--ink); }
+.cl-line.is-active { stroke: var(--accent); }
+.cl-spot { fill: #f6c96a; stroke: var(--ink-2); }
+.cl-spot.is-active { fill: var(--accent); }
+.cl-draft { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.shape .cl-mini { fill: var(--surface); stroke: var(--line-strong); }
+.shape .cl-mini-line { fill: none; stroke: #c98413; stroke-width: 2; }

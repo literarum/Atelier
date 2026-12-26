@@ -327,7 +327,7 @@ class WorktopWorkshop {
     return html`<section><h3 class="label">Расчёт</h3><dl class="stats">${rows.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>
         ${notes.length ? noticeList(notes) : html`<p class="notice notice--ok">${icon("check")}<span>Замечаний к форме и вырезам нет.</span></p>`}</section>
       ${quoteSection("Стоимость столешницы", this.quote(spec, material.id))}
-      <section><h3 class="label">Изготовителю</h3><div class="stack">${actButton("svg", "vector", "Чертёж SVG, масштаб 1:10")}${actButton("dxf", "vector", "Чертёж DXF для станка")}${actButton("csv", "download",
+      <section><h3 class="label">Изготовителю</h3><div class="stack">${actButton("svg", "vector", "Чертёж SVG, масштаб 1:10")}${actButton("dxf", "vector", "Чертёж DXF для станка")}${actButton("csv", "upload",
         "Спецификация CSV")}</div>
         <p class="hint">Формат заготовки и плотность — ориентир: у поставщика они могут быть другими. Кромку и вырезы под технику сверьте с мастером.</p></section>`;
   }

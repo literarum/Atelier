@@ -2,16 +2,20 @@
 import { fmt, uid } from "../core/utils.js";
 import { openMaterials } from "../components/dialogs/material-dialog.js";
 import { openCabinet } from "../components/workshop/cabinet-workshop.js";
+import { openCeiling } from "../components/workshop/ceiling-workshop.js";
 import { openWorktop } from "../components/workshop/worktop-workshop.js";
 import { CABINET_MATS, CABINET_PRESETS } from "../data/cabinet-options.js";
 import { itemName } from "../data/catalog.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
+import { innerBox } from "../services/ceiling.js";
 import { linesFor } from "../services/cost.js";
 import { floorShape } from "../services/finish.js";
 import { materialAt } from "../services/finishing.js";
 import { buildOf, furnish, topOf } from "../services/furnish.js";
+import { outline } from "../services/geometry.js";
 import { wallSlot } from "../services/slots.js";
 import { roomsBeside } from "../services/walls.js";
+import { zoneParts } from "../services/zones.js";
 import { kitchenWorktops, presetWorktop, rectWorktop, scaled } from "../services/worktop.js";
 
 const LAID = { floor: (room) => room.lay, finish: (room) => room.finish?.lay, ceiling: (room) => room.ceiling?.lay, finishA: (wall) => wall.finishA?.lay, finishB: (wall) => wall.finishB?.lay };
@@ -148,6 +152,29 @@ export class Workshops {
       onReset: o.worktop && !(free && o.type === "custom") ? () => edits.setWorktop(o.id, null) : null,
     });
   }
+  // --- потолок ------------------------------------------------------------------
+
+  editCeiling() {
+    const { store, edits } = this.studio;
+    const { selection, selected } = store;
+    const { data } = this;
+    const box = innerBox(data, selected);
+    const half = data.settings.wallThickness / 2;
+    openCeiling({
+      dialog: this.studio.dialog, title: `Потолок: ${selected.name}`, over: selected.over, box, wallHeight: data.settings.wallHeight,
+      outline: zoneParts(data.rooms, selected).map((r) => shrink(outline(r), half).map(([x, y]) => [x - box.x, y - box.y])),
+      material: () => materialAt(this.data, selection, store.selected, "ceiling"),
+      pickMaterial: (done) => {
+        const row = materialAt(this.data, selection, store.selected, "ceiling");
+        this.#pick({ title: row.label, purpose: row.purpose, value: row, laid: true, lay: store.selected.ceiling?.lay, onApply: (choice) => {
+          const error = edits.setMaterial(selection, "ceiling", undefined, choice);
+          done();
+          return error;
+        } });
+      },
+      onSave: (over) => edits.setCeiling(selected.id, over),
+    });
+  }
   #worktop(options) {
     openWorktop({
       dialog: this.studio.dialog, ...options, quote: (spec, material) => this.studio.finance.quoteWorktop(spec, material), 
@@ -165,6 +192,13 @@ function usualTop(o, { model: [name, params], size }) {
   if (round) return { ...scaled(presetWorktop("round"), o.w, o.d), t };
   const plain = rectWorktop(o.w, o.d, { t });
   return { ...plain, points: plain.points.map((p) => ({ ...p, side: "open", r: params.shape === "soft" ? 0.08 : 0.004 })) };
+}
+/** Контур по чистовым стенам: каждая сторона отступает внутрь на половину толщины стены. */
+function shrink(ring, by) {
+  const [xs, ys] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
+  const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const size = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  return ring.map((p) => p.map((v, i) => middle[i] + (v - middle[i]) * (1 - (2 * by) / size[i])));
 }
 /** Границы модулей кухни: по ним удобно ставить вырезы. */
 function marksOf(o) {

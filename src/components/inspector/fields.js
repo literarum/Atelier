@@ -43,8 +43,8 @@ export const materialRow = (label, target, { id, color, name }, slot = "") => ht
   <span class="row__text"><span class="row__title">${label}</span><span class="row__meta">${name}</span></span><span class="row__action">${icon("chevron")}</span></button></li>`;
 
 /** Настройка исполнения по описанию из data/options.js. usual — значение из каталога. */
-export function optionField([key, label, spec], value, usual) {
-  const control = `param-${key}`;
+export function optionField([key, label, spec], value, usual, prefix = "param") {
+  const control = `${prefix}-${key}`;
   if (!spec) return checkField(label, control, Boolean(value ?? usual));
   const current = value ?? usual;
   if (Array.isArray(spec)) return selectField(label, control, [...(usual === undefined ? [["", "Обычное"]] : []), ...spec], current ?? "");
@@ -52,6 +52,12 @@ export function optionField([key, label, spec], value, usual) {
   return html`<div class="field"><label for="control-${control}">${label}${unit}</label><input id="control-${control}" data-control="${control}" type="number" inputmode="decimal"
     min="${spec.min}" max="${spec.max}" step="${spec.step}" placeholder="обычно" value="${current ?? ""}"></div>`;
 }
+
+/** Свёрнутые разделы тонкой настройки: groups — [название, поля], open — ключи раскрытых. */
+export const fitSection = (title, groups, values, usualOf, prefix = "fit") => html`<section><h3 class="label">${title}</h3>
+  ${groups.map(([name, fields]) => html`<details class="fold" data-fold="${prefix}:${name}"><summary>${name}${icon("chevron")}</summary><div class="fold__body">
+    ${fields.map((option) => optionField(option, values?.[option[0]], usualOf(option), prefix))}</div></details>`)}
+  ${values && actionButton(`${prefix}Reset`, "undo", "Как обычно", "btn--ghost")}</section>`;
 
 export const iconAction = (action, iconName, label, data = {}) => html`<button type="button" class="btn btn--icon" data-action="${action}"
   data-value="${data.value ?? ""}" data-index="${data.index ?? ""}" aria-label="${label}" title="${label}" ${data.disabled && html`disabled`}>${icon(iconName)}</button>`;

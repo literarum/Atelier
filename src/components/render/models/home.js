@@ -47,7 +47,7 @@ export function sink(k, o, p) {
     k.cyl("dark", [cx * w, y - deep - 0.0005, d * 0.06], 0.026, 0.001);
   }
   if (p.wing) for (let i = 0; i < 8; i++) k.box("rim", [w * (0.13 + i * 0.044), y + 0.0004, 0.02], [0.005, 0.003, d * 0.66], 0.0014);
-  if (p.tap !== false) k.at([bowls.length > 1 ? 0 : bowls[0][0] * w, y, -d / 2 + 0.055], () => faucet(k, { w: 0.05, d: 0.24, h: 0.36 }, { kind: p.tap ?? "arc" }));
+  if (p.tap !== false) k.at([bowls.length > 1 ? 0 : bowls[0][0] * w, y, -d / 2 + 0.055], () => faucet(k, { w: 0.05, d: 0.24, h: 0.36 }, { kind: p.tap ?? "arc", fall: deep }));
 }
 
 export function coatrack(k, o, p) {

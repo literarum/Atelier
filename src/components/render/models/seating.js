@@ -1,5 +1,6 @@
 /** Диваны, кресла, пуфы. Подушки — отдельные мягкие тела, а не сплошной блок. */
 import { ellipse, roundedRect } from "../geometry.js";
+import { armMotion, foldingSofa } from "./sofabed.js";
 
 const seam = (k, slot, w, h, d, y, z, r = 0.04) => {
   const path = roundedRect(w, d, r, 5).map(([a, b]) => [a, y + h, z + b]);
@@ -67,6 +68,15 @@ export function sofa(k, o, p) {
   const n = p.n ?? Math.max(1, Math.round(inner / 0.75));
   supports(k, w, d, legs, p.legs ?? "wood");
   const deck = Math.max(0.08, seatY - legs - 0.17);
+  if (p.fold && p.fold !== "none" && !p.side) {
+    for (const s of arms) {
+      const build = () => arm(k, p.arm ?? "box", s * (w / 2 - armW / 2), armW, armH, d, legs);
+      if (p.fold === "click") k.moves(armMotion(s, s * (w / 2 - armW), seatY), [0, 0, 0], build);
+      else build();
+    }
+    foldingSofa(k, o, p, n);
+    return;
+  }
   k.cushion("main", [0, legs, 0.005], [w - 0.012, deck, d - 0.02], { r: 0.02, puff: [0.003, 0, 0.004], wrinkle: 0.0008 });
   for (const s of arms) arm(k, p.arm ?? "box", s * (w / 2 - armW / 2), armW, armH, d, legs);
   k.cushion("main", [mid, legs + 0.02, -d / 2 + backD / 2], [inner + 0.02, h - legs - (p.loose === false ? 0.02 : 0.12), backD], { r: 0.045, puff: [0.004, 0.012, 0.01] });

@@ -1,6 +1,6 @@
 /** Условные знаки дверей и окон. Начало координат — центр проёма, ось X — вдоль стены. */
 import { frame, openingCenter } from "../../services/lines.js";
-import { doorLeaf, styleOf } from "../../services/openings.js";
+import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
 
 /** @param look {{palette, px, selected}} */
 export function drawOpening(ctx, o, { palette, px, selected }) {
@@ -20,11 +20,12 @@ export function drawOpening(ctx, o, { palette, px, selected }) {
   ctx.fillStyle = color;
   if (o.status === "demolish") ctx.setLineDash([4 * px, 3 * px]);
   if (o.kind === "window") windowSymbol(ctx, o, palette, px);
-  else DOORS[styleOf(o)](ctx, o, px);
+  else DOORS[doorFamily(o)](ctx, o, px);
   ctx.restore();
 }
 
-function windowSymbol(ctx, { width, style }, palette, px) {
+function windowSymbol(ctx, o, palette, px) {
+  const { width } = o;
   const half = width / 2;
   ctx.fillStyle = palette.glass;
   ctx.fillRect(-half, -0.09, width, 0.18);
@@ -36,7 +37,7 @@ function windowSymbol(ctx, { width, style }, palette, px) {
   ctx.lineTo(half, 0);
   ctx.stroke();
   // Импосты делят окно на створки.
-  const sashes = { casement2: 2, casement3: 3 }[style] ?? 1;
+  const sashes = sashesOf(o).length;
   ctx.beginPath();
   for (let i = 1; i < sashes; i++) {
     ctx.moveTo(-half + (width * i) / sashes, -0.09);

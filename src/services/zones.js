@@ -1,5 +1,6 @@
 /** Зона — одно или несколько помещений с общим `zone`: стен между её частями нет. */
-import { sum } from "../core/utils.js";
+import { round, sum } from "../core/utils.js";
+import { fitOf } from "./fit.js";
 import { outline } from "./geometry.js";
 import { lineOf, sameLine } from "./lines.js";
 import { edgesOf, signedArea } from "./polygon.js";
@@ -11,6 +12,12 @@ export const zoneArea = (rooms, room) => sum(zoneParts(rooms, room), roomArea);
 export const indoorArea = (rooms) => sum(rooms.filter((r) => r.kind !== "balcony"), roomArea);
 export const balconyArea = (rooms) => sum(rooms.filter((r) => r.kind === "balcony"), roomArea);
 export const uniqueZones = (rooms) => new Set(rooms.map(zoneKey)).size;
+export const isBalcony = (room) => room?.kind === "balcony";
+export const shellOf = (room) => fitOf("shell", room?.shell);
+/** Открытый балкон: улица без потолка и стен. Остеклённый ведёт себя как комната. */
+export const isOutdoor = (room) => isBalcony(room) && (room.shell?.glass ?? "none") === "none";
+/** Уровень чистого пола: плита балкона чуть ниже комнаты, пока пол не поднят. */
+export const floorLevel = (room) => (isBalcony(room) ? round((isOutdoor(room) ? -0.05 : 0) + (room.shell?.raise ?? 0), 4) : 0);
 /** Основная часть зоны: её название видит пользователь. */
 export const mainPart = (rooms, room) => zoneParts(rooms, room).find((r) => r.label !== false) ?? room;
 

@@ -243,3 +243,12 @@
   display: flex;
   gap: var(--space-1);
 }
+
+/* Свёрнутые разделы тонкой настройки */
+.fold { border-top: 1px solid var(--line); }
+.fold:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
+.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 500; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary .icon { transition: transform var(--normal) var(--ease-in-view); }
+.fold[open] summary .icon { transform: rotate(90deg); }
+.fold__body { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); }

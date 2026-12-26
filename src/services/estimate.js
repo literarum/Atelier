@@ -4,7 +4,7 @@ import { ESTIMATE_DEFAULTS } from "../data/materials.js";
 import { facesOf, wallFaces } from "./faces.js";
 import { finishInfo, floorTiles } from "./finish.js";
 import { clearFloor } from "./walls.js";
-import { mainPart, zoneKey, zoneParts } from "./zones.js";
+import { isOutdoor, mainPart, zoneKey, zoneParts } from "./zones.js";
 
 const NO_FLOOR = "plain";
 const decimal = (value) => String(value).replace(".", ",");
@@ -21,7 +21,7 @@ export function roomQuantities(data, { balcony = false } = {}) {
   const faces = wallFaces(data);
   const zones = [...new Map(data.rooms.filter((r) => balcony || r.kind !== "balcony").map((r) => [zoneKey(r), mainPart(data.rooms, r)])).values()];
   return zones.map((room) => {
-    const outdoor = room.kind === "balcony";
+    const outdoor = isOutdoor(room);
     const own = facesOf(faces, room);
     const doors = sum(own, (f) => sum(f.openings.filter((o) => o.sill < 0.05), (o) => o.width));
     const finishes = new Map();

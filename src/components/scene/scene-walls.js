@@ -3,7 +3,7 @@ import { COLORS } from "../../core/constants.js";
 import { wallFaces } from "../../services/faces.js";
 import { bounds, corners, polysOverlap } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
-import { doorLeaf, styleOf } from "../../services/openings.js";
+import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
 import { activeOpenings, activeWalls, allWalls, onWallLine, placeOn, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
 
 export const CUT_HEIGHT = 0.13;
@@ -110,17 +110,17 @@ function addWall(mesh, wall, data, { openings, height, color, sides, bare }) {
 
 function addOpening(mesh, wall, o, { a, b, thickness, top }) {
   const color = FRAME[o.kind];
-  const arch = styleOf(o) === "arch";
+  const arch = doorFamily(o) === "arch";
   const depth = thickness * (arch ? 1.04 : 1.2);
   mesh.beam(wall, a, a + FRAME_WIDTH, o.sill, top, depth, color);
   mesh.beam(wall, b - FRAME_WIDTH, b, o.sill, top, depth, color);
   mesh.beam(wall, a, b, top - FRAME_WIDTH, top, depth - 0.002, color);
   if (o.kind === "door") {
-    if (!arch) DOORS[styleOf(o)](mesh, wall, o, a, b);
+    if (!arch) DOORS[doorFamily(o)](mesh, wall, o, a, b);
     return;
   }
   mesh.transparent(() => mesh.beam(wall, a + FRAME_WIDTH, b - FRAME_WIDTH, o.sill + 0.03, top - 0.065, 0.025, COLORS.glass));
-  const sashes = { casement2: 2, casement3: 3, panoramic: Math.max(1, Math.round(o.width / 0.9)) }[styleOf(o)] ?? 2;
+  const sashes = sashesOf(o).length;
   for (let i = 1; i < sashes; i++) {
     const x = a + ((b - a) * i) / sashes;
     mesh.beam(wall, x - 0.025, x + 0.025, o.sill, top, 0.045, "#e8f2ed");

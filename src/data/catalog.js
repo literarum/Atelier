@@ -1,6 +1,7 @@
 /** Каталог предметов: раскладывает краткие записи разделов в полные карточки. Габариты в метрах. */
 import { BATH } from "./catalog/bath.js";
 import { BEDROOM } from "./catalog/bedroom.js";
+import { BUILD } from "./catalog/build.js";
 import { DECOR } from "./catalog/decor.js";
 import { KITCHEN } from "./catalog/kitchen.js";
 import { LIGHTS } from "./catalog/lights.js";
@@ -40,7 +41,7 @@ const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map
     ...(gen === "decor" && (own.z ?? common.z) === 0.75 && { on: PLACES.Мелочи }), ...(sub === "Настольные" && { on: PLACES.Настольные }),
   });
 });
-export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR].flatMap(expand));
+export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...BUILD].flatMap(expand));
 
 /** Свой предмет: название и форму хранит сам предмет, поэтому проект открывается и на чужом устройстве. */
 export const CUSTOM_ITEM = Object.freeze({ type: "custom", name: "Свой предмет", group: "Мои предметы", sub: "Мои предметы", room: "Гостиная", w: 1, d: 0.6, h: 0.75, color: "#b5afa3", icon: "box", free: true });

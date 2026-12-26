@@ -7,10 +7,10 @@ import { clamp, round, sum } from "../core/utils.js";
 import { contains, corners, outline } from "./geometry.js";
 import { endpoints, frame, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
 import { clipConvex, edgesOf, triangulate, unionArea } from "./polygon.js";
-import { roomArea } from "./zones.js";
+import { isBalcony, isOutdoor, roomArea, shellOf } from "./zones.js";
 
 /** Поля, которые пользователь задаёт отдельной стене. */
-export const WALL_PROPS = ["thickness", "material", "bearing", "status", "finishA", "finishB", "note"];
+export const WALL_PROPS = ["thickness", "material", "bearing", "status", "finishA", "finishB", "note", "infill"];
 
 const NO_WALLS = Object.freeze([]);
 /** Кэш — только для опубликованных состояний: черновик правки меняется на месте, и старый результат был бы неверен. */
@@ -55,8 +55,29 @@ export const existsIn = (item, phase) => item.status !== (phase === "before" ? "
 export const activeWalls = (data) => allWalls(data).filter((w) => existsIn(w, data.settings.phase));
 export function activeOpenings(data) {
   const walls = allWalls(data).filter((w) => w.status);
-  return data.openings.filter((o) => existsIn(o, data.settings.phase) &&
+  const own = data.openings.filter((o) => existsIn(o, data.settings.phase) &&
     !walls.some((w) => !existsIn(w, data.settings.phase) && onWall(o, w)));
+  const glass = data.rooms.some((r) => isBalcony(r) && !isOutdoor(r)) ? glazing(data) : [];
+  return glass.length ? [...own, ...glass] : own;
+}
+const GLAZING = { cold: "slider", warm: "casement2", frameless: "slider", french: "panoramic" };
+/** Остекление балкона как обычные окна на всю стену: glazing — id стены, к которой оно относится. */
+export function glazing(data) {
+  const { wallHeight } = data.settings;
+  return allWalls(data).filter((w) => w.glazed && w.infill !== "solid" && w.end - w.start > 0.5).flatMap((wall) => {
+    const { a, b } = roomsBeside(wall, data);
+    const shell = shellOf(a ?? b);
+    const width = round(wall.end - wall.start - 0.16, 3);
+    const at = round(middleOf(wall), 4);
+    if (data.openings.some((o) => onWall(o, wall))) return [];
+    const sill = shell.glass === "french" ? 0.08 : shell.sill;
+    return [{
+      id: `glazing:${wall.id}`, glazing: wall.id, kind: "window", style: GLAZING[shell.glass], axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }), at, width,
+      sill, height: round(wallHeight - sill - 0.07, 3), confidence: "estimated",
+      fit: { n: clamp(Math.round(width / shell.module), 1, 8), shift: 50, board: 0.02, boardW: 0, ...(shell.glass === "frameless" && { profile: 0.035, depth: 0.05, panes: 1 }), ...(shell.glass === "cold" && {
+        profile: 0.045, panes: 1 }) },
+    }];
+  });
 }
 
 /**
@@ -67,7 +88,7 @@ export function generateWalls(rooms) {
   const groups = new Map();
   const slanted = [];
   const add = (line, room) => {
-    const interval = { a: line.start, b: line.end, zone: room.zone || room.id, balcony: room.kind === "balcony" };
+    const interval = { a: line.start, b: line.end, zone: room.zone || room.id, balcony: isBalcony(room), shell: isBalcony(room) && !isOutdoor(room) };
     let group;
     if (line.axis === "s") {
       group = slanted.find((g) => sameLine(line, g));
@@ -107,7 +128,7 @@ function splitGroup({ axis, coord, angle, intervals }) {
     const line = axis === "s" ? `s${angle}` : axis;
     segments.push({
       axis, coord, ...(axis === "s" && { angle }), start, end, exterior,
-      balconyExterior: exterior && covering[0].balcony,
+      balconyExterior: exterior && covering[0].balcony && !covering[0].shell, ...(exterior && covering[0].shell && { glazed: true }),
       id: `${line}_${round(coord, 3)}_${round(start, 3)}_${round(end, 3)}`,
     });
   }
@@ -115,7 +136,7 @@ function splitGroup({ axis, coord, angle, intervals }) {
 }
 
 export const wallThickness = (wall, settings) =>
-  wall.thickness ?? (wall.balconyExterior ? WALL.balconyThickness : settings.wallThickness * (wall.exterior ? WALL.exteriorFactor : 1));
+  wall.thickness ?? (wall.balconyExterior || wall.glazed ? WALL.balconyThickness : settings.wallThickness * (wall.exterior ? WALL.exteriorFactor : 1));
 
 /** Проём лежит на той же линии, что и стена. */
 export const onWallLine = (opening, wall) => sameLine(opening, wall, WALL.epsilon);

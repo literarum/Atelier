@@ -1,5 +1,6 @@
 /** Экраны, компьютеры, звук. */
 import { ellipse, roundedRect } from "../geometry.js";
+import { hollow, run } from "./carcass.js";
 
 export function tv(k, o, p) {
   const { w, d, h } = o;
@@ -47,14 +48,24 @@ export function laptop(k, o) {
 
 export function pc(k, o, p) {
   const { w, d, h } = o;
-  k.box("main", [0, 0.012, 0], [w, h - 0.012, d], 0.006);
+  k.at([0, 0, 0], () => hollow(k, "main", [0, 0.012, 0], [d, h - 0.012, w - 0.006], 0.004, { lining: "dark" }), { ry: 90 });
   k.legs(w, d, () => k.cyl("dark", [0, 0, 0], 0.014, 0.014), 0.03);
   k.box("dark", [0, 0.03, d / 2 - 0.002], [w * 0.82, h - 0.06, 0.006], 0.002);
-  if (p.rgb)
-    for (let i = 0; i < 3; i++)
-      for (const r of [0.056, 0.02])
-        k.tube(r > 0.03 ? "glowblue" : "black", ellipse(r, r, 44).map(([x, y]) => [x, h * (0.2 + i * 0.3) + y, d / 2 + 0.003]), 0.0032, { closed: true, sides: 8 });
-  k.box("blackglass", [w / 2 - 0.001, 0.03, 0], [0.004, h - 0.05, d * 0.92], 0.001);
+  // Плата, видеокарта, память, блок питания, кулер — видны через боковое стекло.
+  const x = -w / 2 + 0.012;
+  k.box("leaf", [x, h * 0.32, -d * 0.12], [0.004, h * 0.6, d * 0.62], 0.001);
+  k.box("dark", [0, 0.02, -d * 0.02], [w - 0.03, h * 0.2, d * 0.9], 0.003);
+  k.box("black", [x + w * 0.3, h * 0.4, -d * 0.08], [w * 0.5, 0.045, d * 0.56], 0.006);
+  for (let i = 0; i < 4; i++) k.box("steel", [x + 0.02, h * 0.62, d * 0.08 + i * 0.012], [0.036, h * 0.28, 0.005], 0.001);
+  k.box("steel", [x + w * 0.26, h * 0.64, -d * 0.16], [w * 0.5, h * 0.2, 0.09], 0.003);
+  for (let i = 0; i < 3; i++) {
+    const y = h * (0.2 + i * 0.3);
+    for (const r of [0.056, 0.02]) k.tube(p.rgb && r > 0.03 ? "glowblue" : "black", ellipse(r, r, 44).map(([a, b]) => [a, y + b, d / 2 + 0.003]), 0.0032, { closed: true, sides: 8 });
+    k.moves(run({ kind: "spin", axis: "z", speed: 16 }), [0, y, d / 2 + 0.002], () => {
+      for (let j = 0; j < 7; j++) k.at([0, 0, 0], () => k.box("dark", [0, 0.018, 0], [0.016, 0.034, 0.002], 0.001, { turn: [0, 30, 0] }), { rz: (j * 360) / 7 });
+    });
+  }
+  k.moves({ kind: "turn", axis: "y", angle: 100 }, [w / 2 - 0.001, 0.016, -d / 2 + 0.01], () => k.box("smoke", [0, 0, d / 2 - 0.01], [0.004, h - 0.02, d * 0.96], 0.001));
 }
 
 export function speaker(k, o, p) {
@@ -99,6 +110,11 @@ export function console_(k, o, p) {
     k.legs(w, d, () => k.cyl("dark", [0, 0, 0], 0.02, 0.015), 0.04);
     const y = h - 0.036;
     k.cyl("metal", [-w * 0.1, y, 0], d * 0.42, 0.014, { sides: 88 });
+    k.moves({ kind: "turn", axis: "x", angle: -70 }, [0, y + 0.012, -d / 2], () => {
+      k.box("smoke", [0, 0.05, d / 2], [w, 0.004, d], 0.001);
+      for (const s of [-1, 1]) k.box("smoke", [s * (w / 2 - 0.002), 0, d / 2], [0.004, 0.05, d], 0.001);
+      k.box("smoke", [0, 0, d - 0.002], [w, 0.05, 0.004], 0.001);
+    });
     k.lathe("black", [-w * 0.1, y + 0.014, 0], [[0, 0], ...Array.from({ length: 18 }, (_, i) => [d * (0.14 + i * 0.0148), i % 2 ? 0.0024 : 0.0019]), [d * 0.41, 0]], { sides: 88 });
     k.cyl("accent", [-w * 0.1, y + 0.0145, 0], d * 0.13, 0.0022, { sides: 56 });
     k.pipe("metal", [[w * 0.4, y + 0.02, -d * 0.34], [w * 0.4, y + 0.024, d * 0.06], [w * 0.16, y + 0.02, d * 0.22]], 0.0042, 0.04);
