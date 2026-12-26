@@ -335,6 +335,9 @@
     gap: 0;
     padding-inline: 2px;
   }
+  .view-options .segment {
+    margin-left: 4px;
+  }
   .view-options .segment button {
     padding-inline: 4px;
   }

@@ -29,6 +29,7 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 1.15;
+  white-space: nowrap;
 }
 .budget .hint {
   margin-block: var(--space-1) 0;
@@ -281,8 +282,12 @@
     padding-inline: var(--space-6);
   }
   .budget__head {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: start;
+  }
+  .budget__total {
+    flex: 1 1 280px;
   }
   .budget__actions {
     grid-template-columns: repeat(4, auto);
@@ -291,7 +296,7 @@
     padding-inline: 14px;
   }
   .budget__head > :not(.budget__total, .budget__actions) {
-    grid-column: 1 / -1;
+    flex: 1 0 100%;
   }
   .budget__toggle {
     grid-template-columns: 40px minmax(140px, 1fr) minmax(120px, 1.4fr) 116px 20px;

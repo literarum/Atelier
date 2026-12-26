@@ -2,8 +2,8 @@
 import { html } from "../../core/html.js";
 import { fmt, plural, round } from "../../core/utils.js";
 
-export const money = (value) => `${fmt(value, 0)} ₽`;
-export const quantity = (value, unit) => `${fmt(value, Number.isInteger(round(value, 2)) ? 0 : value >= 100 ? 1 : 2)} ${unit}`;
+export const money = (value) => `${fmt(value, 0)}\u00a0₽`;
+export const quantity = (value, unit) => `${fmt(value, Number.isInteger(round(value, 2)) ? 0 : value >= 100 ? 1 : 2)}\u00a0${unit}`;
 export const missingText = (count) => `${count} ${plural(count, ["строка", "строки", "строк"])} без цены`;
 export const lineCount = (count) => `${count} ${plural(count, ["строка", "строки", "строк"])}`;
 

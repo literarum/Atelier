@@ -16,7 +16,15 @@ export const STATES = {
     await openLibrary(page);
     await page.getByRole("tab", { name: "Проект" }).click();
   },
-  смета: (page) => page.locator('[data-view="budget"]').click(),
+  // Обставленная квартира даёт семизначные суммы и предупреждение о строках без цены.
+  смета: async (page) => {
+    await inStudio(page, (studio) => {
+      studio.projects.demo();
+      studio.dialog.close();
+      studio.toast.hide();
+    });
+    await budget(page);
+  },
   // На самых узких экранах кнопка справки есть только на вкладке «Проект».
   справка: (page) => inStudio(page, (studio) => studio.commands.run("help")),
   форма: async (page) => {
