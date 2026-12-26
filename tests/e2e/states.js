@@ -125,6 +125,6 @@ export const everyState = (sizes, check, states = STATES) =>
 /** Панели и окна доехали. Фиксированной паузы мало: в Firefox и WebKit без видеокарты анимация запаздывает. */
 export async function settle(page) {
   await page.waitForTimeout(450);
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
 }
 

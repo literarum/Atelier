@@ -12,6 +12,10 @@ async function limited(where, work) {
   const deadline = new Promise((_, reject) => (timer = setTimeout(() => reject(Error(`${where}: нет ответа, шаг «${step}»`)), LIMIT)));
   try {
     await Promise.race([work((next) => (step = next)), deadline]);
+  } catch (error) {
+    // Без места и шага по ожиданию самого браузера не понять, какое окно не открылось.
+    if (/Timeout/.test(error.message)) throw new Error(`${where}, шаг «${step}»: ${error.message}`);
+    throw error;
   } finally {
     clearTimeout(timer);
   }

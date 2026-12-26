@@ -19,8 +19,8 @@ const ROOMS = {
   "r-kitchen": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-kitchen-alcove": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-bath": { ...floor("hexmarble.carrara"), finish: tone("marble60.calacatta"), ceiling: tone("stretchmatt.white"), plinth: "none" },
-  "r-hall": { ...STONE, finish: tone("limewash.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
-  "r-hall-alcove": { ...STONE, finish: tone("limewash.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
+  "r-hall": { ...STONE, finish: tone("paintmatt.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
+  "r-hall-alcove": { ...STONE, finish: tone("paintmatt.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
   "r-balcony": floor("deck.teak"),
 };
 /** [тип, x, y, поворот, отличия от каталога] */
