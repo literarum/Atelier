@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "06d86d582ca6";
+const VERSION = "af0067f98edc";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -153,7 +153,7 @@ const FILES = {
   "src/components/plan/plan-drags.js": "f3e126198233",
   "src/services/arrange.js": "1e97251244ca",
   "src/services/utilities.js": "9792d47643dd",
-  "src/components/pointer-gestures.js": "5d11bd215fe5",
+  "src/components/pointer-gestures.js": "4e921aeae197",
   "src/components/render/engine.js": "9a812730f2ca",
   "src/services/sight.js": "1912f132790d",
   "src/components/render/device.js": "59e47f235bc7",

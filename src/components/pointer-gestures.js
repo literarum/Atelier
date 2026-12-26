@@ -83,7 +83,8 @@ export function attachGestures(element, handlers) {
     if (active?.id === event.pointerId) cancelActive();
   };
   element.addEventListener("pointercancel", drop);
-  element.addEventListener("lostpointercapture", drop);
+  // Событие от прошлого нажатия может прийти уже после начала нового: у мыши один и тот же pointerId.
+  element.addEventListener("lostpointercapture", (event) => element.hasPointerCapture(event.pointerId) || drop(event));
   element.addEventListener("pointerleave", () => active || handlers.leave());
   element.addEventListener("contextmenu", (event) => event.preventDefault());
   addEventListener("blur", cancelActive);

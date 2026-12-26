@@ -55,6 +55,22 @@ scenario("комната по точкам: углы ставятся, двиг�
   assert.equal((await project(page)).rooms[0].points.length, 4);
 });
 
+scenario("запоздалая потеря захвата от прошлого нажатия не гасит новое", {}, async (page) => {
+  await emptyProject(page);
+  await page.keyboard.press("p");
+  for (const [x, y] of [[0, 1], [4, 1], [5, 3], [0, 4]]) {
+    const p = await planPoint(page, x, y);
+    await page.mouse.move(p.x, p.y);
+    await inStudio(page, ({ plan: { canvas } }) => canvas.addEventListener("pointerdown", ({ pointerId }) =>
+      setTimeout(() => canvas.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId }))), { once: true }));
+    await page.mouse.down();
+    await page.waitForTimeout(40);
+    await page.mouse.up();
+  }
+  await page.getByRole("button", { name: "Замкнуть" }).click();
+  assert.equal((await project(page)).rooms[0].points.length, 4);
+});
+
 scenario("выбранная стена перетаскивается, соседи меняют размер", {}, async (page) => {
   const before = await project(page);
   const bedroom = before.rooms.find((r) => r.name === "Спальня");
