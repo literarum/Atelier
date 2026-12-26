@@ -39,7 +39,9 @@ export const ready = (page) =>
   page.waitForFunction(() => document.querySelector("#planScale")?.textContent || document.querySelector("#startupError:not([hidden])"));
 
 /** Выполняет проверки по нескольку сразу и сообщает обо всех нарушениях, а не только о первом. */
-export async function pool(checks, size = 4) {
+export async function pool(checks) {
+  // Из нескольких окон сразу Firefox часть считает скрытыми и не выдаёт им кадры: страница ждёт бесконечно.
+  const size = BROWSER === "firefox" ? 1 : 4;
   const queue = [...checks];
   const failures = [];
   await Promise.all(Array.from({ length: size }, async () => {
