@@ -62,12 +62,14 @@ function checkRoom(r) {
   if (r.points !== undefined) checkPoints(r);
   if (r.floor !== undefined && !FLOOR_MAP.has(r.floor)) fail("Неизвестное покрытие пола");
   checkFinish(r.finish);
+  if (r.survey !== undefined && !validSurvey(r.survey)) fail("Некорректные данные обмера");
 }
+const validSurvey = (s) => s && finite(s.gap) && (s.points === undefined || validContour(s.points));
+const validContour = (points) => Array.isArray(points) && points.length >= 3 && points.length <= LIMITS.vertices &&
+  points.every((p) => Array.isArray(p) && p.length === 2 && withinPlan(...p));
 
 function checkPoints(r) {
-  const valid = Array.isArray(r.points) && r.points.length >= 3 && r.points.length <= LIMITS.vertices &&
-    r.points.every((p) => Array.isArray(p) && p.length === 2 && withinPlan(...p));
-  if (!valid || !isSimple(r.points)) fail("Контур помещения пересекает сам себя");
+  if (!validContour(r.points) || !isSimple(r.points)) fail("Контур помещения пересекает сам себя");
   const box = boxOf(r.points);
   if (["x", "y", "w", "d"].some((key) => Math.abs(box[key] - r[key]) > 0.001)) fail("Габарит помещения не совпадает с контуром");
 }

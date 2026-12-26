@@ -61,7 +61,7 @@ export class Peer {
   #receive(data) {
     try {
       const { id, index, count, part } = JSON.parse(data);
-      if (!Number.isInteger(count) || count < 1 || count * CHUNK > MAX_MESSAGE || typeof part !== "string") return;
+      if (![index, count].every(Number.isInteger) || index < 0 || index >= count || count * CHUNK > MAX_MESSAGE || typeof part !== "string") return;
       const parts = this.incoming.get(id) ?? [];
       parts[index] = part;
       this.incoming.set(id, parts);
