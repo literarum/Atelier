@@ -1,0 +1,7 @@
+export const vsub=(a,b)=>a.map((x,i)=>x-b[i]);
+export const vdot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+export const vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const vnorm=(a)=>{let n=Math.hypot(...a)||1;return a.map(x=>x/n)};
+export const matMul=(a,b)=>{const c=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++){let sum=0;for(let k=0;k<4;k++)sum+=a[k*4+row]*b[col*4+k];c[col*4+row]=sum}return c};
+export const perspective=(fov,aspect,near,far)=>{const f=1/Math.tan(fov/2),t=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*t,-1,0,0,2*far*near*t,0])};
+export const lookAt=(eye,target)=>{const z=vnorm(vsub(eye,target)),x=vnorm(vcross([0,1,0],z)),y=vcross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-vdot(x,eye),-vdot(y,eye),-vdot(z,eye),1])};

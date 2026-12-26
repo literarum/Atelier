@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>ATELIER 8 — студия интерьера v4</title>
+<link rel="stylesheet" href="assets/styles/app.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+ <button class="btn iconbtn mobile hidden" id="toggleLibrary" aria-label="Открыть каталог">☰</button>
+ <div class="brand"><div class="brand-mark">a.</div><div><div class="brand-name">ATELIER 8</div><div class="brand-tag">INTERIOR STUDIO</div></div></div>
+ <div class="divider-v"></div>
+ <div class="project-title"><strong>Квартира № 8 · План по изображению</strong><span>Ульяновск</span></div>
+ <div class="top-spacer"></div>
+ <span class="pill" title="Индивидуальный план квартиры № 8 не подтверждён">По вашему чертежу · без обмеров</span>
+ <button class="btn ghost small optional" id="undoBtn" title="Отменить (Ctrl+Z)">↶ <span>Назад</span></button>
+ <button class="btn ghost small optional" id="redoBtn" title="Повторить (Ctrl+Shift+Z)">↷ <span>Вперёд</span></button>
+ <button class="btn small optional" id="importBtn">↥ Импорт</button>
+ <button class="btn primary small" id="exportBtn">↓ JSON</button>
+ <button class="btn iconbtn mobile hidden" id="toggleInspector" aria-label="Открыть свойства">⚙</button>
+</header>
+<div class="workspace">
+<aside class="leftbar" id="library">
+ <div class="side-pad">
+  <div class="side-label">Мой проект</div>
+  <div class="project-card">
+   <div class="project-card-top"><div class="project-avatar">⌂</div><div><strong>План по изображению</strong><p>Редактируемая реконструкция · масштаб условный</p></div></div>
+   <div class="numbers"><div class="num"><big id="areaNum">—</big><span>м² модели</span></div><div class="num"><big id="roomNum">—</big><span>зон с балк.</span></div><div class="num"><big id="itemNum">—</big><span>объектов</span></div></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Панели"><button class="tab active" id="catalogTab" role="tab" aria-selected="true">Каталог</button><button class="tab" id="layersTab" role="tab" aria-selected="false">Слои</button></div>
+  <div id="catalogPane"><input id="catalogSearch" class="search" type="search" placeholder="⌕  Найти мебель..." aria-label="Поиск по каталогу"><div id="catalogList"></div></div>
+  <div id="layersPane" hidden>
+   <div class="section-label">Отображение сцены</div>
+   <div id="layerList"></div>
+   <div class="group-title">Параметры привязки</div>
+   <div class="field"><label for="gridStep">Шаг сетки, м</label><select id="gridStep"><option value="0.05">0,05 м</option><option value="0.1">0,10 м</option><option value="0.25">0,25 м</option><option value="0.5">0,50 м</option></select></div>
+   <label class="layer-row"><input type="checkbox" id="snapCheck" checked><span>Привязка к сетке</span></label>
+   <div class="group-title">Модель</div><div class="v4-actions"><button class="btn small" id="sideUndo">↶ Отменить</button><button class="btn small" id="sideRedo">↷ Повторить</button><button class="btn small" id="sideImport">↥ Импорт JSON</button></div>
+   <button class="btn small" id="restoreReferenceBtn" style="width:100%;margin-bottom:7px">↺ Восстановить план с изображения</button>
+   <button class="btn small" id="restoreLegacyBtn" style="width:100%;margin-bottom:7px" hidden>↥ Открыть мой прежний проект</button>
+   <button class="btn small" id="resetBtn" style="width:100%">⊞ Очистить проект</button>
+  </div>
+  <div class="tip"><strong>Чертёж ≠ обмер.</strong> Форма и расположение помещений восстановлены по присланному изображению. Все размеры, толщины стен и высоты проёмов условные. Не используйте их для строительных решений без проверки.</div>
+  <button class="btn small" id="referenceBtn" style="margin-top:12px;width:100%">▧ Посмотреть исходный чертёж</button>
+  <button class="btn small" id="dossierBtn" style="margin-top:7px;width:100%">▤ Досье и достоверность</button>
+ </div>
+</aside>
+<main class="center">
+ <div class="stage-heading">
+  <div><div class="eyebrow">Рабочая область / Схема из изображения</div><h1>Планировка и 3D‑пространство</h1></div>
+  <div class="stage-controls"><button class="btn iconbtn" id="fitBtn" title="Показать весь план">⛶</button><div class="segment" aria-label="Режим просмотра"><button data-view="plan">2D</button><button data-view="split" class="active">2D + 3D</button><button data-view="three">3D</button></div></div>
+ </div>
+ <div class="toolrow" role="toolbar" aria-label="Инструменты плана">
+  <button class="tool active" data-tool="select" title="Выделение (V)"><span class="ico">⌖</span>Выбор</button>
+  <button class="tool" data-tool="room" title="Нарисовать прямоугольное помещение (R)"><span class="ico">▣</span>Помещение</button>
+  <button class="tool" data-tool="door" title="Установить дверь на стену (D)"><span class="ico">◱</span>Дверь</button>
+  <button class="tool" data-tool="window" title="Установить окно на стену (W)"><span class="ico">▤</span>Окно</button>
+  <button class="tool" data-tool="measure" title="Измерить расстояние (M)"><span class="ico">↔</span>Линейка</button>
+  <button class="tool" data-tool="pan" title="Перемещение холста (H)"><span class="ico">✥</span>Сдвиг</button>
+  <button class="tool" id="quickReference" title="Подложка исходного чертежа">▧ Чертёж</button><button class="tool" id="quickCutaway" title="Включить / выключить разрез передних стен">◫ Разрез 3D</button><span style="flex:1"></span><button class="btn small" id="helpBtn" title="Подсказки и ограничения">ⓘ <span>Помощь</span></button>
+ </div>
+ <div class="stage" id="stage">
+  <section class="viewport" id="vp2d" aria-label="Двухмерный план"><div class="vp-head"><span class="vp-title">План / вид сверху</span><span class="vp-quiet">Контуры по изображению · масштаб условный</span><div class="vp-spacer"></div><button class="btn small ghost" id="clearSelection" title="Сбросить выделение">Снять ×</button></div>
+   <canvas class="view-canvas" id="planCanvas" tabindex="0" aria-label="Интерактивный план квартиры"></canvas>
+   <div class="vp-footer"><span class="mini-tag" id="scaleTag">Масштаб —</span><span class="mini-tag" id="coordTag">x — · y —</span></div>
+   <div class="zoom-buttons"><button id="zoomIn" title="Приблизить">+</button><button id="zoomOut" title="Отдалить">−</button></div>
+  </section>
+  <section class="viewport" id="vp3d" aria-label="Трехмерная сцена"><div class="vp-head"><span class="vp-title">3D / живая сцена</span><span class="vp-quiet">Реальное объёмное представление</span><div class="vp-spacer"></div><button class="btn small ghost" id="resetCamera">Камера ↺</button></div>
+   <canvas class="view-canvas" id="sceneCanvas" tabindex="0" aria-label="Интерактивная трехмерная модель"></canvas>
+   <div class="overlay-grid">Повернуть — перетащить · Масштаб — колесо</div>
+   <div class="vp-footer"><span class="mini-tag" id="engineStatus">Инициализация WebGL…</span></div><div class="zoom-buttons"><button id="zoom3dIn" title="Приблизить 3D">+</button><button id="zoom3dOut" title="Отдалить 3D">−</button></div>
+  </section>
+ </div>
+</main>
+<aside class="rightbar" id="inspector">
+ <div class="inspector-head"><div class="eyebrow">Параметры объекта</div><h2 id="inspectTitle">Инспектор</h2><p id="inspectDescription">Выберите комнату, предмет мебели или проём на плане</p></div>
+ <div class="insp-inner" id="inspectBody"></div>
+</aside>
+</div>
+<footer class="statusbar"><span><i class="dot"></i><span id="saveStatus">Локальный проект</span></span><span class="optional">Единицы: метры</span><span id="toolStatus">Инструмент: выбор</span><span class="right" id="statusRight">План по изображению · метры условны</span></footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="modal-shade" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle">Подтверждение</h2><div id="modalContent"></div><div class="modal-actions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalConfirm">Продолжить</button></div></div></div>
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

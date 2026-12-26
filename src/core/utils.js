@@ -1,0 +1,11 @@
+export const $ = (id)=>document.getElementById(id);
+export const round=(x,n=3)=>Math.round(x*10**n)/10**n;
+export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+export const deep=(x)=>structuredClone(x);
+export const uid=()=>crypto.randomUUID?.()??("o"+Date.now().toString(36)+Math.random().toString(36).slice(2));
+export const fmt=(v,n=2)=>Number(v).toLocaleString("ru-RU",{maximumFractionDigits:n,minimumFractionDigits:n});
+export const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export const finite=(x)=>typeof x==="number"&&Number.isFinite(x);
+export const contrast=(hex)=>{const m=/^#[0-9a-fA-F]{6}$/.test(hex)?hex:"#a0a0a0";return [1,3,5].map(i=>parseInt(m.slice(i,i+2),16)/255)};
+export const shade=(hex,mult=1)=>"#"+contrast(hex).map(c=>clamp(Math.round(c*255*mult),0,255).toString(16).padStart(2,"0")).join("");
+export const color3=(hex)=>contrast(hex);
