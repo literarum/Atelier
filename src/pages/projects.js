@@ -176,6 +176,7 @@ export class Projects {
     history.replaceState(null, "", location.pathname + location.search);
     try {
       const project = await readSharedProject(hash);
+      await this.studio.loader.opened;
       this.studio.dialog.open({
         title: "Открыть проект из ссылки?",
         body: html`<p>«${project.meta.title || "Без названия"}», помещений: ${project.rooms.length}, предметов: ${project.objects.length}. Он откроется отдельно, ваш текущий проект останется в списке «Мои проекты».</p>`,

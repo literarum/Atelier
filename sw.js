@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "20eec5e7a846";
+const VERSION = "c83b45fa3e61";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -76,7 +76,7 @@ const FILES = {
   "assets/thumbs/s-steklo.webp": "d81432fed5b4",
   "assets/thumbs/s-tkan-i-kozha.webp": "1149d7b8df2e",
   "src/main.js": "3c3e2f8b1c0b",
-  "src/pages/studio.js": "ab4b8a31eb48",
+  "src/pages/studio.js": "e69838cc55cf",
   "src/pages/ar.js": "eaebc1af6492",
   "src/components/dialogs/ar-dialog.js": "3d81117a3ca0",
   "src/core/html.js": "93ab22475ea4",
@@ -287,7 +287,7 @@ const FILES = {
   "src/services/merge.js": "a22d375388b8",
   "src/state/history.js": "8287ffea281a",
   "src/components/plan/tool-options.js": "d21a095911fd",
-  "src/components/loader.js": "34041d35679d",
+  "src/components/loader.js": "eaaffb1a256c",
   "src/components/motion.js": "4eec4f233b5b",
   "src/components/select.js": "6b79003bc9eb",
   "src/components/theme.js": "dcc18f720c02",
@@ -345,7 +345,7 @@ const FILES = {
   "src/data/templates.js": "debc60b4cad6",
   "src/data/demo-project.js": "86b87779dbf2",
   "src/services/drawing.js": "8c567e2367b0",
-  "src/pages/projects.js": "f3fe38908c0b",
+  "src/pages/projects.js": "ec3b0510c92c",
   "src/components/dialogs/project-dialogs.js": "2aaa546d45e4",
   "src/components/plan/thumbnail.js": "f989be5ad15e",
   "src/services/backup.js": "b4e66ce91881",

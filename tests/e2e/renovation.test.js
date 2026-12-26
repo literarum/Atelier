@@ -26,6 +26,19 @@ scenario("экран загрузки показывает проценты и �
   assert.deepEqual([seen.state, seen.left], ["off", 1]);
   await page.locator("#boot").waitFor({ state: "hidden" });
 });
+scenario("при первом открытии знакомство ждёт конца загрузки и не закрывает проценты", { loading: true, welcomed: false }, async (page) => {
+  const early = await page.evaluate(async () => {
+    const [screen, dialog] = [document.querySelector("#boot"), document.querySelector("#dialog")];
+    let covered = false;
+    for (let i = 0; i < 3000 && screen.dataset.state !== "off" && !screen.hidden; i++) {
+      covered ||= dialog.open;
+      await new Promise((done) => setTimeout(done, 20));
+    }
+    return covered;
+  });
+  assert.equal(early, false);
+  await page.getByText("Как всё устроено").waitFor();
+});
 scenario("уход в смету во время подготовки 3D не оставляет экран загрузки", {}, async (page) => {
   await inStudio(page, (studio) => {
     studio.projects.demo();

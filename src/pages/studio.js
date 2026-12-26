@@ -86,7 +86,9 @@ export class Studio {
   }
   async #welcome() {
     const hasLink = await this.projects.receiveLink();
-    if (!hasLink && !this.preferences.welcomed) this.commands.run("onboarding");
+    if (hasLink || this.preferences.welcomed) return;
+    await this.loader.opened;
+    this.commands.run("onboarding");
   }
 
   #createViews() {

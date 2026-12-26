@@ -12,6 +12,8 @@ export class Loader {
     this.screen = $("boot");
     this.active = !this.screen.hidden;
     this.value = $("bootBar").value;
+    /** Первая загрузка закончена: до этого окна поверх экрана не открываются. */
+    this.opened = new Promise((resolve) => (this.open = resolve));
     this.screen.dataset.owner = "app";
     $("bootSkip").addEventListener("click", () => this.finish({ skipped: true }));
     this.#patience();
@@ -42,6 +44,7 @@ export class Loader {
     if (!this.active) return;
     if (!skipped) this.set(1, "Готово");
     this.active = false;
+    this.open();
     clearTimeout(this.grace);
     clearTimeout(this.slow);
     this.screen.dataset.state = "off";
