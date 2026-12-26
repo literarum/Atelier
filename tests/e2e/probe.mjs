@@ -19,6 +19,6 @@ const one = async (i) => {
   await page.context().close();
 };
 const load = process.env.LOAD ? 4 : 1;
-for (let i = 0; i < 60; i += load) await Promise.all(Array.from({ length: load }, (_, k) => one(i + k).catch((e) => console.log("ERR", e.message))));
-console.log("PROBE bad", bad, "of 60");
+for (let i = 0; i < 160; i += load) await Promise.all(Array.from({ length: load }, (_, k) => one(i + k).catch((e) => console.log("ERR", e.message))));
+console.log("PROBE bad", bad, "of 160");
 await env.close();

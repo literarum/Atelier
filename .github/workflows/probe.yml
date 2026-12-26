@@ -12,4 +12,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - run: BROWSER=webkit LOAD=1 node tests/e2e/probe.mjs
+      - run: |
+          for i in 1 2 3 4; do (timeout 500 node -e "for(;;);" &) ; done
+          BROWSER=webkit LOAD=1 node tests/e2e/probe.mjs
