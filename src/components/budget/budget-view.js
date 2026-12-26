@@ -12,7 +12,7 @@ const BUY_GROUPS = [["material", "Материалы", "tiles"], ["goods", "Из
 const STATUS_NAMES = new Map(LINE_STATUSES);
 
 export class BudgetView {
-  /** @param actions {{setPrice(line, value), openLine(key), select(ref), settings(), addExtra(), csv(), pdf()}} */
+  /** @param actions {{setPrice(line, value), openLine(key), select(ref), settings(), prices(), addExtra(), csv(), pdf()}} */
   constructor(root, actions) {
     this.root = root;
     this.actions = actions;
@@ -116,6 +116,7 @@ export class BudgetView {
         <p class="hint">Материалы ${money(kinds.material)}, изделия ${money(kinds.goods)}, работы ${budget.works ? money(kinds.work) : "не считаются"}${
           cost.reserve > 0 && html`, резерв ${budget.reserve} % — ${money(cost.reserve)}`}.</p></div>
       <div class="budget__actions">
+        <button type="button" class="btn" data-act="prices">${icon("list")}<span>Прайс</span></button>
         <button type="button" class="btn" data-act="settings">${icon("sliders")}<span>Настройки</span></button>
         <button type="button" class="btn" data-act="addExtra">${icon("plus")}<span>Своя строка</span></button>
         <button type="button" class="btn" data-act="csv" aria-label="Скачать смету CSV">${icon("upload")}<span>CSV</span></button>

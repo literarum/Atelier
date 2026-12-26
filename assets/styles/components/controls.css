@@ -158,6 +158,8 @@ section > .btn {
 .field select,
 .field textarea,
 .modules select,
+.price-row__price input,
+.price-scale input,
 .search input {
   width: 100%;
   min-width: 0;

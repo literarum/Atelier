@@ -1,12 +1,15 @@
 /** Смета в редакторе: связывает экран «Смета», окна цен, панель свойств и мастерские с одним расчётом. */
+import { LIMITS, STORAGE_KEYS } from "../core/constants.js";
 import { canvasBlob, $ } from "../core/dom.js";
 import { plural, uid } from "../core/utils.js";
 import { extraDialog, lineDialog, settingsDialog } from "../components/budget/budget-dialogs.js";
 import { budgetSheets } from "../components/budget/budget-sheet.js";
+import { priceDialog } from "../components/budget/price-dialog.js";
 import { BudgetView } from "../components/budget/budget-view.js";
 import { describeSelection } from "../components/inspector/panels.js";
 import { BUDGET_DEFAULTS, NORMS } from "../data/budget-options.js";
 import { addExtra, changeExtra, dropLine, removeExtra, setBudget, setLine, setRate, setStatus } from "../services/budget-edit.js";
+import { clearPrices, fillFromGuide, importPrices, priceCsv, priceRows, scalePrices, startFromZero } from "../services/price-list.js";
 import { budgetCsv } from "../services/budget-files.js";
 import { budgetOf, compute, costOf, familyOf, linesFor, quote, unitCost } from "../services/cost.js";
 import { downloadBlob, downloadText } from "../services/download.js";
@@ -25,6 +28,7 @@ export class Finance {
       openLine: (key) => this.openLine(key),
       select: (ref) => studio.select(ref),
       settings: () => this.openSettings(),
+      prices: () => this.openPrices(),
       addExtra: () => this.#editExtra(null),
       csv: () => this.exportCsv(),
       pdf: () => this.exportPdf(),
@@ -146,6 +150,40 @@ export class Finance {
       // Обычные значения в проект не пишутся.
       setBudget(project, Object.fromEntries(Object.entries(next).map(([key, value]) => [key, value === BUDGET_DEFAULTS[key] || (Array.isArray(value) && !value.length) ? undefined : value])));
     }).error));
+  }
+  /** Прайс: цены всего, что есть в базе и в проекте. Мой прайс хранится в браузере и подставляется в любой проект. */
+  openPrices() {
+    const { studio } = this;
+    const { store, storage, dialog } = studio;
+    const change = (run) => {
+      let result;
+      const { error } = store.commit((project) => void (result = run(project)));
+      if (error) throw Error(error);
+      return result;
+    };
+    dialog.open(priceDialog({
+      rows: () => priceRows(this.data), budget: () => budgetOf(this.data), hasMine: () => Boolean(storage.readJson(STORAGE_KEYS.prices, null)),
+      setPrice: (article, price) => change((project) => setRate(project, article, { price: price ?? undefined })),
+      setGuide: (guide) => change((project) => setBudget(project, { guide: guide ? undefined : false })),
+      fill: (rows) => change((project) => fillFromGuide(project, rows)),
+      scale: (rows, percent) => change((project) => scalePrices(project, rows, percent)),
+      clear: (rows) => change((project) => clearPrices(project, rows)),
+      zero: () => change((project) => startFromZero(project)),
+      details: (article, patch) => change((project) => setRate(project, article, patch)),
+      saveMine: () => storage.writeJson(STORAGE_KEYS.prices, this.data.budget?.rates ?? {}),
+      loadMine: () => change((project) => {
+        const mine = storage.readJson(STORAGE_KEYS.prices, {});
+        setBudget(project, { rates: { ...project.budget?.rates, ...mine } });
+        return Object.keys(mine).length;
+      }),
+      exportCsv: (rows) => downloadText("atelier8-prices.csv", priceCsv(rows), "text/csv;charset=utf-8"),
+      importCsv: async (file) => {
+        if (file.size > LIMITS.importBytes) throw Error("Файл слишком большой");
+        const text = await file.text();
+        return change((project) => importPrices(project, text, priceRows(this.data)));
+      },
+      undo: () => studio.undo(),
+    }));
   }
   setNorms(norms) {
     const next = Object.entries({ ...this.data.budget?.norms, ...norms }).filter(([key, value]) => value !== NORMS[key][0]);

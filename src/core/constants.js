@@ -4,6 +4,7 @@ export const STORAGE_KEYS = Object.freeze({
   current: "atelier8_project_reference_v4",
   library: "atelier8_library_v1",
   libraryItem: "atelier8_library_v1:",
+  prices: "atelier8_prices_v1",
   customItems: "atelier8_custom_items_v1",
   backup: "atelier8_backup_v1",
   preferences: "atelier8_preferences_v1",

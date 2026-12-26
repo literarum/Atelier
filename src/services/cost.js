@@ -26,6 +26,9 @@ function priceOf(line, entry, budget) {
     const own = key && budget.rates?.[key]?.price;
     if (own !== undefined && own !== null) return { price: own, source };
   }
+  // Цена предмета на заказ в прайсе указана за метр или квадратный метр.
+  const perSize = line.scale && budget.rates?.[line.article?.split(":").slice(0, 2).join(":")]?.price;
+  if (perSize !== undefined && perSize !== null && line.scale) return { price: Math.round(perSize * line.scale), source: "article" };
   const guide = budget.guide && guideOf(line);
   if (!guide) return { price: null, source: null };
   return { price: Math.round(guide.values[LEVEL_INDEX[budget.level]] * (1 + budget.adjust / 100)), source: "guide" };
