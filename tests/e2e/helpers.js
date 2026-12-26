@@ -6,13 +6,19 @@ import { serve } from "../../scripts/serve.mjs";
 
 /** BROWSER=firefox или webkit запускает те же сценарии в другом движке. */
 export const BROWSER = process.env.BROWSER || "chromium";
+/** Настоящие касания можно подать только через отладочный протокол Chromium. */
+export const NO_TOUCH = BROWSER !== "chromium" && "касания подаются только в Chromium";
 export const KEY = "atelier8_project_reference_v4";
 
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {
   const server = await serve();
-  const args = { chromium: ["--enable-unsafe-swiftshader"] }[BROWSER] ?? [];
-  const browser = await playwright[BROWSER].launch({ args });
+  const options = {
+    chromium: { args: ["--enable-unsafe-swiftshader"] },
+    // Без окна Firefox под Linux не создаёт WebGL, поэтому на GitHub он идёт через xvfb-run.
+    firefox: { headless: !process.env.DISPLAY, firefoxUserPrefs: { "webgl.force-enabled": true } },
+  }[BROWSER];
+  const browser = await playwright[BROWSER].launch(options);
   return {
     server,
     url: server.url,
@@ -82,8 +88,8 @@ export const project = (page) => inStudio(page, ({ store }) => store.committed);
 export const selection = (page) => inStudio(page, ({ store }) => store.selection);
 
 /** Сценарий с чистой консолью. expected — предупреждение, которое приложение само пишет о штатно обработанном сбое. */
-export const scenarios = (env) => (name, { expected, ...options }, run) =>
-  test(name, async () => {
+export const scenarios = (env) => (name, { expected, skip = false, ...options }, run) =>
+  test(name, { skip }, async () => {
     const page = await openStudio(env(), options);
     await run(page);
     assert.deepEqual(page.problems.filter((text) => !expected?.test(text)), [], "в консоли не должно быть ошибок");

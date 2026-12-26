@@ -1,7 +1,7 @@
 /** Проекты, варианты, версии, каталог, группы, вывод на печать, тема и запасные режимы. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { BROWSER, act, clickPlan, download, emptyProject, inStudio, launch, loadScene, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
+import { NO_TOUCH, BROWSER, act, clickPlan, download, emptyProject, inStudio, launch, loadScene, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -114,8 +114,7 @@ scenario("предмет перетаскивается из каталога н
   assert.equal(objects.length, start + 1, "Esc отменяет перенос");
 });
 
-scenario("телефон: предмет переносится пальцем вбок", { width: 390, height: 844, touch: true }, async (page) => {
-  if (BROWSER !== "chromium") return;
+scenario("телефон: предмет переносится пальцем вбок", { width: 390, height: 844, touch: true, skip: NO_TOUCH }, async (page) => {
   const start = (await project(page)).objects.length;
   await page.locator("#libraryToggle").tap();
   await page.waitForTimeout(400);
@@ -263,8 +262,7 @@ scenario("телефон не загружает 3D, пока оно не отк
   await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.includes("webgl-renderer")));
 });
 
-scenario("редактор открывается без сети, адрес страницы любой", {}, async (page) => {
-  if (BROWSER === "webkit") return; // Playwright не умеет сервис-воркеры в WebKit
+scenario("редактор открывается без сети, адрес страницы любой", { skip: BROWSER === "webkit" && "Playwright не управляет сервис-воркерами в WebKit" }, async (page) => {
   await page.goto(`${env.url}?offline`);
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 8000 });
   env.server.offline = true;

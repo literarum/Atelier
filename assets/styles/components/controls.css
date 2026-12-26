@@ -170,6 +170,8 @@ section > .btn {
 }
 .field select,
 .modules select {
+  /* Safari иначе учитывает длинный пункт в ширине прокрутки панели. */
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .field textarea {

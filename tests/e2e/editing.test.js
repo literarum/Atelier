@@ -1,7 +1,7 @@
 /** Работа с планом мышью, касаниями и клавиатурой. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { clickPlan, dragPlan, inStudio, launch, loadScene, planPoint, project, scenarios, selection } from "./helpers.js";
+import { NO_TOUCH, clickPlan, dragPlan, inStudio, launch, loadScene, planPoint, project, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -217,7 +217,7 @@ scenario("телефон: свойства открываются снизу и 
   assert.equal(await page.evaluate(() => document.activeElement.id), "inspectorToggle");
 });
 
-scenario("телефон: щипок меняет масштаб, палец по пустому месту двигает план", { width: 375, height: 667, touch: true }, async (page) => {
+scenario("телефон: щипок меняет масштаб, палец по пустому месту двигает план", { width: 375, height: 667, touch: true, skip: NO_TOUCH }, async (page) => {
   const camera = () => inStudio(page, ({ plan }) => ({ ...plan.camera }));
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, ...points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
