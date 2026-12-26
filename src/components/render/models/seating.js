@@ -1,12 +1,7 @@
 /** Диваны, кресла, пуфы. Подушки — отдельные мягкие тела, а не сплошной блок. */
 import { cornerSeat } from "../../../services/foldout.js";
-import { ellipse, roundedRect } from "../geometry.js";
+import { ellipse } from "../geometry.js";
 import { armMotion, foldingSofa } from "./sofabed.js";
-
-const seam = (k, slot, w, h, d, y, z, r = 0.04) => {
-  const path = roundedRect(w, d, r, 5).map(([a, b]) => [a, y + h, z + b]);
-  k.tube(slot, path, 0.0028, { closed: true, sides: 6 });
-};
 
 /** Опоры дивана: kind — wood, metal, block, none. */
 function supports(k, w, d, h, kind) {
@@ -86,8 +81,7 @@ export function sofa(k, o, p) {
   for (let i = 0; i < n; i++) {
     const x = mid - inner / 2 + cw * (i + 0.5);
     const size = [cw - 0.006, 0.17, depth];
-    k.cushion("main", [x, legs + deck - 0.005, backD / 2], size, { r: 0.045, puff: [0.004, 0.03, 0.014], cells: 20 });
-    if (p.piping) for (const y of [0.028, 0.142]) seam(k, "main", size[0] - 0.012, y, size[2] - 0.006, legs + deck, backD / 2);
+    k.cushion("main", [x, legs + deck - 0.005, backD / 2], size, { r: 0.045, puff: [0.004, 0.03, 0.014], cells: 20, piping: p.piping });
     if (p.loose !== false) {
       k.at(
         [x, legs + deck + 0.14, -d / 2 + backD + 0.06],
@@ -167,6 +161,28 @@ export function barrel(k, w, d, h, low, thick, arms) {
   k.tube("main", rim.map(([u, v]) => outer(u, v).map((q, i) => (q + inner(u, v)[i]) / 2)), thick * 0.52, { sides: 14 });
 }
 
+/** Реклайнер: спинка отклоняется, сиденье подаётся вперёд, подставка поднимается на рычагах. */
+function recliner(k, { w, d, h }) {
+  const [arm, seat, seatH] = [0.17, w - 0.36, 0.46];
+  for (const s of [-1, 1]) {
+    k.cushion("main", [s * (w / 2 - arm / 2), 0.05, 0.02], [arm, 0.56, d - 0.1], { r: 0.06, puff: [0.012, 0.02, 0.016], cells: 22 });
+    k.box("dark", [s * (w / 2 - arm / 2), 0.02, 0.02], [arm - 0.05, 0.04, d - 0.2], 0.004);
+  }
+  k.box("dark", [0, 0.08, -0.04], [seat - 0.02, 0.14, d - 0.34], 0.006);
+  k.box("metal", [w / 2 + 0.004, 0.4, 0.12], [0.008, 0.022, 0.12], 0.003);
+  const move = (steps) => ({ kind: "steps", group: "recline", steps });
+  k.moves(move([{ shift: [0, 0.03, 0.09] }]), [0, 0, 0], () => k.cushion("main", [0, 0.24, 0.05], [seat, seatH - 0.24, d - 0.26], { r: 0.06, puff: [0.004, 0.03, 0.03], cells: 24 }));
+  k.moves(move([{ shift: [0, 0.02, 0.06], axis: "x", angle: -34 }]), [0, 0.42, -d / 2 + 0.24], () =>
+    k.at([0, 0, 0], () => {
+      k.cushion("main", [0, 0, -0.03], [seat, (h - 0.44) * 0.66, 0.19], { r: 0.07, puff: [0.004, 0.02, 0.04], cells: 24 });
+      k.cushion("main", [0, (h - 0.44) * 0.62, -0.02], [seat, (h - 0.44) * 0.4, 0.2], { r: 0.08, puff: [0.006, 0.02, 0.045], cells: 24 });
+    }, { rx: -10 }));
+  k.moves(move([{ shift: [0, 0.05, 0.13], axis: "x", angle: -82 }]), [0, 0.4, d / 2 - 0.06], () => {
+    k.cushion("main", [0, -0.32, 0], [seat, 0.32, 0.09], { r: 0.035, puff: [0.004, 0.01, 0.018], cells: 22 });
+    for (const s of [-1, 1]) k.box("steel", [s * seat * 0.32, -0.26, -0.06], [0.012, 0.22, 0.02], 0.002);
+  });
+  return k;
+}
 export function armchair(k, o, p) {
   const { w, d, h } = o;
   if (!p.kind || p.kind === "classic") return sofa(k, o, { n: 1, arm: "soft", backD: 0.18, ...p });
@@ -226,6 +242,7 @@ export function armchair(k, o, p) {
     );
     return k;
   }
+  if (p.kind === "recliner") return recliner(k, o);
   if (p.kind === "bag")
     return k.sheet(
       "main",

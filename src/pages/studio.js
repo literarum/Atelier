@@ -267,6 +267,8 @@ export class Studio {
     $("stage").dataset.layout = view;
     for (const button of document.querySelectorAll(".segment [data-view]")) button.setAttribute("aria-pressed", button.dataset.view === view);
     if (view === "split" || view === "scene") this.sceneHost.load();
+    // Без 3D на экране сборка стоит, и ждать её под экраном загрузки незачем. При запуске, пока нет меню, решает #showLoading.
+    else if (this.menu) this.loader.finish();
     this.inspector.costFirst = view === "budget";
     this.inspector.update();
     this.finance.update();

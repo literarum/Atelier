@@ -1,8 +1,9 @@
 /** Кровати, матрасы и постель. Изголовье — со стороны −z. */
 import { roundedRect } from "../geometry.js";
+import { fill } from "./stuff.js";
 
 /** Матрас, подушки и одеяло со складками. */
-export function bedding(k, w, d, y, { pillows = w >= 1.2 ? 2 : 1, blanket = 0.62, z = 0, thick = 0.22, plaid = true } = {}) {
+export function bedding(k, w, d, y, { pillows = w >= 1.2 ? 2 : 1, blanket = 0.62, z = 0, thick = 0.22, plaid = true, tuck = false } = {}) {
   k.cushion("sheet", [0, y, z], [w, thick, d], { r: 0.045, puff: [0.003, 0.012, 0.003], wrinkle: 0.0014, cells: 26 });
   const pw = Math.min(0.68, (w - 0.08) / pillows);
   for (let i = 0; i < pillows; i++) {
@@ -14,10 +15,11 @@ export function bedding(k, w, d, y, { pillows = w >= 1.2 ? 2 : 1, blanket = 0.62
   const length = d * blanket;
   const top = y + thick;
   // Одеяло лежит на матрасе и свисает по бокам, подворачиваясь у подушек.
-  const drop = Math.min(0.24, thick + 0.03);
+  // В кровати с высокими бортами оно подоткнуто.
+  const drop = tuck ? 0.05 : Math.min(0.24, thick + 0.03);
   const cover = (slot, from, to, lift, hang, foot) => {
-    const half = w / 2 + 0.022 + lift;
-    const end = d / 2 + 0.02 + lift;
+    const half = w / 2 + 0.034 + lift;
+    const end = d / 2 + 0.04 + lift;
     k.sheet(
       slot,
       [0, 0, z],
@@ -119,7 +121,11 @@ export function bed(k, o, p) {
   k.at([0, 0, -d / 2 + thick / 2], () => HEADBOARDS[kind](k, w - (kind === "wings" ? 0.13 : 0), h));
   const length = d - thick;
   const zc = thick / 2;
-  if (slot === "main") {
+  if (slot === "main" && p.lift) {
+    // Под подъёмным основанием — короб, поэтому борта отдельные.
+    for (const s of [-1, 1]) k.cushion("main", [s * (w / 2 - 0.03), from, zc], [0.06, rail - from, length], { r: 0.026, puff: [0.003, 0, 0], cells: 16 });
+    k.cushion("main", [0, from, d / 2 - 0.03], [w - 0.06, rail - from, 0.06], { r: 0.026, puff: [0, 0, 0.003], cells: 16 });
+  } else if (slot === "main") {
     k.cushion("main", [0, from, zc], [w, rail - from, length], { r: 0.026, puff: [0.003, 0, 0.003], cells: 20 });
   } else if (slot === "metal") {
     for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.015), 0.25, zc], [0.03, 0.045, length], 0.004);
@@ -130,10 +136,8 @@ export function bed(k, o, p) {
   }
   if (p.podium) k.box("dark", [0, 0, 0.0], [w - 0.24, 0.05, d - 0.24], 0.004);
   else k.legs(w, d, (x, z) => (slot === "metal" ? k.cyl("metal", [0, 0, 0], 0.014, 0.26) : k.box("legs", [0, 0, 0], [0.05, from + 0.05, 0.05], 0.005)), 0.05);
-  if (p.storage)
-    k.moves({ kind: "slide", shift: [0, 0, 0.5] }, [0, 0.08, d / 2 - 0.004], () => {
-      k.box(slot, [0, 0, 0], [w - 0.12, 0.2, 0.016], 0.003, { grain: "x" });
-    });
+  if (p.storage && !p.lift) drawers(k, slot, w, d);
+  if (p.lift) box(k, w - 0.06, length - 0.06, from, zc);
   if (p.canopy) {
     const y = p.canopy;
     for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), 0, z * (d / 2 - 0.025)], [0.05, y, 0.05], 0.004, { grain: "y" });
@@ -141,8 +145,51 @@ export function bed(k, o, p) {
     for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
   }
   const dress = [w - (slot === "main" ? 0.08 : 0.07), length - 0.08, rail - 0.05];
-  if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
-  else bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, plaid: !p.noplaid });
+  const top = () => {
+    if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
+    else bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, plaid: !p.noplaid });
+  };
+  if (!p.lift) return top();
+  // Основание с матрасом поворачивается у изголовья: изножье уходит вверх.
+  const hinge = [0, rail - 0.03, -d / 2 + thick + 0.12];
+  return k.moves({ kind: "turn", axis: "x", angle: -38 }, hinge, () => k.at(hinge.map((v) => -v), () => {
+    slats(k, dress[0], dress[1], dress[2] - 0.03, zc);
+    top();
+  }));
+}
+/** Ортопедическое основание: стальная рама и гнутые ламели. */
+function slats(k, w, d, y, z) {
+  for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.02), y, z], [0.03, 0.02, d], 0.002);
+  for (const s of [-1, 1]) k.box("steel", [0, y, z + s * (d / 2 - 0.02)], [w, 0.02, 0.03], 0.002);
+  const n = Math.round(d / 0.11);
+  for (let i = 1; i < n; i++) k.box("cutwood", [0, y + 0.012, z - d / 2 + (d * i) / n], [w - 0.05, 0.008, 0.055], 0.002, { grain: "x" });
+}
+/** Короб под подъёмным основанием с газовыми упорами: внутри одеяла и коробки. */
+function box(k, w, d, y, z) {
+  k.inside(() => {
+    k.box("inner", [0, y, z], [w, 0.012, d], 0.001);
+    k.box("inner", [0, y + 0.012, z], [0.016, 0.12, d - 0.02], 0.001);
+    for (const s of [-1, 1]) {
+      fill(k, "clothes", { x: (s * w) / 4, y: y + 0.014, z: z + d * 0.22, w: w / 2 - 0.08, h: 0.15, d: 0.5 }, s + 2);
+      fill(k, "boxes", { x: (s * w) / 4, y: y + 0.014, z: z - d * 0.16, w: w / 2 - 0.08, h: 0.16, d: 0.5 }, s + 1);
+      k.tube("steel", [[s * (w / 2 - 0.02), y + 0.05, z + d * 0.1], [s * (w / 2 - 0.02), y + 0.42, z + d * 0.02]], 0.007, { sides: 14 });
+    }
+  });
+}
+/** Выкатные ящики в изножье: у широкой кровати два. */
+function drawers(k, slot, w, d) {
+  const n = w > 1.2 ? 2 : 1;
+  const face = (w - 0.12 - (n - 1) * 0.004) / n;
+  const [deep, tall] = [Math.min(0.6, d * 0.35), 0.15];
+  for (let i = 0; i < n; i++)
+    k.moves({ kind: "slide", shift: [0, 0, deep - 0.08] }, [(i - (n - 1) / 2) * (face + 0.004), 0.08, d / 2 - 0.004], () => {
+      k.box(slot, [0, 0, 0], [face, 0.2, 0.016], 0.003, { grain: "x" });
+      const [bw, z] = [face - 0.05, -deep / 2 - 0.008];
+      k.box("inner", [0, 0.02, z], [bw, 0.01, deep], 0.001);
+      for (const s of [-1, 1]) k.box("inner", [s * (bw / 2 - 0.007), 0.02, z], [0.014, tall, deep], 0.001);
+      k.box("inner", [0, 0.02, z - deep / 2 + 0.007], [bw - 0.03, tall, 0.014], 0.001);
+      fill(k, "clothes", { x: 0, y: 0.03, z, w: bw - 0.06, h: tall, d: deep - 0.06 }, i);
+    });
 }
 
 export function bunk(k, o) {
@@ -151,7 +198,7 @@ export function bunk(k, o) {
   for (const y of [0.24, h * 0.62]) {
     for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.03), y, 0], [0.025, 0.13, d - 0.12], 0.004, { grain: "z" });
     for (const z of [-1, 1]) k.box("legs", [0, y, z * (d / 2 - 0.03)], [w - 0.12, 0.13, 0.025], 0.004, { grain: "x" });
-    bedding(k, w - 0.1, d - 0.1, y + 0.05, { thick: 0.14, plaid: false, pillows: 1 });
+    bedding(k, w - 0.17, d - 0.17, y + 0.05, { thick: 0.14, plaid: false, pillows: 1, tuck: true });
   }
   for (const y of [h - 0.08, h - 0.22]) {
     k.box("legs", [w / 2 - 0.03, y, 0.18], [0.022, 0.07, d - 0.48], 0.004, { grain: "z" });

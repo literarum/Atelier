@@ -4,7 +4,7 @@ import { html, icon } from "../../core/html.js";
 import { finite } from "../../core/utils.js";
 import { BUDGET_LIMITS, KINDS, LEVELS, LINE_STATUSES, NORMS, PREPARATION, SECTIONS, UNITS } from "../../data/budget-options.js";
 import { PRICES_DATE, SOURCES } from "../../data/prices.js";
-import { linkValid } from "../../services/budget-edit.js";
+import { linkTitle, linkValid, parseLinks, writeLinks } from "../../services/budget-edit.js";
 import { familyOf, guideOf } from "../../services/cost.js";
 import { act, check, number, select, text } from "../dialogs/form-parts.js";
 import { money, quantity, sourceName } from "./cost-parts.js";
@@ -59,6 +59,7 @@ export function lineDialog(line, { count, place, canShow }, actions) {
       const paid = optional("cost-paid", "Оплачено");
       return actions.save({
         status, paid, scope: $("cost-scope").value, price: optional("cost-price", "Цена"), link: readLink(), note: $("cost-note").value.trim() || undefined,
+        memo: $("cost-memo").value.trim() || undefined, links: parseLinks($("cost-links").value),
         qty: optional("cost-qty", "Количество", BUDGET_LIMITS.qty) || undefined, ...($("cost-pack") && { pack: optional("cost-pack", "В упаковке", BUDGET_LIMITS.qty) || undefined }),
       });
     },
@@ -73,6 +74,10 @@ export function lineDialog(line, { count, place, canShow }, actions) {
         ${line.pack && line.pack !== 1 && amount("cost-pack", `В упаковке, ${line.unit}`, line.rate?.pack, String(line.pack))}</div>
       ${text("cost-link", "Ссылка на товар или мастера", known?.link ?? line.entry?.link ?? line.rate?.link ?? "", BUDGET_LIMITS.link, "https://")}
       ${text("cost-note", "Заметка", known?.note ?? line.entry?.note ?? line.rate?.note ?? "", BUDGET_LIMITS.text, "Артикул, оттенок, срок")}
+      <div class="field"><label for="cost-memo">Заметки только к этой строке</label>
+        <textarea id="cost-memo" rows="3" maxlength="${BUDGET_LIMITS.memo}" placeholder="Что уточнить, с кем договорились">${line.entry?.memo ?? ""}</textarea></div>
+      <div class="field"><label for="cost-links">Другие ссылки, по одной в строке</label>
+        <textarea id="cost-links" rows="3" spellcheck="false" placeholder="Магазин https://…">${writeLinks(line.entry?.links)}</textarea></div>
       <p class="hint">Сейчас: ${sourceName(line)}. Пустое поле возвращает расчётное значение. «Оплачено» закрепляет сумму: новая цена её уже не изменит.</p>`}
       <div class="button-row">${openLink(line)}${canShow && act("show", "view-top", "Показать на плане")}
         ${line.extra && act("edit", "edit", "Изменить строку")}${line.extra && act("remove", "trash", "Удалить строку", { modifier: "btn--danger-quiet" })}</div>`,
@@ -80,8 +85,9 @@ export function lineDialog(line, { count, place, canShow }, actions) {
 }
 const openLink = (line) => {
   const link = line.entry?.link ?? line.rate?.link;
-  return link && html`<a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">${icon("share")}<span>Открыть ссылку</span></a>`;
+  return html`${linkList(line)}${link && html`<a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">${icon("share")}<span>Открыть ссылку</span></a>`}`;
 };
+const linkList = (line) => (line.entry?.links ?? []).map((l) => html`<a class="btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${icon("share")}<span>${linkTitle(l)}</span></a>`);
 
 /** @param extra прежняя строка или null @param rooms [[ключ помещения, название]] */
 export const extraDialog = (extra, rooms, onSave) => ({

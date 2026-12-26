@@ -27,7 +27,7 @@ export const NORMS = Object.freeze({
   glueRate: [5, "Плиточный клей, кг/м²", 0.5, 0.5, 20],
   tileThickness: [9, "Толщина плитки, мм", 0.5, 3, 30],
 });
-export const BUDGET_LIMITS = Object.freeze({ price: 100_000_000, qty: 1_000_000, rates: 6000, lines: 4000, extra: 300, text: 200, link: 500 });
+export const BUDGET_LIMITS = Object.freeze({ price: 100_000_000, qty: 1_000_000, rates: 6000, lines: 4000, extra: 300, text: 200, link: 500, memo: 2000, links: 12 });
 
 /** Чем укладывают покрытие: коллекция → статья работ. null — цена материала уже с работой. */
 const each = (value, keys) => keys.split(" ").map((key) => [key, value]);

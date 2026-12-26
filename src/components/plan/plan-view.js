@@ -480,7 +480,6 @@ export class PlanView {
   }
 
   // --- клавиатура ---------------------------------------------------------
-
   #onKey(event) {
     const arrow = ARROWS[event.key];
     if (event.ctrlKey || event.metaKey || (event.altKey && !arrow)) return;

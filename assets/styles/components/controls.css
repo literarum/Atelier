@@ -181,7 +181,10 @@ section > .btn {
   padding-block: 10px;
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-  resize: vertical;
+  min-height: 72px;
+  field-sizing: content;
+  max-height: 240px;
+  resize: none;
 }
 .field input[type="color"] {
   width: 100%;

@@ -114,7 +114,7 @@ export function household(k, o, p) {
             const q = 0.185 * Math.abs(Math.sin(a)) ** 0.7 * (y < 0 ? 1 : 0.78) * (1 - 0.24 * Math.exp(-((y - 0.03) ** 2) / 0.004));
             return [Math.sign(Math.sin(a)) * q, -y];
           });
-          k.slab("main", [0, 0.25, 0.05], body, 0.1, { r: 0.006, turn: [90, 0, 0].map((v, i) => (i ? v : -90)), centre: [0, 0] });
+          k.slab("main", [0, 0.25, 0.05], body, 0.1, { r: 0.006, turn: [90, 0, 0].map((v, i) => (i ? v : -90)) });
           k.cyl("dark", [0, 0.32, 0.051], 0.049, 0.001, { turn: [90, 0, 0], sides: 56 });
           k.box("legs", [0, 0.44, 0.052], [0.052, h - 0.58, 0.022], 0.005);
           k.box("legs", [0, h - 0.17, 0.045], [0.068, 0.15, 0.016], 0.004);

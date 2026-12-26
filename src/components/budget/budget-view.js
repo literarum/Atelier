@@ -1,4 +1,5 @@
 /** Экран «Смета»: итог, разделы с долей каждого и строки с ценами. Хранит только вид: раскрытые группы, поиск, фильтр. */
+import { linkTitle } from "../../services/budget-edit.js";
 import { html, icon, render } from "../../core/html.js";
 import { finite } from "../../core/utils.js";
 import { LINE_STATUSES, SECTION_MAP } from "../../data/budget-options.js";
@@ -166,12 +167,20 @@ export class BudgetView {
     return html`<li class="cost-line" ${current && html`aria-current="true"`}>
       ${line.ref ? html`<button type="button" class="cost-line__name" data-act="select" data-kind="${line.ref.kind}" data-id="${line.ref.id}">${line.name}<small>${where}</small></button>`
         : html`<span class="cost-line__name">${line.name}<small>${where}</small></span>`}
-      ${this.#cells(line, line.qty)}</li>`;
+      ${this.#cells(line, line.qty)}${this.#extras(line)}</li>`;
   }
   #article(row) {
     const packs = row.packs && row.pack !== 1 ? `упаковок: ${row.packs}` : "";
     const where = [row.group.length > 1 && `строк: ${row.group.length}`, row.net < row.qty - 1e-6 && `без запаса ${quantity(row.net, row.unit)}`, packs].filter(Boolean).join(" · ");
     return html`<li class="cost-line"><span class="cost-line__name">${row.name}<small>${where}</small></span>${this.#cells(row, row.buy)}</li>`;
+  }
+  /** Заметки и ссылки видны прямо в строке, без открытия подробностей. */
+  #extras({ entry, rate }) {
+    const notes = [entry?.note ?? rate?.note, entry?.memo].filter(Boolean);
+    const main = entry?.link ?? rate?.link;
+    const links = [...(main ? [{ url: main }] : []), ...(entry?.links ?? [])];
+    return (notes.length > 0 || links.length > 0) && html`<div class="cost-line__extra">${notes.map((text) => html`<p>${text}</p>`)}
+      ${links.map((l) => html`<a href="${l.url}" target="_blank" rel="noopener noreferrer">${linkTitle(l)}</a>`)}</div>`;
   }
   /** Количество, цена, сумма и кнопка подробностей: одинаково для строки и для статьи закупки. */
   #cells(line, amount) {

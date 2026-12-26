@@ -78,6 +78,9 @@ export class Kit {
     return this.add(slot, G.roundedBox(w, h, d, r, options), [x, y + h / 2, z], options.turn);
   }
   cushion(slot, [x, y, z], [w, h, d], options = {}) {
+    if (options.piping) {
+      for (const side of [-1, 1]) this.add(slot, G.tube(G.cushionEdge(w, h, d, side, options), 0.0028, { closed: true, sides: 8 }), [x, y + h / 2, z], options.turn);
+    }
     return this.add(slot, G.cushion(w, h, d, options), [x, y + h / 2, z], options.turn);
   }
   cyl(slot, [x, y, z], r, h, options = {}) {

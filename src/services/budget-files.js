@@ -19,7 +19,8 @@ export function budgetCsv(cost, names) {
     ["Раздел", "Помещение", "Позиция", "Где", "Вид", "Количество", "Единица", "Цена", "Сумма", "Источник цены", "Состояние", "Оплачено", "Ссылка", "Заметка"],
     ...active.map((l) => [
       SECTION_MAP.get(l.section).name, names.get(l.room) ?? "Вся квартира", l.name, l.place, KINDS[l.kind], number(l.qty), l.unit, l.total === undefined ? number(l.price) : "", isMissing(l) ? "нет цены" : number(l.sum),
-      l.total === undefined ? origin(l) : "сумма за строку", STATUSES.get(l.status), number(paidOf(l)), l.entry?.link ?? l.rate?.link ?? "", l.entry?.note ?? l.rate?.note ?? "",
+      l.total === undefined ? origin(l) : "сумма за строку", STATUSES.get(l.status), number(paidOf(l)), [l.entry?.link ?? l.rate?.link, ...(l.entry?.links ?? []).map((x) => x.url)].filter(Boolean).join(" "),
+        [l.entry?.note ?? l.rate?.note, l.entry?.memo].filter(Boolean).join("; "),
     ]),
     [],
     ["Сумма строк", number(cost.sum)], [`Резерв ${number(cost.budget.reserve)} %`, number(cost.reserve)], ["Итого", number(cost.total)], ["Оплачено", number(cost.paid)], ["Осталось", number(cost.left)],

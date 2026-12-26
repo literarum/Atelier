@@ -51,6 +51,8 @@ export const LIVING = Object.freeze([
     ["arm_lounge", "Кресло для отдыха", 0.76, 0.86, 0.82, "leather.black", { kind: "lounge" }, { mats: { legs: "solid.walnut" } }],
     ["arm_lounge2", "Кресло деревянное с подушками", 0.72, 0.8, 0.8, "linen.ecru", { kind: "lounge" }],
     ["arm_rocker", "Кресло-качалка", 0.7, 0.95, 0.98, "boucle.oat", { kind: "rocker" }],
+    ["arm_recliner", "Кресло-реклайнер", 0.92, 0.95, 1.02, "leather.cognac", { kind: "recliner" }],
+    ["arm_recliner_grey", "Реклайнер тканевый", 0.88, 0.92, 1, "chenille.grey", { kind: "recliner" }],
     ["arm_bag", "Кресло-мешок", 0.9, 0.9, 0.8, "microfiber.grey", { kind: "bag" }],
     ["arm_swivel", "Кресло поворотное", 0.8, 0.8, 0.74, "boucle.camel", { kind: "shell", swivel: true }],
     ["arm_terracotta", "Кресло терракотовое", 0.8, 0.82, 0.8, "velvet.terracotta", { kind: "classic" }],

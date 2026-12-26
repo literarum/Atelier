@@ -23,10 +23,27 @@ export const linkValid = (v) => {
 const shape = (value, rules) => isRecord(value) && Object.keys(value).every((key) => Object.hasOwn(rules, key)) && Object.entries(rules).every(([key, check]) => optional(value[key], check));
 const SECTION_LIST = [...SECTION_MAP.keys()].map((key) => [key]);
 
+/** Ссылки только к этой строке: карточки в разных магазинах, мастер, доставка. */
+const linksValid = (v) => Array.isArray(v) && v.length <= BUDGET_LIMITS.links && v.every((l) => shape(l, { url: linkValid, name: short() }) && l.url !== undefined);
+/** Разбирает список «Название https://…», по одной ссылке в строке. @returns {{url, name?}[] | undefined} */
+export function parseLinks(text) {
+  const list = text.split("\n").map((row) => row.trim()).filter(Boolean).map((row) => {
+    const [, name, raw] = row.match(/^(.*?)[\s—–-]*(\S+)$/);
+    const url = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+    if (!/\.\S/.test(raw) || !linkValid(url)) throw Error(`Не похоже на ссылку: «${row.slice(0, 60)}»`);
+    return { url, ...(name.trim() && { name: name.trim().slice(0, BUDGET_LIMITS.text) }) };
+  });
+  if (list.length > BUDGET_LIMITS.links) throw Error(`К одной строке можно добавить до ${BUDGET_LIMITS.links} ссылок`);
+  return list.length ? list : undefined;
+}
+export const writeLinks = (links = []) => links.map(({ name, url }) => [name, url].filter(Boolean).join(" ")).join("\n");
+export const linkTitle = ({ name, url }) => name ?? new URL(url).hostname.replace(/^www\./, "");
+
 const COMMON = { price: money, link: linkValid, note: short() };
 const RATE = { ...COMMON, pack: quantity };
 const LINE = {
-  ...COMMON, total: money, qty: quantity, paid: money, status: listed(LINE_STATUSES), name: short(), section: listed(SECTION_LIST), kind: listed(Object.entries(KINDS)), mode: listed([["parts"], ["whole"]]),
+  ...COMMON, memo: short(BUDGET_LIMITS.memo), links: linksValid, total: money, qty: quantity, paid: money, status: listed(LINE_STATUSES), name: short(), section: listed(SECTION_LIST),
+    kind: listed(Object.entries(KINDS)), mode: listed([["parts"], ["whole"]]),
 };
 const EXTRA = {
   id: (v) => short(64)(v) && /^[\w-]+$/.test(v), name: (v) => short()(v) && Boolean(v.trim()),

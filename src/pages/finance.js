@@ -105,14 +105,14 @@ export class Finance {
     }));
   }
   /** Цена, ссылка и заметка записываются туда, к чему относятся: к позиции, коллекции или одной строке. */
-  #applyLine(project, line, { scope, price, link, note, qty, pack, paid, status }) {
+  #applyLine(project, line, { scope, price, link, note, qty, pack, paid, status, memo, links }) {
     if (line.orphan) {
       if (paid) setLine(project, line, { paid });
       else dropLine(project, line.key);
       return;
     }
     const own = scope === "line" || scope === "total";
-    setLine(project, line, { price: scope === "line" ? price : undefined, total: scope === "total" ? price : undefined, link: own ? link : undefined, note: own ? note : undefined, qty });
+    setLine(project, line, { price: scope === "line" ? price : undefined, total: scope === "total" ? price : undefined, link: own ? link : undefined, note: own ? note : undefined, qty, memo, links });
     if (!own) {
       const family = familyOf(line.article);
       // Цена позиции важнее цены коллекции, поэтому прежняя мешала бы новой.

@@ -196,7 +196,8 @@ function fillCell(q, c, { b, add, need, zInner }) {
     need("Корзина выдвижная", Math.max(1, q.n));
   } else if (q.fill === "shoes") {
     const n = Math.max(1, q.n);
-    for (let i = 0; i < n; i++) add("Полка наклонная", "inner", [x, bottom + 0.09 + ((h - 0.06) * i) / n, c.z], [w - 0.002, t, Math.min(d - 0.03, 0.34)], [[w, 1]], { grain: "x", tilt: 18 });
+    for (let i = 0; i < n; i++) add("Полка наклонная", "inner", [x, bottom + 0.09 + ((h - 0.06) * i) / n, c.z], [w - 0.002, t, Math.min(d - 0.03, 0.34)], [[w, 1]], { grain: "x", tilt: 18,
+      ...(q.front === "down" && { tray: true }) });
     need("Полкодержатель", 4 * n);
   } else if (q.fill === "drawers") {
     const n = Math.max(1, q.n);
@@ -237,7 +238,8 @@ function closeCell(q, c, { b, add, need }) {
   const [fw, fh] = [right - left, top - bottom];
   const y = (top + bottom) / 2;
   const facade = (x, width, door) => {
-    add(q.glass ? "Фасад со стеклом" : "Фасад", "front", [x, y, c.zFront], [width, fh, b.t], "all", { material: "mdf", grain: "y", door, facade: true, glass: q.glass, handle: door.kind });
+    add(q.glass ? "Фасад со стеклом" : "Фасад", "front", [x, y, c.zFront], [width, fh, b.t], "all", { material: "mdf", grain: "y", door, facade: true, ...(q.fill === "shoes" && door.kind === "down" && {
+      tray: true }), glass: q.glass, handle: door.kind });
     if (door.kind === "left" || door.kind === "right") need("Петля накладная с доводчиком", hingeCount(fh));
     else {
       need("Петля накладная с доводчиком", 2);

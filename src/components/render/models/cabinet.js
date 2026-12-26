@@ -85,6 +85,24 @@ export function handle(k, kind, vertical, length = 0.16) {
   if (kind === "edge") k.box("metal", [0, -0.004, 0.004], vertical ? [0.004, length * 1.6, 0.03] : [length * 1.6, 0.004, 0.03], 0.001);
 }
 
+/** Откидная секция обувницы: два наклонных кармана с парами обуви качаются вместе с фасадом. */
+function shoeTray(k, w, h, t) {
+  const deep = 0.13;
+  for (const s of [-1, 1]) k.box("inner", [s * (w / 2 - 0.03), -h / 2 + 0.02, -t / 2 - deep / 2], [0.012, h - 0.08, deep], 0.002);
+  const rows = h > 0.36 ? 2 : 1;
+  const pairs = Math.max(1, Math.floor((w - 0.08) / 0.23));
+  for (let r = 0; r < rows; r++) {
+    const y = -h / 2 + 0.03 + ((h - 0.06) * r) / rows;
+    k.box("inner", [0, y, -t / 2 - deep / 2], [w - 0.07, 0.01, deep], 0.001);
+    for (let i = 0; i < pairs * 2; i++) {
+      const x = -((pairs - 0.5) * 0.23) / 2 + Math.floor(i / 2) * 0.23 + (i % 2 ? 0.1 : 0) - 0.05 + 0.0575;
+      const slot = ["leather", "ink", "ceramic", "accent"][(Math.floor(i / 2) + r) % 4];
+      // Обувь стоит носком вниз, как и держат её узкие обувницы.
+      k.ball(slot, [x, y + 0.075, -t / 2 - 0.055], [0.043, 0.07, 0.032], { sides: 18, rows: 10 });
+      k.lathe(slot, [x, y + 0.1, -t / 2 - 0.062], [[0, 0], [0.036, 0], [0.038, 0.05], [0.034, 0.105], [0.03, 0.105], [0.03, 0.01], [0, 0.01]], { sides: 24, sz: 1.2 });
+    }
+  }
+}
 function door(k, p, b) {
   const [w, h, t] = p.size;
   const { kind } = p.door ?? {};
@@ -107,7 +125,7 @@ function door(k, p, b) {
     left: [{ kind: "turn", axis: "y", angle: -100 }, [-w / 2, 0, t / 2]],
     right: [{ kind: "turn", axis: "y", angle: 100 }, [w / 2, 0, t / 2]],
     up: [{ kind: "turn", axis: "x", angle: -85 }, [0, h / 2, t / 2]],
-    down: [{ kind: "turn", axis: "x", angle: 85 }, [0, -h / 2, t / 2]],
+    down: [{ kind: "turn", axis: "x", angle: p.tray ? 40 : 85 }, [0, -h / 2, t / 2]],
   };
   const [motion, pivot] = motions[kind];
   const hinges = () => {
@@ -124,6 +142,7 @@ function door(k, p, b) {
     {
       k.at(pivot.map((v) => -v), face);
       hinges();
+      if (p.tray) k.at(pivot.map((v) => -v), () => shoeTray(k, w, h, t));
     },
   );
   return null;
@@ -153,6 +172,7 @@ export function cabinet(k, o, p = {}) {
   if (o.worktop) buildWorktop(k, o.worktop, { y: o.h - o.worktop.t, drop: o.h - o.worktop.t });
   for (const p of panels) {
     if (o.worktop && p.name === "Столешница") continue;
+    if (p.tray && !p.facade) continue;
     if (p.drawer) {
       const list = drawers.get(p.drawer) ?? [];
       drawers.set(p.drawer, [...list, p]);
