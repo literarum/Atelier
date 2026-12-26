@@ -134,7 +134,7 @@ export class Engine {
         const [min, max] = [room.uniforms.boxMin.value, room.uniforms.boxMax.value];
         const area = (max.x - min.x) * (max.z - min.z);
         const at = room.uniforms.boxPos.value;
-        list.push({ id: `fill-${room.id}`, fill: true, room, position: [at.x, room.height - 0.12, at.z], down: true, color: new Color(1, 0.985, 0.955).multiplyScalar(1.1 + area * 0.16) });
+        list.push({ id: `fill-${room.id}`, fill: true, room, position: [at.x, room.height * 0.7, at.z], soft: true, color: new Color(1, 0.985, 0.955).multiplyScalar(1.1 + area * 0.16) });
       }
     }
     this.lampList = list;
@@ -238,7 +238,7 @@ export class Engine {
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
       bloom: this.view.closed,
-      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1.03, 1, 0.955] : [1.07, 1, 0.9]) : [1.01, 1, 0.985],
+      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1, 1, 1.01] : [1.07, 1, 0.9]) : this.view.closed ? [0.95, 1, 1.09] : [1.01, 1, 0.985],
     });
     this.frames++;
     return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);

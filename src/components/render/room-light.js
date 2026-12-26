@@ -87,7 +87,7 @@ export class RoomLight {
   setLamps(target, lamps) {
     for (let i = 0; i < ROOM_LAMPS; i++) {
       const lamp = lamps[i];
-      target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.down ? 2 : 1] : [0, 0, 0, 0]));
+      target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.soft ? 3 : lamp.down ? 2 : 1] : [0, 0, 0, 0]));
       target.lampColor.value[i].copy(lamp?.color ?? new Color(0, 0, 0));
     }
   }

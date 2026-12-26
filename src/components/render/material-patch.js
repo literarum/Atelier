@@ -52,6 +52,8 @@ for (int i = 0; i < ${ROOM_LAMPS}; i++) {
   float far = length(to);
   directLight.direction = to / far;
   float down = lamp.w > 1. ? smoothstep(-.12, .5, transformDirectionByInverseViewMatrix(directLight.direction, viewMatrix).y) : 1.;
+  // Общий мягкий свет прогулки: вниз полностью, на потолок — слабее, вблизи без яркого пятна.
+  if (lamp.w > 2.) { down = mix(.45, 1., down); far = sqrt(far * far + .5); }
   directLight.color = lampColor[i] * down / max(far * far, .05);
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 }

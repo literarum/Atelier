@@ -172,7 +172,7 @@ class CabinetWorkshop {
     else if (["baseH", "top", "over"].includes(key)) this.#commit(this.#build({ [key]: need(value) }));
     else if (["t", "edge", "sliding"].includes(key)) this.#commit(this.#build({ [key]: Number(value) }));
     else if (key === "base") this.#commit(this.#build({ base: value, baseH: value === "none" ? 0 : build.baseH || 0.1 }));
-    else if (["back", "style", "handle"].includes(key)) this.#commit(this.#build({ [key]: value }));
+    else if (["back", "rails", "style", "handle"].includes(key)) this.#commit(this.#build({ [key]: value }));
     else if (key === "hasTop") this.#commit(this.#build({ top: value ? 0.026 : 0, over: value ? 0.01 : 0 }));
     else if (key === "column") this.#select(Number(value), 0);
     else if (key === "cell") this.#select(this.at[0], Number(value));
@@ -216,7 +216,8 @@ class CabinetWorkshop {
       <section><h3 class="label">Основание</h3><div class="field-pair">${pickField("base", "Вид", BASES, build.base)}${build.base !== "none" && mmField("baseH", "Высота", build.baseH, { max: 600 })}</div></section>
       <section><h3 class="label">Верх</h3>${flagField("hasTop", "Отдельная столешница", build.top > 0)}
         ${build.top > 0 && html`<div class="field-pair">${mmField("top", "Толщина", build.top, { min: 6, max: 120 })}${mmField("over", "Свес", build.over, { max: 400 })}</div>
-          <p class="hint">Форму, вырезы и кромку столешницы настройте потом кнопкой «Настроить столешницу» у предмета.</p>`}</section>
+          <p class="hint">Форму, вырезы и кромку столешницы настройте потом кнопкой «Настроить столешницу» у предмета.</p>`}
+        ${flagField("rails", "Царги вместо крышки: под мойку и варочную панель", Boolean(build.rails))}</section>
       ${this.fresh && html`<section>${textSetting("name", "Название", this.name, "Например, шкаф в прихожую")}${flagField("keep", "Сохранить в каталоге, в разделе «Мои предметы»", this.keep)}</section>`}`;
   }
   #cellPanel() {

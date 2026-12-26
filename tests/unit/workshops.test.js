@@ -162,6 +162,9 @@ test("шкаф: деталировка сходится с ручным счёт
   assert.equal(sides.reduce((n, r) => n + r.count, 0), 2);
   assert.equal(list.parts, list.rows.reduce((n, r) => n + r.count, 0));
   near(list.area.chip, list.rows.filter((r) => r.material === "chip").reduce((s, r) => s + (r.length * r.width * r.count) / 1e6, 0), 1e-9);
+  const rails = cutList({ ...build, rails: true }, size).rows;
+  assert.equal(rails.find((r) => r.name === "Царга").count, 2);
+  assert.ok(!rails.some((r) => r.name === "Крышка корпуса"));
   assert.deepEqual([0.7, 1.4, 1.9, 2.3].map(hingeCount), [2, 3, 4, 5]);
   assert.ok(cabinetWarnings(build, { ...size, d: 0.4 }).some((n) => /Глубина меньше 52/.test(n)));
 });

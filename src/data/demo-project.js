@@ -13,8 +13,8 @@ const ROOMS = {
   "r-kitchen": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-kitchen-alcove": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-bath": { ...floor("hexmarble.carrara"), finish: tone("marble60.calacatta"), ceiling: tone("stretchmatt.white"), plinth: "none" },
-  "r-hall": { ...STONE, finish: tone("limewash.sand") },
-  "r-hall-alcove": { ...STONE, finish: tone("limewash.sand") },
+  "r-hall": { ...STONE, finish: tone("limewash.linen") },
+  "r-hall-alcove": { ...STONE, finish: tone("limewash.linen") },
   "r-balcony": floor("deck.teak"),
 };
 /** [тип, x, y, поворот, отличия от каталога] */

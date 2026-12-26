@@ -21,7 +21,7 @@ export function kitchenrun(k, o, p = {}) {
   const upper = o.upper ?? p.upper ?? false;
   const style = p.style ?? "flat";
   const handle = p.handle ?? "slim";
-  const spec = (columns, extra = {}) => ({ t: 0.016, back: true, base: "none", baseH: 0, top: 0, over: 0, style, handle, edge: 1, sliding: 0, gap: 0.003, columns, ...extra });
+  const spec = (columns, extra = {}) => ({ t: 0.016, back: true, base: "none", baseH: 0, top: 0, over: 0, style, handle, edge: 1, sliding: 0, gap: 0.003, rails: true, columns, ...extra });
   const single = (cells) => [{ w: null, cells }];
   const [bodyD, bodyH] = [o.d - OVER, o.h - (o.worktop?.t ?? TOP)];
   let x = -o.w / 2;
@@ -49,6 +49,7 @@ export function kitchenrun(k, o, p = {}) {
             build: spec(single(m.kind === "fridge" ? [cell("empty", "left", 1, 0.8), cell("empty", "left")] : [cell("shelves", "left", 1), cell("oven", "none", 1, 0.6), cell("drawers", "none", 2, 0.6)]), {
               base: "plinth",
               baseH: PLINTH,
+              rails: false,
             }),
           }),
         );
@@ -75,7 +76,7 @@ export function kitchenrun(k, o, p = {}) {
     const cx = x + w / 2;
     if (m.kind === "hob") k.at([cx, 1.5, -o.d / 2 + 0.17], () => k.as({ main: "front" }, () => hood(k, { w: w - 0.006, d: 0.34, h: 0.72 }, { kind: "built" })));
     else if (m.kind !== "tall" && m.kind !== "fridge")
-      k.at([cx, 1.45, -o.d / 2 + 0.175], () => cabinet(k, { w, d: 0.35, h: 0.72, build: spec(single([{ ...cell("shelves", w > 0.5 ? "pair" : "left", 2), glass: Boolean(p.glass) }])) }));
+      k.at([cx, 1.45, -o.d / 2 + 0.175], () => cabinet(k, { w, d: 0.35, h: 0.72, build: spec(single([{ ...cell("shelves", w > 0.5 ? "pair" : "left", 2), glass: Boolean(p.glass) }]), { rails: false }) }));
     x += w;
   }
 }

@@ -9,6 +9,8 @@ const BACK = 0.003;
 const GAP = 0.003;
 /** Система купе занимает по глубине около 10 см: два направляющих профиля и полотна. */
 const TRACK = 0.1;
+/** Ширина царги, м. */
+const RAIL = 0.08;
 const OVERLAP = 0.03;
 /** Плотность из справочника Blum, кг/м³: ДСП 680, МДФ 760. */
 const DENSITY = { chip: 680, mdf: 760 };
@@ -31,6 +33,7 @@ export function cabinetValid(b) {
     one(FRONTS, b.style) &&
     one(HANDLES, b.handle) &&
     typeof b.back === "boolean" &&
+    (b.rails === undefined || typeof b.rails === "boolean") &&
     Number.isInteger(b.sliding) &&
     b.sliding >= 0 &&
     b.sliding <= 6 &&
@@ -110,7 +113,9 @@ export function cabinetParts(b, { w, d, h }) {
   const closed = b.columns.map((c) => !c.cells.every((q) => q.open));
   const solid = closed.every(Boolean) ? [[0, span]] : closed.map((ok, i) => ok && [-span / 2 + sum(widths.slice(0, i)) + t * i + widths[i] / 2, widths[i]]).filter(Boolean);
   for (const [cx, cw] of solid) add("Дно", "main", [cx, low + t / 2, middle], [cw, t, body], [[cw, 1]], { grain: "x" });
-  if (!b.top || closed.every(Boolean)) add("Крышка корпуса", "main", [0, high - t / 2, middle], [span, t, body], [[span, 1]], { grain: "x" });
+  // Под врезную мойку и варочную панель корпус сверху держат две царги: крышка перерезала бы чашу.
+  if (b.rails) for (const z of [zBack + (b.back ? BACK : 0) + RAIL / 2, zFront - RAIL / 2]) add("Царга", "main", [0, high - t / 2, z], [span, t, RAIL], [[span, 1]], { grain: "x" });
+  else if (!b.top || closed.every(Boolean)) add("Крышка корпуса", "main", [0, high - t / 2, middle], [span, t, body], [[span, 1]], { grain: "x" });
   if (b.back) add("Задняя стенка", "inner", [0, low + tall / 2, zBack + BACK / 2], [width - 0.004, tall - 0.004, BACK], [], { material: "hdf", grain: "y" });
   if (b.top)
     add("Столешница", "top", [0, h - b.top / 2, 0], [w, b.top, d], [[w, 1], [d, 2]], { material: "top", grain: "x" });
