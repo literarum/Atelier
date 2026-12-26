@@ -82,3 +82,9 @@ test("список файлов и версия для работы без се�
   assert.ok(files.length > 60, "список не должен быть пустым");
   for (const file of files.slice(1)) await access(new URL(file, ROOT));
 });
+
+test("список частей моделей соответствует каталогу", async () => {
+  const { promisify } = await import("node:util");
+  const { execFile } = await import("node:child_process");
+  await promisify(execFile)(process.execPath, [new URL("../../scripts/build-slots.mjs", import.meta.url).pathname, "--check"]);
+});

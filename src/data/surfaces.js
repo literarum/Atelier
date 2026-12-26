@@ -29,7 +29,6 @@ export const SURFACES = Object.freeze(
   ),
 );
 export const SURFACE_MAP = new Map(SURFACES.map((s) => [s.id, s]));
-export const surfacesFor = (use) => COLLECTIONS.filter((c) => c.use.includes(use));
 
 /** Способы укладки, доступные для прямоугольной плитки и планок. */
 export const LAYS = Object.freeze([

@@ -72,11 +72,6 @@ export const COLORS = Object.freeze({
   newRoom: "#e7eee7",
 });
 
-export const ROOM_SWATCHES = Object.freeze([
-  ["#ebeee5", "светло-оливковый"], ["#eee7e4", "пудровый"], ["#ede7dc", "песочный"], ["#e2eae8", "мятный"],
-  ["#e5e8ed", "серо-голубой"], ["#d5dcd2", "шалфей"], ["#dcd6c9", "льняной"],
-]);
-
 export const OBJECT_SWATCHES = Object.freeze([
   ["#7c999a", "серо-бирюзовый"], ["#c5aaa0", "терракотовый"], ["#ae886e", "орех"], ["#b5afa3", "серо-бежевый"],
   ["#dce7e1", "светло-мятный"], ["#b5c5a3", "фисташковый"], ["#5e8e79", "зелёный"], ["#d4ad78", "охра"],

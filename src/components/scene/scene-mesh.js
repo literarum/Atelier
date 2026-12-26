@@ -36,14 +36,6 @@ export function buildSceneMesh(data, selection, { cutSides = [], hidden = NOTHIN
   return mesh.result();
 }
 
-/** Запас высоты: иначе солнце зажигает торцы стен тонкой полосой. */
-const SHADOW_RISE = 0.08;
-/** Тень отбрасывают целые стены и потолок, даже если на экране они срезаны. */
-export function buildShadowMesh(data) {
-  const settings = { ...data.settings, wallHeight: data.settings.wallHeight + SHADOW_RISE };
-  return buildSceneMesh({ ...data, settings }, null, { accent: "#000000", ceiling: true }).opaque;
-}
-
 function addPoints(mesh, data, selection, accent) {
   for (const p of data.points) {
     const color = selection?.kind === "point" && selection.id === p.id ? accent : POINT_MAP.get(p.kind).color;

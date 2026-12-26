@@ -3,7 +3,7 @@
  * панель свойств предлагает материалы только для того, что у предмета действительно есть.
  * Запуск: npm run slots.
  */
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { CATALOG } from "../src/data/catalog.js";
 import { OPTIONS, SLOTS } from "../src/data/options.js";
 import { POINT_MODELS } from "../src/data/point-models.js";
@@ -11,11 +11,9 @@ import { newObject } from "../src/services/editing.js";
 import { furnish } from "../src/services/furnish.js";
 import { buildModel } from "../src/components/render/models/index.js";
 
-const seen = new Map();
 const slotsOf = (size, model) => {
   const { still, moving } = buildModel(size, model);
   const all = new Set([...still.keys(), ...moving.flatMap((m) => [...m.parts.keys()])]);
-  for (const slot of all) seen.set(slot, (seen.get(slot) ?? 0) + 1);
   return Object.keys(SLOTS).filter((slot) => all.has(slot));
 };
 const byType = {};
@@ -49,7 +47,11 @@ function lines(list) {
   }
   return out.join("\n");
 }
-await writeFile(new URL("../src/data/model-slots.js", import.meta.url), `/** Создано scripts/build-slots.mjs. Части моделей, для которых можно выбрать материал. */
+const TARGET = new URL("../src/data/model-slots.js", import.meta.url);
+const source = `/** Создано scripts/build-slots.mjs. Части моделей, для которых можно выбрать материал. */
 ${table("TYPE_SLOTS", "По типу предмета в исполнении из каталога.", byType)}${table("MODEL_SLOTS", "По виду модели во всех исполнениях.", byModel)}${table("POINT_SLOTS", "По виду точки электрики и сантехники.",
-  points)}`);
-console.log([...seen].filter(([slot]) => !SLOTS[slot]).map(([slot, n]) => `${slot} ${n}`).join(", "));
+  points)}`;
+// С ключом --check файл не переписывается: проверка сообщает, что каталог изменили, а список частей — нет.
+if (process.argv.includes("--check")) {
+  if (source !== (await readFile(TARGET, "utf8"))) throw new Error("src/data/model-slots.js устарел. Выполните npm run slots");
+} else await writeFile(TARGET, source);

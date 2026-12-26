@@ -2,8 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FLOATS_PER_VERTEX } from "../../src/components/scene/mesh-builder.js";
-import { buildSceneMesh, buildShadowMesh } from "../../src/components/scene/scene-mesh.js";
-import { MAX_LAMPS, sceneLight } from "../../src/components/scene/lighting.js";
+import { buildSceneMesh } from "../../src/components/scene/scene-mesh.js";
 import { pickItem } from "../../src/components/scene/scene-picking.js";
 import { WalkCamera } from "../../src/components/scene/walk-camera.js";
 import { CATALOG } from "../../src/data/catalog.js";
@@ -12,6 +11,7 @@ import { newObject, placeFromCatalog } from "../../src/services/editing.js";
 import { mergeProjects } from "../../src/services/merge.js";
 import { parseProject } from "../../src/services/validation.js";
 import { Backup } from "../../src/services/backup.js";
+import { sunPosition } from "../../src/services/sun.js";
 import { sightFrom } from "../../src/services/sight.js";
 import { activeWalls } from "../../src/services/walls.js";
 import { Store } from "../../src/state/store.js";
@@ -61,19 +61,10 @@ test("луч выбирает ближайший предмет, а не сте�
   assert.equal(hit.id, object.id);
 });
 
-test("свет: ночью солнца нет, лампа ограничена своей комнатой, ламп не больше предела", () => {
-  const data = flat();
-  const lamp = placeFromCatalog(data, "chandelier", data.rooms.find((r) => r.name === "Гостиная")).object;
-  data.objects = Array.from({ length: 12 }, () => lamp);
-  Object.assign(data.settings, { lamps: true, sun: true, hour: 0, month: 12 });
-  const light = sceneLight(data);
-  assert.equal(light.sun, null);
-  assert.equal(light.lamps.length, MAX_LAMPS);
-  const [x0, z0, x1, z1] = light.lamps[0].room;
-  assert.ok(x0 < lamp.x && x1 > lamp.x && z0 < lamp.y && z1 > lamp.y && x1 - x0 < 4);
-  Object.assign(data.settings, { hour: 13, month: 6 });
-  assert.ok(sceneLight(data).sun);
-  assert.ok(buildShadowMesh(data).length > 0);
+test("солнце: зимней ночью под горизонтом, летним днём высоко", () => {
+  const { settings } = flat();
+  assert.ok(sunPosition({ ...settings, hour: 0, month: 12 }).altitude < 0);
+  assert.ok(sunPosition({ ...settings, hour: 13, month: 6 }).altitude > 40);
 });
 
 test("чужая правка не попадает в отмену, своя отменяется отдельно", () => {

@@ -12,16 +12,6 @@ export const textField = (label, field, value, maxLength, placeholder = "") => h
     <input id="field-${field}" data-field="${field}" type="text" maxlength="${maxLength}" placeholder="${placeholder}" value="${value}">
   </div>`;
 
-export const colorField = (label, value, swatches) => html`
-  <fieldset class="colors"><legend class="label">${label}</legend>
-    <div class="swatches">
-      ${swatches.map(([color, name]) => html`<button type="button" class="swatch" data-color="${color}" data-action="color"
-        aria-label="Цвет: ${name}" aria-pressed="${String(color === value)}"></button>`)}
-      <label class="swatch swatch--custom" data-color="${value}"><span class="visually-hidden">Свой цвет</span>
-        <input type="color" data-field="color" value="${value}">${icon("plus")}</label>
-    </div>
-  </fieldset>`;
-
 export const checkField = (label, control, checked) => html`<label class="switch">
   <input type="checkbox" role="switch" data-control="${control}" ${checked && html`checked`}><span>${label}</span></label>`;
 

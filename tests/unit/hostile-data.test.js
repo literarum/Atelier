@@ -5,7 +5,6 @@ import { overviewPanel } from "../../src/components/inspector/panels.js";
 import { objectPanel, openingPanel, pointPanel } from "../../src/components/inspector/item-panels.js";
 import { roomPanel, wallPanel } from "../../src/components/inspector/space-panels.js";
 import { buildSceneMesh } from "../../src/components/scene/scene-mesh.js";
-import { sceneLight } from "../../src/components/scene/lighting.js";
 import { TEMPLATES } from "../../src/data/templates.js";
 import { diagnose } from "../../src/services/diagnostics.js";
 import { dxfFile, svgFile } from "../../src/services/drawing.js";
@@ -59,7 +58,6 @@ function* fields(value, path = []) {
 }
 function useEverything(data) {
   buildSceneMesh(data, null, {});
-  sceneLight(data);
   diagnose(data);
   checkComfort(data);
   estimate(data, {});

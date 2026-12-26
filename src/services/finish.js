@@ -40,8 +40,6 @@ export function finishInfo(type, lay, color) {
   const s = { ...SURFACE_MAP.get(id), ...options };
   return { ...s, id, angle: (s.turn ?? 0) + (options.angle ?? 0), name: LEGACY_NAMES[type] ?? s.name, laid: Boolean(s.lay && s.tile), shaped: SHAPED_LAYS.includes(s.lay), base: COLLECTION_MAP.get(s.collection) };
 }
-export const finishName = (type) => LEGACY_NAMES[type] ?? SURFACE_MAP.get(type)?.name ?? "Без отделки";
-
 /** Угол, от которого считается раскладка пола и потолка зоны. */
 export function layOrigin(data, room) {
   const box = bounds(zoneParts(data.rooms, room));

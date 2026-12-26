@@ -224,4 +224,3 @@ export function roomsBeside(wall, data) {
   };
   return { a: at(-1), b: at(1) };
 }
-export const wallAngle = (wall) => frame(wall).radians;

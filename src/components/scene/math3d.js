@@ -38,9 +38,4 @@ export function lookAt(eye, target) {
   ]);
 }
 
-/** Параллельная проекция: через неё «смотрит» солнце при построении карты теней. */
-export function orthographic(left, right, bottom, top, near, far) {
-  const [w, h, d] = [right - left, top - bottom, far - near];
-  return new Float32Array([2 / w, 0, 0, 0, 0, 2 / h, 0, 0, 0, 0, -2 / d, 0, -(right + left) / w, -(top + bottom) / h, -(far + near) / d, 1]);
-}
 export const transform = (m, [x, y, z]) => [0, 1, 2].map((i) => m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]);
