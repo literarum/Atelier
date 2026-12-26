@@ -1,7 +1,10 @@
 /** Масштабирование модели по известному размеру и сдвиг общей границы помещений. */
 import { LIMITS } from "../core/constants.js";
 import { deep, finite, round } from "../core/utils.js";
+import { outline } from "./geometry.js";
+import { endpoints, frame, lineFields, lineOf, openingCenter, project } from "./lines.js";
 import { markEstimated } from "./openings.js";
+import { reshape, setPoints } from "./reshape.js";
 import { projectValid } from "./validation.js";
 
 const validFactor = (n) => finite(n) && n >= 0.2 && n <= 5;
@@ -21,6 +24,10 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
     for (const key of keys) item[key] = mul(item[key], factor);
   };
   for (const r of next.rooms) {
+    if (r.points) {
+      setPoints(r, r.points.map(([x, y]) => [mul(x, fx), mul(y, fy)]));
+      continue;
+    }
     // Масштабируем обе грани, а не ширину: иначе округление развело бы соседние стены.
     const right = mul(r.x + r.w, fx);
     const bottom = mul(r.y + r.d, fy);
@@ -29,14 +36,24 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
     r.w = round(right - r.x, 6);
     r.d = round(bottom - r.y, 6);
   }
+  const scaled = ([x, y]) => [x * fx, y * fy];
+  for (const w of next.walls ?? []) {
+    const line = lineOf(...endpoints(w).map(scaled));
+    delete w.angle;
+    Object.assign(w, lineFields(line));
+  }
   for (const o of next.openings) {
+    if (o.axis === "s") {
+      scaleSlanted(o, scaled);
+      continue;
+    }
     const [along, across] = o.axis === "h" ? [fx, fy] : [fy, fx];
     scale(o, ["coord"], across);
     scale(o, ["at", "width"], along);
     if (o.kind === "door" && o.leafWidth !== undefined) scale(o, ["leafWidth"], along);
     markEstimated(o);
   }
-  for (const item of next.objects) {
+  for (const item of [...next.objects, ...(next.points ?? [])]) {
     scale(item, ["x"], fx);
     scale(item, ["y"], fy);
   }
@@ -52,6 +69,20 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
   return projectValid(next);
 }
 
+/** При разных коэффициентах X и Y наклонная стена меняет угол, поэтому проём пересчитывается по двум точкам. */
+function scaleSlanted(o, scaled) {
+  const [x, y] = openingCenter(o);
+  const [ux, uy] = frame(o).along;
+  const [a, b] = [scaled([x - (ux * o.width) / 2, y - (uy * o.width) / 2]), scaled([x + (ux * o.width) / 2, y + (uy * o.width) / 2])];
+  const width = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const line = lineOf(a, b);
+  if (o.leafWidth !== undefined) o.leafWidth = round((o.leafWidth * width) / o.width, 6);
+  delete o.angle;
+  Object.assign(o, { axis: line.axis, coord: round(line.coord, 6), ...(line.axis === "s" && { angle: line.angle }), width: round(width, 6) });
+  o.at = round(project(o, ...scaled([x, y])).along, 6);
+  markEstimated(o);
+}
+
 /** Одновременно двигает все стороны помещений, лежащие на координате `from`, и их проёмы. */
 export function shiftBoundary(data, axis, from, to) {
   if (![from, to].every(finite) || !["x", "y"].includes(axis) || Math.abs(to) > LIMITS.coordinate) {
@@ -59,34 +90,36 @@ export function shiftBoundary(data, axis, from, to) {
   }
   const next = deep(data);
   const size = axis === "x" ? "w" : "d";
-  const wallAxis = axis === "x" ? "v" : "h";
   const same = (a, b) => Math.abs(a - b) < 0.0001;
   let changed = 0;
-  for (const r of next.rooms) {
-    const low = r[axis];
-    const high = low + r[size];
-    const a = same(low, from) ? to : low;
-    const b = same(high, from) ? to : high;
-    if (a === low && b === high) continue;
-    if (b - a < LIMITS.minRoomSide) throw Error("Граница сделает помещение слишком узким или инвертирует его");
-    r[axis] = round(a, 6);
-    r[size] = round(b - a, 6);
-    changed++;
-  }
-  if (!changed) throw Error("Не найдено совпадающих границ");
-  for (const o of next.openings) {
-    if (o.axis === wallAxis && same(o.coord, from)) {
-      o.coord = to;
-      markEstimated(o);
+  reshape(next, (rooms) => {
+    for (const r of rooms) {
+      if (r.points) {
+        const index = axis === "x" ? 0 : 1;
+        if (!r.points.some((p) => same(p[index], from))) continue;
+        setPoints(r, r.points.map((p) => p.with(index, same(p[index], from) ? to : p[index])));
+        changed++;
+        continue;
+      }
+      const low = r[axis];
+      const high = low + r[size];
+      const a = same(low, from) ? to : low;
+      const b = same(high, from) ? to : high;
+      if (a === low && b === high) continue;
+      if (b - a < LIMITS.minRoomSide) throw Error("Граница сделает помещение слишком узким или инвертирует его");
+      r[axis] = round(a, 6);
+      r[size] = round(b - a, 6);
+      changed++;
     }
-  }
+  });
+  if (!changed) throw Error("Не найдено совпадающих границ");
   next.meta = { ...next.meta, scaleStatus: "user-adjusted-estimate" };
   return projectValid(next);
 }
 
 /** Координаты границ помещений, доступные для сдвига. */
 export function boundaryCoordinates(rooms, axis) {
-  const size = axis === "x" ? "w" : "d";
-  const values = rooms.flatMap((r) => [round(r[axis], 6), round(r[axis] + r[size], 6)]);
+  const index = axis === "x" ? 0 : 1;
+  const values = rooms.flatMap((r) => outline(r).map((p) => round(p[index], 6)));
   return [...new Set(values)].sort((a, b) => a - b);
 }

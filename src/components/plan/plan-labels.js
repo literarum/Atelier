@@ -1,19 +1,14 @@
 /** Подписи помещений: ищет место, где текст не ложится на мебель, стены и двери. */
 import { clamp, fmt } from "../../core/utils.js";
-import { footprint, intersects } from "../../services/geometry.js";
-import { doorSweep } from "../../services/openings.js";
+import { contains, footprint, intersects } from "../../services/geometry.js";
+import { doorSweeps } from "../../services/openings.js";
+import { boxOf } from "../../services/polygon.js";
+import { activeOpenings } from "../../services/walls.js";
 import { zoneArea } from "../../services/zones.js";
+import { PLAN_FONT as FONT } from "./plan-palette.js";
 
-const FONT = '"Inter Variable", system-ui, sans-serif';
 const MARGIN = 0.12;
 const STEPS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
-
-function boundingRect(points) {
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y };
-}
 
 function freeSpot(room, size, obstacles) {
   const inner = { x: room.x + MARGIN, y: room.y + MARGIN, w: room.w - 2 * MARGIN, d: room.d - 2 * MARGIN };
@@ -23,6 +18,7 @@ function freeSpot(room, size, obstacles) {
   for (const [kx, ky] of spots) {
     const x = clamp(room.x + room.w * kx - size.w / 2, inner.x, inner.x + inner.w - size.w);
     const y = clamp(room.y + room.d * ky - size.d / 2, inner.y, inner.y + inner.d - size.d);
+    if (room.points && ![[x, y], [x + size.w, y], [x, y + size.d], [x + size.w, y + size.d]].every((p) => contains(room, ...p))) continue;
     if (!obstacles.some((o) => intersects({ x, y, w: size.w, d: size.d }, o, 0))) return [x + size.w / 2, y + size.d / 2];
   }
   return null;
@@ -38,17 +34,20 @@ function* variants(name, area, scale) {
   yield { size: base * 0.72, rows: [[name, 650]] };
 }
 
-export function drawLabels(ctx, data, scale) {
+/** @param space {LabelSpace} куда записываются занятые места */
+export function drawLabels(ctx, data, scale, palette, space) {
   const obstacles = [
     ...(data.settings.furniture ? data.objects.filter((o) => o.type !== "rug").map(footprint) : []),
-    ...(data.settings.openings ? data.openings.filter((o) => o.kind === "door").map((o) => boundingRect(doorSweep(o))) : []),
+    ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o).map(boxOf)) : []),
   ];
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const room of data.rooms) {
     if (room.label === false) continue;
     const layout = chooseLayout(ctx, room, data, obstacles, scale);
-    if (layout) paintLabel(ctx, room, layout, scale);
+    if (!layout) continue;
+    space.take(...layout.spot, layout.box.w, layout.box.d);
+    paintLabel(ctx, room, layout, scale, palette);
   }
 }
 
@@ -62,20 +61,20 @@ function chooseLayout(ctx, room, data, obstacles, scale) {
     }));
     const box = { w: width, d: size * 1.25 * rows.length };
     const spot = freeSpot(room, box, obstacles);
-    if (spot) return { spot, size, rows };
-    if (box.w <= room.w - MARGIN) fallback = { spot: [room.x + room.w / 2, room.y + room.d / 2], size, rows };
+    if (spot) return { spot, size, rows, box };
+    if (box.w <= room.w - MARGIN) fallback = { spot: [room.x + room.w / 2, room.y + room.d / 2], size, rows, box };
   }
   return fallback;
 }
 
-function paintLabel(ctx, room, { spot: [x, y], size, rows }, scale) {
+function paintLabel(ctx, room, { spot: [x, y], size, rows }, scale, palette) {
   ctx.lineWidth = 3 / scale;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "#ffffffcc";
+  ctx.strokeStyle = palette.halo;
   rows.forEach(([text, weight], i) => {
     const line = y + (i - (rows.length - 1) / 2) * size * 1.25;
     ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.fillStyle = i ? "#4f6469" : room.kind === "balcony" ? "#2c6456" : "#22343a";
+    ctx.fillStyle = i ? palette.labelMuted : room.kind === "balcony" ? palette.labelBalcony : palette.label;
     ctx.strokeText(text, x, line);
     ctx.fillText(text, x, line);
   });

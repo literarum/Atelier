@@ -2,11 +2,22 @@
 import { LIMITS } from "../../core/constants.js";
 import { fitCanvas, frameScheduler } from "../../core/dom.js";
 import { clamp, fmt, round } from "../../core/utils.js";
-import { bounds, footprint, intersects } from "../../services/geometry.js";
-import { checkOpening, openingCandidate } from "../../services/openings.js";
-import { wallsOf } from "../../services/walls.js";
+import { REFERENCE } from "../../data/reference-image.js";
+import { groupBounds } from "../../services/arrange.js";
+import { newObject } from "../../services/editing.js";
+import { bounds, footprint, intersects, outline, roomsOverlap } from "../../services/geometry.js";
+import { endpoints, pointAt } from "../../services/lines.js";
+import { doorSweeps, openingCandidate } from "../../services/openings.js";
+import { boxOf } from "../../services/polygon.js";
+import { snapBox } from "../../services/snapping.js";
+import { underlayCorners } from "../../services/underlay.js";
+import { pointCandidate } from "../../services/utilities.js";
 import { attachGestures } from "../pointer-gestures.js";
 import { hitTest } from "./hit-test.js";
+import {
+  marqueeDrag, objectDrag, openingDrag, panDrag, pointDrag, rotateDrag, straighten, underlayDrag, vertexDrag, wallDrag, wallEndDrag,
+} from "./plan-drags.js";
+import { handlesOf } from "./plan-overlays.js";
 import { PlanPainter } from "./plan-painter.js";
 
 const MIN_SCALE = 0.25;
@@ -14,7 +25,7 @@ const MAX_SCALE = 400;
 const FIT_MAX_SCALE = 180;
 const PAN_STEP = 48;
 const MAX_PIXEL_RATIO = 3;
-const TWO_POINT_TOOLS = new Set(["room", "measure"]);
+const TWO_POINT_TOOLS = new Set(["room", "wall", "measure", "underlayScale"]);
 const OPENING_TOOLS = new Set(["door", "window"]);
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -22,20 +33,28 @@ export class PlanView {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {import("../../state/store.js").Store} store
-   * @param actions {{select, createRoom, addMeasurement, placeOpening, nudge, notify, onView}}
+   * @param actions {{select, selectMany, toggleSelected, createRoom, createPolygon, createWall, addMeasurement, placeOpening, placePoint,
+   *   scaleUnderlay, insertVertex, nudge, notify, onView}}
    */
   constructor(canvas, store, actions) {
     Object.assign(this, { canvas, store, actions });
     this.painter = new PlanPainter(canvas);
     this.camera = { scale: 55, ox: 40, oy: 60 };
     this.tool = "select";
+    /** Вид двери, окна или точки, который ставит инструмент. */
+    this.variant = {};
     this.draft = null;
     this.hover = null;
     this.drag = null;
+    this.ghost = null;
     this.spaceHeld = false;
+    /** Режим добавления к выделению: на телефоне нет Shift. */
+    this.multi = false;
+    this.underlaySrc = null;
     this.size = null;
     /** Пока пользователь не трогал камеру, план сам вписывается в новый размер окна. */
     this.userMoved = false;
+    this.clearHints();
     this.requestDraw = frameScheduler(() => this.draw());
     this.gestures = attachGestures(canvas, {
       start: (p) => this.#start(p),
@@ -83,11 +102,11 @@ export class PlanView {
 
   /** Габарит плана вместе с дверями, которые открываются наружу. */
   #contentBounds() {
-    const { rooms, openings } = this.store.data;
+    const { rooms, openings, underlay, settings } = this.store.data;
+    if (!rooms.length && underlay && settings.reference) return boxOf(underlayCorners(underlay));
     const area = bounds(rooms);
-    const right = area.x + area.w;
-    const opensOutside = openings.some((o) => o.kind === "door" && o.axis === "v" && !o.flip && Math.abs(o.coord - right) < 0.01);
-    return opensOutside ? { ...area, w: area.w + 0.7 } : area;
+    const sweeps = openings.flatMap((o) => doorSweeps(o).flat());
+    return sweeps.length ? boxOf([...sweeps, [area.x, area.y], [area.x + area.w, area.y + area.d]]) : area;
   }
 
   zoom(factor, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
@@ -128,22 +147,32 @@ export class PlanView {
   #itemBounds(item) {
     switch (this.store.selection.kind) {
       case "object": return footprint(item);
+      case "group": return groupBounds(item.items);
+      case "point": return { x: item.x, y: item.y, w: 0, d: 0 };
+      case "wall": return boxOf(endpoints(item));
       case "room": return item;
-      case "opening": {
-        const [w, d] = item.axis === "h" ? [item.width, 0] : [0, item.width];
-        const [x, y] = item.axis === "h" ? [item.at, item.coord] : [item.coord, item.at];
-        return { x: x - w / 2, y: y - d / 2, w, d };
-      }
+      case "opening": return boxOf([-0.5, 0.5].map((k) => pointAt(item, item.at + k * item.width)));
       default: return { x: Math.min(item.x1, item.x2), y: Math.min(item.y1, item.y2), w: Math.abs(item.x2 - item.x1), d: Math.abs(item.y2 - item.y1) };
     }
   }
 
   // --- отрисовка ----------------------------------------------------------
 
+  setPalette(palette) {
+    this.painter.palette = palette;
+    this.requestDraw();
+  }
+  get selectedItem() {
+    return this.store.selected;
+  }
   draw() {
-    if (this.store.data.settings.reference) this.painter.loadReference(() => this.requestDraw());
-    this.painter.paint(this.store.data, this.store.selection, this.camera, this);
+    const { data } = this.store;
+    if (data.settings.reference) this.painter.loadImage(data.underlay ? this.underlaySrc : REFERENCE.src, () => this.requestDraw());
+    this.painter.paint(data, this.store.selection, this.camera, this);
     this.actions.onView({ scale: this.camera.scale });
+  }
+  clearHints() {
+    Object.assign(this, { guides: null, distances: null, marquee: null, message: null });
   }
 
   // --- привязка -----------------------------------------------------------
@@ -153,16 +182,19 @@ export class PlanView {
     return round(snap ? Math.round(value / grid) * grid : value);
   }
 
-  /** Сначала притягиваемся к граням помещений и только потом к сетке. */
+  /** Сначала притягиваемся к углам и граням помещений и только потом к сетке. */
   snapPoint(point) {
-    if (!this.store.data.settings.snap) return { x: round(point.x), y: round(point.y) };
+    const { data } = this.store;
+    if (!data.settings.snap) return { x: round(point.x), y: round(point.y) };
     const magnet = Math.min(0.12, 8 / this.camera.scale);
-    const snapAxis = (value, key, size) => {
-      const edges = this.store.data.rooms.flatMap((r) => [r[key], round(r[key] + r[size], 6)]);
-      const nearest = edges.reduce((best, edge) => (Math.abs(edge - value) < Math.abs(best - value) ? edge : best), Infinity);
+    const vertices = data.rooms.flatMap(outline);
+    const corner = vertices.find(([x, y]) => Math.hypot(x - point.x, y - point.y) <= magnet);
+    if (corner) return { x: corner[0], y: corner[1] };
+    const snapAxis = (value, index) => {
+      const nearest = vertices.reduce((best, v) => (Math.abs(v[index] - value) < Math.abs(best - value) ? round(v[index], 6) : best), Infinity);
       return Math.abs(nearest - value) <= magnet ? nearest : this.snap(value);
     };
-    return { x: snapAxis(point.x, "x", "w"), y: snapAxis(point.y, "y", "d") };
+    return { x: snapAxis(point.x, 0), y: snapAxis(point.y, 1) };
   }
 
   // --- инструменты --------------------------------------------------------
@@ -194,87 +226,109 @@ export class PlanView {
   #start(p) {
     this.drag = null;
     const world = this.toWorld(p);
-    if (this.tool === "pan" || p.button !== 0 || this.spaceHeld) {
-      this.drag = this.#panDrag();
-    } else if (TWO_POINT_TOOLS.has(this.tool)) {
-      this.drag = { kind: "two-point", continued: Boolean(this.draft) };
+    if (this.tool === "pan" || p.button !== 0 || this.spaceHeld) this.drag = panDrag(this);
+    else if (TWO_POINT_TOOLS.has(this.tool)) {
+      this.drag = { twoPoint: true, continued: Boolean(this.draft) };
       if (!this.draft) this.#beginDraft(this.snapPoint(world));
-    } else if (this.tool === "select") {
-      this.drag = this.#itemDrag(world, p) ?? this.#panDrag();
-    }
-  }
-  #panDrag() {
-    return { kind: "pan", ox: this.camera.ox, oy: this.camera.oy };
+    } else if (this.tool === "underlayMove" && this.store.data.underlay) this.drag = underlayDrag(this, world);
+    else if (this.tool === "select") this.drag = this.#selectDrag(world, p);
+    else this.drag = panDrag(this);
   }
   #reach(p) {
     return (p.touch ? 18 : 8) / this.camera.scale;
   }
-  #itemDrag(world, p) {
-    const hit = hitTest(this.store.data, world.x, world.y, this.#reach(p));
-    if (hit?.kind !== "object" && hit?.kind !== "opening") return null;
-    const item = this.store.find(hit);
-    if (item.locked) return null;
-    return { kind: hit.kind, id: hit.id, item, world, selected: false };
+  #handleAt(world, p) {
+    const reach = this.#reach(p) * 1.2;
+    return handlesOf(this.store.selection ?? {}, this.store.selected, 1 / this.camera.scale)
+      .map((h) => ({ ...h, distance: Math.hypot(h.x - world.x, h.y - world.y) }))
+      .filter((h) => h.distance < reach).sort((a, b) => a.distance - b.distance)[0];
+  }
+  #selectDrag(world, p) {
+    const { store } = this;
+    const handle = this.#handleAt(world, p);
+    if (handle?.type === "rotate") return rotateDrag(this, store.selected);
+    if (handle?.type === "vertex") return vertexDrag(this, store.selected, handle.index);
+    if (handle?.type === "middle") return this.#newVertexDrag(handle);
+    if (handle?.type === "end") return wallEndDrag(this, store.selected, handle.index);
+    if (p.shift) return marqueeDrag(this, world);
+    const hit = hitTest(store.data, world.x, world.y, this.#reach(p));
+    const item = hit && store.find(hit);
+    if (!item || item.locked || hit.kind === "room" || hit.kind === "annotation") return panDrag(this);
+    if (hit.kind === "object" && store.selection?.kind === "group" && store.selection.ids.includes(item.id)) return objectDrag(this, store.selected.items, world);
+    // Стена занимает много места на плане, поэтому двигается только выделенная: случайный сдвиг испортил бы комнаты.
+    if (hit.kind === "wall") return store.selection?.id === hit.id && !item.balconyExterior ? wallDrag(this, item, world) : panDrag(this);
+    const drag = { object: () => objectDrag(this, [item], world), opening: () => openingDrag(this, item, world), point: () => pointDrag(this, item) }[hit.kind]();
+    return this.#selecting(hit, drag);
+  }
+  /** Предмет выделяется в момент, когда его действительно потащили. */
+  #selecting(hit, drag) {
+    let selected = false;
+    return {
+      move: (world, p) => {
+        if (!selected) this.actions.select({ kind: hit.kind, id: hit.id }, { quiet: true });
+        selected = true;
+        drag.move(world, p);
+      },
+      end: drag.end,
+    };
+  }
+  #newVertexDrag({ index, x, y }) {
+    let drag = null;
+    return {
+      move: (world, p) => {
+        if (!drag) {
+          this.actions.insertVertex(index, [round(x), round(y)]);
+          drag = vertexDrag(this, this.store.selected, index + 1);
+        }
+        drag.move(world, p);
+      },
+      end: () => drag?.end(),
+    };
   }
 
   #dragTo(p) {
-    const { drag } = this;
-    if (!drag) return;
-    const world = this.toWorld(p);
-    if (drag.kind === "pan") {
-      Object.assign(this.camera, { ox: drag.ox + p.dx, oy: drag.oy + p.dy });
-      this.userMoved = true;
-      this.requestDraw();
-    } else if (drag.kind === "two-point") {
-      this.#updateDraft(this.snapPoint(world));
-    } else {
-      if (!drag.selected) this.actions.select({ kind: drag.kind, id: drag.id }, { quiet: true });
-      drag.selected = true;
-      if (drag.kind === "object") this.#dragObject(drag, world);
-      else this.#dragOpening(drag, world);
-    }
-  }
-  #dragObject({ id, item, world: from }, to) {
-    this.store.preview("object", id, { x: this.snap(item.x + to.x - from.x), y: this.snap(item.y + to.y - from.y) });
-  }
-  #dragOpening({ id, item, world: from }, to) {
-    const at = this.snap(item.at + (item.axis === "h" ? to.x - from.x : to.y - from.y));
-    const { rooms, openings } = this.store.data;
-    if (checkOpening({ ...item, at }, wallsOf(rooms), openings)) return;
-    this.store.preview("opening", id, { at, confidence: "estimated", measurementDate: undefined });
+    if (!this.drag) return;
+    if (this.drag.twoPoint) this.#updateDraft(this.snapPoint(this.toWorld(p)));
+    else this.drag.move(this.toWorld(p), p);
   }
 
   #end(p) {
-    const drag = this.drag;
+    const { drag } = this;
     this.drag = null;
-    if (drag?.kind === "two-point") {
+    if (drag?.twoPoint) {
       this.#updateDraft(this.snapPoint(this.toWorld(p)));
       this.#finishDraft();
-    } else if (drag?.kind === "object" || drag?.kind === "opening") {
-      const { error } = this.store.finishPreview();
-      if (error) this.actions.notify(error);
-    }
+    } else drag?.end();
   }
 
   #tap(p) {
-    const drag = this.drag;
+    const { drag } = this;
     this.drag = null;
-    if (p.button !== 0) return;
+    if (p.button !== 0 || this.spaceHeld) return;
     const world = this.toWorld(p);
-    if (OPENING_TOOLS.has(this.tool)) {
-      this.actions.placeOpening(openingCandidate(this.tool, world.x, world.y, this.store.data, (v) => this.snap(v)));
-    } else if (drag?.kind === "two-point") {
+    if (OPENING_TOOLS.has(this.tool)) this.actions.placeOpening(this.#openingAt(world));
+    else if (this.tool === "point") this.actions.placePoint(pointCandidate(this.variant.point, world.x, world.y, this.store.data));
+    else if (this.tool === "polygon") this.#addPolygonPoint(world, p);
+    else if (drag?.twoPoint) {
       if (!drag.continued) return this.requestDraw();
       this.#updateDraft(this.snapPoint(world));
       this.#finishDraft();
-    } else if (this.tool === "select" && !this.spaceHeld) {
-      this.actions.select(hitTest(this.store.data, world.x, world.y, this.#reach(p)));
-    }
+    } else if (this.tool === "select") this.#select(world, p);
+  }
+  #select(world, p) {
+    if (this.#handleAt(world, p)) return;
+    const hit = hitTest(this.store.data, world.x, world.y, this.#reach(p));
+    if (hit?.kind === "object" && (p.shift || this.multi)) this.actions.toggleSelected(hit.id);
+    else this.actions.select(hit);
+  }
+  #openingAt(world) {
+    return openingCandidate(this.tool, world.x, world.y, this.store.data, (v) => this.snap(v), this.variant[this.tool]);
   }
 
   #cancel() {
     this.drag = null;
-    this.draft = null;
+    if (this.tool !== "polygon") this.draft = null;
+    this.clearHints();
     this.store.cancelPreview();
     this.requestDraw();
   }
@@ -282,16 +336,18 @@ export class PlanView {
   #hoverAt(p) {
     const world = this.toWorld(p);
     this.actions.onView({ pointer: world });
-    if (OPENING_TOOLS.has(this.tool)) {
-      const { opening } = openingCandidate(this.tool, world.x, world.y, this.store.data, (v) => this.snap(v));
-      this.hover = p.touch ? null : opening;
+    if (OPENING_TOOLS.has(this.tool) || this.tool === "point") {
+      const candidate = this.tool === "point" ? pointCandidate(this.variant.point, world.x, world.y, this.store.data) : this.#openingAt(world);
+      this.hover = p.touch ? null : candidate;
       this.requestDraw();
-    } else if (this.draft && !this.drag) {
-      this.#updateDraft(this.snapPoint(world));
-    } else if (this.tool === "select" && !this.drag && !p.touch) {
-      const hit = hitTest(this.store.data, world.x, world.y, this.#reach(p));
-      this.canvas.dataset.over = hit?.kind ?? "";
-    }
+    } else if (this.draft && !this.drag) this.#updateDraft(this.snapPoint(world));
+    else if (this.tool === "select" && !this.drag && !p.touch) this.canvas.dataset.over = this.#overAt(world, p);
+  }
+  #overAt(world, p) {
+    if (this.#handleAt(world, p)) return "handle";
+    const hit = hitTest(this.store.data, world.x, world.y, this.#reach(p));
+    if (hit?.kind === "wall") return this.store.selection?.id === hit.id ? "wall" : "";
+    return hit?.kind ?? "";
   }
   #leave() {
     this.actions.onView({ pointer: null });
@@ -300,20 +356,57 @@ export class PlanView {
     this.requestDraw();
   }
 
-  // --- помещение и линейка по двум точкам ---------------------------------
+  // --- перенос из каталога ------------------------------------------------
+
+  /** Показывает предмет под курсором. @returns {boolean} над планом ли курсор */
+  showGhost(source, clientX, clientY) {
+    const box = this.canvas.getBoundingClientRect();
+    const over = document.elementFromPoint(clientX, clientY) === this.canvas;
+    this.ghost = null;
+    this.clearHints();
+    if (over) {
+      const { data } = this.store;
+      const world = this.toWorld({ x: clientX - box.left, y: clientY - box.top });
+      const object = newObject(source, this.snap(world.x), this.snap(world.y));
+      if (data.settings.snap) {
+        const { dx = 0, dy = 0, guides } = snapBox(footprint(object), data, new Set(), Math.min(0.12, 9 / this.camera.scale));
+        Object.assign(object, { x: round(object.x + dx), y: round(object.y + dy) });
+        this.guides = guides;
+      }
+      this.ghost = object;
+    }
+    this.requestDraw();
+    return over;
+  }
+  /** @returns предмет в месте, где его отпустили, либо null */
+  takeGhost() {
+    const { ghost } = this;
+    this.ghost = null;
+    this.clearHints();
+    this.requestDraw();
+    return ghost;
+  }
+
+  // --- наброски -----------------------------------------------------------
 
   #beginDraft(start) {
     this.draft = { type: this.tool, start, end: start, rect: { ...start, w: 0, d: 0 }, valid: true };
     this.requestDraw();
   }
   #updateDraft(end) {
-    const { start } = this.draft;
+    if (this.draft.type === "polygon") {
+      this.draft.end = straighten(this.draft.points.at(-1), [end.x, end.y]);
+      this.requestDraw();
+      return;
+    }
+    const { start, type } = this.draft;
+    if (type === "wall") [end.x, end.y] = straighten([start.x, start.y], [end.x, end.y]);
     const rect = {
       x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
       w: round(Math.abs(end.x - start.x), 6), d: round(Math.abs(end.y - start.y), 6),
     };
     const minSide = LIMITS.minDrawnRoomSide;
-    const valid = rect.w >= minSide && rect.d >= minSide && !this.store.data.rooms.some((r) => intersects(r, rect));
+    const valid = rect.w >= minSide && rect.d >= minSide && !this.store.data.rooms.some((r) => (r.points ? roomsOverlap(r, rect) : intersects(r, rect)));
     this.draft = { ...this.draft, end, rect, valid };
     this.requestDraw();
   }
@@ -321,13 +414,41 @@ export class PlanView {
     const { type, start, end, rect } = this.draft;
     this.draft = null;
     this.requestDraw();
-    if (type === "measure") {
-      this.actions.addMeasurement({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });
-    } else if (rect.w < LIMITS.minDrawnRoomSide || rect.d < LIMITS.minDrawnRoomSide) {
+    const line = [[start.x, start.y], [end.x, end.y]];
+    if (type === "measure") this.actions.addMeasurement({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+    else if (type === "underlayScale") this.actions.scaleUnderlay(...line);
+    else if (type === "wall") this.actions.createWall(...line);
+    else if (rect.w < LIMITS.minDrawnRoomSide || rect.d < LIMITS.minDrawnRoomSide) {
       this.actions.notify(`Помещение должно быть не меньше ${fmt(LIMITS.minDrawnRoomSide, 1)} × ${fmt(LIMITS.minDrawnRoomSide, 1)} м`);
-    } else {
-      this.actions.createRoom(rect);
+    } else this.actions.createRoom(rect);
+  }
+  #addPolygonPoint(world, p) {
+    const snapped = this.snapPoint(world);
+    if (!this.draft) {
+      this.draft = { type: "polygon", points: [[snapped.x, snapped.y]], end: [snapped.x, snapped.y] };
+      this.requestDraw();
+      return;
     }
+    const { points } = this.draft;
+    const [first] = points;
+    if (points.length > 2 && Math.hypot(first[0] - world.x, first[1] - world.y) < this.#reach(p) * 1.5) {
+      this.closePolygon();
+      return;
+    }
+    const next = straighten(points.at(-1), [snapped.x, snapped.y]);
+    if (Math.hypot(next[0] - points.at(-1)[0], next[1] - points.at(-1)[1]) < 0.05) return;
+    this.draft = { ...this.draft, points: [...points, next], end: next };
+    this.requestDraw();
+  }
+  /** Замыкает контур. @returns {boolean} было ли что замыкать */
+  closePolygon() {
+    if (this.draft?.type !== "polygon") return false;
+    const { points } = this.draft;
+    this.draft = null;
+    this.requestDraw();
+    if (points.length < 3) this.actions.notify("Нужно не меньше трёх углов");
+    else this.actions.createPolygon(points);
+    return true;
   }
 
   // --- клавиатура ---------------------------------------------------------
@@ -343,7 +464,8 @@ export class PlanView {
         this.userMoved = true;
         this.requestDraw();
       }
-    } else if (event.key === "+" || event.key === "=") this.zoom(1.2);
+    } else if (event.key === "Enter" && this.closePolygon()) event.preventDefault();
+    else if (event.key === "+" || event.key === "=") this.zoom(1.2);
     else if (event.key === "-") this.zoom(1 / 1.2);
     else if (event.key === "0") this.fit();
   }

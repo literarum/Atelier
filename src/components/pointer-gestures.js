@@ -19,7 +19,7 @@ export function attachGestures(element, handlers) {
     const box = element.getBoundingClientRect();
     return {
       x: event.clientX - box.left, y: event.clientY - box.top,
-      button: event.button, shift: event.shiftKey, touch: event.pointerType === "touch",
+      button: event.button, shift: event.shiftKey, alt: event.altKey, touch: event.pointerType === "touch",
     };
   };
   const pinchState = () => {

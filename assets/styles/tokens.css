@@ -1,5 +1,6 @@
 /* Дизайн-токены. Остальные стили не содержат собственных цветов, отступов и длительностей. */
 :root {
+  color-scheme: light;
   /* Чернила: контраст к белому 14.6 / 7.0 / 5.4 */
   --ink: #1c2a2f;
   --ink-2: #4a5c62;
@@ -60,6 +61,60 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Тёмная тема: по выбору пользователя или вслед за системой. Набор переменных один и тот же. */
+:root[data-theme="dark"] {
+  --ink: #e9eff0;
+  --ink-2: #bccacd;
+  --ink-3: #9db0b5;
+  --surface: #1b2529;
+  --surface-2: #131b1e;
+  --surface-3: #2a363b;
+  --line: #2f3c41;
+  --line-strong: #7b8f95;
+  --accent: #8fb0ff;
+  --accent-soft: #263556;
+  --danger: #ff9c9c;
+  --danger-soft: #3d2527;
+  --warning-ink: #f3cf95;
+  --warning-soft: #3a2f1c;
+  --success: #7fd0ba;
+  --brand: #d7eee5;
+  --brand-ink: #1e353b;
+  --scene: #181f22;
+  --scrim: #05090ab3;
+  --shadow-1: 0 1px 2px #0006;
+  --shadow-2: 0 4px 16px #0008, 0 0 0 1px #ffffff0f;
+  --shadow-3: 0 16px 56px #000b, 0 0 0 1px #ffffff14;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #e9eff0;
+    --ink-2: #bccacd;
+    --ink-3: #9db0b5;
+    --surface: #1b2529;
+    --surface-2: #131b1e;
+    --surface-3: #2a363b;
+    --line: #2f3c41;
+    --line-strong: #7b8f95;
+    --accent: #8fb0ff;
+    --accent-soft: #263556;
+    --danger: #ff9c9c;
+    --danger-soft: #3d2527;
+    --warning-ink: #f3cf95;
+    --warning-soft: #3a2f1c;
+    --success: #7fd0ba;
+    --brand: #d7eee5;
+    --brand-ink: #1e353b;
+    --scene: #181f22;
+    --scrim: #05090ab3;
+    --shadow-1: 0 1px 2px #0006;
+    --shadow-2: 0 4px 16px #0008, 0 0 0 1px #ffffff0f;
+    --shadow-3: 0 16px 56px #000b, 0 0 0 1px #ffffff14;
+    color-scheme: dark;
+  }
 }
 
 /* Движение убираем, проявление оставляем: резкие скачки тоже мешают. */

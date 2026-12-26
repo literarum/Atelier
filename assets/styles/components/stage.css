@@ -1,7 +1,9 @@
 /* Рабочая область: инструменты, настройки вида и два холста. */
 .tools {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(var(--control), 1fr));
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 4px calc(4px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(4px + var(--safe-left));
   background: var(--surface);
   border-top: 1px solid var(--line);
@@ -10,7 +12,7 @@
   flex-direction: column;
   gap: 1px;
   min-height: 52px;
-  font-size: clamp(0.625rem, 3.4vw, 0.75rem);
+  font-size: clamp(0.625rem, 2.7vw, 0.75rem);
 }
 .view-options {
   display: flex;
@@ -87,13 +89,21 @@
   border-radius: var(--radius-m);
 }
 #planCanvas[data-tool="room"],
+#planCanvas[data-tool="polygon"],
+#planCanvas[data-tool="wall"],
+#planCanvas[data-tool="point"],
+#planCanvas[data-tool="underlayScale"],
 #planCanvas[data-tool="measure"],
 #planCanvas[data-tool="door"],
 #planCanvas[data-tool="window"] {
   cursor: crosshair;
 }
 #planCanvas[data-tool="select"][data-over="object"],
-#planCanvas[data-tool="select"][data-over="opening"] {
+#planCanvas[data-tool="select"][data-over="opening"],
+#planCanvas[data-tool="select"][data-over="point"],
+#planCanvas[data-tool="select"][data-over="wall"],
+#planCanvas[data-tool="select"][data-over="handle"],
+#planCanvas[data-tool="underlayMove"] {
   cursor: move;
 }
 #planCanvas[data-tool="pan"],
@@ -139,20 +149,107 @@
     grid-auto-flow: column;
   }
 }
-.hint-chip {
+/* Полоса над видом: настройки инструмента или ракурсы, под ними подсказка. */
+.plan-top,
+.scene-top {
   position: absolute;
-  top: 10px;
-  left: 50%;
+  inset: 10px 10px auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.plan-top > *,
+.scene-top > * {
+  max-width: 100%;
+}
+.tool-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+.tool-options > * {
+  box-shadow: var(--shadow-2);
+}
+.tool-options .segment {
+  margin: 0;
+}
+.tool-options select {
+  max-width: 100%;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-size: 1rem;
+}
+.scene-bar {
+  display: flex;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  pointer-events: auto;
+}
+.scene-bar button,
+.walk-pad button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink-2);
+}
+.scene-bar button:active,
+.walk-pad button:active {
+  background: var(--surface-3);
+}
+.scene-bar [aria-pressed="true"],
+.scene-bar [aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.light-panel {
+  width: 280px;
+  max-height: calc(100cqh - 84px);
+  padding: var(--space-2) var(--space-4);
+  overflow-y: auto;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  pointer-events: auto;
+}
+.light-panel__range label {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.walk-pad {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--control));
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.walk-pad button {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hint-chip {
   width: max-content;
-  max-width: calc(100% - 20px);
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-l);
   background: var(--ink);
   color: var(--surface);
   font-size: var(--text-s);
   text-align: center;
   pointer-events: none;
-  transform: translateX(-50%);
   animation: appear var(--normal) var(--ease-in-view);
 }
 .readout {
@@ -169,7 +266,9 @@
 }
 
 @media (hover: hover) {
-  .zoom button:hover {
+  .zoom button:hover,
+  .walk-pad button:hover,
+  .scene-bar button:hover:not([aria-pressed="true"], [aria-expanded="true"]) {
     background: var(--surface-2);
   }
 }
@@ -203,10 +302,18 @@
   }
 }
 /* Обе панели закреплены, а окно небольшое: ужимаем строку, не уменьшая зоны нажатия. */
+@container workspace (min-width: 560px) and (max-width: 939px) {
+  .tools .tool {
+    min-width: 48px;
+    padding: 0 3px;
+    font-size: 0.75rem;
+  }
+}
 @container workspace (min-width: 560px) and (max-width: 760px) {
   .tools .tool {
-    min-width: 53px;
+    min-width: var(--control);
     padding: 0;
+    font-size: 0.6875rem;
   }
   .view-options {
     gap: 2px;

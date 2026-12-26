@@ -1,14 +1,62 @@
-/** Стены не хранятся в проекте: они выводятся из границ помещений. */
+/**
+ * Стены. Границы помещений порождают стены автоматически; в проекте (data.walls) хранятся только
+ * отличия — свойства отдельных участков — и самостоятельные перегородки (free: true).
+ */
 import { WALL } from "../core/constants.js";
 import { clamp, round, sum } from "../core/utils.js";
-import { obbOverlap, unionRectArea } from "./geometry.js";
+import { contains, corners, obbOverlap, outline } from "./geometry.js";
+import { endpoints, frame, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
+import { clipConvex, edgesOf, triangulate, unionArea } from "./polygon.js";
 import { roomArea } from "./zones.js";
 
-/** Массив помещений неизменяем между правками, поэтому результат можно кэшировать по ссылке. */
-const cache = new WeakMap();
+/** Поля, которые пользователь задаёт отдельной стене. */
+export const WALL_PROPS = ["thickness", "material", "bearing", "status", "finishA", "finishB", "note"];
+
+const NO_WALLS = Object.freeze([]);
+/** Кэш — только для опубликованных состояний: черновик правки меняется на месте, и старый результат был бы неверен. */
+const published = new WeakSet([NO_WALLS]);
+export function publish(project) {
+  published.add(project.rooms);
+  if (project.walls) published.add(project.walls);
+  return project;
+}
+const derivedCache = new WeakMap();
 export function wallsOf(rooms) {
-  if (!cache.has(rooms)) cache.set(rooms, generateWalls(rooms));
-  return cache.get(rooms);
+  if (!published.has(rooms)) return generateWalls(rooms);
+  if (!derivedCache.has(rooms)) derivedCache.set(rooms, generateWalls(rooms));
+  return derivedCache.get(rooms);
+}
+
+const fullCache = new WeakMap();
+/** Все стены проекта: порождённые помещениями вместе со своими свойствами и отдельные перегородки. */
+export function allWalls({ rooms, walls = NO_WALLS }) {
+  const cached = fullCache.get(rooms);
+  if (cached?.walls === walls) return cached.result;
+  const own = walls.filter((w) => !w.free);
+  const result = [
+    ...wallsOf(rooms).map((wall) => {
+      const saved = own.find((p) => coversMiddle(p, wall));
+      return saved ? { ...wall, ...pick(saved), propId: saved.id } : wall;
+    }),
+    ...walls.filter((w) => w.free).map((w) => ({ ...w, exterior: false, balconyExterior: false })),
+  ];
+  if (published.has(rooms) && published.has(walls)) fullCache.set(rooms, { walls, result });
+  return result;
+}
+const pick = (item) => Object.fromEntries(WALL_PROPS.filter((key) => item[key] !== undefined).map((key) => [key, item[key]]));
+export function coversMiddle(saved, wall) {
+  if (!sameLine(wall, saved)) return false;
+  const at = saved.axis === "s" ? project(saved, ...pointAt(wall, middleOf(wall))).along : middleOf(wall);
+  return at >= saved.start - WALL.epsilon && at <= saved.end + WALL.epsilon;
+}
+
+/** Состояние «до работ» не содержит новых стен, «после» — снесённых. */
+export const existsIn = (item, phase) => item.status !== (phase === "before" ? "new" : "demolish");
+export const activeWalls = (data) => allWalls(data).filter((w) => existsIn(w, data.settings.phase));
+export function activeOpenings(data) {
+  const walls = allWalls(data).filter((w) => w.status);
+  return data.openings.filter((o) => existsIn(o, data.settings.phase) &&
+    !walls.some((w) => !existsIn(w, data.settings.phase) && onWall(o, w)));
 }
 
 /**
@@ -17,23 +65,34 @@ export function wallsOf(rooms) {
  */
 export function generateWalls(rooms) {
   const groups = new Map();
-  const add = (axis, coord, a, b, side, room) => {
-    const key = `${axis}:${round(coord, 4)}`;
-    if (!groups.has(key)) groups.set(key, { axis, coord, intervals: [] });
-    groups.get(key).intervals.push({
-      a: round(a, 4), b: round(b, 4), side, zone: room.zone || room.id, balcony: room.kind === "balcony",
-    });
+  const slanted = [];
+  const add = (line, room) => {
+    const interval = { a: line.start, b: line.end, zone: room.zone || room.id, balcony: room.kind === "balcony" };
+    let group;
+    if (line.axis === "s") {
+      group = slanted.find((g) => sameLine(line, g));
+      if (!group) slanted.push((group = { ...line, intervals: [] }));
+      else [interval.a, interval.b] = endpoints(line).map((p) => project(group, ...p).along).sort((a, b) => a - b);
+    } else {
+      const key = `${line.axis}:${round(line.coord, 4)}`;
+      if (!groups.has(key)) groups.set(key, { axis: line.axis, coord: line.coord, intervals: [] });
+      group = groups.get(key);
+    }
+    group.intervals.push({ ...interval, a: round(interval.a, 4), b: round(interval.b, 4) });
   };
   for (const r of rooms) {
-    add("h", r.y, r.x, r.x + r.w, "top", r);
-    add("h", r.y + r.d, r.x, r.x + r.w, "bottom", r);
-    add("v", r.x, r.y, r.y + r.d, "left", r);
-    add("v", r.x + r.w, r.y, r.y + r.d, "right", r);
+    if (r.points) edgesOf(r.points).forEach(([a, b]) => add(lineOf(a, b), r));
+    else {
+      add({ axis: "h", coord: r.y, start: r.x, end: r.x + r.w }, r);
+      add({ axis: "h", coord: r.y + r.d, start: r.x, end: r.x + r.w }, r);
+      add({ axis: "v", coord: r.x, start: r.y, end: r.y + r.d }, r);
+      add({ axis: "v", coord: r.x + r.w, start: r.y, end: r.y + r.d }, r);
+    }
   }
-  return [...groups.values()].flatMap(splitGroup);
+  return [...groups.values(), ...slanted].flatMap(splitGroup);
 }
 
-function splitGroup({ axis, coord, intervals }) {
+function splitGroup({ axis, coord, angle, intervals }) {
   const stops = [...new Set(intervals.flatMap((v) => [v.a, v.b]))].sort((a, b) => a - b);
   const segments = [];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -45,28 +104,32 @@ function splitGroup({ axis, coord, intervals }) {
     const isInnerSeam = covering.length >= 2 && covering.every((v) => v.zone === covering[0].zone);
     if (isInnerSeam) continue;
     const exterior = covering.length === 1;
+    const line = axis === "s" ? `s${angle}` : axis;
     segments.push({
-      axis, coord, start, end, exterior,
+      axis, coord, ...(axis === "s" && { angle }), start, end, exterior,
       balconyExterior: exterior && covering[0].balcony,
-      id: `${axis}_${round(coord, 3)}_${round(start, 3)}_${round(end, 3)}`,
+      id: `${line}_${round(coord, 3)}_${round(start, 3)}_${round(end, 3)}`,
     });
   }
   return segments;
 }
 
 export const wallThickness = (wall, settings) =>
-  wall.balconyExterior ? WALL.balconyThickness : settings.wallThickness * (wall.exterior ? WALL.exteriorFactor : 1);
+  wall.thickness ?? (wall.balconyExterior ? WALL.balconyThickness : settings.wallThickness * (wall.exterior ? WALL.exteriorFactor : 1));
 
 /** Проём лежит на той же линии, что и стена. */
-export const onWallLine = (opening, wall) =>
-  opening.axis === wall.axis && Math.abs(opening.coord - wall.coord) < WALL.epsilon;
+export const onWallLine = (opening, wall) => sameLine(opening, wall, WALL.epsilon);
+/** Центр проёма приходится на этот участок стены. */
+export const onWall = (o, wall) => onWallLine(o, wall) && placeOn(wall, o) >= wall.start && placeOn(wall, o) <= wall.end;
+/** Место проёма вдоль стены: у наклонных линий углы и начала отсчёта могут чуть различаться. */
+export const placeOn = (wall, o) => (wall.axis === "s" ? project(wall, ...pointAt(o, o.at)).along : o.at);
 
 export function wallAtPoint(x, y, walls) {
   let best = null;
   for (const wall of walls) {
-    const [along, across] = wall.axis === "h" ? [x, y] : [y, x];
+    const { along, across } = project(wall, x, y);
     const at = clamp(along, wall.start, wall.end);
-    const dist = Math.hypot(Math.abs(across - wall.coord), along - at);
+    const dist = Math.hypot(Math.abs(across), along - at);
     if (!best || dist < best.dist) best = { ...wall, at, dist };
   }
   return best;
@@ -75,7 +138,9 @@ export function wallAtPoint(x, y, walls) {
 /** Отрезки стены [начало, конец], оставшиеся после вырезания проёмов. */
 export function solidSpans(wall, openings, epsilon = 0) {
   const cuts = openings
-    .filter((o) => onWallLine(o, wall) && o.at + o.width / 2 > wall.start && o.at - o.width / 2 < wall.end)
+    .filter((o) => onWallLine(o, wall))
+    .map((o) => ({ at: placeOn(wall, o), width: o.width }))
+    .filter((o) => o.at + o.width / 2 > wall.start && o.at - o.width / 2 < wall.end)
     .sort((a, b) => a.at - b.at);
   const spans = [];
   let left = wall.start;
@@ -89,52 +154,55 @@ export function solidSpans(wall, openings, epsilon = 0) {
   return spans;
 }
 
-/** Сплошные блоки стены в формате предмета. Проёмы от пола вырезаются, если предмет ниже их верха. */
+/** Отрезок стены в формате предмета: центр, размеры, поворот. */
+export function wallBox(wall, a, b, thickness) {
+  const [x, y] = pointAt(wall, (a + b) / 2);
+  if (wall.axis === "v") return { x, y, w: thickness, d: b - a, rotation: 0 };
+  return { x, y, w: b - a, d: thickness, rotation: wall.axis === "h" ? 0 : wall.angle };
+}
+
+/** Сплошные блоки стены. Проёмы от пола вырезаются, если предмет ниже их верха. */
 export function wallBlocks(wall, data, height = 0) {
   const thickness = wallThickness(wall, data.settings);
   const passages = data.openings.filter((o) => o.sill <= 0 && o.height >= height);
-  return solidSpans(wall, passages).map(([a, b]) =>
-    wall.axis === "h"
-      ? { x: (a + b) / 2, y: wall.coord, w: b - a, d: thickness, rotation: 0 }
-      : { x: wall.coord, y: (a + b) / 2, w: thickness, d: b - a, rotation: 0 });
+  return solidSpans(wall, passages).map(([a, b]) => wallBox(wall, a, b, thickness));
 }
 
 export const wallCollision = (o, wall, data) =>
   wallBlocks(wall, data, o.h).some((block) => obbOverlap(o, block, 0.005));
 
 /** Площадь пола за вычетом толщины стен; дверные проёмы считаются полом. */
-export function clearFloor(data) {
-  const blocks = wallsOf(data.rooms).flatMap((wall) => wallBlocks(wall, data));
-  return sum(data.rooms.filter((r) => r.kind !== "balcony"), (r) => {
-    const covered = blocks
-      .map((b) => {
-        const x = Math.max(r.x, b.x - b.w / 2);
-        const y = Math.max(r.y, b.y - b.d / 2);
-        return { x, y, w: Math.min(r.x + r.w, b.x + b.w / 2) - x, d: Math.min(r.y + r.d, b.y + b.d / 2) - y };
-      })
-      .filter((b) => b.w > 0 && b.d > 0);
-    return roomArea(r) - unionRectArea(covered);
-  });
+export function clearFloor(data, rooms = data.rooms.filter((r) => r.kind !== "balcony")) {
+  const shapes = { ...data, openings: activeOpenings(data) };
+  const blocks = activeWalls(data).flatMap((wall) => wallBlocks(wall, shapes)).map(corners);
+  return sum(rooms, (r) => roomArea(r) - sum(triangulate(outline(r)), (triangle) =>
+    unionArea(blocks.map((block) => clipConvex(block, triangle)))));
+}
+
+/** Концы стен, сгруппированные по общей точке. */
+function nodes(walls) {
+  const ends = new Map();
+  for (const wall of walls) {
+    endpoints(wall).forEach(([x, y], i) => {
+      const key = `${round(x, 2) + 0}:${round(y, 2) + 0}`;
+      if (!ends.has(key)) ends.set(key, { x, y, walls: [], h: {}, v: {} });
+      const node = ends.get(key);
+      node.walls.push(wall);
+      if (wall.axis !== "s") node[wall.axis][i ? "before" : "after"] = wall;
+    });
+  }
+  return [...ends.values()];
 }
 
 /**
- * Наружные L-образные углы. Отрезки стен заканчиваются на осевых линиях, поэтому без заполнения
+ * Прямые L-образные углы. Отрезки стен заканчиваются на осевых линиях, поэтому без заполнения
  * на внешнем углу остаётся квадратная выемка размером с половину толщины стены.
  */
 export function wallCorners(walls, settings) {
-  const ends = new Map();
-  for (const wall of walls) {
-    for (const [at, side] of [[wall.start, "after"], [wall.end, "before"]]) {
-      const [x, y] = wall.axis === "h" ? [at, wall.coord] : [wall.coord, at];
-      const key = `${round(x)}:${round(y)}`;
-      if (!ends.has(key)) ends.set(key, { x, y, h: {}, v: {} });
-      ends.get(key)[wall.axis][side] = wall;
-    }
-  }
-  return [...ends.values()].flatMap(({ x, y, h, v }) => {
+  return nodes(walls).flatMap(({ x, y, h, v, walls: meeting }) => {
     const horizontal = Object.values(h);
     const vertical = Object.values(v);
-    if (horizontal.length !== 1 || vertical.length !== 1) return [];
+    if (horizontal.length !== 1 || vertical.length !== 1 || meeting.length !== 2) return [];
     return [{
       x, y,
       w: wallThickness(vertical[0], settings),
@@ -143,3 +211,19 @@ export function wallCorners(walls, settings) {
     }];
   });
 }
+/** Стыки, где сходится наклонная стена: закрываются кругом, потому что прямоугольник туда не встанет. */
+export const wallJoints = (walls, settings) =>
+  nodes(walls).filter((n) => n.walls.length > 1 && n.walls.some((w) => w.axis === "s")).map((n) => ({
+    x: n.x, y: n.y, radius: Math.min(...n.walls.map((w) => wallThickness(w, settings))) / 2, walls: n.walls,
+  }));
+
+/** Помещения по обе стороны стены: a — против нормали, b — по нормали. */
+export function roomsBeside(wall, data) {
+  const reach = wallThickness(wall, data.settings) / 2 + 0.02;
+  const at = (side) => {
+    const [x, y] = pointAt(wall, middleOf(wall), side * reach);
+    return data.rooms.find((r) => contains(r, x, y)) ?? null;
+  };
+  return { a: at(-1), b: at(1) };
+}
+export const wallAngle = (wall) => frame(wall).radians;

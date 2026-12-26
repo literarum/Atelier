@@ -3,10 +3,14 @@ import { LIMITS } from "../core/constants.js";
 import { canvasBlob } from "../core/dom.js";
 import { html } from "../core/html.js";
 import { deep } from "../core/utils.js";
+import { drawSheet } from "../components/plan/print-sheet.js";
 import { INITIAL } from "../data/initial-project.js";
 import { downloadBlob, downloadText } from "../services/download.js";
+import { dxfFile, svgFile } from "../services/drawing.js";
 import { clearProject } from "../services/editing.js";
-import { scheduleCsv } from "../services/schedule.js";
+import { imagePdf } from "../services/pdf.js";
+import { estimateCsv, scheduleCsv } from "../services/schedule.js";
+import { embedImage, extractImage } from "../services/underlay.js";
 import { normalizeProject, parseProject } from "../services/validation.js";
 
 export class ProjectFiles {
@@ -18,9 +22,38 @@ export class ProjectFiles {
     return this.studio.store;
   }
 
-  exportJson() {
-    downloadText("atelier8-project.json", JSON.stringify(this.store.committed, null, 2), "application/json;charset=utf-8");
+  async exportJson() {
+    const { committed } = this.store;
+    downloadText("atelier8-project.json", JSON.stringify(await embedImage(committed), null, 2), "application/json;charset=utf-8");
+    this.studio.projects.backup.saved(committed.meta.id);
     this.studio.notify("Проект скачан в JSON");
+  }
+  exportEstimate(result) {
+    downloadText("atelier8-materials.csv", estimateCsv(result), "text/csv;charset=utf-8");
+    this.studio.notify("Расчёт скачан");
+  }
+  exportDrawing(kind) {
+    const { committed } = this.store;
+    if (!committed.rooms.length) {
+      this.studio.notify("Сначала создайте помещение");
+      return;
+    }
+    if (kind === "svg") downloadText("atelier8-plan.svg", svgFile(committed), "image/svg+xml;charset=utf-8");
+    else downloadText("atelier8-plan.dxf", dxfFile(committed), "application/dxf");
+    this.studio.notify(kind === "svg" ? "План SVG скачан: 1 единица — 1 мм" : "План DXF скачан: единицы — миллиметры");
+  }
+  async exportPdf({ sheet, scale, pages }) {
+    const { committed } = this.store;
+    const sheets = [];
+    for (const [index, page] of pages.entries()) {
+      const canvas = drawSheet(committed, { page, sheet, scale, number: index + 1, count: pages.length });
+      const blob = await canvasBlob(canvas, "image/jpeg", 0.93);
+      sheets.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), pixels: [canvas.width, canvas.height], sheet });
+      // Память холста на iOS освобождается только явно.
+      canvas.width = 0;
+    }
+    downloadBlob("atelier8-plan.pdf", new Blob([imagePdf(sheets, committed.meta.title || "План")], { type: "application/pdf" }));
+    this.studio.notify(`PDF скачан: масштаб 1:${scale}`);
   }
   exportCsv() {
     downloadText("atelier8-explication.csv", scheduleCsv(this.store.committed), "text/csv;charset=utf-8");
@@ -38,6 +71,8 @@ export class ProjectFiles {
         studio.setView(needed);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       }
+      if (kind === "scene") await studio.sceneHost.load();
+      if (kind === "scene" && !studio.scene) throw new Error("3D недоступно");
       if (kind === "plan") studio.plan.draw();
       const blob = await (kind === "plan" ? canvasBlob(studio.plan.canvas) : studio.scene.snapshot());
       downloadBlob(`atelier8-${kind === "plan" ? "plan" : "3d"}.png`, blob);
@@ -52,11 +87,11 @@ export class ProjectFiles {
   async importFile(file) {
     if (!file) return;
     if (file.size > LIMITS.importBytes) {
-      this.studio.notify("Файл больше 2 МБ — импорт отклонён");
+      this.studio.notify("Файл больше 14 МБ — импорт отклонён");
       return;
     }
     try {
-      const project = parseProject(await file.text());
+      const project = await extractImage(parseProject(await file.text()));
       this.#replace(project, {
         title: "Заменить текущий проект?",
         text: "Импорт заменит текущую модель. Замену можно отменить до перезагрузки страницы.",
@@ -90,7 +125,15 @@ export class ProjectFiles {
     });
   }
   loadForeignChange() {
-    const project = this.studio.storage.load();
+    const { studio } = this;
+    const project = studio.storage.load();
+    if (project.meta.id !== this.store.committed.meta.id) {
+      // В другой вкладке открыли другой проект: кладём его на полку, чтобы автосохранение здесь его не стёрло.
+      studio.storage.shelve(project);
+      studio.autosave.schedule();
+      studio.notify("В другой вкладке открыт другой проект. Он есть в списке «Мои проекты»");
+      return;
+    }
     this.#replace(project, {
       title: "Проект изменён в другой вкладке",
       text: "Загрузить ту версию? Иначе следующая правка здесь перезапишет её.",
@@ -121,7 +164,10 @@ export class ProjectFiles {
       body: html`<p>${text}</p>`,
       action,
       onConfirm: () => {
-        const { error } = this.store.commit(() => project);
+        // Содержимое меняется, но в библиотеке это тот же проект.
+        const { id, group } = this.store.committed.meta;
+        const next = { ...project, meta: { ...project.meta, id, ...(group && { group }) } };
+        const { error } = this.store.commit(() => next);
         if (error) return error;
         this.store.select(null);
         this.studio.fitViews();

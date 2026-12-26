@@ -74,4 +74,56 @@ export class ProjectStorage {
     }
     return null;
   }
+
+  // --- библиотека проектов --------------------------------------------------
+  // Открытый проект живёт в STORAGE_KEYS.current, остальные — под собственными ключами.
+
+  /** @returns {{id, title, at, group}[]} все проекты, кроме открытого */
+  shelf() {
+    try {
+      const list = JSON.parse(this.getStorage().getItem(STORAGE_KEYS.library) ?? "[]");
+      return Array.isArray(list) ? list.filter((e) => typeof e?.id === "string" && typeof e.title === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  /** Кладёт проект на полку. Бросает, если место в браузере закончилось. */
+  shelve(project, now = Date.now()) {
+    const { id, title = "Без названия", group } = project.meta;
+    const storage = this.getStorage();
+    try {
+      storage.setItem(STORAGE_KEYS.libraryItem + id, JSON.stringify(project));
+      storage.setItem(STORAGE_KEYS.library, JSON.stringify([{ id, title, at: now, group }, ...this.shelf().filter((e) => e.id !== id)]));
+    } catch {
+      throw Error("В браузере закончилось место. Скачайте и удалите старые проекты");
+    }
+  }
+  takeOff(id) {
+    const raw = this.getStorage().getItem(STORAGE_KEYS.libraryItem + id);
+    if (!raw) throw Error("Проект не найден: возможно, данные сайта были очищены");
+    return parseProject(raw);
+  }
+  forget(id) {
+    const storage = this.getStorage();
+    storage.setItem(STORAGE_KEYS.library, JSON.stringify(this.shelf().filter((e) => e.id !== id)));
+    storage.removeItem(STORAGE_KEYS.libraryItem + id);
+  }
+
+  // --- небольшие настройки браузера -----------------------------------------
+
+  readJson(key, fallback) {
+    try {
+      return JSON.parse(this.getStorage().getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  writeJson(key, value) {
+    try {
+      this.getStorage().setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }

@@ -43,3 +43,9 @@ export const shade = (hex, mult = 1) =>
   "#" + hexToRgb(hex)
     .map((c) => clamp(Math.round(c * 255 * mult), 0, 255).toString(16).padStart(2, "0"))
     .join("");
+
+/** Смешивает два цвета: 0 — первый, 1 — второй. */
+export function mixColor(from, to, share) {
+  const [a, b] = [hexToRgb(from), hexToRgb(to)];
+  return "#" + a.map((c, i) => Math.round((c + (b[i] - c) * share) * 255).toString(16).padStart(2, "0")).join("");
+}

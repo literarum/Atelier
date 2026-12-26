@@ -45,3 +45,12 @@ export const selectRow = ({ kind, id, title, meta, iconName, color, exact = fals
     <span class="row__text"><span class="row__title">${title}</span><span class="row__meta">${meta}</span></span>
     <span class="row__action">${icon("chevron")}</span>
   </button></li>`;
+
+/** Отделка: материал и цвет. key — имя поля (finish, finishA, finishB). */
+export const finishFields = (label, key, finish, options) => html`<div class="finish">
+  <div class="field"><label for="control-${key}">${label}</label><select id="control-${key}" data-control="${key}">
+    ${options.map(({ id, name }) => html`<option value="${id}" ${id === finish.type && html`selected`}>${name}</option>`)}</select></div>
+  <label class="finish__color"><span class="visually-hidden">${label}: цвет</span><input type="color" data-control="${key}Color" value="${finish.color}"></label></div>`;
+
+export const iconAction = (action, iconName, label, data = {}) => html`<button type="button" class="btn btn--icon" data-action="${action}"
+  data-value="${data.value ?? ""}" data-index="${data.index ?? ""}" aria-label="${label}" title="${label}" ${data.disabled && html`disabled`}>${icon(iconName)}</button>`;

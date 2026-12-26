@@ -38,7 +38,8 @@ export async function buildStandalone() {
     css = css.replace(match, `url("${await dataUrl(`assets/fonts/${name}`, "font/woff2")}")`);
   }
   const sprite = (await text("assets/images/icons.svg")).replace(/<svg\b/, "<svg hidden");
-  const policy = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(css)}; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`;
+  const early = await text("src/theme-early.js");
+  const policy = `default-src 'none'; script-src ${hash(early)} ${hash(script)}; style-src ${hash(css)}; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`;
 
   return page
     .replace(/(http-equiv="Content-Security-Policy" content=")[^"]*/, `$1${policy}`)
@@ -47,6 +48,7 @@ export async function buildStandalone() {
     .replace(/ *<link rel="(?:stylesheet|preload|manifest|apple-touch-icon|canonical)"[^\n]*\n/g, "")
     .replace(/ *<meta (?:property="og:|name="twitter:)[^\n]*\n/g, "")
     .replace(/ *<script type="application\/ld\+json">[\s\S]*?<\/script>\n/, "")
+    .replace(/ *<script src="src\/theme-early\.js"><\/script>/, () => `<script>${early}</script>`)
     .replace(/ *<script [^\n]*src="[^\n]*\n/g, "")
     .replaceAll("assets/images/icons.svg#", "#")
     .replace('<html lang="ru">', '<html lang="ru" data-sprite="">')

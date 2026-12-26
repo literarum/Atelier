@@ -1,9 +1,11 @@
 /** Панель свойств: выбирает содержимое по выделению и переводит события формы в действия. */
 import { $ } from "../../core/dom.js";
 import { render } from "../../core/html.js";
-import { annotationPanel, describeSelection, objectPanel, openingPanel, overviewPanel, roomPanel } from "./panels.js";
+import { groupPanel, objectPanel, openingPanel, pointPanel } from "./item-panels.js";
+import { annotationPanel, describeSelection, overviewPanel } from "./panels.js";
+import { roomPanel, wallPanel } from "./space-panels.js";
 
-const PANELS = { room: roomPanel, object: objectPanel, opening: openingPanel, annotation: annotationPanel };
+const PANELS = { room: roomPanel, object: objectPanel, opening: openingPanel, annotation: annotationPanel, wall: wallPanel, point: pointPanel, group: groupPanel };
 
 export class Inspector {
   /**
@@ -39,7 +41,7 @@ export class Inspector {
     $("inspectorDescription").textContent = description;
     $("clearSelection").hidden = !selected;
     render(this.body, selected ? PANELS[selection.kind](selected, data) : overviewPanel(data));
-    const key = selected ? `${selection.kind}:${selection.id}` : "";
+    const key = selected ? `${selection.kind}:${selection.id ?? "group"}` : "";
     if (key !== this.shownKey) $("inspectorScroll").scrollTop = 0;
     this.shownKey = key;
     // Кнопка, на которой стоял фокус, могла исчезнуть вместе с удалённым элементом.

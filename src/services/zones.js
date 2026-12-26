@@ -1,13 +1,18 @@
-/** Зона — одно или несколько прямоугольных помещений с общим `zone`: стен между её частями нет. */
+/** Зона — одно или несколько помещений с общим `zone`: стен между её частями нет. */
 import { sum } from "../core/utils.js";
+import { outline } from "./geometry.js";
+import { lineOf, sameLine } from "./lines.js";
+import { edgesOf, signedArea } from "./polygon.js";
 
 export const zoneKey = (room) => room.zone || room.id;
 export const zoneParts = (rooms, room) => rooms.filter((r) => zoneKey(r) === zoneKey(room));
-export const roomArea = (room) => room.w * room.d;
+export const roomArea = (room) => (room.points ? Math.abs(signedArea(room.points)) : room.w * room.d);
 export const zoneArea = (rooms, room) => sum(zoneParts(rooms, room), roomArea);
 export const indoorArea = (rooms) => sum(rooms.filter((r) => r.kind !== "balcony"), roomArea);
 export const balconyArea = (rooms) => sum(rooms.filter((r) => r.kind === "balcony"), roomArea);
 export const uniqueZones = (rooms) => new Set(rooms.map(zoneKey)).size;
+/** Основная часть зоны: её название видит пользователь. */
+export const mainPart = (rooms, room) => zoneParts(rooms, room).find((r) => r.label !== false) ?? room;
 
 export function zoneRows(data) {
   const groups = new Map();
@@ -22,11 +27,16 @@ export function zoneRows(data) {
   return [...groups.values()];
 }
 
-/** Две части зоны соединены, если у них есть общий отрезок границы. */
-function touches(a, b) {
-  const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-  const y = Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y);
-  return (Math.abs(x) < 0.001 && y > 0.001) || (Math.abs(y) < 0.001 && x > 0.001);
+/** У помещений есть общий отрезок границы. */
+export function touches(a, b) {
+  if (!a.points && !b.points) {
+    const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const y = Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y);
+    return (Math.abs(x) < 0.001 && y > 0.001) || (Math.abs(y) < 0.001 && x > 0.001);
+  }
+  const lines = [a, b].map((room) => edgesOf(outline(room)).map(([p, q]) => lineOf(p, q)));
+  return lines[0].some((p) => lines[1].some((q) =>
+    sameLine(p, q) && Math.min(p.end, q.end) - Math.max(p.start, q.start) > 0.01));
 }
 export function isConnected(parts) {
   const seen = new Set(parts.slice(0, 1));
@@ -34,4 +44,11 @@ export function isConnected(parts) {
     for (const other of parts) if (!seen.has(other) && touches(part, other)) seen.add(other);
   }
   return seen.size === parts.length;
+}
+
+/** Зоны, с которыми можно объединить помещение: соседние и того же вида. */
+export function mergeCandidates(rooms, room) {
+  const own = zoneParts(rooms, room);
+  const others = rooms.filter((r) => zoneKey(r) !== zoneKey(room) && (r.kind ?? "") === (room.kind ?? "") && own.some((p) => touches(p, r)));
+  return [...new Map(others.map((r) => [zoneKey(r), mainPart(rooms, r)])).values()];
 }

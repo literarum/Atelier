@@ -3,19 +3,24 @@
  * Проект неизменяем: каждая правка создаёт новый объект, поэтому откат — это возврат прежней ссылки.
  */
 import { deep } from "../core/utils.js";
+import { mergeProjects } from "../services/merge.js";
 import { projectValid } from "../services/validation.js";
+import { allWalls, publish } from "../services/walls.js";
 import { zoneKey } from "../services/zones.js";
 import { History } from "./history.js";
 
-const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations" };
+const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations", point: "points" };
 
 export class Store {
   constructor(data) {
-    this.data = data;
+    this.data = publish(data);
     this.selection = null;
     this.history = new History();
     this.listeners = new Set();
     this.previewBase = null;
+    /** Чужие правки и состояние, к которому каждая из них применилась: нужны отмене. */
+    this.received = [];
+    this.stamps = new WeakMap();
   }
 
   /** @param {(reason: "commit"|"preview"|"selection") => void} listener */
@@ -34,7 +39,13 @@ export class Store {
   get selected() {
     return this.selection && this.find(this.selection);
   }
-  find({ kind, id }) {
+  /** Группа — несколько предметов сразу; стены вычисляются, поэтому ищутся отдельно. */
+  find({ kind, id, ids }) {
+    if (kind === "group") {
+      const items = this.data.objects.filter((o) => ids.includes(o.id));
+      return items.length > 1 ? { ids: items.map((o) => o.id), items } : null;
+    }
+    if (kind === "wall") return allWalls(this.data).find((w) => w.id === id) ?? null;
     return this.data[COLLECTIONS[kind]]?.find((item) => item.id === id) ?? null;
   }
 
@@ -57,7 +68,8 @@ export class Store {
     }
   }
   #replace(next, before, mergeKey) {
-    this.data = next;
+    this.stamps.set(before, this.received.length);
+    this.data = publish(next);
     this.history.record(before, mergeKey);
     this.#dropMissingSelection();
     this.#emit("commit");
@@ -68,6 +80,12 @@ export class Store {
     this.previewBase ??= this.data;
     const key = COLLECTIONS[kind];
     this.data = { ...this.data, [key]: this.data[key].map((item) => (item.id === id ? { ...item, ...patch } : item)) };
+    this.#emit("preview");
+  }
+  /** То же для правок, затрагивающих несколько элементов. */
+  previewProject(project) {
+    this.previewBase ??= this.data;
+    this.data = publish(project);
     this.#emit("preview");
   }
   finishPreview() {
@@ -86,6 +104,30 @@ export class Store {
     this.#emit("preview");
   }
 
+  /** Открывает другой проект: история прежнего к нему не относится. */
+  reset(project) {
+    this.cancelPreview();
+    this.data = publish(project);
+    this.selection = null;
+    this.history = new History();
+    this.received = [];
+    this.#emit("commit");
+  }
+
+  /** Принимает версию с чужими правками. В историю они не попадают: отмена возвращает только своё. */
+  receive(project) {
+    this.cancelPreview();
+    this.received.push({ before: this.data, after: project });
+    this.data = publish(project);
+    this.#dropMissingSelection();
+    this.#emit("commit");
+  }
+  /** Переносит на прежнее состояние чужие правки, пришедшие после него. */
+  #withReceived(snapshot) {
+    const missed = this.received.slice(this.stamps.get(snapshot) ?? this.received.length);
+    return missed.reduce((project, { before, after }) => mergeProjects(before, project, after).project, snapshot);
+  }
+
   undo() {
     return this.#travel("undo");
   }
@@ -96,7 +138,8 @@ export class Store {
     this.cancelPreview();
     const next = this.history[direction](this.data);
     if (!next) return false;
-    this.data = next;
+    this.stamps.set(this.data, this.received.length);
+    this.data = publish(this.#withReceived(next));
     this.#dropMissingSelection();
     this.#emit("commit");
     return true;

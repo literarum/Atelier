@@ -132,7 +132,23 @@ kbd {
   font-weight: 600;
 }
 
+.toast__action {
+  flex: none;
+  min-height: var(--control);
+  margin: -8px -12px -8px 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   position: fixed;
   z-index: 10;
   bottom: calc(76px + var(--safe-bottom));
@@ -156,6 +172,9 @@ kbd {
   transform: translate(-50%, 0);
   transition-timing-function: var(--ease-in-view);
   transition-delay: 0s;
+}
+.toast--action.is-visible {
+  pointer-events: auto;
 }
 
 @media (min-width: 560px) {

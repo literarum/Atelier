@@ -11,7 +11,7 @@ export function letterCode(event) {
   return /^[a-z]$/i.test(event.key) ? `Key${event.key.toUpperCase()}` : event.code;
 }
 
-const isTyping = (target) => target instanceof Element && target.matches("input:not([type=checkbox]), textarea, select");
+const isTyping = (target) => target instanceof Element && target.matches("input:not([type=checkbox], [type=range]), textarea, select");
 const isControl = (target) => target instanceof Element && Boolean(target.closest("button, a, input, select, [role=tab], [role=region]"));
 
 export function connectShortcuts(studio) {
@@ -19,7 +19,12 @@ export function connectShortcuts(studio) {
     KeyS: () => studio.files.exportJson(),
     KeyZ: (event) => (event.shiftKey ? studio.redo() : studio.undo()),
     KeyY: () => studio.redo(),
+    KeyC: () => studio.edits.copy(),
+    KeyV: () => studio.edits.paste(),
+    KeyD: () => studio.edits.duplicate(),
+    KeyA: () => studio.selectMany(studio.store.data.objects.map((o) => o.id)),
   };
+  const hasTextSelection = () => Boolean(getSelection()?.toString());
 
   document.addEventListener("keydown", (event) => {
     const code = letterCode(event);
@@ -30,6 +35,8 @@ export function connectShortcuts(studio) {
     }
     if (command) {
       if (!withCommand[code] || (isTyping(event.target) && code !== "KeyS")) return;
+      // Выделенный на странице текст копируется как обычно.
+      if (code === "KeyC" && hasTextSelection()) return;
       event.preventDefault();
       withCommand[code](event);
     } else if (event.key === "Escape") {
@@ -45,10 +52,11 @@ export function connectShortcuts(studio) {
 function onPlainKey(event, code, studio) {
   if (event.key === "Delete" || event.key === "Backspace") {
     event.preventDefault();
-    studio.removeSelection();
+    studio.edits.removeSelection();
   } else if (event.code === "Space" && !isControl(event.target)) {
     event.preventDefault();
     studio.plan.holdSpace(true);
-  } else if (TOOL_BY_CODE.has(code)) studio.setTool(TOOL_BY_CODE.get(code));
+  } else if (code === "KeyQ" || code === "KeyE") studio.edits.rotate(code === "KeyQ" ? -1 : 1, event.shiftKey);
+  else if (TOOL_BY_CODE.has(code)) studio.setTool(TOOL_BY_CODE.get(code));
   else if (code === "KeyF") studio.fitViews();
 }

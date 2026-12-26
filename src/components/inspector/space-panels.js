@@ -1,0 +1,80 @@
+/** Свойства помещений и стен. */
+import { LIMITS, ROOM_SWATCHES, STATUSES } from "../../core/constants.js";
+import { html, icon } from "../../core/html.js";
+import { fmt } from "../../core/utils.js";
+import { BEARING, DEFAULT_FINISH, FLOORS, WALL_FINISHES, WALL_MATERIALS } from "../../data/materials.js";
+import { endpoints } from "../../services/lines.js";
+import { clearSize } from "../../services/survey.js";
+import { roomsBeside, wallThickness } from "../../services/walls.js";
+import { mergeCandidates, roomArea, zoneArea, zoneParts } from "../../services/zones.js";
+import { actionButton, colorField, fieldPair, finishFields, iconAction, numberField, selectField, selectRow, statList, textField } from "./fields.js";
+
+export function roomPanel(room, data) {
+  const parts = zoneParts(data.rooms, room);
+  const candidates = mergeCandidates(data.rooms, room);
+  const clear = room.points ? null : clearSize(room, data);
+  const sides = { min: LIMITS.minRoomSide, max: LIMITS.maxRoomSide };
+  return html`
+    <section>${textField("Название", "name", room.name, LIMITS.roomName)}
+      ${statList([
+        ["Площадь участка", `${fmt(roomArea(room))} м²`],
+        ...(parts.length > 1 ? [["Площадь всей зоны", `${fmt(zoneArea(data.rooms, room))} м²`]] : []),
+        ...(clear ? [["Между стенами", `${fmt(clear.w)} × ${fmt(clear.d)} м`]] : []),
+        ...(room.survey ? [["Обмер", `невязка ${fmt(room.survey.gap * 100, 1)} см`]] : []),
+      ])}
+      ${actionButton("survey", "tape", room.survey ? "Обмерить заново" : "Обмерить рулеткой")}
+    </section>
+    <section><h3 class="label">Размеры по осям стен</h3>
+      ${fieldPair(numberField("Ширина, м", "w", room.w, sides), numberField("Глубина, м", "d", room.d, sides))}
+      ${fieldPair(numberField("Левый край X, м", "x", room.x), numberField("Верхний край Y, м", "y", room.y))}
+      <p class="hint">Соседние помещения не могут пересекаться. Чтобы подвинуть общую стену, выберите её на плане и перетащите.</p>
+      ${actionButton("boundary", "boundary", "Сдвинуть общую границу")}
+    </section>
+    ${vertexSection(room)}
+    ${parts.length > 1 && html`<section><h3 class="label">Части зоны</h3><ul class="list">
+      ${parts.map((part) => selectRow({ kind: "room", id: part.id, title: part.name, meta: `${fmt(part.w)} × ${fmt(part.d)} м`, color: part.color, exact: true, current: part.id === room.id }))}
+    </ul>${actionButton("splitZone", "split", "Разделить на помещения")}</section>`}
+    ${candidates.length > 0 && html`<section>${selectField("Объединить с соседним", "mergeWith", [["", "Выберите помещение"], ...candidates.map((r) => [r.id, r.name])], "")}
+      <p class="hint">Стена между ними исчезнет вместе с дверью в ней.</p></section>`}
+    <section>${selectField("Покрытие пола", "floor", FLOORS.map((f) => [f.id, f.name]), room.floor ?? "plain")}
+      ${colorField("Цвет пола", room.color, ROOM_SWATCHES)}</section>
+    <section>${finishFields("Отделка всех стен", "finish", room.finish ?? DEFAULT_FINISH, WALL_FINISHES)}
+      <p class="hint">Отдельную стену можно оформить иначе: выберите её на плане или в 3D.</p></section>
+    <section>${actionButton("remove", "trash", "Удалить помещение", "btn--danger-quiet")}</section>`;
+}
+
+function vertexSection(room) {
+  if (!room.points) return html`<section>${actionButton("toPolygon", "polygon", "Изменить форму по точкам")}</section>`;
+  return html`<section><h3 class="label">Углы</h3>
+    <p class="hint">Перетаскивайте углы на плане. Точка посередине стороны добавляет новый угол.</p>
+    ${room.points.map(([x, y], i) => html`<div class="vertex">
+      <div class="field"><label for="field-p-${i}-0">${i + 1}: X, м</label><input id="field-p-${i}-0" data-field="p-${i}-0" type="number" inputmode="decimal" step="0.001" value="${x}"></div>
+      <div class="field"><label for="field-p-${i}-1">Y, м</label><input id="field-p-${i}-1" data-field="p-${i}-1" type="number" inputmode="decimal" step="0.001" value="${y}"></div>
+      ${iconAction("removeVertex", "close", `Удалить угол ${i + 1}`, { index: i, disabled: room.points.length <= 3 })}</div>`)}
+  </section>`;
+}
+
+export function wallPanel(wall, data) {
+  const { a, b } = roomsBeside(wall, data);
+  const [[x1, y1], [x2, y2]] = endpoints(wall);
+  if (wall.balconyExterior) return html`<section>${statList([["Длина по оси", `${fmt(wall.end - wall.start)} м`]])}<p class="hint">Ограждение балкона не редактируется как стена.</p></section>`;
+  const finish = (key, room) => room && finishFields(`Отделка: ${room.name}`, key, wall[key] ?? room.finish ?? DEFAULT_FINISH, WALL_FINISHES);
+  return html`
+    <section>${statList([["Длина по оси", `${fmt(wall.end - wall.start)} м`], ["Площадь одной стороны", `${fmt((wall.end - wall.start) * data.settings.wallHeight)} м²`]])}
+      <p class="hint">Перетащите выбранную стену на плане: соседние помещения изменят размер.</p>
+      ${wall.free && html`${fieldPair(numberField("X1, м", "x1", round3(x1)), numberField("Y1, м", "y1", round3(y1)))}
+        ${fieldPair(numberField("X2, м", "x2", round3(x2)), numberField("Y2, м", "y2", round3(y2)))}`}
+    </section>
+    <section><h3 class="label">Конструкция</h3>
+      ${numberField("Толщина, м", "thickness", round3(wallThickness(wall, data.settings)), { min: 0.03, max: 1 })}
+      ${selectField("Материал", "material", WALL_MATERIALS, wall.material ?? "")}
+      ${selectField("Несущая", "bearing", BEARING, wall.bearing ?? "")}
+      ${selectField("Перепланировка", "status", STATUSES, wall.status ?? "existing")}
+      ${wall.bearing === "yes" && wall.status === "demolish" && html`<p class="notice notice--warning">${icon("warning")}<span>Несущую стену нельзя сносить без проекта и обследования конструкций.</span></p>`}
+      <p class="hint">Несущая стена или нет, определяет проектировщик по документам на дом, а не редактор.</p>
+      ${textField("Заметка", "note", wall.note ?? "", 200)}
+    </section>
+    ${(a || b) && html`<section><h3 class="label">Стороны</h3>${finish("finishA", a)}${finish("finishB", b)}</section>`}
+    ${wall.free && html`<section>${actionButton("remove", "trash", "Удалить перегородку", "btn--danger-quiet")}</section>`}`;
+}
+const round3 = (v) => Math.round(v * 1000) / 1000;

@@ -10,6 +10,8 @@ const [NEAR, FAR] = [0.05, 1800];
 const [MIN_DISTANCE, MAX_DISTANCE] = [3, 650];
 const [MIN_PITCH, MAX_PITCH] = [0.12, 1.53];
 const HOME = { yaw: 0.62, pitch: 0.86 };
+/** Готовые ракурсы. */
+export const ANGLES = Object.freeze({ corner: HOME, top: { yaw: 0, pitch: MAX_PITCH }, room: { yaw: 0.62, pitch: 1.02 } });
 const ROTATE_SPEED = 0.007;
 const PAN_SPEED = 0.0015;
 
@@ -19,9 +21,9 @@ export class OrbitCamera {
   }
 
   /** Подбирает расстояние так, чтобы все углы объёма вписались в кадр, и центрирует его. */
-  fit(rooms, wallHeight, aspect) {
+  fit(rooms, wallHeight, aspect, angle = HOME, topShare = 0) {
     const area = bounds(rooms);
-    Object.assign(this, HOME, { target: [area.x + area.w / 2, wallHeight / 2, area.y + area.d / 2] });
+    Object.assign(this, angle, { target: [area.x + area.w / 2, wallHeight / 2, area.y + area.d / 2] });
     const { forward, right, up } = this.basis();
     const tan = Math.tan(FOV / 2) * FILL;
     const corners = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) =>
@@ -30,12 +32,12 @@ export class OrbitCamera {
     let rise = 0;
     for (let step = 0; step < 3; step++) {
       const needed = corners.map((p) =>
-        Math.max(Math.abs(vdot(p, right)) / (tan * aspect), Math.abs(vdot(p, up) - rise) / tan) - vdot(p, forward));
+        Math.max(Math.abs(vdot(p, right)) / (tan * aspect), Math.abs(vdot(p, up) - rise) / (tan * (1 - topShare))) - vdot(p, forward));
       this.distance = clamp(Math.max(...needed), MIN_DISTANCE, MAX_DISTANCE);
       const heights = corners.map((p) => (vdot(p, up) - rise) / (this.distance + vdot(p, forward)));
       rise += ((Math.max(...heights) + Math.min(...heights)) / 2) * this.distance;
     }
-    this.target = this.target.map((v, i) => v + up[i] * rise);
+    this.target = this.target.map((v, i) => v + up[i] * (rise + topShare * this.distance * tan));
   }
 
   zoom(factor) {
@@ -64,6 +66,10 @@ export class OrbitCamera {
   }
   matrix(aspect) {
     return matMul(perspective(FOV, aspect, NEAR, FAR), lookAt(this.basis().eye, this.target));
+  }
+
+  get eye() {
+    return this.basis().eye;
   }
 
   /** Луч из точки экрана; координаты в диапазоне −1…1. */

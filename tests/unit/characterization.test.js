@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { cases } from "./characterization-cases.js";
 import * as utils from "../../src/core/utils.js";
 import * as constants from "../../src/core/constants.js";
+import { CATALOG } from "../../src/data/catalog.js";
 import * as initial from "../../src/data/initial-project.js";
 import * as geometry from "../../src/services/geometry.js";
 import * as zones from "../../src/services/zones.js";
@@ -12,7 +13,10 @@ import * as openings from "../../src/services/openings.js";
 import * as placement from "../../src/services/placement.js";
 import * as calibration from "../../src/services/calibration.js";
 
-const api = { ...utils, ...constants, ...initial, ...geometry, ...zones, ...walls, ...openings, ...placement, ...calibration };
+/** Эталон снят с каталога из 16 предметов; новые позиции добавлены в конец. */
+const api = {
+  CATALOG: CATALOG.slice(0, 16),
+  ...utils, ...constants, ...initial, ...geometry, ...zones, ...walls, ...openings, ...placement, ...calibration };
 const fixture = async (name) => JSON.parse(await readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 
 /** Порядок сложения меняет последние биты double, поэтому сравниваем с точностью 1e-9. */

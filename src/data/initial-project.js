@@ -3,6 +3,8 @@
  * и НЕ являются обмером. Точный адрес намеренно не хранится в коде: репозиторий и сайт публичны.
  */
 
+import { DEFAULT_SETTINGS } from "../core/constants.js";
+
 const door = (id, axis, coord, at, width, leafWidth, hinge, flip) => ({
   id, kind: "door", axis, coord, at, width, leafWidth, hinge, height: 2.07, sill: 0, flip, confidence: "estimated",
 });
@@ -14,7 +16,7 @@ const fixture = (id, type, [x, y], [w, d, h], rotation, color) => ({
 });
 
 export const INITIAL = {
-  version: 2,
+  version: 3,
   meta: {
     title: "Квартира № 8",
     address: "Ульяновск",
@@ -23,10 +25,7 @@ export const INITIAL = {
     revision: "2026-12-26",
     scaleStatus: "estimated-from-image",
   },
-  settings: {
-    wallHeight: 2.5, wallThickness: 0.14, grid: 0.05, snap: true, dimensions: false, walls: true, furniture: true,
-    labels: true, openings: true, ceiling: false, notes: true, reference: false, cutaway: true,
-  },
+  settings: { ...DEFAULT_SETTINGS },
   // Кухня и прихожая составлены из двух прямоугольников каждая (общий `zone`), шов между частями — не стена.
   rooms: [
     { id: "r-bedroom", name: "Спальня", x: 0, y: 0, w: 3.02, d: 3.43, color: "#f2f0ed" },
@@ -60,4 +59,6 @@ export const INITIAL = {
     fixture("f-wc", "toilet", [8.68, 3.31], [0.42, 0.66, 0.72], 90, "#e8ece9"),
   ],
   annotations: [],
+  walls: [],
+  points: [],
 };

@@ -1,10 +1,19 @@
 /** Проверка проекта на границе доверия: файл импорта и localStorage может изменить кто угодно. */
-import { CATALOG_MAP, LIMITS, SETTING_FLAGS } from "../core/constants.js";
-import { finite, isHexColor } from "../core/utils.js";
-import { INITIAL } from "../data/initial-project.js";
-import { intersects } from "./geometry.js";
+import { DEFAULT_SETTINGS, LIMITS, OPENING_STYLES, PHASES, SETTING_FLAGS, SETTING_RANGES } from "../core/constants.js";
+import { finite, isHexColor, uid } from "../core/utils.js";
+import { CATALOG_MAP, CUSTOM_SHAPES, KITCHEN_MODULES } from "../data/catalog.js";
+import { BEARING, FINISH_MAP, FLOOR_MAP, WALL_MATERIALS } from "../data/materials.js";
+import { POINT_MAP } from "../data/utilities.js";
+import { roomsOverlap } from "./geometry.js";
 import { checkOpening } from "./openings.js";
-import { generateWalls } from "./walls.js";
+import { boxOf, isSimple } from "./polygon.js";
+import { allWalls } from "./walls.js";
+
+export const PROJECT_VERSION = 3;
+/** Версия 2 отличается только отсутствием новых разделов, поэтому читается без преобразований. */
+const SUPPORTED = [2, PROJECT_VERSION];
+const LISTS = ["rooms", "objects", "openings", "annotations"];
+const NEW_LISTS = ["walls", "points"];
 
 const fail = (message) => {
   throw new Error(message);
@@ -13,18 +22,22 @@ const withinPlan = (...values) => values.every((v) => finite(v) && Math.abs(v) <
 
 /** @returns проект без изменений либо бросает Error с понятным текстом */
 export function projectValid(v) {
-  const lists = ["rooms", "objects", "openings", "annotations"];
-  if (!v || v.version !== 2 || !lists.every((key) => Array.isArray(v[key]))) fail("Формат проекта не поддерживается");
+  if (!v || !SUPPORTED.includes(v.version) || !LISTS.every((key) => Array.isArray(v[key]))) fail("Формат проекта не поддерживается");
+  if (NEW_LISTS.some((key) => v[key] !== undefined && !Array.isArray(v[key]))) fail("Формат проекта не поддерживается");
+  const lists = [...LISTS, ...NEW_LISTS.filter((key) => v[key])];
   if (lists.some((key) => v[key].length > LIMITS[key])) fail("Слишком много элементов в проекте");
   checkIds(lists.flatMap((key) => v[key]));
   v.rooms.forEach(checkRoom);
   checkRoomOverlaps(v.rooms);
   v.objects.forEach(checkObject);
-  const walls = generateWalls(v.rooms);
+  (v.walls ?? []).forEach(checkWall);
+  const walls = allWalls(v);
   for (const o of v.openings) checkOpeningShape(o, walls, v.openings);
   v.annotations.forEach(checkAnnotation);
+  (v.points ?? []).forEach(checkPoint);
   checkSettings(v.settings);
   checkCalibration(v.meta?.calibration);
+  checkUnderlay(v.underlay);
   if (v.openings.some((o) => o.sill + o.height > v.settings.wallHeight + 0.0001)) fail("Проём выше высоты стен");
   return v;
 }
@@ -46,11 +59,52 @@ function checkRoom(r) {
   const badName = typeof r.name !== "string" || !r.name.trim() || r.name.length > LIMITS.roomName;
   const badSide = (side) => !finite(side) || side < LIMITS.minRoomSide || side > LIMITS.maxRoomSide;
   if (badName || !withinPlan(r.x, r.y) || badSide(r.w) || badSide(r.d)) fail("Некорректная геометрия комнаты");
+  if (r.points !== undefined) checkPoints(r);
+  if (r.floor !== undefined && !FLOOR_MAP.has(r.floor)) fail("Неизвестное покрытие пола");
+  checkFinish(r.finish);
+}
+
+function checkPoints(r) {
+  const valid = Array.isArray(r.points) && r.points.length >= 3 && r.points.length <= LIMITS.vertices &&
+    r.points.every((p) => Array.isArray(p) && p.length === 2 && withinPlan(...p));
+  if (!valid || !isSimple(r.points)) fail("Контур помещения пересекает сам себя");
+  const box = boxOf(r.points);
+  if (["x", "y", "w", "d"].some((key) => Math.abs(box[key] - r[key]) > 0.001)) fail("Габарит помещения не совпадает с контуром");
+}
+function checkFinish(finish) {
+  if (finish !== undefined && !(finish && FINISH_MAP.has(finish.type) && isHexColor(finish.color))) fail("Неизвестная отделка стены");
+}
+
+function checkWall(w) {
+  const line = ["h", "v", "s"].includes(w.axis) && withinPlan(w.coord, w.start, w.end) && w.end - w.start >= 0.02 &&
+    (w.axis === "s" ? finite(w.angle) && w.angle > 0 && w.angle < 180 : w.angle === undefined);
+  const thickness = w.thickness === undefined || (finite(w.thickness) && w.thickness >= 0.03 && w.thickness <= 1);
+  const known = (options, value) => value === undefined || options.some(([key]) => key === value);
+  if (!line || !thickness || !known(WALL_MATERIALS, w.material) || !known(BEARING, w.bearing) || !validStatus(w.status) ||
+    (w.free !== undefined && typeof w.free !== "boolean") || !shortText(w.note, 200)) fail("Некорректная стена");
+  checkFinish(w.finishA);
+  checkFinish(w.finishB);
+}
+const validStatus = (status) => status === undefined || status === "demolish" || status === "new";
+const shortText = (text, max) => text === undefined || (typeof text === "string" && text.length <= max);
+
+function checkPoint(p) {
+  if (!POINT_MAP.has(p.kind) || !withinPlan(p.x, p.y, p.height) || !finite(p.rotation) || p.height < 0 || p.height > 4 ||
+    !shortText(p.note, 200) || !shortText(p.link, 100)) fail("Некорректная точка электрики или сантехники");
+}
+
+function checkUnderlay(u) {
+  if (u === undefined || u === null) return;
+  const valid = typeof u === "object" && shortText(u.image, 100) && u.image && shortText(u.name, 200) &&
+    [u.width, u.height, u.x, u.y, u.scale, u.rotation, u.opacity].every(finite) && u.scale > 0 && u.width > 0 && u.height > 0 &&
+    u.opacity >= 0.05 && u.opacity <= 1 &&
+    (u.data === undefined || (typeof u.data === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u.data)));
+  if (!valid) fail("Некорректная подложка");
 }
 
 function checkRoomOverlaps(rooms) {
   for (let i = 0; i < rooms.length; i++) {
-    for (let j = i + 1; j < rooms.length; j++) if (intersects(rooms[i], rooms[j])) fail("Комнаты пересекаются");
+    for (let j = i + 1; j < rooms.length; j++) if (roomsOverlap(rooms[i], rooms[j])) fail("Комнаты пересекаются");
   }
 }
 
@@ -58,16 +112,25 @@ function checkObject(o) {
   if (!isHexColor(o.color) || typeof o.locked !== "boolean") fail("Некорректный цвет или блокировка мебели");
   const sizes = [o.w, o.d, o.h];
   if (!CATALOG_MAP.has(o.type) || !withinPlan(o.x, o.y) || !sizes.every(finite) || !finite(o.rotation) ||
-    o.w < 0.1 || o.d < 0.1 || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
+    o.w < 0.02 || o.d < 0.02 || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
+  const shape = o.shape === undefined || CUSTOM_SHAPES.some(([key]) => key === o.shape);
+  if (!shape || !shortText(o.name, LIMITS.roomName) || (o.z !== undefined && (!finite(o.z) || o.z < 0 || o.z > 4))) fail("Некорректный объект мебели");
+  if (o.modules !== undefined || o.type === "kitchenrun") checkKitchen(o);
+}
+function checkKitchen(o) {
+  const valid = Array.isArray(o.modules) && o.modules.length > 0 && o.modules.length <= LIMITS.kitchenModules &&
+    o.modules.every((m) => m && Object.hasOwn(KITCHEN_MODULES, m.kind) && finite(m.w) && m.w >= 0.1 && m.w <= 1.5);
+  if (!valid || (o.upper !== undefined && typeof o.upper !== "boolean")) fail("Некорректный кухонный гарнитур");
 }
 
 function checkOpeningShape(o, walls, all) {
-  const badShape = !["h", "v"].includes(o.axis) || !["door", "window"].includes(o.kind) ||
+  const badShape = !["h", "v", "s"].includes(o.axis) || (o.axis === "s" && !finite(o.angle)) || !validStatus(o.status) || !["door", "window"].includes(o.kind) ||
     ![o.coord, o.at, o.width, o.height, o.sill].every(finite) ||
     (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
     (o.flip !== undefined && typeof o.flip !== "boolean") ||
     (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
-  if (badShape || checkOpening(o, walls, all)) fail("Некорректные или пересекающиеся проёмы");
+  const badStyle = o.style !== undefined && !OPENING_STYLES[o.kind]?.some(([key]) => key === o.style);
+  if (badShape || badStyle || checkOpening(o, walls, all)) fail("Некорректные или пересекающиеся проёмы");
 }
 
 function checkAnnotation(a) {
@@ -76,12 +139,16 @@ function checkAnnotation(a) {
 }
 
 function checkSettings(settings) {
-  const inRange = (value, min, max) => finite(value) && value >= min && value <= max;
-  if (!settings || !inRange(settings.wallHeight, 2, 4) || !inRange(settings.wallThickness, 0.05, 0.6) ||
-    !inRange(settings.grid, 0.01, 1)) fail("Некорректные параметры стен");
+  if (!settings) fail("Некорректные параметры стен");
+  for (const [key, [min, max]] of Object.entries(SETTING_RANGES)) {
+    const required = ["wallHeight", "wallThickness", "grid"].includes(key);
+    const value = settings[key];
+    if ((required || value !== undefined) && !(finite(value) && value >= min && value <= max)) fail(required ? "Некорректные параметры стен" : `Некорректный параметр: ${key}`);
+  }
   for (const key of SETTING_FLAGS) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
+  if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
 }
 
 function checkCalibration(calibration) {
@@ -100,7 +167,9 @@ export function normalizeProject(v) {
     if (typeof meta[key] === "string") meta[key] = meta[key].slice(0, LIMITS[key]);
     else delete meta[key];
   }
-  return { ...v, settings: { ...INITIAL.settings, ...v.settings }, meta };
+  // Постоянный идентификатор отличает проекты в библиотеке; у файлов прежних версий его нет.
+  if (typeof meta.id !== "string" || !/^[\w-]{1,64}$/.test(meta.id)) meta.id = uid();
+  return { ...v, version: PROJECT_VERSION, walls: v.walls ?? [], points: v.points ?? [], settings: { ...DEFAULT_SETTINGS, ...v.settings }, meta };
 }
 
 export function parseProject(text) {

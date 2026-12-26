@@ -1,12 +1,12 @@
 /** Поиск проблем в планировке. Ничего не исправляет — только сообщает. */
-import { CATALOG_MAP } from "../core/constants.js";
+import { itemName as nameOf } from "../data/catalog.js";
 import { insideUnion, obbOverlap } from "./geometry.js";
 import { conflictsDoor } from "./openings.js";
+import { blocksDoor, sameLevel } from "./placement.js";
 import { projectValid } from "./validation.js";
-import { wallCollision, wallsOf } from "./walls.js";
+import { activeWalls, wallCollision } from "./walls.js";
 import { isConnected, zoneKey, zoneParts, zoneRows } from "./zones.js";
 
-const nameOf = (o) => CATALOG_MAP.get(o.type).name;
 const isRug = (o) => o.type === "rug";
 
 /** Замечания к одному предмету; тексты показываются и в инспекторе, и в общем отчёте. */
@@ -14,12 +14,12 @@ export function objectWarnings(o, data) {
   const warnings = [];
   if (!insideUnion(o, data.rooms)) warnings.push("габарит выходит за границы пола");
   if (isRug(o)) return warnings;
-  if (wallsOf(data.rooms).some((w) => !w.balconyExterior && wallCollision(o, w, data))) {
+  if (activeWalls(data).some((w) => !w.balconyExterior && wallCollision(o, w, data))) {
     warnings.push("пересечение с условной толщиной стены");
   }
-  if (conflictsDoor(o, data).length) warnings.push("пересечение с сектором открывания двери");
+  if (blocksDoor(o) && conflictsDoor(o, data).length) warnings.push("пересечение с сектором открывания двери");
   for (const other of data.objects) {
-    if (other.id !== o.id && !isRug(other) && obbOverlap(o, other, 0.015)) {
+    if (other.id !== o.id && !isRug(other) && sameLevel(o, other) && obbOverlap(o, other, 0.015)) {
       warnings.push(`пересечение с предметом «${nameOf(other)}»`);
     }
   }

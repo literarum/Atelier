@@ -2,8 +2,9 @@
  * Объёмные модели мебели из параллелепипедов: [смещение x, смещение z, ширина, глубина, низ, верх, цвет].
  * Модель описана в каталожных габаритах и затем растягивается под размеры предмета.
  */
-import { CATALOG_MAP } from "../../core/constants.js";
 import { shade } from "../../core/utils.js";
+import { CATALOG_MAP, CUSTOM_SHAPES, shapeOf } from "../../data/catalog.js";
+import { MORE_MODELS, kitchenParts } from "./furniture-models-more.js";
 
 const SIDES = [-1, 1];
 const pairs = SIDES.flatMap((x) => SIDES.map((z) => [x, z]));
@@ -92,12 +93,19 @@ const MODELS = {
   ],
 };
 MODELS.desk = MODELS.table;
+Object.assign(MODELS, MORE_MODELS);
+
+/** Габариты, в которых описана модель: у своего предмета — габариты каталожного образца этой формы. */
+function presetOf(o) {
+  const isCustom = CUSTOM_SHAPES.some(([shape]) => shape === o.shape);
+  return (isCustom && CATALOG_MAP.get(o.shape)) || (o.type === "custom" ? o : CATALOG_MAP.get(o.type));
+}
 
 export function addFurniture(mesh, o) {
-  const preset = CATALOG_MAP.get(o.type);
-  const parts = MODELS[o.type]({
-    w: preset.w, d: preset.d, h: preset.h, base: o.color, dark: shade(o.color, 0.83), light: shade(o.color, 1.1),
-  });
+  const shape = shapeOf(o);
+  const { w: pw, d: pd, h: ph } = shape === "box" || shape === "cabinet" ? o : presetOf(o);
+  const look = { w: pw, d: pd, h: ph, base: o.color, dark: shade(o.color, 0.83), light: shade(o.color, 1.1) };
+  const parts = shape === "kitchenrun" ? kitchenParts(o, look) : MODELS[shape](look);
   const extent = (offset, size) => {
     const min = Math.min(...parts.map((p) => p[offset] - p[size] / 2));
     const max = Math.max(...parts.map((p) => p[offset] + p[size] / 2));
@@ -107,13 +115,15 @@ export function addFurniture(mesh, o) {
   const z = extent(1, 3);
   const kx = o.w / x.length;
   const kz = o.d / z.length;
-  const ky = o.h / Math.max(...parts.map((p) => p[5]));
+  // Высота кухни — это высота столешницы; пеналы и верхние шкафы выше неё.
+  const ky = shape === "kitchenrun" ? 1 : o.h / Math.max(...parts.map((p) => p[5]));
+  const lift = o.z ?? 0;
   const angle = (o.rotation * Math.PI) / 180;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   for (const [dx, dz, w, d, y0, y1, color] of parts) {
     const px = (dx - x.center) * kx;
     const pz = (dz - z.center) * kz;
-    mesh.box(o.x + px * c - pz * s, o.y + px * s + pz * c, w * kx, d * kz, y0 * ky, y1 * ky, color, angle);
+    mesh.box(o.x + px * c - pz * s, o.y + px * s + pz * c, w * kx, d * kz, lift + y0 * ky, lift + y1 * ky, color, angle);
   }
 }
 

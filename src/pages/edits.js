@@ -1,0 +1,316 @@
+/** Правки проекта по действиям пользователя: поля, перетаскивание, инструменты, группы, буфер обмена. */
+import { DOOR_PRESETS, OPENING_DEFAULTS } from "../core/constants.js";
+import { html } from "../core/html.js";
+import { deep, round } from "../core/utils.js";
+import { describeSelection } from "../components/inspector/panels.js";
+import { CATALOG_MAP, itemName, KITCHEN_MODULES } from "../data/catalog.js";
+import { DEFAULT_FINISH, FINISH_MAP, FLOOR_MAP } from "../data/materials.js";
+import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
+import {
+  applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
+  removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
+} from "../services/editing.js";
+import { contains } from "../services/geometry.js";
+import { applyDoorPreset, checkOpening, markEstimated, withId } from "../services/openings.js";
+import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
+import { newPoint } from "../services/utilities.js";
+import { allWalls } from "../services/walls.js";
+import { mainPart, zoneParts } from "../services/zones.js";
+
+const ROOM_CONFLICTS = new Set(["Комнаты пересекаются", "Некорректные или пересекающиеся проёмы"]);
+const ROTATE_STEP = 15;
+
+export class Edits {
+  constructor(studio) {
+    this.studio = studio;
+    this.clipboard = [];
+    this.pasted = 0;
+  }
+  get store() {
+    return this.studio.store;
+  }
+
+  /** @returns {boolean} изменился ли проект */
+  commit(change, options) {
+    const result = this.store.commit(change, options);
+    if (result.error) this.studio.notify(result.error);
+    return result.changed;
+  }
+  #add(kind, collection, item) {
+    const added = this.commit((project) => void project[collection].push(item));
+    if (added) {
+      this.studio.setTool("select");
+      this.studio.select({ kind, id: item.id });
+    }
+    return added;
+  }
+
+  // --- добавление ---------------------------------------------------------
+
+  /** @param source тип из каталога или описание своего предмета */
+  addObject(source) {
+    const { data, selection, selected } = this.store;
+    const name = typeof source === "string" ? CATALOG_MAP.get(source).name : source.name;
+    const placed = data.rooms.length && placeFromCatalog(data, source, selection?.kind === "room" ? selected : null);
+    if (!data.rooms.length) this.studio.notify("Сначала создайте помещение");
+    else if (!placed) this.studio.notify(`Для предмета «${name}» нет свободного места`);
+    else if (this.#add("object", "objects", placed.object)) this.studio.notify(`${name}: добавлено в помещение «${placed.room.name}»`);
+  }
+  /** Предмет, перенесённый из каталога на план. */
+  dropObject(object) {
+    const { rooms } = this.store.data;
+    if (!rooms.some((r) => contains(r, object.x, object.y))) this.studio.notify("Отпустите предмет внутри помещения");
+    else this.#add("object", "objects", object);
+  }
+  createRoom(rect) {
+    this.#add("room", "rooms", createRoom(rect));
+  }
+  createPolygon(points) {
+    try {
+      this.#add("room", "rooms", createPolygonRoom(points));
+    } catch (error) {
+      this.studio.notify(error.message);
+    }
+  }
+  createWall(p, q) {
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.1) this.studio.notify("Перегородка должна быть не короче 10 см");
+    else this.#add("wall", "walls", createWall(p, q));
+  }
+  placeOpening({ opening, error }) {
+    if (!opening) this.studio.notify(error);
+    else this.#add("opening", "openings", withId(opening));
+  }
+  /** Точки ставят сериями, поэтому инструмент остаётся включённым. */
+  placePoint({ point, error }) {
+    if (!point) {
+      this.studio.notify(error);
+      return;
+    }
+    const added = newPoint(point);
+    if (this.commit((project) => {
+      project.points.push(added);
+      project.settings.utilities = true;
+    })) this.studio.select({ kind: "point", id: added.id }, { quiet: true });
+  }
+  addMeasurement(line) {
+    if (Math.hypot(line.x2 - line.x1, line.y2 - line.y1) < 0.01) this.studio.notify("Отметьте две разные точки");
+    else this.#add("annotation", "annotations", withId(line));
+  }
+  insertVertex(index, point) {
+    const { selection } = this.store;
+    this.commit((project) => void insertVertex(itemOf(project, selection), index, point));
+  }
+
+  // --- свойства -----------------------------------------------------------
+
+  changeField(field, value) {
+    const { selection } = this.store;
+    const { error } = this.store.commit((project) => applyField(project, selection, field, value));
+    if (!error) return;
+    const isRoomGeometry = selection?.kind === "room" && ROOM_CONFLICTS.has(error);
+    this.studio.notify(isRoomGeometry ? "Помещение задело бы соседнее или потеряло проём. Подвиньте общую стену на плане или используйте «Сдвинуть общую границу»." : error);
+  }
+  changeControl(name, value) {
+    const { selection } = this.store;
+    const [key, index] = name.split("-");
+    this.commit((project) => {
+      const item = itemOf(project, selection);
+      if (selection.kind === "wall") changeWall(project, item, key, value);
+      else CONTROLS[key](item, value, project, Number(index));
+    });
+  }
+
+  /** Действия кнопок панели свойств, которые меняют проект. */
+  run(action, { value, index }) {
+    const { selection } = this.store;
+    const change = {
+      toPolygon: (item) => void toPolygon(item),
+      removeVertex: (item) => void removeVertex(item, Number(index)),
+      splitZone: (item, project) => void splitZone(project, item),
+      moduleAdd: (item) => void setKitchenModules(item, [...item.modules, { kind: "base", w: 0.6 }]),
+      moduleRemove: (item) => void setKitchenModules(item, item.modules.toSpliced(Number(index), 1)),
+      moduleMove: (item) => {
+        const from = Number(index);
+        const modules = [...item.modules];
+        modules.splice(from + Number(value), 0, ...modules.splice(from, 1));
+        setKitchenModules(item, modules);
+      },
+    }[action];
+    if (change) this.commit((project) => change(itemOf(project, selection), project));
+  }
+
+  // --- предметы и группы --------------------------------------------------
+
+  /** Выделенные предметы: один или группа. */
+  get #objects() {
+    const { selection, selected } = this.store;
+    return selection?.kind === "object" ? [selected] : selection?.kind === "group" ? selected.items : [];
+  }
+  /** Правка незакреплённых предметов выделения. @returns {boolean} есть ли что менять */
+  #changeObjects(change, options) {
+    const ids = new Set(this.#objects.filter((o) => !o.locked).map((o) => o.id));
+    if (!ids.size) {
+      if (this.#objects.length) this.studio.notify("Предмет закреплён");
+      return this.#objects.length > 0;
+    }
+    this.commit((project) => void change(project.objects.filter((o) => ids.has(o.id))), options);
+    return true;
+  }
+  rotate(direction, quarter = false) {
+    const step = direction * (quarter ? 90 : ROTATE_STEP);
+    return this.#changeObjects((objects) => rotateObjects(objects, step), { mergeKey: `rotate:${this.#objects.map((o) => o.id)}` });
+  }
+  align(edge) {
+    this.#changeObjects((objects) => alignObjects(objects, edge));
+  }
+  distribute(axis) {
+    this.#changeObjects((objects) => distributeObjects(objects, axis));
+  }
+
+  /** Сдвиг выделенного стрелками. @returns {boolean} false, если двигать нечего */
+  nudge([dx, dy], multiplier) {
+    const { selection, selected, data } = this.store;
+    if (!selected) return false;
+    const step = data.settings.grid * multiplier;
+    const mergeKey = `nudge:${selection.id ?? selection.ids}`;
+    if (this.#objects.length) return this.#changeObjects((objects) => moveObjects(objects, dx * step, dy * step), { mergeKey });
+    if (selection.kind === "opening") {
+      const at = round(selected.at + (selected.axis === "v" ? dy : dx) * step);
+      if (at !== selected.at && !checkOpening({ ...selected, at }, allWalls(data), data.openings)) {
+        this.commit((project) => {
+          const item = itemOf(project, selection);
+          item.at = at;
+          markEstimated(item);
+        }, { mergeKey });
+      }
+      return true;
+    }
+    if (selection.kind === "point") {
+      this.commit((project) => {
+        const item = itemOf(project, selection);
+        Object.assign(item, { x: round(item.x + dx * step), y: round(item.y + dy * step) });
+      }, { mergeKey });
+      return true;
+    }
+    if (selection.kind === "wall" && !selected.balconyExterior) return this.#nudgeWall(selected, dx * step, dy * step, mergeKey);
+    return false;
+  }
+  #nudgeWall(wall, dx, dy, mergeKey) {
+    // Стена двигается только поперёк себя: у вертикальной положительный сдвиг направлен влево.
+    const delta = wall.axis === "v" ? -dx : dy;
+    if (delta) this.commit((project) => moveWall(project, allWalls(project).find((w) => w.id === wall.id), delta), { mergeKey });
+    return true;
+  }
+
+  duplicate() {
+    const items = this.#objects;
+    if (items.length === 1) {
+      const copy = duplicateObject(this.store.data, items[0]);
+      if (copy) this.#add("object", "objects", copy);
+      else this.studio.notify("Рядом нет свободного места для копии");
+    } else if (items.length) this.#insertCopies(pasteObjects(this.store.data, items));
+  }
+  copy() {
+    if (!this.#objects.length) return false;
+    this.clipboard = deep(this.#objects);
+    this.pasted = 0;
+    this.studio.notify(this.clipboard.length === 1 ? `Скопировано: ${itemName(this.clipboard[0])}` : `Скопировано предметов: ${this.clipboard.length}`);
+    return true;
+  }
+  paste() {
+    if (!this.clipboard.length) return false;
+    this.pasted += 1;
+    this.#insertCopies(pasteObjects(this.store.data, this.clipboard, this.pasted));
+    return true;
+  }
+  #insertCopies(copies) {
+    if (this.commit((project) => void project.objects.push(...copies))) this.studio.selectMany(copies.map((o) => o.id));
+  }
+
+  removeSelection() {
+    const { selection, selected } = this.store;
+    if (!selected) return;
+    if (selection.kind === "wall" && !selected.free) {
+      this.studio.notify("Стена между помещениями исчезает при их объединении. Чтобы показать снос, выберите «Снести» в свойствах");
+      return;
+    }
+    const remove = () => {
+      this.commit((project) => removeItem(project, selection));
+      this.studio.select(null);
+    };
+    if (selection.kind !== "room") {
+      // Удаление одного элемента обратимо, поэтому лишний вопрос не нужен.
+      const { title } = describeSelection(selection, selected);
+      remove();
+      this.studio.notify(`${title}: удалено.`, { label: "Вернуть", run: () => this.studio.undo() });
+      return;
+    }
+    this.studio.dialog.open({
+      title: `Удалить «${selected.name}»?`,
+      body: html`<p>Вместе с помещением уйдут все его части, мебель внутри и проёмы, оставшиеся без стены. Действие можно отменить.</p>`,
+      action: "Удалить",
+      danger: true,
+      onConfirm: remove,
+    });
+  }
+}
+
+/** Свойства, которые меняются переключателями и списками. */
+const CONTROLS = {
+  locked: (item, value) => (item.locked = value),
+  flip: (item, value) => markEstimated(Object.assign(item, { flip: value })),
+  hinge: (item, value) => markEstimated(Object.assign(item, { hinge: value })),
+  measured(item, value) {
+    markEstimated(item);
+    if (value) Object.assign(item, { confidence: "measured", measurementDate: new Date().toISOString() });
+  },
+  doorPreset(item, value, project) {
+    const preset = DOOR_PRESETS.find((p) => p.id === value);
+    if (preset) applyDoorPreset(item, preset, project);
+  },
+  style(item, value, project) {
+    applyOpeningStyle(project, item, value, OPENING_DEFAULTS[value] ?? OPENING_DEFAULTS[item.kind]);
+  },
+  status: (item, value) => setOptional(item, "status", value === "existing" ? "" : value),
+  variant(item, value) {
+    const { w, d, h, variants } = CATALOG_MAP.get(item.type);
+    const [, width, depth, height] = [["", w, d, h], ...variants][Number(value)] ?? [];
+    if (width) Object.assign(item, { w: width, d: depth, h: height });
+  },
+  upper: (item, value) => (item.upper = value),
+  link: (item, value) => setOptional(item, "link", value),
+  moduleKind(item, kind, project, index) {
+    const { widths } = KITCHEN_MODULES[kind];
+    const { w } = item.modules[index];
+    setKitchenModules(item, item.modules.with(index, { kind, w: widths.includes(w) ? w : widths.reduce((best, v) => (Math.abs(v - w) < Math.abs(best - w) ? v : best)) }));
+  },
+  moduleWidth: (item, value, project, index) => setKitchenModules(item, item.modules.with(index, { ...item.modules[index], w: Number(value) })),
+  floor(item, value, project) {
+    // Новый материал приходит со своим цветом: ламинат цвета прежней краски выглядел бы странно.
+    for (const part of zoneOf(project, item)) {
+      setOptional(part, "floor", value === "plain" ? "" : value);
+      part.color = FLOOR_MAP.get(value).color;
+    }
+  },
+  finish(item, type, project) {
+    for (const part of zoneOf(project, item)) part.finish = { type, color: FINISH_MAP.get(type).color };
+  },
+  finishColor(item, color, project) {
+    for (const part of zoneOf(project, item)) part.finish = { ...DEFAULT_FINISH, ...part.finish, color };
+  },
+  mergeWith(item, id, project) {
+    const other = project.rooms.find((r) => r.id === id);
+    if (other) mergeRooms(project, item, mainPart(project.rooms, other));
+  },
+};
+const zoneOf = (project, room) => zoneParts(project.rooms, room);
+function setOptional(item, key, value) {
+  if (value) item[key] = value;
+  else delete item[key];
+}
+
+function changeWall(project, wall, key, value) {
+  const [, side, isColor] = /^(finish[AB])(Color)?$/.exec(key) ?? [];
+  if (!side) setWallProp(project, wall, key, value);
+  else setWallProp(project, wall, side, isColor ? { ...DEFAULT_FINISH, ...wall[side], color: value } : { type: value, color: FINISH_MAP.get(value).color });
+}

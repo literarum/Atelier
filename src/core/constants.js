@@ -2,17 +2,28 @@
 
 export const STORAGE_KEYS = Object.freeze({
   current: "atelier8_project_reference_v4",
+  library: "atelier8_library_v1",
+  libraryItem: "atelier8_library_v1:",
+  customItems: "atelier8_custom_items_v1",
+  backup: "atelier8_backup_v1",
+  preferences: "atelier8_preferences_v1",
   legacy: ["atelier8_project_reference_v2", "atelier8_project_reference_v1", "atelier8_project_v2"],
   recoveryPrefix: "atelier8_project_reference_v4_recovery_",
 });
 
 export const LIMITS = Object.freeze({
-  importBytes: 2 * 1024 * 1024,
+  importBytes: 14 * 1024 * 1024,
+  imageBytes: 30 * 1024 * 1024,
+  imageSide: 2400,
   historyDepth: 75,
   rooms: 120,
   objects: 700,
   openings: 300,
   annotations: 500,
+  walls: 400,
+  points: 600,
+  vertices: 40,
+  kitchenModules: 20,
   coordinate: 200,
   minRoomSide: 0.25,
   minDrawnRoomSide: 0.5,
@@ -37,7 +48,23 @@ export const WALL = Object.freeze({
 export const OPENING_DEFAULTS = Object.freeze({
   door: { width: 0.81, height: 2.07, sill: 0, leafWidth: 0.7, hinge: "start" },
   window: { width: 1.2, height: 1.25, sill: 0.9 },
+  double: { width: 1.31, leafWidth: 1.2 },
+  sliding: { width: 0.91, leafWidth: 0.8 },
+  arch: { width: 1.0, height: 2.1 },
+  casement2: { width: 1.45, height: 1.4, sill: 0.85 },
+  casement3: { width: 2.05, height: 1.4, sill: 0.85 },
+  panoramic: { width: 1.8, height: 2.1, sill: 0.1 },
 });
+
+/** Вид проёма. Первый вариант — значение по умолчанию. */
+export const OPENING_STYLES = Object.freeze({
+  door: [["swing", "Дверь"], ["double", "Двустворчатая дверь"], ["sliding", "Раздвижная дверь"], ["arch", "Арка"]],
+  window: [["single", "Окно"], ["casement2", "Двустворчатое окно"], ["casement3", "Трёхстворчатое окно"], ["panoramic", "Панорамное окно"]],
+});
+/** Состояние стены или проёма при перепланировке; отсутствие значения — существует и остаётся. */
+export const STATUSES = Object.freeze([["existing", "Без изменений"], ["demolish", "Снести"], ["new", "Возвести"]]);
+export const OPENING_STATUSES = Object.freeze([["existing", "Без изменений"], ["demolish", "Заложить"], ["new", "Прорезать"]]);
+export const PHASES = Object.freeze([["plan", "Перепланировка"], ["before", "Было"], ["after", "Стало"]]);
 
 export const COLORS = Object.freeze({
   wall: "#e0ded7",
@@ -55,27 +82,6 @@ export const OBJECT_SWATCHES = Object.freeze([
   ["#dce7e1", "светло-мятный"], ["#b5c5a3", "фисташковый"], ["#5e8e79", "зелёный"], ["#d4ad78", "охра"],
 ]);
 
-/** `room` — название помещения, куда предмет ставится по умолчанию. */
-export const CATALOG = Object.freeze([
-  { type: "sofa", name: "Диван", group: "Гостиная", room: "Гостиная", w: 2.0, d: 0.85, h: 0.76, color: "#7c999a" },
-  { type: "table", name: "Журнальный стол", group: "Гостиная", room: "Гостиная", w: 1.1, d: 0.6, h: 0.42, color: "#ac8568" },
-  { type: "rug", name: "Ковёр", group: "Гостиная", room: "Гостиная", w: 2.0, d: 1.4, h: 0.025, color: "#c9b5a1" },
-  { type: "plant", name: "Комнатное растение", group: "Гостиная", room: "Гостиная", w: 0.45, d: 0.45, h: 1.15, color: "#5b8c76" },
-  { type: "bed", name: "Кровать двуспальная", group: "Спальня", room: "Спальня", w: 1.6, d: 2.0, h: 0.62, color: "#c1a29e" },
-  { type: "wardrobe", name: "Шкаф", group: "Спальня", room: "Спальня", w: 1.6, d: 0.6, h: 2.25, color: "#b1afa5" },
-  { type: "desk", name: "Рабочий стол", group: "Спальня", room: "Спальня", w: 1.2, d: 0.6, h: 0.75, color: "#aa896e" },
-  { type: "chair", name: "Стул", group: "Спальня", room: "Спальня", w: 0.48, d: 0.48, h: 0.82, color: "#a07e62" },
-  { type: "kitchen", name: "Кухонный гарнитур", group: "Кухня", room: "Кухня", w: 2.25, d: 0.6, h: 0.9, color: "#c2aa8c" },
-  { type: "fridge", name: "Холодильник", group: "Кухня", room: "Кухня", w: 0.65, d: 0.64, h: 1.9, color: "#bcc7c5" },
-  { type: "stove", name: "Плита (условно)", group: "Кухня", room: "Кухня", w: 0.6, d: 0.6, h: 0.86, color: "#a3a9a8" },
-  { type: "sink", name: "Раковина", group: "Санузел", room: "С/У", w: 0.55, d: 0.45, h: 0.85, color: "#e5e9e5" },
-  { type: "bathtub", name: "Ванна", group: "Санузел", room: "С/У", w: 1.5, d: 0.75, h: 0.58, color: "#d7e2e1" },
-  { type: "toilet", name: "Унитаз", group: "Санузел", room: "С/У", w: 0.42, d: 0.66, h: 0.72, color: "#e0e5e4" },
-  { type: "lamp", name: "Торшер", group: "Освещение", room: "Гостиная", w: 0.34, d: 0.34, h: 1.65, color: "#d4ad78" },
-  { type: "shelf", name: "Стеллаж", group: "Хранение", room: "Гостиная", w: 0.85, d: 0.35, h: 1.8, color: "#b59a7d" },
-]);
-export const CATALOG_MAP = new Map(CATALOG.map((item) => [item.type, item]));
-
 /**
  * Проектные ориентиры, а не обмер. Габариты проёмов 710/810/910 × 2070 мм приведены
  * в справочном приложении Б ГОСТ 475-2016 (с 01.10.2026 заменён на ГОСТ 475-2026).
@@ -90,14 +96,33 @@ export const LAYERS = Object.freeze([
   ["walls", "Стены"],
   ["openings", "Двери и окна"],
   ["furniture", "Мебель"],
+  ["materials", "Покрытия пола"],
   ["labels", "Подписи помещений"],
   ["dimensions", "Размеры помещений"],
   ["notes", "Размерные линии"],
+  ["utilities", "Электрика и сантехника"],
+  ["clearance", "Место для пользования"],
   ["reference", "Подложка чертежа"],
-  ["cutaway", "Разрез ближних стен в 3D"],
-  ["ceiling", "Потолок в 3D"],
 ]);
-export const SETTING_FLAGS = Object.freeze(["snap", ...LAYERS.map(([key]) => key)]);
+export const SCENE_LAYERS = Object.freeze([
+  ["cutaway", "Разрез ближних стен"],
+  ["xray", "Просвечивать стены перед выбранным"],
+  ["ceiling", "Потолок"],
+  ["sun", "Солнце и тени"],
+  ["lamps", "Светильники"],
+]);
+export const SETTING_FLAGS = Object.freeze(["snap", ...[...LAYERS, ...SCENE_LAYERS].map(([key]) => key)]);
+/** Числовые параметры проекта и их границы. */
+export const SETTING_RANGES = Object.freeze({
+  wallHeight: [2, 4], wallThickness: [0.05, 0.6], grid: [0.01, 1],
+  north: [0, 360], latitude: [-66, 66], month: [1, 12], hour: [0, 24], passage: [0.5, 1.2],
+});
+export const DEFAULT_SETTINGS = Object.freeze({
+  wallHeight: 2.5, wallThickness: 0.14, grid: 0.05, snap: true, dimensions: false, walls: true, furniture: true,
+  labels: true, openings: true, ceiling: false, notes: true, reference: false, cutaway: true, materials: true,
+  utilities: true, clearance: false, xray: true, sun: false, lamps: false, phase: "plan",
+  north: 0, latitude: 54, month: 6, hour: 12, passage: 0.7,
+});
 
 export const GRID_STEPS = Object.freeze([0.05, 0.1, 0.25, 0.5]);
 
@@ -105,8 +130,21 @@ export const GRID_STEPS = Object.freeze([0.05, 0.1, 0.25, 0.5]);
 export const TOOLS = Object.freeze({
   select: { key: "KeyV", hint: "" },
   room: { key: "KeyR", hint: "Протяните прямоугольник или отметьте два угла" },
+  polygon: { key: "KeyP", hint: "Отмечайте углы по порядку. Нажмите на первый угол или Enter, чтобы замкнуть" },
+  wall: { key: "KeyL", hint: "Протяните перегородку или отметьте два конца" },
   door: { key: "KeyD", hint: "Нажмите на стену, чтобы поставить дверь" },
   window: { key: "KeyW", hint: "Нажмите на стену, чтобы поставить окно" },
+  point: { key: "KeyU", hint: "Нажмите у стены, чтобы поставить точку" },
   measure: { key: "KeyM", hint: "Отметьте две точки или протяните линию" },
   pan: { key: "KeyH", hint: "Перетаскивайте план" },
 });
+/** Служебные инструменты: включаются из окон, а не с панели. */
+export const HIDDEN_TOOLS = Object.freeze({
+  underlayScale: { hint: "Отметьте на чертеже два конца известного размера" },
+  underlayMove: { hint: "Перетащите чертёж на место. Esc — готово" },
+});
+
+/** Адрес опубликованного редактора: его получает ссылка, созданная в автономном файле. */
+export const SITE = "https://literarum.github.io/Atelier/";
+/** Что и как показано на экране — личное дело каждого: при совместной работе эти настройки не передаются. */
+export const VIEW_SETTINGS = Object.freeze([...SETTING_FLAGS, "phase"]);

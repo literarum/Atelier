@@ -3,9 +3,9 @@ import { $ } from "../core/dom.js";
 
 const DOCKED = {
   library: matchMedia("(min-width: 1280px)"),
-  inspector: matchMedia("(min-width: 900px)"),
+  inspector: matchMedia("(min-width: 1000px)"),
 };
-const BOTTOM_SHEET = matchMedia("(max-width: 899px) and (orientation: portrait)");
+const BOTTOM_SHEET = matchMedia("(max-width: 999px) and (orientation: portrait)");
 
 export class Panels {
   constructor() {

@@ -1,17 +1,23 @@
-/** Какой предмет или помещение пересекает луч камеры. */
+/** Какой предмет, стена или помещение пересекает луч камеры. */
 import { contains } from "../../services/geometry.js";
+import { activeWalls, wallBox, wallThickness } from "../../services/walls.js";
+import { CUT_HEIGHT, indoorBounds, isCut } from "./scene-walls.js";
 
-export function pickItem(data, { eye, direction }) {
-  let winner = null;
-  let best = Infinity;
-  for (const o of data.settings.furniture ? data.objects : []) {
-    const distance = hitBox(o, eye, direction);
-    if (distance < best) {
-      best = distance;
-      winner = { kind: "object", id: o.id };
-    }
-  }
-  return winner ?? pickFloor(data.rooms, eye, direction);
+/** @param view {{cutSides, hidden, walking}} какие стены сейчас срезаны или прозрачны */
+export function pickItem(data, { eye, direction }, { cutSides = [], hidden = new Set(), walking = false } = {}) {
+  const objects = (data.settings.furniture ? data.objects : []).map((o) => ({ kind: "object", id: o.id, distance: hitBox(o, eye, direction) }));
+  const area = indoorBounds(data);
+  const walls = (data.settings.walls ? activeWalls(data) : []).filter((w) => !w.balconyExterior && !hidden.has(w.id)).map((w) => {
+    const h = isCut(w, area, cutSides) ? CUT_HEIGHT : data.settings.wallHeight;
+    return { kind: "wall", id: w.id, distance: hitBox({ ...wallBox(w, w.start, w.end, wallThickness(w, data.settings)), h }, eye, direction) };
+  });
+  const nearest = (list) => list.filter((i) => i.distance < Infinity).sort((a, b) => a.distance - b.distance)[0];
+  const object = nearest(objects);
+  const wall = nearest(walls);
+  const floor = pickFloor(data.rooms, eye, direction);
+  // Снаружи предмет выбирается и сквозь стену: иначе до него не добраться. На прогулке стена — преграда.
+  const winner = walking ? nearest([object, wall, floor].filter(Boolean)) : object ?? nearest([wall, floor].filter(Boolean));
+  return winner ? { kind: winner.kind, id: winner.id } : null;
 }
 
 /** Пересечение с повёрнутым габаритом (метод плит). @returns расстояние или Infinity */
@@ -21,8 +27,9 @@ function hitBox(o, eye, direction) {
   const toLocal = (x, y, z) => [x * c - z * s, y, x * s + z * c];
   const origin = toLocal(eye[0] - o.x, eye[1], eye[2] - o.y);
   const ray = toLocal(...direction);
-  const min = [-o.w / 2, 0, -o.d / 2];
-  const max = [o.w / 2, o.h, o.d / 2];
+  const low = o.z ?? 0;
+  const min = [-o.w / 2, low, -o.d / 2];
+  const max = [o.w / 2, low + o.h, o.d / 2];
   let near = 0;
   let far = Infinity;
   for (let i = 0; i < 3; i++) {
@@ -39,8 +46,8 @@ function hitBox(o, eye, direction) {
 }
 
 function pickFloor(rooms, eye, direction) {
-  const t = -eye[1] / direction[1];
-  if (!Number.isFinite(t) || t <= 0) return null;
-  const room = rooms.find((r) => contains(r, eye[0] + direction[0] * t, eye[2] + direction[2] * t));
-  return room ? { kind: "room", id: room.id } : null;
+  const distance = -eye[1] / direction[1];
+  if (!Number.isFinite(distance) || distance <= 0) return null;
+  const room = rooms.find((r) => contains(r, eye[0] + direction[0] * distance, eye[2] + direction[2] * distance));
+  return room ? { kind: "room", id: room.id, distance } : null;
 }

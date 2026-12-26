@@ -1,0 +1,39 @@
+/** Настройки активного инструмента над планом: форма комнаты, вид двери, вид точки. */
+import { OPENING_STYLES } from "../../core/constants.js";
+import { $ } from "../../core/dom.js";
+import { html, render } from "../../core/html.js";
+import { POINT_KINDS } from "../../data/utilities.js";
+
+const choice = (items, current) => html`<div class="segment">${items.map(([key, text]) => html`
+  <button type="button" data-option="${key}" aria-pressed="${String(key === current)}">${text}</button>`)}</div>`;
+const list = (label, content) => html`<label class="tool-options__select"><span class="visually-hidden">${label}</span><select data-option-list>${content}</select></label>`;
+const options = (items, current) => items.map(([key, text]) => html`<option value="${key}" ${key === current && html`selected`}>${text}</option>`);
+
+export class ToolOptions {
+  /** @param actions {{setTool(tool), setVariant(tool, value), setMulti(on), closePolygon()}} */
+  constructor(actions) {
+    this.element = $("toolOptions");
+    this.element.addEventListener("click", ({ target }) => {
+      const value = target.closest("[data-option]")?.dataset.option;
+      if (value === "multi") actions.setMulti();
+      else if (value === "close") actions.closePolygon();
+      else if (value) actions.setTool(value);
+    });
+    this.element.addEventListener("change", ({ target }) => actions.setVariant(this.tool, target.value));
+  }
+  /** @param state {{variant, multi, touch}} */
+  show(tool, { variant, multi, touch }) {
+    this.tool = tool;
+    const content = {
+      room: () => choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool),
+      polygon: () => html`${choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool)}<button type="button" class="btn" data-option="close">Замкнуть</button>`,
+      door: () => list("Вид двери", options(OPENING_STYLES.door, variant.door)),
+      window: () => list("Вид окна", options(OPENING_STYLES.window, variant.window)),
+      point: () => list("Вид точки", ["Электрика", "Сантехника"].map((group) => html`<optgroup label="${group}">
+        ${options(POINT_KINDS.filter((k) => k.group === group).map((k) => [k.id, k.name]), variant.point)}</optgroup>`)),
+      select: () => touch && html`<button type="button" class="btn btn--toggle" data-option="multi" aria-pressed="${String(multi)}">Несколько</button>`,
+    }[tool]?.();
+    this.element.hidden = !content;
+    render(this.element, html`${content}`);
+  }
+}

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { moduleGraph, withPreload } from "../../scripts/update-preload.mjs";
+import { moduleGraph, withOfflineList, withPreload } from "../../scripts/update-preload.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (path) => readFile(new URL(path, ROOT), "utf8");
@@ -21,7 +21,7 @@ test("нижние слои не зависят от верхних, цикло�
     graph.get(file).forEach((next) => visit(next, [...path, file]));
   };
   visit("src/main.js", []);
-  const unused = (await list("src", ".js")).filter((f) => !graph.has(f) && f !== "src/file-guard.js");
+  const unused = (await list("src", ".js")).filter((f) => !graph.has(f) && !["src/file-guard.js", "src/theme-early.js"].includes(f));
   assert.deepEqual(unused, []);
 });
 
@@ -58,13 +58,21 @@ test("все локальные ссылки страницы существую
 
 test("каждая использованная иконка есть в спрайте", async () => {
   const ids = new Set([...(await read("assets/images/icons.svg")).matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
-  const { CATALOG } = await import("../../src/core/constants.js");
-  const used = [...(await read("index.html")).matchAll(/icons\.svg#([\w-]+)/g)].map((m) => m[1]).concat(CATALOG.map((c) => c.type));
-  for (const file of await list("src", ".js")) used.push(...[...(await read(file)).matchAll(/icon\("([\w-]+)"\)/g)].map((m) => m[1]));
+  const { CATALOG } = await import("../../src/data/catalog.js");
+  const used = [...(await read("index.html")).matchAll(/icons\.svg#([\w-]+)/g)].map((m) => m[1]).concat(CATALOG.map((c) => c.icon ?? c.type));
+  for (const file of await list("src", ".js")) used.push(...[...(await read(file)).matchAll(/(?:icon\(|(?:actionButton|iconAction|act)\("\w+", )"([\w-]+)"/g)].map((m) => m[1]));
   for (const name of new Set(used)) assert.ok(ids.has(name), `нет иконки ${name}`);
 });
 
 test("список modulepreload актуален (npm run preload)", async () => {
   const page = await read("index.html");
   assert.equal(await withPreload(page), page);
+});
+
+test("список файлов и версия для работы без сети актуальны (npm run preload)", async () => {
+  const worker = await read("sw.js");
+  assert.equal(await withOfflineList(worker, await read("index.html")), worker);
+  const files = [...worker.matchAll(/^ {2}"([^"]+)",$/gm)].map((m) => m[1]);
+  assert.ok(files.length > 60, "список не должен быть пустым");
+  for (const file of files.slice(1)) await access(new URL(file, ROOT));
 });

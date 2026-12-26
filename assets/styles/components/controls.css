@@ -156,6 +156,8 @@ section > .btn {
 }
 .field input,
 .field select,
+.field textarea,
+.modules select,
 .search input {
   width: 100%;
   min-width: 0;
@@ -166,8 +168,33 @@ section > .btn {
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
-.field select {
+.field select,
+.modules select {
   text-overflow: ellipsis;
+}
+.field textarea {
+  height: auto;
+  padding-block: 10px;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.field input[type="color"],
+.finish__color input {
+  width: 100%;
+  height: var(--control);
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  cursor: pointer;
+}
+input[type="range"] {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 .field input:out-of-range {
   border-color: var(--danger);
@@ -378,6 +405,7 @@ section > .btn {
 @media (pointer: coarse) {
   .field input,
   .field select,
+  .modules select,
   .search input {
     font-size: 1rem;
   }

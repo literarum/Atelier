@@ -2,15 +2,23 @@
  * Плоская геометрия.
  * Прямоугольник помещения — {x, y, w, d} от левого верхнего угла;
  * предмет — {x, y, w, d, rotation} от центра, поворот в градусах.
+ * Помещение произвольной формы дополнительно хранит points; x, y, w, d тогда — его габарит.
  */
 import { WALL } from "../core/constants.js";
 import { sum } from "../core/utils.js";
+import { clipConvex, overlapArea, pointInside, signedArea } from "./polygon.js";
+
+/** Контур помещения: вершины по часовой стрелке на экране. */
+export const outline = (r) => r.points ?? [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.d], [r.x, r.y + r.d]];
+const TOUCH_AREA = 0.002;
+export const roomsOverlap = (a, b) =>
+  intersects(a, b) && (!(a.points || b.points) || overlapArea(outline(a), outline(b)) > TOUCH_AREA);
 
 export const intersects = (a, b, tol = WALL.epsilon) =>
   a.x < b.x + b.w - tol && a.x + a.w > b.x + tol && a.y < b.y + b.d - tol && a.y + a.d > b.y + tol;
 
 export const contains = (rect, x, y) =>
-  x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.d;
+  rect.points ? pointInside(rect.points, x, y) : x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.d;
 
 /** Осевой габарит повёрнутого предмета. */
 export function footprint(o) {
@@ -44,13 +52,7 @@ export function corners(o) {
   ]);
 }
 
-export function polyArea(points) {
-  const doubled = points.reduce((total, a, i) => {
-    const b = points[(i + 1) % points.length];
-    return total + a[0] * b[1] - a[1] * b[0];
-  }, 0);
-  return Math.abs(doubled) / 2;
-}
+export const polyArea = (points) => Math.abs(signedArea(points));
 
 /** Отсечение выпуклого многоугольника прямоугольником (Сазерленд — Ходжман). */
 export function clipRect(polygon, r) {
@@ -76,8 +78,8 @@ export function clipRect(polygon, r) {
 
 /** Предмет целиком стоит на полу, даже если пол составлен из нескольких прямоугольников. */
 export function insideUnion(o, rooms) {
-  const outline = corners(o);
-  return sum(rooms, (r) => polyArea(clipRect(outline, r))) >= o.w * o.d - 0.0001;
+  const box = corners(o);
+  return sum(rooms, (r) => polyArea(r.points ? clipConvex(r.points, box) : clipRect(box, r))) >= o.w * o.d - 0.0001;
 }
 
 /** Пересечение выпуклых многоугольников по теореме о разделяющей оси. */
@@ -99,24 +101,3 @@ export function polysOverlap(A, B, tol = 0) {
   return true;
 }
 export const obbOverlap = (a, b, tol = 0) => polysOverlap(corners(a), corners(b), tol);
-
-/** Площадь объединения осевых прямоугольников (заметающая прямая). */
-export function unionRectArea(rects) {
-  const xs = [...new Set(rects.flatMap((r) => [r.x, r.x + r.w]))].sort((a, b) => a - b);
-  let area = 0;
-  for (let i = 1; i < xs.length; i++) {
-    const [left, right] = [xs[i - 1], xs[i]];
-    const intervals = rects
-      .filter((r) => r.x < right && r.x + r.w > left)
-      .map((r) => [r.y, r.y + r.d])
-      .sort((a, b) => a[0] - b[0]);
-    let covered = 0;
-    let end = -Infinity;
-    for (const [from, to] of intervals) {
-      covered += Math.max(0, to - Math.max(end, from));
-      end = Math.max(end, to);
-    }
-    area += (right - left) * covered;
-  }
-  return area;
-}

@@ -2,21 +2,25 @@
  * Перечисляет все модули в index.html. Без списка браузер узнаёт о вложенных импортах по одному
  * уровню за запрос, и на медленной сети цепочка заметно задерживает запуск.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = new URL("..", import.meta.url);
 const BLOCK = /( *<!-- modulepreload:start[^\n]*\n)[\s\S]*?( *<!-- modulepreload:end -->)/;
 
-/** Все модули, достижимые из точки входа, в порядке обхода. */
-export async function moduleGraph(entry = "src/main.js") {
+const STATIC = /^(?:import|export)\b[^"';]*?from\s*"(\.[^"]+)"/gm;
+const DYNAMIC = /\bimport\("(\.[^"]+)"\)/g;
+
+/** Все модули, достижимые из точки входа, в порядке обхода. lazy — собирает ли граф отложенные части. */
+export async function moduleGraph(entry = "src/main.js", { lazy = true } = {}) {
   const graph = new Map();
   const visit = async (file) => {
     if (graph.has(file)) return;
     graph.set(file, []);
     const source = await readFile(new URL(file, ROOT), "utf8");
-    const imports = [...source.matchAll(/^(?:import|export)\b[^"';]*?from\s*"(\.[^"]+)"/gm)].map((m) => posix.join(dirname(file), m[1]));
+    const imports = [STATIC, ...(lazy ? [DYNAMIC] : [])].flatMap((pattern) => [...source.matchAll(pattern)].map((m) => posix.join(dirname(file), m[1])));
     graph.set(file, imports);
     for (const next of imports) await visit(next);
   };
@@ -26,11 +30,28 @@ export async function moduleGraph(entry = "src/main.js") {
 
 export async function withPreload(page) {
   const files = [...(await moduleGraph()).keys()].slice(1);
-  const links = files.map((file) => `  <link rel="modulepreload" href="${file}">\n`).join("");
+  const eager = new Set((await moduleGraph("src/main.js", { lazy: false })).keys());
+  // На телефоне открыт только план, поэтому 3D заранее загружает лишь широкий экран.
+  const links = files.map((file) => `  <link rel="modulepreload" href="${file}"${eager.has(file) ? "" : ' media="(min-width: 700px)"'}>\n`).join("");
   return page.replace(BLOCK, `$1${links}$2`);
 }
 
+/** Всё, что нужно редактору без сети. Обложка для соцсетей, 404 и карта сайта в него не входят. */
+export async function withOfflineList(worker, page) {
+  const styles = [...page.matchAll(/href="(assets\/styles\/[^"]+)"/g)].map((m) => m[1]);
+  const folders = await Promise.all(["assets/fonts", "assets/images"].map(async (dir) => (await readdir(new URL(dir, ROOT))).map((f) => `${dir}/${f}`)));
+  const assets = folders.flat().filter((file) => !/og-cover|\.txt$/.test(file));
+  const files = ["./", "index.html", "site.webmanifest", "src/theme-early.js", "src/file-guard.js", ...styles, ...assets.sort(), ...(await moduleGraph()).keys()];
+  const hash = createHash("sha256");
+  for (const file of files.slice(1)) hash.update(file === "index.html" ? page : await readFile(new URL(file, ROOT)));
+  return worker
+    .replace(/const VERSION = .*;/, `const VERSION = "${hash.digest("hex").slice(0, 12)}";`)
+    .replace(/const FILES = \[[^\]]*\];/, `const FILES = [\n${files.map((file) => `  "${file}",\n`).join("")}];`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const page = new URL("index.html", ROOT);
-  await writeFile(page, await withPreload(await readFile(page, "utf8")));
+  const [pageUrl, workerUrl] = [new URL("index.html", ROOT), new URL("sw.js", ROOT)];
+  const page = await withPreload(await readFile(pageUrl, "utf8"));
+  await writeFile(pageUrl, page);
+  await writeFile(workerUrl, await withOfflineList(await readFile(workerUrl, "utf8"), page));
 }

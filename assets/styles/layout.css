@@ -50,16 +50,36 @@
 .project {
   min-width: 0;
 }
-.project p {
+.project p,
+.project__title > span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .project__title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   font-weight: 650;
+  text-align: left;
+}
+.project__title .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transform: rotate(90deg);
 }
 .project__address {
   display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin-left: var(--space-2);
   color: var(--ink-3);
   font-weight: 400;
@@ -107,7 +127,7 @@
 }
 
 /* Панель свойств перестаёт мешать плану и закрепляется. */
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .app {
     grid-template-columns: minmax(0, 1fr) var(--inspector);
   }

@@ -27,9 +27,9 @@ export function fitCanvas(canvas, ratio) {
   return true;
 }
 
-export const canvasBlob = (canvas) =>
+export const canvasBlob = (canvas, type = "image/png", quality = undefined) =>
   new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("пустое изображение"))), "image/png");
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("пустое изображение"))), type, quality);
   });
 
 /** Значение цвета из tokens.css — чтобы холст и разметка использовали одну палитру. */

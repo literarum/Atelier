@@ -1,6 +1,7 @@
 /** Экспликация помещений и проёмов в CSV для Excel с русской локалью. */
 import { millimetres, round } from "../core/utils.js";
-import { doorLeaf } from "./openings.js";
+import { doorLeaf, openingName } from "./openings.js";
+import { pointSchedule } from "./utilities.js";
 import { clearFloor } from "./walls.js";
 import { indoorArea, zoneRows } from "./zones.js";
 
@@ -25,11 +26,24 @@ export function scheduleCsv(data) {
     ["Модельная чистая площадь пола", "", areaCell(clearFloor(data))],
     ["Проём", "Ось", "Координата стены м", "Центр м", "Ширина мм", "Полотно мм", "Высота мм", "Низ мм", "Источник"],
     ...data.openings.map((o) => [
-      o.kind === "door" ? "дверь" : "окно", o.axis === "h" ? "X" : "Y",
+      openingName(o).toLocaleLowerCase("ru"), { h: "X", v: "Y", s: "наклонная" }[o.axis],
       number(o.coord), number(o.at), millimetres(o.width),
       o.kind === "door" ? millimetres(doorLeaf(o)) : "", millimetres(o.height), millimetres(o.sill),
       o.confidence === "measured" ? "обмер" : "эскиз",
     ]),
   ];
-  return "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
+  if (data.points?.length) {
+    rows.push(["Точка", "Помещение", "Высота м", "Заметка"]);
+    for (const p of pointSchedule(data).rows) rows.push([p.name, p.room, number(p.height), p.note]);
+  }
+  return csv(rows);
 }
+const csv = (rows) => "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
+
+/** Расчёт материалов из estimate(). */
+export const estimateCsv = ({ rooms, totals }) => csv([
+  ["Материал", "Нужно", "Запас %", "С запасом", "Единица", "Количество"],
+  ...totals.map((r) => [r.name, number(r.net, 2), r.waste, number(r.gross, 2), r.unit, r.pieces ?? ""]),
+  ["Помещение", "Пол м²", "Стены м²", "Плинтус м"],
+  ...rooms.map((r) => [r.name, areaCell(r.floorArea), areaCell(r.wallArea), number(r.plinth, 2)]),
+]);

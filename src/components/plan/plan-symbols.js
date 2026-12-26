@@ -1,6 +1,9 @@
 /** Условные обозначения мебели на плане. Начало координат — центр предмета, «спинка» — сверху (−d/2). */
+import { shapeOf } from "../../data/catalog.js";
+import { KITCHEN_SYMBOLS } from "./kitchen-symbols.js";
 
-const INK = "#4d6166";
+/** Выше этой отметки предмет висит над головой и на плане рисуется пунктиром. */
+const OVERHEAD = 1.2;
 
 function box(ctx, x, y, w, d, r) {
   ctx.beginPath();
@@ -18,8 +21,9 @@ const lines = (ctx, ...segments) => {
   }
   ctx.stroke();
 };
+let softFill = "#ffffff59";
 const soft = (ctx) => {
-  ctx.fillStyle = "#ffffff59";
+  ctx.fillStyle = softFill;
   ctx.fill();
   ctx.stroke();
 };
@@ -109,26 +113,139 @@ const SYMBOLS = {
     lines(ctx, [-w / 2, 0, -w * 0.22, 0], [w * 0.22, 0, w / 2, 0], [0, -w / 2, 0, -w * 0.22], [0, w * 0.22, 0, w / 2]);
   },
 };
-SYMBOLS.desk = SYMBOLS.table;
+Object.assign(SYMBOLS, {
+  desk: SYMBOLS.table,
+  box(ctx, w, d) {
+    lines(ctx, [-w / 2, -d / 2, w / 2, d / 2]);
+  },
+  cabinet(ctx, w, d) {
+    lines(ctx, [-w / 2, d * 0.36, w / 2, d * 0.36], [0, d * 0.36, 0, d / 2]);
+  },
+  cornersofa(ctx, w, d) {
+    const seat = Math.min(0.9, w * 0.4, d * 0.6);
+    lines(ctx, [-w / 2 + 0.2, -d / 2 + 0.2, w / 2, -d / 2 + 0.2], [-w / 2 + 0.2, -d / 2 + 0.2, -w / 2 + 0.2, d / 2], [-w / 2 + seat, -d / 2 + seat, w / 2, -d / 2 + seat],
+      [-w / 2 + seat, -d / 2 + seat, -w / 2 + seat, d / 2]);
+  },
+  armchair(ctx, w, d) {
+    box(ctx, -w * 0.32, -d * 0.26, w * 0.64, d * 0.76, 0.06);
+    soft(ctx);
+  },
+  pouf(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.32, d * 0.32);
+    ctx.stroke();
+  },
+  tv(ctx, w, d) {
+    lines(ctx, [-w * 0.3, d / 2 + 0.05, w * 0.3, d / 2 + 0.05]);
+  },
+  roundtable(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.42, d * 0.42);
+    ctx.stroke();
+  },
+  barstool(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.3, d * 0.3);
+    soft(ctx);
+  },
+  washer(ctx, w, d) {
+    ellipse(ctx, 0, d * 0.05, w * 0.28, w * 0.28);
+    ctx.stroke();
+    lines(ctx, [-w / 2, -d * 0.34, w / 2, -d * 0.34]);
+  },
+  hood(ctx, w, d) {
+    box(ctx, -w * 0.18, -d / 2, w * 0.36, d * 0.45, 0.02);
+    ctx.stroke();
+  },
+  crib(ctx, w, d) {
+    lines(ctx, ...[-0.3, -0.1, 0.1, 0.3].map((k) => [w * k, -d / 2, w * k, d / 2]));
+  },
+  mirror(ctx, w, d) {
+    lines(ctx, [-w / 2, d, w / 2, d]);
+  },
+  hanger(ctx, w, d) {
+    lines(ctx, [-w / 2, 0, w / 2, 0], ...[-0.3, 0, 0.3].map((k) => [w * k, -d * 0.35, w * k, d * 0.35]));
+  },
+  shower(ctx, w, d) {
+    lines(ctx, [-w / 2, -d / 2, w / 2, d / 2], [w / 2, -d / 2, -w / 2, d / 2]);
+    ellipse(ctx, 0, 0, 0.06, 0.06);
+    soft(ctx);
+  },
+  cornerbath(ctx, w, d) {
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 0.1, -d / 2 + 0.1);
+    ctx.lineTo(w / 2 - 0.1, -d / 2 + 0.1);
+    ctx.quadraticCurveTo(w / 2 - 0.1, d / 2 - 0.1, -w / 2 + 0.1, d / 2 - 0.1);
+    ctx.closePath();
+    soft(ctx);
+  },
+  boiler(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.3, d * 0.3);
+    ctx.stroke();
+  },
+  pendant(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.12, d * 0.12);
+    soft(ctx);
+    lines(ctx, [-w * 0.35, -d * 0.35, w * 0.35, d * 0.35], [-w * 0.35, d * 0.35, w * 0.35, -d * 0.35]);
+  },
+  sconce(ctx, w, d) {
+    ellipse(ctx, 0, 0, w * 0.3, d * 0.3);
+    soft(ctx);
+  },
+  radiator(ctx, w, d) {
+    lines(ctx, ...Array.from({ length: 7 }, (_, i) => [(-w * 3) / 8 + (w * i) / 8, -d / 2, (-w * 3) / 8 + (w * i) / 8, d / 2]));
+  },
+  aircon(ctx, w, d) {
+    lines(ctx, [-w * 0.42, d * 0.25, w * 0.42, d * 0.25]);
+  },
+  piano(ctx, w, d) {
+    box(ctx, -w * 0.46, d * 0.1, w * 0.92, d * 0.32, 0.01);
+    soft(ctx);
+    lines(ctx, ...Array.from({ length: 11 }, (_, i) => [w * (-0.38 + i * 0.076), d * 0.1, w * (-0.38 + i * 0.076), d * 0.42]));
+  },
+  treadmill(ctx, w, d) {
+    box(ctx, -w * 0.3, -d * 0.34, w * 0.76, d * 0.68, 0.03);
+    soft(ctx);
+    lines(ctx, [-w * 0.4, -d / 2, -w * 0.4, d / 2]);
+  },
+  bidet: SYMBOLS.toilet,
+});
 
-const ROUND = new Set(["lamp", "plant"]);
+const ROUND = new Set(["lamp", "plant", "roundtable", "barstool", "pouf", "pendant", "boiler", "sconce"]);
+const TANK = new Set(["toilet", "bidet"]);
 
-export function drawFurniture(ctx, o, { fill, px, selected, accent }) {
+/** Угловой диван занимает не весь габарит, поэтому его контур — буква «Г». */
+function cornerSofaPath(ctx, w, d) {
+  const seat = Math.min(0.9, w * 0.4, d * 0.6);
+  ctx.beginPath();
+  [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + seat], [-w / 2 + seat, -d / 2 + seat], [-w / 2 + seat, d / 2], [-w / 2, d / 2]]
+    .forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+/** @param look {{palette, px, selected}} */
+export function drawFurniture(ctx, o, { palette, px, selected }) {
+  const shape = shapeOf(o);
+  const overhead = (o.z ?? 0) >= OVERHEAD;
+  softFill = palette.soft;
   ctx.save();
   ctx.translate(o.x, o.y);
   ctx.rotate((o.rotation * Math.PI) / 180);
-  if (ROUND.has(o.type)) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
-  else if (o.type === "toilet") box(ctx, -o.w / 2, -o.d / 2, o.w, o.d * 0.26, 0.03);
+  if (ROUND.has(shape)) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
+  else if (shape === "cornersofa") cornerSofaPath(ctx, o.w, o.d);
+  else if (TANK.has(shape)) box(ctx, -o.w / 2, -o.d / 2, o.w, o.d * 0.26, 0.03);
   else box(ctx, -o.w / 2, -o.d / 2, o.w, o.d, Math.min(0.08, o.w / 7, o.d / 7));
-  ctx.fillStyle = fill;
+  if (overhead) ctx.globalAlpha *= 0.35;
+  ctx.fillStyle = palette.tone(o.color);
   ctx.fill();
+  if (overhead) ctx.globalAlpha /= 0.35;
   ctx.lineWidth = px;
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = palette.ink;
+  if (overhead) ctx.setLineDash([5 * px, 3 * px]);
   ctx.stroke();
+  ctx.setLineDash([]);
   ctx.lineWidth = px * 0.8;
-  SYMBOLS[o.type]?.(ctx, o.w, o.d);
+  if (shape === "kitchenrun") KITCHEN_SYMBOLS.run(ctx, o, { px, soft });
+  else SYMBOLS[shape]?.(ctx, o.w, o.d);
   if (selected) {
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = palette.accent;
     ctx.lineWidth = px * 2;
     box(ctx, -o.w / 2 - 0.05, -o.d / 2 - 0.05, o.w + 0.1, o.d + 0.1, 0.06);
     ctx.stroke();

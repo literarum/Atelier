@@ -68,7 +68,7 @@
 }
 
 /* На вертикальном телефоне свойства открываются снизу, чтобы план оставался виден. */
-@media (max-width: 899px) and (orientation: portrait) {
+@media (max-width: 999px) and (orientation: portrait) {
   .panel--inspector {
     inset: auto 0 0;
     width: auto;
@@ -78,7 +78,7 @@
     transform: translateY(32px);
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .panel--inspector {
     position: static;
     width: auto;
@@ -196,10 +196,76 @@
   color: var(--ink-2);
   font-size: var(--text-s);
 }
+.notice ul {
+  display: grid;
+  gap: 4px;
+}
 .notice--warning {
   background: var(--warning-soft);
   color: var(--warning-ink);
 }
 .notice li::first-letter {
   text-transform: uppercase;
+}
+
+/* --- части панели свойств и каталога --- */
+.catalog-row {
+  display: flex;
+  align-items: center;
+}
+.catalog-row .row {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.catalog-custom {
+  width: 100%;
+  margin-bottom: var(--space-5);
+}
+.is-carrying,
+.is-carrying * {
+  cursor: grabbing !important;
+}
+.finish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: end;
+  gap: var(--space-2);
+}
+.finish__color {
+  margin-bottom: var(--space-3);
+}
+.vertex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control);
+  align-items: end;
+  gap: var(--space-2);
+}
+.vertex > .btn {
+  margin-bottom: var(--space-3);
+}
+.icon-row,
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.modules {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.modules li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.modules__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-1);
 }

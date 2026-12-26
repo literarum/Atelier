@@ -1,0 +1,143 @@
+/** Кнопки меню и панели свойств: что открыть и что сделать. */
+import { STORAGE_KEYS } from "../core/constants.js";
+import { $ } from "../core/dom.js";
+import { uid } from "../core/utils.js";
+import { boundaryDialog, calibrationDialog, measurementDialog, openingDialog, roomDialog } from "../components/dialogs/form-dialogs.js";
+import { dossierDialog, helpDialog, referenceDialog } from "../components/dialogs/info-dialogs.js";
+import { diagnosticsDialog, estimateDialog, pointsDialog, renovationDialog, scheduleDialog } from "../components/dialogs/report-dialogs.js";
+import { surveyDialog } from "../components/dialogs/survey-dialog.js";
+import { customItemDialog, onboardingDialog, printDialog } from "../components/dialogs/tool-dialogs.js";
+import { diagnose } from "../services/diagnostics.js";
+import { checkComfort, passageWidth } from "../services/ergonomics.js";
+
+export class Commands {
+  constructor(studio) {
+    this.studio = studio;
+    const { files, projects, edits, dialog } = studio;
+    const setting = (key) => () => studio.setSetting(key, !this.data.settings[key]);
+    this.actions = {
+      undo: () => studio.undo(),
+      redo: () => studio.redo(),
+      import: () => $("fileInput").click(),
+      exportJson: () => files.exportJson(),
+      exportCsv: () => files.exportCsv(),
+      exportSvg: () => files.exportDrawing("svg"),
+      exportDxf: () => files.exportDrawing("dxf"),
+      exportPlan: () => files.exportImage("plan"),
+      exportScene: () => files.exportImage("scene"),
+      pdf: () => this.#withRooms(() => dialog.open(printDialog(this.data, (options) => files.exportPdf(options)))),
+      restoreReference: () => files.restoreReference(),
+      restoreLegacy: () => files.restoreLegacy(),
+      downloadRecovery: () => files.downloadRecovery(),
+      reset: () => files.reset(),
+      projects: () => projects.open(),
+      newProject: () => projects.create(),
+      versions: () => projects.openVersions(),
+      share: () => projects.share(),
+      sync: () => studio.collaboration.open(),
+      underlay: () => studio.underlay.open(),
+      reference: () => dialog.open(referenceDialog()),
+      dossier: () => dialog.open(dossierDialog()),
+      help: () => dialog.open(helpDialog()),
+      onboarding: () => this.#welcome(),
+      toggleReference: setting("reference"),
+      toggleCutaway: setting("cutaway"),
+      planZoomIn: () => studio.plan.zoom(1.25),
+      planZoomOut: () => studio.plan.zoom(1 / 1.25),
+      planFit: () => studio.plan.fit(),
+      sceneZoomIn: () => studio.scene?.zoom(1 / 1.2),
+      sceneZoomOut: () => studio.scene?.zoom(1.2),
+      sceneFit: () => studio.scene?.fit(),
+      select: ({ kind, id, exact }) => studio.select({ kind, id }, { exact: Boolean(exact) }),
+      clearSelection: () => studio.select(null),
+      color: ({ color }) => edits.changeField("color", color),
+      remove: () => edits.removeSelection(),
+      duplicate: () => edits.duplicate(),
+      rotate: () => edits.rotate(1, true),
+      align: ({ value }) => edits.align(value),
+      distribute: ({ value }) => edits.distribute(value),
+      diagnose: () => this.#diagnose(),
+      estimate: () => dialog.open(estimateDialog(this.data, (result) => files.exportEstimate(result))),
+      renovation: () => this.#renovation(),
+      openingSchedule: () => dialog.open(scheduleDialog(this.data.openings)),
+      pointSchedule: () => dialog.open(pointsDialog(this.data)),
+      survey: () => this.#survey(),
+      addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),
+      addOpening: () => this.#withRooms(() => dialog.open(openingDialog(this.data, this.#apply))),
+      addMeasurement: () => dialog.open(measurementDialog(this.#apply)),
+      calibrate: () => this.#withRooms(() => dialog.open(calibrationDialog(this.data, this.#apply))),
+      boundary: () => {
+        const { selection } = studio.store;
+        this.#withRooms(() => dialog.open(boundaryDialog(this.data, (change) => this.#apply(change, selection))));
+      },
+    };
+  }
+  get data() {
+    return this.studio.store.data;
+  }
+  run(name, options = {}) {
+    if (this.actions[name]) this.actions[name](options);
+    else this.studio.edits.run(name, options);
+  }
+
+  #withRooms(action) {
+    if (this.data.rooms.length) action();
+    else this.studio.notify("Сначала создайте помещение");
+  }
+  /** Правка из окна. @returns {string | undefined} текст ошибки для формы */
+  #apply = (change, selection = null) => {
+    const { studio } = this;
+    const { error, changed } = studio.store.commit(change);
+    if (error) return error;
+    if (changed) {
+      studio.select(selection);
+      studio.fitViews();
+    }
+    return undefined;
+  };
+
+  #survey() {
+    const { selection, selected } = this.studio.store;
+    const room = selection?.kind === "room" ? selected : null;
+    this.studio.dialog.open(surveyDialog(room, this.data, this.#apply, (body) => this.studio.dialog.update(body)));
+  }
+  #diagnose() {
+    const { studio, data } = this;
+    studio.dialog.open(diagnosticsDialog(diagnose(data), checkComfort(data), passageWidth(data), (id, kind) => {
+      studio.dialog.close();
+      studio.select({ kind: studio.store.data.openings.some((o) => o.id === id) ? "opening" : kind, id });
+    }));
+  }
+  #renovation() {
+    this.studio.dialog.open(renovationDialog(this.data, {
+      setPhase: (phase) => {
+        this.studio.setSetting("phase", phase);
+        this.studio.dialog.close();
+      },
+    }));
+  }
+  #welcome() {
+    const { studio } = this;
+    studio.dialog.open({ ...onboardingDialog(() => studio.projects.create()), onClose: () => studio.savePreference("welcomed", true) });
+  }
+
+  editCustomItem(item) {
+    const { studio } = this;
+    const store = (items) => {
+      if (!studio.storage.writeJson(STORAGE_KEYS.customItems, items)) return "Браузер не дал сохранить предмет";
+      studio.library.renderCatalog();
+      return undefined;
+    };
+    const items = studio.projects.customItems();
+    studio.dialog.open(customItemDialog(item, {
+      save: (fields) => {
+        const next = { type: "custom", ...fields, id: item?.id ?? uid() };
+        return store(item ? items.map((i) => (i.id === item.id ? next : i)) : [...items, next]);
+      },
+      remove: (id) => {
+        store(items.filter((i) => i.id !== id));
+        studio.dialog.close();
+      },
+    }));
+  }
+}
