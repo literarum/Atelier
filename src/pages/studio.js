@@ -10,6 +10,8 @@ import { Panels } from "../components/panels.js";
 import { DARK, LIGHT } from "../components/plan/plan-palette.js";
 import { PlanView } from "../components/plan/plan-view.js";
 import { ToolOptions } from "../components/plan/tool-options.js";
+import { Loader } from "../components/loader.js";
+import { SelectMenu } from "../components/select.js";
 import { Theme } from "../components/theme.js";
 import { Toast } from "../components/toast.js";
 import { CATALOG_MAP } from "../data/catalog.js";
@@ -23,7 +25,7 @@ import { Collaboration } from "./collaboration.js";
 import { Commands } from "./commands.js";
 import { Edits } from "./edits.js";
 import { Finance } from "./finance.js";
-import { registerOffline } from "./offline.js";
+import { Updates } from "./offline.js";
 import { ProjectFiles } from "./project-files.js";
 import { Projects } from "./projects.js";
 import { SceneHost } from "./scene-host.js";
@@ -35,6 +37,7 @@ const TOUCH = matchMedia("(pointer: coarse)");
 
 export class Studio {
   constructor() {
+    this.loader = new Loader();
     this.storage = new ProjectStorage();
     this.preferences = this.storage.readJson(STORAGE_KEYS.preferences, {});
     this.store = new Store(this.storage.load());
@@ -62,7 +65,18 @@ export class Studio {
     this.#syncPage();
     this.underlay.load();
     this.#welcome();
-    registerOffline(this);
+    this.updates = new Updates(this);
+    this.menu = new SelectMenu();
+    this.#showLoading();
+  }
+  /** На экране с 3D загрузка заканчивается готовым светом, без 3D — первым чертежом. */
+  #showLoading() {
+    this.loader.set(0.45, "Открываю проект");
+    if (!["split", "scene"].includes(this.view)) document.fonts.ready.then(() => requestAnimationFrame(() => this.loader.finish()));
+  }
+  /** Открыт другой проект: мебель, материалы и свет готовятся заново. */
+  prepare(title) {
+    if (["split", "scene"].includes(this.view) && this.scene) this.sceneHost.prepare(`Открываю «${title}»`);
   }
   async #welcome() {
     const hasLink = await this.projects.receiveLink();

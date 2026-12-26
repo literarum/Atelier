@@ -8,15 +8,29 @@ import { DOOR_DESIGNS } from "../../data/opening-options.js";
 import { optionsOf } from "../../data/options.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { objectWarnings } from "../../services/diagnostics.js";
+import { foldout } from "../../services/foldout.js";
 import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
 import { usualValue } from "../../services/fit.js";
-import { objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
+import { gapsOf } from "../../services/gaps.js";
+import { mountOf } from "../../services/mounting.js";
+import { moves, objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
 import { groupBounds } from "../../services/arrange.js";
 import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, sashesOf, styleOf } from "../../services/openings.js";
 import { actionButton, checkField, fieldPair, fitSection, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
 
+/** Чем и на какой высоте крепить предмет. */
+function mountSection(o, data) {
+  const mount = mountOf(o, data);
+  if (!mount) return null;
+  return html`<section><h3 class="label">Крепление</h3>
+    ${statList([
+      ["Куда", { ceiling: "в плиту перекрытия", wall: "в стену", tip: "в стену, от опрокидывания" }[mount.kind]], ["Вес с содержимым", `≈ ${fmt(mount.mass, 0)} кг`],
+      ["Точек", `${mount.points.length}, по ≈ ${fmt(mount.each, 0)} кг`], ["Высота верхней точки", `${fmt(mount.height)} м`], ["Крепёж", mount.fastener],
+    ])}
+    <p class="hint">${mount.note}</p>${actionButton("mountList", "list", "Все крепления")}</section>`;
+}
 export function objectPanel(o, data) {
   const warnings = objectWarnings(o, data);
   const limits = { min: 0.02, max: LIMITS.maxObjectSide };
@@ -24,6 +38,8 @@ export function objectPanel(o, data) {
   const sizes = [["Обычный размер", w, d, h], ...variants];
   const current = sizes.findIndex((v) => near(v[1], o.w) && near(v[2], o.d) && near(v[3], o.h));
   const spec = furnish(o);
+  const gaps = gapsOf(o, data);
+  const bed = foldout(o);
   return html`
     ${warnings.length > 0 && html`<div class="notice notice--warning" role="status">${icon("warning")}<ul>${warnings.map((text) => html`<li>${text}</li>`)}</ul></div>`}
     <section>${textField("Название", "name", o.name ?? name, LIMITS.roomName)}
@@ -35,6 +51,13 @@ export function objectPanel(o, data) {
     ${o.modules && kitchenSection(o)}
     ${slotsSection(objectSlots(o, spec), "slot")}
     ${optionsSection(o, spec)}
+    <section><h3 class="label">Сторона и состояние</h3>
+      ${checkField("Отразить слева направо", "mirror", Boolean(o.mirror))}
+      ${(bed || moves(o)) && checkField(bed ? "Показать разложенным" : "Показать открытым", "open", Boolean(o.open))}
+      ${bed && html`${statList([["Спальное место", `${fmt(bed.length)} × ${fmt(bed.width)} м`], ["Нужно места спереди", `${fmt(bed.front)} м`],
+        ...(bed.back > 0 ? [["Отступ от стены сзади", `${fmt(bed.back)} м`]] : [])])}<p class="hint">${bed.note}</p>`}
+    </section>
+    ${mountSection(o, data)}
     <section><h3 class="label">Габариты</h3>
       ${o.modules ? statList([["Ширина ряда", `${fmt(o.w)} м`]]) : fieldPair(numberField("Ширина, м", "w", o.w, limits), numberField("Глубина, м", "d", o.d, limits))}
       ${o.modules && numberField("Глубина, м", "d", o.d, limits)}
@@ -45,6 +68,9 @@ export function objectPanel(o, data) {
       ${fieldPair(
         numberField("Поворот, °", "rotation", o.rotation, { min: -3600, max: 3600, step: 1 }),
         actionButton("rotate", "rotate", "На 90°", "btn--align-end"))}
+      <h3 class="label">Отступы до стен, м</h3>
+      ${[0, 2].map((i) => fieldPair(gaps.slice(i, i + 2).map((g) => (g.value === null ? html`<p class="hint">${g.label}: стены нет</p>` : numberField(g.label, g.key, g.value, { min: 0, max: 50 })))))}
+      <p class="hint">Alt и стрелка сдвигают предмет на 1 мм, стрелка — на шаг сетки, Shift и стрелка — на пять шагов.</p>
       ${checkField("Закрепить положение", "locked", o.locked)}
     </section>
     <section><div class="stack">${actionButton("duplicate", "copy", "Дублировать")}

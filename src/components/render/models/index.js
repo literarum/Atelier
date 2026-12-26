@@ -11,6 +11,7 @@ import * as counter from "./counter.js";
 import * as decor from "./decor.js";
 import * as electric from "./electric.js";
 import * as home from "./home.js";
+import * as glowlamps from "./glowlamps.js";
 import * as household from "./household.js";
 import { kitchenrun } from "./kitchen.js";
 import * as lamps from "./lamps.js";
@@ -18,16 +19,19 @@ import * as lights from "./lights.js";
 import * as plants from "./plants.js";
 import * as seating from "./seating.js";
 import * as shower from "./shower.js";
+import * as smallware from "./smallware.js";
+import * as smart from "./smart.js";
 import * as sport from "./sport.js";
 import { structure } from "./structure.js";
 import * as tables from "./tables.js";
 import * as tech from "./tech.js";
+import * as terrace from "./terrace.js";
 import * as textile from "./textile.js";
 import { worktop } from "./worktop.js";
 
 const GENERATORS = new Map(Object.entries({
   ...cooking, ...cooling, ...counter, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
-  ...lamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, cabinet, kitchenrun, structure, worktop,
+  ...lamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, ...smart, ...smallware, ...terrace, ...glowlamps, cabinet, kitchenrun, structure, worktop,
 }));
 export const hasGenerator = (name) => GENERATORS.has(name);
 

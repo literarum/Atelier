@@ -84,7 +84,7 @@ export class Engine {
   constructor(canvas, { tier = "auto" } = {}) {
     this.canvas = canvas;
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance", stencil: false, depth: false });
-    this.tierName = tier === "auto" ? detectTier(this.renderer.getContext()) : tier;
+    this.tierName = TIERS[tier] ? tier : detectTier(this.renderer.getContext());
     this.tier = TIERS[this.tierName];
     checkCompiler(this.renderer.getContext());
     const { renderer } = this;

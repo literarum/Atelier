@@ -3,21 +3,24 @@
 export const TYPE_SLOTS = Object.freeze({
   sofa: "main legs", sofa_soft: "main accent accent2", sofa_chester: "main legs", sofa_chester2: "main legs", sofa_slim: "main legs accent accent2", sofa_metal: "main legs",
   sofa_loft: "main legs", sofa_modul: "main accent accent2", sofa_low: "main accent accent2", sofa_velvet: "main legs accent accent2", sofa_rose: "main legs",
-  sofa_plaid: "main legs accent accent2", sofa_book: "main legs accent accent2", sofa_euro: "main legs accent accent2", sofa_accordion: "main legs", sofa_loveseat: "main legs",
-  sofa_kitchen: "main legs", sofa_4: "main legs accent accent2", sofa_mustard: "main legs", sofa_white: "main legs", cornersofa: "main legs", corner_oat: "main legs",
-  corner_leather: "main legs", corner_graphite: "main legs", corner_sage: "main legs", corner_blue: "main legs", corner_small: "main legs", armchair: "main legs", arm_wing: "main legs",
-  arm_wing_tuft: "main legs", arm_egg: "main metal", arm_shell: "main legs", arm_lounge: "main legs", arm_lounge2: "main legs", arm_rocker: "main legs", arm_bag: "main",
-  arm_swivel: "main metal", arm_terracotta: "main legs", arm_blue: "main legs", pouf: "main", pouf_square: "main", pouf_velvet: "main", pouf_legs: "main legs", pouf_ottoman: "main legs",
-  pouf_big: "main", bench_soft: "main legs", table: "main legs", coffee_round: "main legs", coffee_marble: "main legs", coffee_flute: "main legs", coffee_glass: "main legs",
-  coffee_loft: "main legs", coffee_live: "main legs", coffee_drawer: "main inner legs metal", coffee_cone: "main legs", coffee_travertin: "main", nesting: "main legs",
-  side_tripod: "main legs", side_metal: "main legs", side_c: "main legs", tvstand: "main front inner metal main2 cane", tv_hang: "main front inner metal plate accent2 main2 cane",
-  tv_slat: "main front inner metal main2 cane", tv_flute: "main front inner metal main2 cane", tv_cane: "main front inner legs main2 cane",
-  tv_graphite: "main front inner metal plate accent2 main2 cane", bed: "main legs accent sheet accent2 main2", bed_panel: "legs accent sheet accent2 main2",
-  bed_channels: "main legs accent sheet accent2 main2", bed_tiles: "main legs accent sheet accent2 main2", bed_tufted: "main legs accent sheet accent2 main2",
-  bed_wings: "main legs accent sheet accent2 main2", bed_slats: "legs accent sheet accent2 main2", bed_cane: "legs accent sheet accent2 main2 cane",
-  bed_metal: "metal accent sheet accent2 main2", bed_podium: "legs accent sheet accent2 main2", bed_storage: "legs accent sheet accent2 main2", bed_canopy: "legs accent sheet accent2 main2",
-  bed_box: "legs accent sheet accent2 main2", bed_leather: "main legs accent sheet accent2 main2", bed_king: "main legs accent sheet accent2 main2", singlebed: "main legs accent sheet main2",
-  single_panel: "legs accent sheet main2", single_metal: "metal accent sheet main2", daybed: "main legs", mattress: "sheet accent2", nightstand: "main front top inner legs metal accent main2",
+  sofa_plaid: "main legs accent accent2", sofa_book: "main legs metal sheet", sofa_euro: "main legs metal", sofa_accordion: "main legs metal", sofa_loveseat: "main legs",
+  sofa_kitchen: "main legs", sofa_4: "main legs accent accent2", sofa_mustard: "main legs", sofa_click: "main legs metal sheet", sofa_dolphin: "main legs metal accent",
+  sofa_telescope: "main legs metal", sofa_puma: "main legs metal", sofa_panto: "main legs metal", sofa_cot: "main legs metal sheet", sofa_accordion_wide: "main legs metal",
+  sofa_kids: "main legs metal", sofa_white: "main legs", cornersofa: "main legs", corner_oat: "main legs", corner_dolphin: "main legs metal accent", corner_euro: "main legs metal",
+  corner_puma: "main legs metal", corner_leather: "main legs", corner_graphite: "main legs", corner_sage: "main legs", corner_blue: "main legs", corner_small: "main legs",
+  armchair: "main legs", arm_wing: "main legs", arm_wing_tuft: "main legs", arm_egg: "main metal", arm_shell: "main legs", arm_lounge: "main legs", arm_lounge2: "main legs",
+  arm_rocker: "main legs", arm_bag: "main", arm_swivel: "main metal", arm_terracotta: "main legs", arm_blue: "main legs", pouf: "main", pouf_square: "main", pouf_velvet: "main",
+  pouf_legs: "main legs", pouf_ottoman: "main legs", pouf_big: "main", bench_soft: "main legs", table: "main legs", coffee_round: "main legs", coffee_marble: "main legs",
+  coffee_flute: "main legs", coffee_glass: "main legs", coffee_loft: "main legs", coffee_live: "main legs", coffee_drawer: "main inner legs metal", coffee_cone: "main legs",
+  coffee_travertin: "main", nesting: "main legs", side_tripod: "main legs", side_metal: "main legs", side_c: "main legs", tvstand: "main front inner metal main2 cane",
+  tv_hang: "main front inner metal plate accent2 main2 cane", tv_slat: "main front inner metal main2 cane", tv_flute: "main front inner metal main2 cane",
+  tv_cane: "main front inner legs main2 cane", tv_graphite: "main front inner metal plate accent2 main2 cane", bed: "main legs accent sheet accent2 main2",
+  bed_panel: "legs accent sheet accent2 main2", bed_channels: "main legs accent sheet accent2 main2", bed_tiles: "main legs accent sheet accent2 main2",
+  bed_tufted: "main legs accent sheet accent2 main2", bed_wings: "main legs accent sheet accent2 main2", bed_slats: "legs accent sheet accent2 main2",
+  bed_cane: "legs accent sheet accent2 main2 cane", bed_metal: "metal accent sheet accent2 main2", bed_podium: "legs accent sheet accent2 main2",
+  bed_storage: "legs accent sheet accent2 main2", bed_canopy: "legs accent sheet accent2 main2", bed_box: "legs accent sheet accent2 main2",
+  bed_leather: "main legs accent sheet accent2 main2", bed_king: "main legs accent sheet accent2 main2", singlebed: "main legs accent sheet main2", single_panel: "legs accent sheet main2",
+  single_metal: "metal accent sheet main2", daybed: "main legs", mattress: "sheet accent2", nightstand: "main front top inner legs metal accent main2",
   night_open: "main front inner metal accent accent2 main2", night_hang: "main front inner metal accent2 main2", night_slat: "main front top inner legs metal accent main2",
   night_flute: "main front top inner legs metal accent main2", night_classic: "main front top inner legs metal accent accent2 main2",
   dresser: "main front top inner legs metal accent sheet accent2 main2 towel", dresser_wide: "main front top inner metal accent sheet accent2 main2 towel",
@@ -90,19 +93,72 @@ export const TYPE_SLOTS = Object.freeze({
   bookstack: "main accent2", vase: "main", vase_floor: "main", candles: "", bowl: "main", clock: "main metal", sculpture: "main base", tray: "main", basket: "main", cushion: "main",
   plaid: "main", partition: "legs", slats: "main", moss: "", treadmill: "main metal", bike: "main metal", gym_mat: "main", gym_ball: "main", gym_bars: "legs", gym_bench: "main metal",
   gym_dumbbells: "metal", gym_bag: "main metal", piano: "main", piano_white: "main", guitar: "main legs metal", pet_bed: "main accent", pet_tree: "main", pet_litter: "main", pet_bowls: "legs",
-  aquarium: "glass", hammock: "main legs", swing: "main metal accent", grill: "legs metal", planter: "main", folding_set: "main legs", bench_outdoor: "main", beam: "main", beam_ledge: "main",
-  beam_wall: "main", beam_i: "main", beam_channel: "main", beam_wood: "main metal", beam_truss: "main", lintel: "main", column: "main", column_round: "main", column_steel: "main metal",
-  column_classic: "main", pilaster: "main", shaft: "main", ventshaft: "main", pipebox: "main", soffit: "main", arch_round: "main", arch_ellipse: "main", arch_segment: "main",
-  arch_gothic: "main", arch_trapeze: "main", portal: "main", arch_brick: "main", ramp: "main", ramp_rail: "main metal", step_one: "main base", steps: "main base", steps_wood: "main base",
-  stairs: "main metal", podium: "main base", podium_drawers: "main base", podium_lit: "main base", podium_round: "main", niche_wall: "main", niche_lit: "main", niche_arch: "main",
-  bath_niche: "main", wall_block: "main", wall_low: "main top", wall_curve: "main", screen_loft: "main glass", screen_door: "main metal glass", screen_frost: "main", screen_slats: "main",
-  screen_blocks: "main",
+  aquarium: "glass", hammock: "main legs", swing: "main metal accent", grill: "legs metal", planter: "main", folding_set: "main legs", bench_outdoor: "main", sofa_flat: "main legs",
+  sofa_olive: "main legs accent accent2", sofa_office: "main legs", sofa_deep: "main accent accent2", sofa_xl: "main legs accent accent2", sofa_module1: "main", corner_xl: "main legs",
+  corner_small2: "main legs", corner_green: "main legs", corner_accordion: "main legs metal", arm_wing_green: "main legs", arm_egg_white: "main metal", arm_shell_rose: "main legs",
+  arm_lounge_black: "main legs", arm_rocker_grey: "main legs", tvstand_long: "main front inner metal main2 cane", tvstand_small: "main front inner metal main2 cane",
+  tvhang_oak: "main front inner metal plate accent2 main2 cane", tvhang_green: "main front inner metal plate accent2 main2 cane", coffee_marble_oval: "main legs", coffee_white: "main legs",
+  side_marble: "main legs", side_black: "main legs", bed_140: "main legs accent sheet accent2 main2", bed_180: "main legs accent sheet accent2 main2",
+  bed_200: "main legs accent sheet accent2 main2", bed_lift: "main legs accent sheet accent2 main2", bed_black: "metal accent sheet accent2 main2",
+  bed_walnut: "legs accent sheet accent2 main2", bed_boxspring: "main legs accent sheet accent2 main2", mattress_140: "sheet accent2", mattress_180: "sheet accent2",
+  bed_80: "legs accent sheet main2", bed_120: "main legs accent sheet main2", mattress_90: "sheet accent2", chest_tall: "main front top inner metal accent sheet accent2 main2 towel",
+  chest_green: "main front top inner legs metal accent sheet accent2 main2 towel", chest_flute: "main front top inner legs metal accent sheet accent2 main2 towel",
+  dresser_white: "main front top inner legs metal accent sheet accent2 main2 towel", night_black: "main front top inner legs metal accent main2",
+  night_cane: "main front top inner legs metal accent accent2 main2 cane", night_walnut: "main front top inner legs metal accent main2",
+  wardrobe_1: "main front inner legs metal accent sheet accent2 main2 towel", wardrobe_3m: "main front inner legs metal accent sheet accent2 main2 towel",
+  wardrobe_shaker: "main front inner legs metal accent sheet accent2 main2 towel", wardrobe_slat: "main front inner legs metal accent sheet accent2 main2 towel",
+  wardrobe_black: "main front inner legs metal accent sheet accent2 main2 towel", wardrobe_low: "main front inner legs metal accent accent2 main2", bookcase_narrow: "main inner",
+  bookcase_low: "main inner", bookcase_black: "main inner", vitrine_low: "main front inner metal glass main2 cane", buffet_blue: "main front top inner legs metal",
+  shoerack_tall: "main front inner metal", shoerack_oak: "main front inner metal", bench_hall_dark: "main top inner", hallway_small: "main front inner metal accent sheet accent2 main2 towel",
+  kitchen_terra: "main front top inner metal glass plate main2 unit cane", kitchen_blackoak: "main front top inner metal glass plate main2 unit cane",
+  kitchen_flute: "main front top inner metal glass plate main2 unit cane", kitchen_classic: "main front top inner metal glass plate main2 unit cane", base_30: "main front top inner metal",
+  base_80: "main front top inner metal", drawers_80: "main front top inner metal plate accent2 main2 cane", wall_60: "main front inner metal", wall_tall: "main front inner metal",
+  island_big: "main front top inner metal", fridge_narrow: "main metal glass plate", fridge_beige: "main metal glass plate", fridge_wide: "main metal glass plate",
+  fridge_side_black: "main metal glass plate", fridge_mint: "main metal glass plate", freezer: "main metal glass plate", dining_small: "main legs", dining_big: "main",
+  dining_round_white: "main legs", dining_fold: "main legs", chair_velvet_green: "main legs", chair_white_shell: "main legs", chair_grey_shell: "main legs", chair_boucle_tub: "main legs",
+  chair_vienna_black: "main legs", chair_leather: "main legs", bath_150: "main metal panel", bath_180: "main metal panel", bath_120: "main metal panel", bath_free_sage: "main metal",
+  tap_nickel: "metal", tap_copper: "metal", tap_gun: "metal", basin_mini2: "main metal", basin_black2: "main metal", basin_wide: "main metal",
+  vanity_oak80: "main front top inner metal accent sheet plate accent2 main2 towel", vanity_green: "main front top inner metal accent plate accent2 main2", mirrorbox_80: "main front inner",
+  laundry_dark: "main front inner metal main2 cane", tv_32: "", tv_50: "", tv_100: "", pend_dome_white: "main metal", pend_terra: "main metal", pend_bar_brass: "metal", pend_trio: "metal",
+  pend_rattan_big: "main metal", sconce_black_globe: "metal", sconce_white_up: "main", sconce_pair: "metal shade", rug_big: "main", rug_runner2: "main accent", rug_green: "main",
+  rug_terra: "main", rug_round_big: "main", curtain_velvet2: "main metal", curtain_white_full: "main metal", curtain_dark: "main metal", mirror_round_small: "metal", mirror_wide: "metal",
+  mirror_arch_gold: "metal", plant_olive_big: "main", plant_palm_small: "main", plant_monstera_stand: "main legs", plant_cactus_big: "main", robot_slim: "main metal",
+  robot_lidar: "main metal", robot_black: "main metal", robot_empty: "main metal", robot_empty_black: "main metal", robot_wash: "main metal", robot_wash_black: "main metal",
+  robot_roller: "main metal", robot_d: "main metal", robot_square: "main metal", robot_mini: "main metal", robot_mop: "main", robot_window: "main", vac_dock: "main metal plate",
+  vac_dock_black: "main metal plate", vac_canister: "main metal", vac_washer: "main metal", mop: "main accent2", bucket: "main metal", broom: "main legs", hub: "main", wall_panel: "main",
+  thermostat: "main metal", camera_home: "main", sensor_motion: "main", sensor_door: "main", sensor_leak: "main", sensor_climate: "main", sensor_smoke: "main", doorbell: "main metal",
+  intercom: "main", doorlock: "main metal", weather: "main", tablet: "main metal", charger: "main", nas: "main", gameconsole: "main", gameconsole_black: "main", tvbox: "main",
+  blender: "main metal glass", juicer: "main metal glass", grillpress: "main metal", waffle: "main", thermopot: "main metal", breadmaker: "main", steamer: "main metal", grinder: "main",
+  meatgrinder: "main metal", kitchenscale: "", watercooler: "main", watercooler_black: "main", winecooler: "main legs metal", winecooler_slim: "main legs metal",
+  winecooler_tall: "main legs metal", knifeblock: "main", knifebar: "main", cuttingboard: "main", cuttingboards: "main legs accent accent2", spicerack: "main metal accent accent2",
+  breadbox: "main metal", jars: "main accent2", fruitbowl: "main", tableset2: "main metal accent", tableset: "main metal accent", teaset: "main legs", mugtree: "main accent accent2",
+  dishrack: "main plate", scale_flat: "main", fryingpan: "main", pot: "main metal", pot_red: "main metal", papertowel: "metal", winerack: "main", winerack_tall: "main", bottles: "",
+  cooktools: "main legs metal", grater: "", servingtray: "main accent", toothbrushes: "main accent", towelstack: "main accent2", towelhook: "main metal", shampoos: "metal accent accent2",
+  hairdryer: "main", tissuebox: "main", firstaid: "main", organizer: "main accent accent2", papertray: "main metal", globe: "legs metal", photoframes: "main accent accent2", chess: "legs",
+  wreath: "", xmastree: "", xmastree_small: "", easel_art: "legs accent2", keybox: "main metal", shoes: "main", shoes_dark: "main", bag: "main", suitcase: "main metal",
+  suitcase_small: "main metal", parcel: "", stroller: "main metal", scooter: "main", bicycle: "main metal", extinguisher: "main", extension: "main", toolbox: "main legs metal accent accent2",
+  drill: "main", paintcan: "main metal", crates: "main", crate: "main", tires: "", lego: "accent accent2", railway: "legs accent accent2", dollhouse: "main legs accent accent2",
+  ballpit: "main accent accent2", trampoline: "main metal", birdcage: "legs metal", rail_table: "main metal", rail_bar: "main metal", wall_table: "main metal", balcony_bar: "main legs metal",
+  chest_bench: "main accent accent2", chest_small: "main accent accent2", lounger: "main legs", balcony_sofa: "main legs accent accent2", balcony_chair: "main legs", balcony_desk: "main legs",
+  balcony_stool: "main legs", lift_dryer: "metal", wall_dryer: "metal", thermobox: "main", balcony_cabinet: "main front inner legs metal accent sheet accent2 main2 towel",
+  balcony_cabinet_low: "main front top inner metal accent sheet accent2 main2 towel", bike_hook: "metal", ski_rack: "main metal accent", railbox_flowers: "main metal", railbox_herbs: "main",
+  greenhouse: "metal glass", planter_tower: "main", watering: "main", birdfeeder: "main legs", parasol: "main legs", awning: "main metal", privacy: "main legs", decking: "main",
+  astroturf: "main", chand_cascade: "metal", chand_cascade_big: "metal", chand_branch: "metal", chand_branch_black: "metal", chand_wheel: "legs metal", chand_spider: "metal",
+  pend_lantern: "metal glass", pend_moon: "metal shade", string_light: "", ceil_sealed: "main", ceil_sealed_long: "main", floor_ring: "metal", floor_corner: "metal", floor_uplight: "metal",
+  table_moon: "legs shade", table_tiffany: "metal accent", table_salt: "legs", table_lava: "metal", table_lantern: "metal glass", screenbar: "metal", lightbox: "metal", led_kitchen: "metal",
+  led_vertical: "metal", led_floor: "metal", led_step: "metal", picture_light: "metal", mirror_bulbs: "metal", mirror_bulbs_side: "metal", night_plug: "main", neon_wave: "metal glass",
+  neon_heart: "metal glass", neon_bolt: "metal glass", neon_home: "metal glass", beam: "main", beam_ledge: "main", beam_wall: "main", beam_i: "main", beam_channel: "main",
+  beam_wood: "main metal", beam_truss: "main", lintel: "main", column: "main", column_round: "main", column_steel: "main metal", column_classic: "main", pilaster: "main", shaft: "main",
+  ventshaft: "main", pipebox: "main", soffit: "main", arch_round: "main", arch_ellipse: "main", arch_segment: "main", arch_gothic: "main", arch_trapeze: "main", portal: "main",
+  arch_brick: "main", ramp: "main", ramp_rail: "main metal", step_one: "main base", steps: "main base", steps_wood: "main base", stairs: "main metal", podium: "main base",
+  podium_drawers: "main base", podium_lit: "main base", podium_round: "main", niche_wall: "main", niche_lit: "main", niche_arch: "main", bath_niche: "main", wall_block: "main",
+  wall_low: "main top", wall_curve: "main", screen_loft: "main glass", screen_door: "main metal glass", screen_frost: "main", screen_slats: "main", screen_blocks: "main",
 });
 /** По виду модели во всех исполнениях. */
 export const MODEL_SLOTS = Object.freeze({
-  sofa: "main legs accent accent2 metal sheet", cornersofa: "main legs accent", armchair: "main legs metal", pouf: "main legs", table: "main legs inner metal", nesting: "main legs",
-  cabinet: "main front inner metal main2 cane plate accent2 legs top accent sheet towel glass", bed: "main legs accent sheet accent2 main2 cane metal", daybed: "main legs",
-  vanity: "main inner legs metal", crib: "legs accent sheet accent2", bunk: "legs sheet accent2 main2", changing: "main accent sheet", chair: "main legs metal",
+  sofa: "main legs accent accent2 metal sheet", cornersofa: "main legs metal accent sheet", armchair: "main legs metal", pouf: "main legs", table: "main legs inner metal",
+  nesting: "main legs", cabinet: "main front inner metal main2 cane plate accent2 legs top accent sheet towel glass", bed: "main legs accent sheet accent2 main2 cane metal",
+  daybed: "main legs", vanity: "main inner legs metal", crib: "legs accent sheet accent2", bunk: "legs sheet accent2 main2", changing: "main accent sheet", chair: "main legs metal",
   toy: "main legs accent accent2", kitchenrun: "main front top inner metal glass plate main2 unit cane accent sheet accent2 towel", fridge: "main metal glass plate", stove: "main metal glass",
   hob: "metal", oven: "metal glass", hood: "main metal", sink: "main metal", dishwasher: "main metal", microwave: "main metal glass plate", kettle: "main metal", coffeemaker: "main metal",
   toaster: "main metal", mixer: "main metal", multicooker: "main metal", airfryer: "main", worktop: "main metal", stool: "main legs", bathtub: "main metal panel", cornerbath: "main panel",
@@ -112,7 +168,9 @@ export const MODEL_SLOTS = Object.freeze({
   monitor: "metal", laptop: "metal", pc: "main", console_: "main metal accent", speaker: "main metal", radiator: "main plate metal", household: "main metal plate accent accent2 main2 legs",
   conditioner: "main plate", fan: "main legs metal", breezer: "main", appliancebox: "main accent", pendant: "main metal shade", ceilinglamp: "main legs", floorlamp: "metal shade legs base",
   tablelamp: "metal shade main", sconce: "metal shade main", garland: "", rug: "main accent", curtain: "main metal", mirror: "metal", picture: "accent frame accent2", plant: "main legs",
-  treadmill: "main metal", bike: "main metal", gym: "main legs metal", pet: "main accent legs glass", outdoor: "main legs metal accent", structure: "main metal base top glass",
+  treadmill: "main metal", bike: "main metal", gym: "main legs metal", pet: "main accent legs glass", outdoor: "main legs metal accent", robotvac: "main metal", gizmo: "main metal",
+  cleaner: "main metal plate accent2 legs", gadget: "main metal glass", winecooler: "main legs metal", smallware: "main legs accent accent2 metal plate",
+  terrace: "main metal legs accent accent2 glass", glowlamp: "metal legs glass shade main accent", structure: "main metal base top glass",
 });
 /** По виду точки электрики и сантехники. */
 export const POINT_SLOTS = Object.freeze({
@@ -121,3 +179,24 @@ export const POINT_SLOTS = Object.freeze({
   panel: "metal plate", intercom: "main metal", camera: "main", smoke: "main", motion: "main shade", leak: "main", doorbell: "plate", vent: "plate", exhaust: "plate", meter: "plate",
   collector: "metal plate",
 });
+/** Предметы, у которых есть подвижные части. */
+export const MOVING = new Set((
+  "sofa_book sofa_euro sofa_accordion sofa_click sofa_dolphin sofa_telescope sofa_puma sofa_panto sofa_cot sofa_accordion_wide sofa_kids corner_dolphin corner_euro corner_puma " +
+  "coffee_drawer tvstand tv_hang tv_slat tv_flute tv_cane tv_graphite bed_storage single_panel nightstand night_open night_hang night_slat night_flute night_classic dresser " +
+  "dresser_wide dresser_tall dresser_cane dresser_shaker dresser_flute vanity vanity_white kidbed kid_wardrobe kid_desk kitchenrun run_white run_shaker run_graphite run_oak run_navy " +
+  "run_gloss run_walnut kitchen wallcabinet wall_glass wall_up base_drawers base_doors tall oventower island island_oak fridge fridge_steel fridge_side fridge_french fridge_retro " +
+  "fridge_retro_red fridge_black fridge_small stove stove_gas stove_wide hob hob_gas oven hood hood_slant hood_built hood_island hood_tee ksink ksink_wing ksink_two ksink_round " +
+  "dishwasher dishwasher_steel microwave kettle coffeemaker toaster mixer multicooker airfryer top_sinkhob top_vanity bath_free bath_stone bath_black bath_claw shower shower_quarter " +
+  "shower_walkin shower_black shower_bronze showerset showerset_rain showerset_brass toilet toilet_wall toilet_box toilet_black bidet sink basin_wall basin_mini vanity_unit " +
+  "vanity_white2 vanity_double vanity_slat mirrorbox bath_tall laundry washbench faucet faucet_tall faucet_wall faucet_black washer dryer washer_dark boiler boiler_flat hamper wardrobe " +
+  "ward_white ward_shaker ward_classic ward_slat ward_gloss ward_graphite ward_ceiling ward_narrow coupe coupe_mirror coupe_white coupe_grey openwardrobe openwardrobe_dark bookcase " +
+  "bookwall vitrine vitrine_black buffet buffet_cane shoerack shoe_tall hallway hallway_white console desk desk_cabinet desk_two pc vinyl aircon fan_floor fan_ceiling bin storagebox " +
+  "safe corner_accordion tvstand_long tvstand_small tvhang_oak tvhang_green bed_lift chest_tall chest_green chest_flute dresser_white night_black night_cane night_walnut wardrobe_1 " +
+  "wardrobe_3m wardrobe_shaker wardrobe_slat wardrobe_black wardrobe_low vitrine_low buffet_blue shoerack_tall shoerack_oak hallway_small kitchen_terra kitchen_blackoak kitchen_flute " +
+  "kitchen_classic base_30 base_80 drawers_80 wall_60 wall_tall island_big fridge_narrow fridge_beige fridge_wide fridge_side_black fridge_mint freezer bath_free_sage tap_nickel " +
+  "tap_copper tap_gun basin_mini2 basin_wide vanity_oak80 vanity_green mirrorbox_80 laundry_dark robot_slim robot_lidar robot_black robot_empty robot_empty_black robot_wash " +
+  "robot_wash_black robot_roller robot_d robot_square robot_mini robot_mop robot_window vac_dock vac_dock_black vac_canister vac_washer bucket thermostat camera_home doorlock nas " +
+  "blender juicer grillpress waffle thermopot breadmaker steamer grinder meatgrinder watercooler watercooler_black winecooler winecooler_slim winecooler_tall breadbox jars teaset pot " +
+  "pot_red papertray keybox suitcase suitcase_small toolbox rail_table wall_table chest_bench chest_small lift_dryer wall_dryer thermobox balcony_cabinet balcony_cabinet_low greenhouse " +
+  "shaft podium_drawers screen_door "
+).trim().split(" "));

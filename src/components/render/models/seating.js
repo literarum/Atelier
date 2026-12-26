@@ -1,4 +1,5 @@
 /** Диваны, кресла, пуфы. Подушки — отдельные мягкие тела, а не сплошной блок. */
+import { cornerSeat } from "../../../services/foldout.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { armMotion, foldingSofa } from "./sofabed.js";
 
@@ -123,8 +124,17 @@ export function sofa(k, o, p) {
 
 /** Угловой диван: длинная часть вдоль спинки и оттоманка слева. */
 export function cornersofa(k, o, p) {
-  const seat = Math.min(p.seatD ?? 0.95, o.w * 0.45, o.d * 0.65);
-  k.at([seat / 2 - 0.0, 0, -o.d / 2 + seat / 2], () => sofa(k, { w: o.w - seat, d: seat, h: o.h }, { ...p, side: 1, pillows: false }));
+  const seat = cornerSeat({ ...o, params: p });
+  const long = { w: o.w - seat, d: seat, h: o.h };
+  if (p.fold && p.fold !== "none") {
+    // Механизм работает в длинной части: условный левый подлокотник скрыт под оттоманкой.
+    const w = p.armW ?? 0.16;
+    k.at([seat / 2 - w / 2, 0, -o.d / 2 + seat / 2], () => foldingSofa(k, { ...long, w: long.w + w }, { ...p, armW: w }, Math.max(1, Math.round((long.w - w) / 0.75))));
+    k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => {
+      supports(k, long.w, seat, p.leg ?? 0.12, p.legs ?? "wood");
+      arm(k, "box", long.w / 2 - w / 2, w, (p.armH ?? 0.6) - (p.leg ?? 0.12), seat, p.leg ?? 0.12);
+    });
+  } else k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => sofa(k, long, { ...p, side: 1, pillows: false }));
   k.at([-o.w / 2 + seat / 2, 0, 0], () => {
     const legs = p.leg ?? 0.12;
     const backD = p.backD ?? 0.2;

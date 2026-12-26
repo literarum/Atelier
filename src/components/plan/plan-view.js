@@ -454,11 +454,11 @@ export class PlanView {
   // --- клавиатура ---------------------------------------------------------
 
   #onKey(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const arrow = ARROWS[event.key];
+    if (event.ctrlKey || event.metaKey || (event.altKey && !arrow)) return;
     if (arrow) {
       event.preventDefault();
-      if (!this.actions.nudge(arrow, event.shiftKey ? 5 : 1)) {
+      if (!this.actions.nudge(arrow, event.altKey ? 0 : event.shiftKey ? 5 : 1)) {
         this.camera.ox -= arrow[0] * PAN_STEP;
         this.camera.oy -= arrow[1] * PAN_STEP;
         this.userMoved = true;

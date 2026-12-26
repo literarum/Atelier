@@ -16,6 +16,7 @@ import { buildModel } from "./models/index.js";
 import { buildDoor } from "./models/doors.js";
 import { buildRailing } from "./models/railing.js";
 import { buildWindow } from "./models/windows.js";
+import { NetworkLayer } from "./network.js";
 import { advance, linked, poseMatrix, reveal } from "./pose.js";
 import { RoomLight, boxProxy, tint } from "./room-light.js";
 import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, wallFaces, wallGeometry } from "./shell.js";
@@ -43,6 +44,7 @@ export class Stage {
     this.outside.uniforms.skyGain.value = 1;
     this.groups = Object.fromEntries(["shell", "openings", "items", "casters", "ghosts"].map((name) => [name, new Group()]));
     this.scene.add(...Object.values(this.groups));
+    this.network = new NetworkLayer(this.scene);
     this.dome = sky.mesh(true);
     this.ground = groundShadow();
     this.scene.add(this.dome, this.ground);
@@ -65,6 +67,7 @@ export class Stage {
       this.keys.look = look;
     }
     this.#items(data);
+    this.network.sync(data);
     const lightKey = [frameKey, view.closed, ...data.objects.map((o) => `${o.type}${o.x},${o.y},${o.z ?? 0},${o.w},${o.d},${o.h},${o.rotation},${o.color}`), s.furniture].join("|");
     const changed = this.keys.light !== lightKey;
     this.keys.light = lightKey;

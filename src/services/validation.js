@@ -15,6 +15,7 @@ import { roomsOverlap } from "./geometry.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
 import { allWalls } from "./walls.js";
+import { wiringValid } from "./wiring.js";
 import { worktopValid } from "./worktop.js";
 
 export const PROJECT_VERSION = 3;
@@ -45,6 +46,7 @@ export function projectValid(v) {
   (v.points ?? []).forEach(checkPoint);
   checkSettings(v.settings);
   checkCalibration(v.meta?.calibration);
+  checkWiring(v);
   checkUnderlay(v.underlay);
   if (!budgetValid(v.budget)) fail("Некорректные данные сметы");
   if (v.openings.some((o) => o.sill + o.height > v.settings.wallHeight + 0.0001)) fail("Проём выше высоты стен");
@@ -138,7 +140,7 @@ function checkObject(o) {
   if (!matsValid(o.mats)) fail("Неизвестный материал предмета");
   if (o.build !== undefined && !cabinetValid(o.build)) fail("Некорректная конструкция мебели");
   if (o.worktop !== undefined && !worktopValid(o.worktop)) fail("Некорректная столешница");
-  if (o.off !== undefined && typeof o.off !== "boolean") fail("Некорректный объект мебели");
+  if (["off", "mirror", "open"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean")) fail("Некорректный объект мебели");
 }
 /** «Мои предметы» хранятся отдельно от проекта, поэтому проверяются сами по себе. */
 export function itemValid({ type, name, shape, w, d, h, z, color, params, mats, build, worktop, thumb }) {
@@ -184,6 +186,10 @@ function checkSettings(settings) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
   if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
+}
+
+function checkWiring({ wiring }) {
+  if (wiring !== undefined && !wiringValid(wiring)) fail("Некорректные настройки проводки");
 }
 
 function checkCalibration(calibration) {

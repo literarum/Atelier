@@ -32,11 +32,20 @@ function reach(o, p) {
   }[p.fold];
   return { front: 0, back: 0, side: 0, long: inner, ...own };
 }
+/** Глубина посадочной части углового дивана: одна для модели, плана и расчёта места. */
+export const cornerSeat = ({ w, d, params }) => Math.min(params?.seatD ?? 0.95, w * 0.45, d * 0.65);
+/** Угловой: раскладывается длинная часть, оттоманка остаётся на месте и продолжает спальное место. */
+function cornerReach(o, p) {
+  const seat = cornerSeat(o);
+  const armW = p.armW ?? 0.16;
+  const r = reach({ w: o.w - seat + armW, d: seat, h: o.h }, { ...p, armW });
+  return { ...r, front: Math.max(0, r.front - (o.d - seat)), long: o.w - armW - (p.backD ?? 0.2) };
+}
 /** @returns {{fold, front, back, side, length, width, note} | null} спальное место: length — вдоль тела */
 export function foldout(o) {
   const [name, p] = modelOf(o);
-  if (name !== "sofa" || !p.fold || p.fold === "none") return null;
-  const r = reach(o, p);
+  if (!["sofa", "cornersofa"].includes(name) || !p.fold || p.fold === "none") return null;
+  const r = name === "sofa" ? reach(o, p) : cornerReach(o, p);
   return { fold: p.fold, front: round(r.front, 3), back: round(r.back, 3), side: r.side, length: round(r.along ? r.bed : r.long, 2), width: round(r.along ? r.long : r.bed, 2), note: FOLD_NOTES[p.fold] };
 }
 /** Прямоугольник разложенного дивана в координатах квартиры. */

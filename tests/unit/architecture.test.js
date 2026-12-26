@@ -21,7 +21,7 @@ test("нижние слои не зависят от верхних, цикло�
     graph.get(file).forEach((next) => visit(next, [...path, file]));
   };
   visit("src/main.js", []);
-  const unused = (await list("src", ".js")).filter((f) => !graph.has(f) && !["src/file-guard.js", "src/theme-early.js"].includes(f));
+  const unused = (await list("src", ".js")).filter((f) => !graph.has(f) && !["src/file-guard.js", "src/theme-early.js", "src/boot.js"].includes(f));
   assert.deepEqual(unused, []);
 });
 
@@ -30,7 +30,8 @@ test("файлы не разрастаются", async () => {
     const lines = (await read(file)).split("\n");
     assert.ok(lines.length <= 500, `${file}: ${lines.length} строк`);
     // Справка и досье — сплошной текст, перенос строк в нём ничего не упростит.
-    if (!file.endsWith("info-dialogs.js")) lines.forEach((line, i) => assert.ok(line.length <= 220, `${file}:${i + 1} слишком длинная`));
+    // Стрелки элементов управления — картинки прямо в переменных темы.
+    if (!file.endsWith("info-dialogs.js")) lines.forEach((line, i) => assert.ok(line.length <= 220 || line.includes('url("data:'), `${file}:${i + 1} слишком длинная`));
   }
 });
 
@@ -78,7 +79,7 @@ test("список modulepreload актуален (npm run preload)", async () =
 test("список файлов и версия для работы без сети актуальны (npm run preload)", async () => {
   const worker = await read("sw.js");
   assert.equal(await withOfflineList(worker, await read("index.html")), worker);
-  const files = [...worker.matchAll(/^ {2}"([^"]+)",$/gm)].map((m) => m[1]);
+  const files = [...worker.matchAll(/^ {2}"([^"]+)": "[0-9a-f]{12}",$/gm)].map((m) => m[1]);
   assert.ok(files.length > 60, "список не должен быть пустым");
   for (const file of files.slice(1)) await access(new URL(file, ROOT));
 });

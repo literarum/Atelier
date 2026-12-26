@@ -20,7 +20,7 @@ export const KITCHEN = Object.freeze([
     ["base_doors", "Тумба с дверцами", 0.8, 0.6, 0.9, "enamelmatt.white", { auto: "base" }],
     ["tall", "Пенал кухонный", 0.6, 0.6, 2.2, "enamelmatt.white", { auto: "tall" }],
     ["oventower", "Пенал с духовкой", 0.6, 0.6, 2.2, "enamelmatt.graphite", { auto: "oventower" }],
-    ["wine", "Винный шкаф", 0.6, 0.55, 1.2, "veneer.walnut", { auto: "wine" }],
+    ["wine", "Винная полка-шкаф", 0.6, 0.55, 1.2, "veneer.walnut", { auto: "wine" }],
     ["island", "Кухонный остров", 1.8, 0.9, 0.9, "enamelmatt.petrol", { auto: "island" }, { free: true, mats: { top: "marbleslab.calacatta" } }],
     ["island_oak", "Остров дубовый", 1.6, 0.8, 0.9, "veneer.oak", { auto: "island", style: "slat" }, { free: true, mats: { top: "quartz.white" } }],
     ["trolley", "Сервировочный столик", 0.75, 0.4, 0.85, "solid.oak", { legs: "castors", shelf: true }, { gen: "table", shape: "table", icon: "table", free: true, mats: { legs: "coated.black" } }],

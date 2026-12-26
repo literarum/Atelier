@@ -1,6 +1,7 @@
 /** Какое место занимает предмет на полу. Угловая столешница и угловой диван не занимают свой внутренний угол. */
 import { sum } from "../core/utils.js";
 import { isFlat, shapeOf } from "../data/catalog.js";
+import { cornerSeat } from "./foldout.js";
 import { topOf } from "./furnish.js";
 import { corners, distanceToBox, insideUnion, outline, polyArea, polysOverlap } from "./geometry.js";
 import { conflictsDoor, conflictsDoorShape } from "./openings.js";
@@ -9,13 +10,10 @@ import { wallBlocks } from "./walls.js";
 import { worktopFootprint } from "./worktop.js";
 
 const HEAD_ROOM = 2.1;
-/** Ширина посадочной части углового дивана — та же, что в модели и на плане. */
-export const cornerSeat = ({ w, d }) => Math.min(0.9, w * 0.4, d * 0.6);
-
 const cache = new WeakMap();
 /** Выпуклые части предмета в координатах плана. */
 export function partsOf(o) {
-  const key = `${o.x}|${o.y}|${o.w}|${o.d}|${o.rotation}`;
+  const key = `${o.x}|${o.y}|${o.w}|${o.d}|${o.rotation}|${o.mirror}|${o.params?.seatD}`;
   const saved = cache.get(o);
   if (saved?.key === key && saved.worktop === o.worktop) return saved.parts;
   const parts = split(o);
@@ -31,7 +29,7 @@ function split(o) {
       const a = (o.rotation * Math.PI) / 180;
       return corners({ x: o.x + x * Math.cos(a) - y * Math.sin(a), y: o.y + x * Math.sin(a) + y * Math.cos(a), w, d, rotation: o.rotation });
     };
-    return [at(0, -o.d / 2 + s / 2, o.w, s), at(-o.w / 2 + s / 2, s / 2, s, o.d - s)];
+    return [at(0, -o.d / 2 + s / 2, o.w, s), at((o.mirror ? 1 : -1) * (o.w - s) / 2, s / 2, s, o.d - s)];
   }
   return [corners(o)];
 }

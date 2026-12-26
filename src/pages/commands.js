@@ -4,7 +4,8 @@ import { $ } from "../core/dom.js";
 import { uid } from "../core/utils.js";
 import { boundaryDialog, calibrationDialog, measurementDialog, openingDialog, roomDialog } from "../components/dialogs/form-dialogs.js";
 import { dossierDialog, helpDialog, referenceDialog } from "../components/dialogs/info-dialogs.js";
-import { diagnosticsDialog, estimateDialog, pointsDialog, renovationDialog, scheduleDialog } from "../components/dialogs/report-dialogs.js";
+import { networkDialog } from "../components/dialogs/network-dialog.js";
+import { diagnosticsDialog, estimateDialog, renovationDialog, scheduleDialog } from "../components/dialogs/report-dialogs.js";
 import { surveyDialog } from "../components/dialogs/survey-dialog.js";
 import { customItemDialog, onboardingDialog, printDialog } from "../components/dialogs/tool-dialogs.js";
 import { diagnose } from "../services/diagnostics.js";
@@ -40,6 +41,7 @@ export class Commands {
       underlay: () => studio.underlay.open(),
       reference: () => dialog.open(referenceDialog()),
       dossier: () => dialog.open(dossierDialog()),
+      updates: () => studio.updates.open(),
       help: () => dialog.open(helpDialog()),
       onboarding: () => this.#welcome(),
       toggleReference: setting("reference"),
@@ -66,7 +68,9 @@ export class Commands {
       exportBudget: () => studio.finance.exportCsv(),
       renovation: () => this.#renovation(),
       openingSchedule: () => dialog.open(scheduleDialog(this.data.openings)),
-      pointSchedule: () => dialog.open(pointsDialog(this.data)),
+      networks: () => this.#networks(),
+      mountList: () => this.#networks("mounts"),
+      pointSchedule: () => this.#networks("points"),
       survey: () => this.#survey(),
       material: (options) => this.workshops.material(options),
       cabinet: () => this.workshops.editCabinet(),
@@ -106,6 +110,22 @@ export class Commands {
     return undefined;
   };
 
+  #networks(tab) {
+    const { studio } = this;
+    const { dialog, edits, files } = studio;
+    dialog.open(networkDialog({
+      data: () => this.data,
+      setWiring: (patch) => edits.setWiring(patch),
+      setLayer: (key, on) => studio.setSetting(key, on),
+      addPoints: (list) => edits.addPoints(list),
+      show: (selection) => {
+        dialog.close();
+        studio.select(selection);
+      },
+      csv: () => files.exportNetworks(),
+      refresh: (body) => dialog.update(body),
+    }, tab));
+  }
   #survey() {
     const { selection, selected } = this.studio.store;
     const room = selection?.kind === "room" ? selected : null;

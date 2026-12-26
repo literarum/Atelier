@@ -1,0 +1,42 @@
+/**
+ * Нагрузки, линии и крепёж. Мощность — обычная для вида техники: точную пишут на шильдике и в паспорте прибора.
+ * Сечения и автоматы — распространённая практика (памятка «Промрукав»), окончательный выбор за проектом электрика.
+ */
+
+/** Техника по виду модели: [мощность кВт, нужная точка, высота точки, своя линия]. */
+export const LOADS = Object.freeze({
+  hob: [7, "sockethob", 0.15, true], stove: [7, "sockethob", 0.15, true], oven: [3, "socket", 0.15, true], fridge: [0.2, "socket", 0.3, true], winecooler: [0.15, "socket", 0.3], dishwasher: [2.2, "socket", 0.3, true],
+  washer: [2.2, "socketwet", 1, true], boiler: [2, "socketwet", 1.8, true], microwave: [1.2, "socket", 1.1], hood: [0.2, "socket", 2.05], kettle: [2.2, "socket", 1.1], coffeemaker: [1.5, "socket", 1.1],
+    toaster: [0.9, "socket", 1.1],
+  mixer: [0.5, "socket", 1.1], multicooker: [0.9, "socket", 1.1], airfryer: [1.7, "socket", 1.1], gadget: [0.8, "socket", 1.1], conditioner: [1, "socket", 2.2, true], breezer: [1, "socket", 2],
+    fan: [0.05, "socket", 0.3],
+  tv: [0.15, "socket2", 1.1], monitor: [0.05, "socket2", 0.6], laptop: [0.09, "socket", 0.6], pc: [0.6, "socket2", 0.3], projector: [0.25, "socket", 2.3], speaker: [0.05, "socket", 0.3], console_: [0.03, "socket", 0.3],
+  robotvac: [0.05, "socket", 0.3], cleaner: [0.05, "socket", 0.3], towelrail: [0.1, "socketwet", 0.6], gizmo: [0.01, "socket", 0.3], floorlamp: [0.01, "socket", 0.3], tablelamp: [0.01, "socket", 0.6],
+  officechair: null,
+});
+/** Свои линии называются по технике. */
+export const LINE_NAMES = Object.freeze({
+  hob: "Варочная панель", stove: "Плита", oven: "Духовой шкаф", fridge: "Холодильник", dishwasher: "Посудомоечная машина", washer: "Стиральная машина", boiler: "Водонагреватель", conditioner: "Кондиционер",
+});
+/** Линии: сечение жилы мм², автомат А, марка кабеля, статья сметы. */
+export const CABLES = Object.freeze({
+  light: { area: 1.5, breaker: 10, cable: "ВВГнг(А)-LS 3×1,5", article: "e:cable15" },
+  socket: { area: 2.5, breaker: 16, cable: "ВВГнг(А)-LS 3×2,5", article: "e:cable25" },
+  power: { area: 6, breaker: 32, cable: "ВВГнг(А)-LS 3×6", article: "e:cable60" },
+  low: { area: 0, breaker: 0, cable: "UTP 5e и слаботочные", article: "e:cablelow" },
+});
+export const ROUTES = Object.freeze([["ceiling", "Под потолком"], ["floor", "В стяжке пола"]]);
+/** Цвета линий на плане и в 3D: соседние различаются и тоном, и светлотой, а рядом всегда стоит номер. */
+export const CIRCUIT_COLORS = Object.freeze(["#c2571a", "#2f6fd0", "#1b8a5a", "#b8860b", "#8a4fc9", "#c93a6b", "#0f8f9c", "#6b7a1e"]);
+export const PIPE_COLORS = Object.freeze({ cold: "#2f7fd6", hot: "#d6452f", drain: "#7a6a5a" });
+
+/** Крепёж по материалу стены: [основной, лёгкие предметы, на что обратить внимание]. */
+export const FASTENERS = Object.freeze({
+  concrete: ["Анкерный болт 10×80", "Дюбель 6×40 и шуруп 4×45", "Арматуру обходят: сдвиньте отверстие на 2–3 см."],
+  brick: ["Рамный дюбель 10×100", "Дюбель 6×40 и шуруп 4×45", "В пустотелом кирпиче распорный анкер проворачивается: берите химический с сетчатой гильзой."],
+  block: ["Химический анкер или шуруп для газобетона", "Дюбель для газобетона 6×50", "Обычный распорный дюбель в ячеистом бетоне не держит."],
+  plaster: ["Сквозная шпилька или длинный рамный дюбель", "Дюбель 6×40 и шуруп 4×45", "Плита 80 мм: тяжёлое крепят насквозь или к соседней стене."],
+  drywall: ["Шуруп в закладную из фанеры или бруса", "Дюбель «бабочка» или «Молли»", "Без закладной тяжёлое не вешают: лист несёт мало."],
+  wood: ["Глухарь 8×80", "Шуруп 4×45", "Крепите в брус или стойку, а не в обшивку."],
+  "": ["Зависит от материала стены", "Дюбель 6×40 и шуруп 4×45", "Укажите материал стены в её свойствах — программа подберёт крепёж."],
+});

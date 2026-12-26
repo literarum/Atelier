@@ -13,6 +13,7 @@ import { drawOpening } from "./plan-openings.js";
 import { OverlayPainter } from "./plan-overlays.js";
 import { LIGHT } from "./plan-palette.js";
 import { drawText, textWidth } from "./plan-text.js";
+import { drawCeilings, drawMounts, drawNetwork } from "./plan-network.js";
 import { drawLinks, drawPoint } from "./plan-points.js";
 import { drawFurniture } from "./plan-symbols.js";
 
@@ -78,6 +79,9 @@ export class PlanPainter {
     const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
     if (settings.openings) for (const o of openings) drawOpening(ctx, o, { ...look, selected: isSelected("opening", o) });
     for (const o of furniture.filter((f) => !isFlat(f))) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
+    if (settings.ceilings) drawCeilings(ctx, data, look);
+    if (settings.wiring) drawNetwork(ctx, data, look);
+    if (settings.mounts) drawMounts(ctx, data, look);
     if (settings.utilities && data.points?.length) {
       drawLinks(ctx, data.points, look);
       for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });

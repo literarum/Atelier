@@ -104,6 +104,7 @@ export class Projects {
     this.studio.storage.shelve(this.store.committed);
     if (!keepConnection) this.studio.collaboration.leave();
     this.lastSaved = project;
+    this.studio.prepare(project.meta.title || "Без названия");
     this.store.reset(project);
     this.studio.autosave.flush();
   }

@@ -6,12 +6,12 @@ import { round, sum } from "../core/utils.js";
 import { BUDGET_DEFAULTS, CEILING_WORK, FLOOR_WORK, NORMS, TILED, WALL_WORK, WORK_NAMES } from "../data/budget-options.js";
 import { CORNICES, PLINTHS } from "../data/materials.js";
 import { DOOR_DESIGNS } from "../data/opening-options.js";
-import { POINT_MAP } from "../data/utilities.js";
 import { roomQuantities } from "./estimate.js";
 import { PLAIN_CEILING, finishInfo } from "./finish.js";
 import { contains } from "./geometry.js";
 import { openingName, styleOf } from "./openings.js";
 import { objectLines } from "./quantities-items.js";
+import { systemLines } from "./quantities-systems.js";
 import { renovationReport } from "./renovation.js";
 import { allWalls, onWall, roomsBeside } from "./walls.js";
 import { zoneKey } from "./zones.js";
@@ -24,7 +24,7 @@ export function quantities(data) {
   const budget = { ...BUDGET_DEFAULTS, ...data.budget };
   // Смета — о том, что получится после работ, какой бы вид ни был на экране.
   const after = { ...data, settings: { ...data.settings, phase: "after" } };
-  const lines = [...finishLines(after, budget), ...rebuildLines(data), ...openingLines(after), ...pointLines(after), ...after.objects.flatMap((o) => objectLines(o, roomAt(after, o), budget))];
+  const lines = [...finishLines(after, budget), ...rebuildLines(data), ...openingLines(after), ...systemLines(after), ...after.objects.flatMap((o) => objectLines(o, roomAt(after, o), budget))];
   return lines.filter((l) => l.net > 0).map((l) => ({ qty: l.net * (1 + l.waste / 100), ...l }));
 }
 function roomAt(data, { x, y }) {
@@ -161,23 +161,5 @@ function openingLines(data) {
     // Обычная и входная двери в найденных прайсах уже с установкой.
     if (style === "sliding" || style === "double") lines.push(workLine(`opening:${o.id}`, "w:door", { ...base, net: 1, unit: "шт." }));
     return lines;
-  });
-}
-
-const POINT_WORK = { panel: "w:panel", cold: "w:pipe", hot: "w:pipe", drain: "w:pipe", light: "w:point" };
-/** Трубы и выводы — это работа мастера: отдельного изделия у точки нет. */
-const NO_DEVICE = new Set(["cold", "hot", "drain", "light"]);
-/** Стояки, газ и вентиляция достаются вместе с домом. */
-const BUILDING = new Set(["riser", "gas", "vent"]);
-function pointLines(data) {
-  return (data.points ?? []).flatMap((p) => {
-    const { name, group } = POINT_MAP.get(p.kind);
-    const usual = BUILDING.has(p.kind) ? "have" : "plan";
-    const base = { section: group === "Сантехника" ? "plumbing" : "electric", room: roomAt(data, p), ref: { kind: "point", id: p.id }, place: p.note || "точка на плане", net: 1, unit: "шт.", usual };
-    const article = POINT_WORK[p.kind] ?? (group === "Электрика" ? "w:point" : group === "Сантехника" ? "w:device" : "w:lowpoint");
-    return [
-      ...(NO_DEVICE.has(p.kind) ? [] : [{ ...base, key: `point:${p.id}`, article: `p:${p.kind}`, kind: "goods", name, waste: 0 }]),
-      ...(BUILDING.has(p.kind) ? [] : [workLine(`point:${p.id}`, article, { ...base, name: `${WORK_NAMES[article]}: ${name.toLowerCase()}` })]),
-    ];
   });
 }

@@ -46,6 +46,8 @@
   <link rel="stylesheet" href="assets/styles/base.css">
   <link rel="stylesheet" href="assets/styles/layout.css">
   <link rel="stylesheet" href="assets/styles/components/controls.css">
+  <link rel="stylesheet" href="assets/styles/components/forms.css">
+  <link rel="stylesheet" href="assets/styles/components/boot.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -69,7 +71,6 @@
   <link rel="modulepreload" href="src/services/quantities.js">
   <link rel="modulepreload" href="src/data/materials.js">
   <link rel="modulepreload" href="src/data/opening-options.js">
-  <link rel="modulepreload" href="src/data/utilities.js">
   <link rel="modulepreload" href="src/services/estimate.js">
   <link rel="modulepreload" href="src/services/faces.js">
   <link rel="modulepreload" href="src/services/geometry.js">
@@ -96,8 +97,11 @@
   <link rel="modulepreload" href="src/data/catalog/kitchen.js">
   <link rel="modulepreload" href="src/data/catalog/lights.js">
   <link rel="modulepreload" href="src/data/catalog/living.js">
+  <link rel="modulepreload" href="src/data/catalog/more.js">
+  <link rel="modulepreload" href="src/data/catalog/small.js">
   <link rel="modulepreload" href="src/data/catalog/storage.js">
   <link rel="modulepreload" href="src/data/catalog/tech.js">
+  <link rel="modulepreload" href="src/data/catalog/terrace.js">
   <link rel="modulepreload" href="src/services/cabinet.js">
   <link rel="modulepreload" href="src/data/cabinet-options.js">
   <link rel="modulepreload" href="src/services/furnish.js">
@@ -106,6 +110,13 @@
   <link rel="modulepreload" href="src/services/cabinet-auto.js">
   <link rel="modulepreload" href="src/services/worktop.js">
   <link rel="modulepreload" href="src/data/worktop-options.js">
+  <link rel="modulepreload" href="src/services/quantities-systems.js">
+  <link rel="modulepreload" href="src/data/ceiling-options.js">
+  <link rel="modulepreload" href="src/data/utilities.js">
+  <link rel="modulepreload" href="src/services/ceiling.js">
+  <link rel="modulepreload" href="src/services/mounting.js">
+  <link rel="modulepreload" href="src/data/electric-options.js">
+  <link rel="modulepreload" href="src/services/wiring.js">
   <link rel="modulepreload" href="src/services/renovation.js">
   <link rel="modulepreload" href="src/components/budget/cost-parts.js">
   <link rel="modulepreload" href="src/components/inspector/fields.js">
@@ -114,11 +125,12 @@
   <link rel="modulepreload" href="src/components/inspector/item-panels.js">
   <link rel="modulepreload" href="src/services/diagnostics.js">
   <link rel="modulepreload" href="src/services/occupancy.js">
+  <link rel="modulepreload" href="src/services/foldout.js">
   <link rel="modulepreload" href="src/services/placement.js">
-  <link rel="modulepreload" href="src/services/ceiling.js">
-  <link rel="modulepreload" href="src/data/ceiling-options.js">
   <link rel="modulepreload" href="src/services/validation.js">
   <link rel="modulepreload" href="src/services/budget-edit.js">
+  <link rel="modulepreload" href="src/services/gaps.js">
+  <link rel="modulepreload" href="src/services/snapping.js">
   <link rel="modulepreload" href="src/services/slots.js">
   <link rel="modulepreload" href="src/data/model-slots.js">
   <link rel="modulepreload" href="src/services/arrange.js">
@@ -135,7 +147,6 @@
   <link rel="modulepreload" href="src/components/plan/plan-view.js">
   <link rel="modulepreload" href="src/data/reference-image.js">
   <link rel="modulepreload" href="src/services/editing.js">
-  <link rel="modulepreload" href="src/services/snapping.js">
   <link rel="modulepreload" href="src/services/underlay.js">
   <link rel="modulepreload" href="src/services/database.js">
   <link rel="modulepreload" href="src/services/utilities.js">
@@ -153,10 +164,13 @@
   <link rel="modulepreload" href="src/components/plan/label-space.js">
   <link rel="modulepreload" href="src/components/plan/plan-labels.js">
   <link rel="modulepreload" href="src/components/plan/plan-openings.js">
+  <link rel="modulepreload" href="src/components/plan/plan-network.js">
   <link rel="modulepreload" href="src/state/store.js">
   <link rel="modulepreload" href="src/services/merge.js">
   <link rel="modulepreload" href="src/state/history.js">
   <link rel="modulepreload" href="src/components/plan/tool-options.js">
+  <link rel="modulepreload" href="src/components/loader.js">
+  <link rel="modulepreload" href="src/components/select.js">
   <link rel="modulepreload" href="src/components/theme.js">
   <link rel="modulepreload" href="src/components/toast.js">
   <link rel="modulepreload" href="src/services/storage.js">
@@ -174,6 +188,7 @@
   <link rel="modulepreload" href="src/components/dialogs/form-dialogs.js">
   <link rel="modulepreload" href="src/services/calibration.js">
   <link rel="modulepreload" href="src/components/dialogs/info-dialogs.js">
+  <link rel="modulepreload" href="src/components/dialogs/network-dialog.js">
   <link rel="modulepreload" href="src/components/dialogs/report-dialogs.js">
   <link rel="modulepreload" href="src/components/dialogs/survey-dialog.js">
   <link rel="modulepreload" href="src/pages/workshops.js">
@@ -201,22 +216,25 @@
   <link rel="modulepreload" href="src/components/render/models/chairs.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/sofabed.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/services/foldout.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/climate.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/cooling.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/counter.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/decor.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/plants.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/electric.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/glowlamps.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/household.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/kitchen.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/lamps.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/lights.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/shower.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/smallware.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/smart.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/sport.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/structure.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/tables.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/tech.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/terrace.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/textile.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/pose.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/workshop/cabinet-workshop.js">
@@ -239,6 +257,9 @@
   <link rel="modulepreload" href="src/services/budget-files.js">
   <link rel="modulepreload" href="src/services/pdf.js">
   <link rel="modulepreload" href="src/pages/offline.js">
+  <link rel="modulepreload" href="src/components/dialogs/update-dialog.js">
+  <link rel="modulepreload" href="src/data/release.js">
+  <link rel="modulepreload" href="src/services/updates.js">
   <link rel="modulepreload" href="src/pages/project-files.js">
   <link rel="modulepreload" href="src/services/drawing.js">
   <link rel="modulepreload" href="src/pages/projects.js">
@@ -267,6 +288,7 @@
   <link rel="modulepreload" href="src/components/render/models/hardware.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/railing.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/windows.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/network.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/trims.js" media="(min-width: 700px)">
@@ -292,6 +314,15 @@
   <script type="module" src="src/main.js"></script>
 </head>
 <body>
+<div id="boot" class="boot" data-state="on" role="status">
+  <svg class="boot__plan" viewBox="0 0 260 180" aria-hidden="true"><path d="M20 20H240V160H20ZM110 20V60M110 82V160M20 100H60M82 100H110M170 20V48M170 70V110M110 110H128M150 110H240M170 110V126M170 148V160"></path><path class="boot__ink" pathLength="1" d="M20 20H240V160H20ZM110 20V60M110 82V160M20 100H60M82 100H110M170 20V48M170 70V110M110 110H128M150 110H240M170 110V126M170 148V160"></path></svg>
+  <p class="boot__name">ATELIER 8</p>
+  <p class="boot__percent" id="bootPercent">0 %</p>
+  <p class="boot__text" id="bootText">Загружаю приложение</p>
+  <progress id="bootBar" max="1" value="0" aria-labelledby="bootText"></progress>
+  <button type="button" class="btn boot__skip" id="bootSkip" hidden>Открыть, не дожидаясь</button>
+</div>
+<script src="src/boot.js"></script>
 <div id="startupError" class="startup-error" role="alert" hidden>
   <p><strong>Редактор не запустился.</strong> Обновите страницу или откройте её в актуальной версии Chrome, Safari, Firefox или Edge.</p>
   <code></code>
@@ -448,6 +479,10 @@
           <button type="button" class="btn" data-command="budget"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#calculator"></use></svg><span>Рассчитать всю квартиру</span></button>
           <button type="button" class="btn" data-command="exportBudget"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#upload"></use></svg><span>Смета CSV</span></button>
         </div>
+        <h3 class="label">Сети и крепёж</h3>
+        <div class="stack">
+          <button type="button" class="btn" data-command="networks"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#socket"></use></svg><span>Электрика, трубы и крепления</span></button>
+        </div>
         <h3 class="label">Печать и чертежи</h3>
         <div class="stack">
           <button type="button" class="btn" data-command="pdf"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#printer"></use></svg><span>PDF в масштабе</span></button>
@@ -466,6 +501,7 @@
         <div class="field"><label for="themeSelect">Тема</label><select id="themeSelect"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
         <div class="field"><label for="qualitySelect">Качество 3D</label><select id="qualitySelect"><option value="auto">Подобрать по устройству</option><option value="high">Высокое</option><option value="mid">Среднее</option><option value="low">Быстрое</option><option value="simple">Без видеокарты</option></select></div>
         <button type="button" class="btn" data-command="help"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Как работать с планом</span></button>
+        <button type="button" class="btn" data-command="updates"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#sync"></use></svg><span>Обновления и установка</span></button>
         <button type="button" class="btn" data-command="onboarding"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Показать знакомство</span></button>
       </div>
     </div>

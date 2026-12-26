@@ -190,13 +190,6 @@ section > .btn {
   background: var(--surface);
   cursor: pointer;
 }
-input[type="range"] {
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
 .field input:out-of-range {
   border-color: var(--danger);
 }

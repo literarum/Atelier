@@ -1,7 +1,7 @@
 /** Строки сметы для предметов: готовое изделие, кухня по модулям, корпусная мебель по деталировке, столешницы и установка. */
 import { round, sum } from "../core/utils.js";
 import {
-  FRONT_KIND, FRONT_NAMES, NO_GUIDE, PRICED_MODELS, PRICED_TYPES, SCALED, SECTION_OF, WORK_BY_MODEL, WORK_BY_SUB, WORK_BY_TYPE, WORK_NAMES,
+  FRONT_KIND, FRONT_NAMES, NO_GUIDE, PRICED_MODELS, PRICED_TYPES, SCALED, SECTION_OF, UNPRICED_MODELS, WORK_BY_MODEL, WORK_BY_SUB, WORK_BY_TYPE, WORK_NAMES,
 } from "../data/budget-options.js";
 import { CATALOG_MAP, itemName } from "../data/catalog.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
@@ -43,7 +43,7 @@ export function objectLines(o, room, budget) {
   return [goods, ...tops, ...works];
 }
 function guideOf(item, [model, params], path) {
-  if (item.type === "custom" || NO_GUIDE.has(item.type)) return null;
+  if (item.type === "custom" || NO_GUIDE.has(item.type) || UNPRICED_MODELS.has(model)) return null;
   if (params.auto === "vanity") return "a:vanity";
   if (PRICED_TYPES.includes(item.type)) return `g:${item.type}`;
   return PRICED_MODELS.includes(model) ? `a:${model}` : `g:${path}`;

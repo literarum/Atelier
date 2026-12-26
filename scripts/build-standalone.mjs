@@ -41,7 +41,7 @@ export async function buildStandalone() {
   const sheets = (await readdir(new URL("assets/thumbs/", ROOT))).filter((name) => name.endsWith(".webp"));
   const thumbs = Object.fromEntries(await Promise.all(sheets.map(async (name) => [name.slice(0, -5), await dataUrl(`assets/thumbs/${name}`, "image/webp")])));
   const early = await text("src/theme-early.js");
-  const policy = `default-src 'none'; script-src ${hash(early)} ${hash(script)}; style-src ${hash(css)}; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`;
+  const policy = `default-src 'none'; script-src ${hash(early)} ${hash(script)}; style-src ${hash(css)}; img-src data: blob:; font-src data:; connect-src https://literarum.github.io; base-uri 'none'; form-action 'none'`;
 
   return page
     .replace(/(http-equiv="Content-Security-Policy" content=")[^"]*/, `$1${policy}`)

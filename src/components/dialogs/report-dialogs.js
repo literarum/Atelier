@@ -7,7 +7,6 @@ import { estimate } from "../../services/estimate.js";
 import { doorLeaf, hasLeaf, isSwinging, openingName } from "../../services/openings.js";
 import { normsOf } from "../../services/quantities.js";
 import { renovationReport } from "../../services/renovation.js";
-import { pointSchedule } from "../../services/utilities.js";
 import { act, number, read, table } from "./form-parts.js";
 
 export const scheduleDialog = (openings) => ({
@@ -25,19 +24,6 @@ export const scheduleDialog = (openings) => ({
 const hingeName = (o) => {
   if (!isSwinging(o) || o.style === "double") return "—";
   return o.axis === "v" ? (o.hinge === "end" ? "снизу" : "сверху") : o.hinge === "end" ? "справа" : "слева";
-};
-
-export const pointsDialog = (data) => {
-  const { rows, counts } = pointSchedule(data);
-  return {
-    title: "Электрика и сантехника",
-    action: "Закрыть",
-    wide: true,
-    body: html`
-      ${table("Количество точек", ["Точка", "Количество"], counts.map(([name, n]) => [name, `${n} шт.`]))}
-      ${table("Точки по помещениям", ["№", "Точка", "Помещение", "Высота", "Заметка"], rows.map((r) => [r.number, r.name, r.room, `${fmt(r.height)} м`, r.note || "—"]))}
-      <p>Это пожелания для мастера, а не проект: нагрузки, сечения и трассы здесь не считаются.</p>`,
-  };
 };
 
 /** @param onSelect (id, kind) — выделяет место замечания */

@@ -15,7 +15,7 @@ export function household(k, o, p) {
         Array.from({ length: 72 }, (_, i) => {
           const a = (i / 72) * TAU;
           const x = Math.cos(a) * w * 0.5;
-          return [x, Math.sin(a) * d * 0.5 * (x > 0 ? 1 - 0.6 * (x / (w / 2)) ** 2 : 1) * (Math.abs(Math.sin(a)) ** -0.24 || 1)];
+          return [x, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.76 * d * 0.5 * (x > 0 ? 1 - 0.6 * (x / (w / 2)) ** 2 : 1)];
         }),
         0.035,
         { r: 0.014, steps: 5 },

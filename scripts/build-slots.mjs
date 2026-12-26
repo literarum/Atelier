@@ -17,11 +17,13 @@ const slotsOf = (size, model) => {
   return Object.keys(SLOTS).filter((slot) => all.has(slot));
 };
 const byType = {};
+const moving = new Set();
 const byModel = {};
 const add = (name, slots) => (byModel[name] = [...new Set([...(byModel[name] ?? []), ...slots])]);
 for (const item of CATALOG) {
   const spec = furnish(newObject(item.type));
   const slots = slotsOf(spec.size, spec.model);
+  if (buildModel(spec.size, spec.model).moving.length) moving.add(item.type);
   byType[item.type] = slots.join(" ");
   add(spec.model[0], slots);
 }
@@ -51,7 +53,11 @@ function lines(list) {
 const TARGET = new URL("../src/data/model-slots.js", import.meta.url);
 const source = `/** Создано scripts/build-slots.mjs. Части моделей, для которых можно выбрать материал. */
 ${table("TYPE_SLOTS", "По типу предмета в исполнении из каталога.", byType)}${table("MODEL_SLOTS", "По виду модели во всех исполнениях.", byModel)}${table("POINT_SLOTS", "По виду точки электрики и сантехники.",
-  points)}`;
+  points)}/** Предметы, у которых есть подвижные части. */
+export const MOVING = new Set((
+${[...moving].reduce((rows, type) => (rows.at(-1).length + type.length > 180 ? [...rows, type] : [...rows.slice(0, -1), `${rows.at(-1)} ${type}`.trim()]), [""]).map((row) => `  "${row} "`).join(" +\n")}
+).trim().split(" "));
+`;
 // С ключом --check файл не переписывается: проверка сообщает, что каталог изменили, а список частей — нет.
 if (process.argv.includes("--check")) {
   if (source !== (await readFile(TARGET, "utf8"))) throw new Error("src/data/model-slots.js устарел. Выполните npm run slots");

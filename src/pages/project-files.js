@@ -9,7 +9,7 @@ import { downloadBlob, downloadText } from "../services/download.js";
 import { dxfFile, svgFile } from "../services/drawing.js";
 import { clearProject } from "../services/editing.js";
 import { imagePdf } from "../services/pdf.js";
-import { estimateCsv, scheduleCsv } from "../services/schedule.js";
+import { estimateCsv, networkCsv, scheduleCsv } from "../services/schedule.js";
 import { embedImage, extractImage } from "../services/underlay.js";
 import { normalizeProject, parseProject } from "../services/validation.js";
 
@@ -31,6 +31,10 @@ export class ProjectFiles {
   exportEstimate(result) {
     downloadText("atelier8-materials.csv", estimateCsv(result), "text/csv;charset=utf-8");
     this.studio.notify("Расчёт скачан");
+  }
+  exportNetworks() {
+    downloadText("atelier8-networks.csv", networkCsv(this.store.data), "text/csv;charset=utf-8");
+    this.studio.notify("Таблица сетей скачана");
   }
   exportDrawing(kind) {
     const { committed } = this.store;

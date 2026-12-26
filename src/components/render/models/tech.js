@@ -121,9 +121,9 @@ export function console_(k, o, p) {
     k.cyl("metal", [w * 0.4, y, -d * 0.34], 0.024, 0.028);
     return;
   }
-  k.box("main", [0, 0, 0], [w, h, d], p.kind === "router" ? 0.012 : 0.02, { steps: 5 });
-  k.box("dark", [0, h * 0.46, d / 2 - 0.003], [w * 0.94, 0.004, 0.005], 0.001);
-  if (p.kind === "router") for (const x of [-0.4, -0.13, 0.13, 0.4]) k.at([x * w, h * 0.6, -d / 2 + 0.006], () => k.box("main", [0, 0, 0], [0.013, 0.15, 0.01], 0.004), { rx: -10, rz: -x * 16 });
+  k.box("main", [0, 0, 0], [w, p.kind === "router" ? h * 0.2 : h, d], p.kind === "router" ? 0.012 : 0.02, { steps: 5 });
+  k.box("dark", [0, p.kind === "router" ? h * 0.1 : h * 0.46, d / 2 - 0.003], [w * 0.94, 0.004, 0.005], 0.001);
+  if (p.kind === "router") for (const x of [-0.4, -0.13, 0.13, 0.4]) k.at([x * w, h * 0.1, -d / 2 + 0.006], () => k.box("main", [0, 0, 0], [0.013, 0.15, 0.01], 0.004), { rx: -10, rz: -x * 16 });
 }
 
 export function projector(k, o, p) {

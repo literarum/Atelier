@@ -1,9 +1,10 @@
 /** Правки проекта. Каждая функция меняет переданную копию и бросает Error с понятным текстом. */
 import { COLORS, LIMITS, SETTING_RANGES } from "../core/constants.js";
-import { finite, isHexColor, round, uid } from "../core/utils.js";
+import { isHexColor, parseNumber, round, uid } from "../core/utils.js";
 import { CATALOG_MAP, DEFAULT_KITCHEN } from "../data/catalog.js";
 import { DEFAULT_FINISH } from "../data/materials.js";
 import { ceilingHeight, rehang } from "./ceiling.js";
+import { isGap, setGap } from "./gaps.js";
 import { contains } from "./geometry.js";
 import { endpoints, lineFields, lineOf, pointAt } from "./lines.js";
 import { checkOpening, doorLeaf, fitIntoWall, hasLeaf, markEstimated, openingError } from "./openings.js";
@@ -18,11 +19,6 @@ const PROJECT_TEXT = ["title", "address"];
 export const itemOf = (project, { kind, id }) =>
   (kind === "wall" ? allWalls(project) : project[COLLECTIONS[kind]]).find((item) => item.id === id);
 
-function parseNumber(raw) {
-  const value = String(raw).trim() === "" ? Number.NaN : Number(String(raw).replace(",", "."));
-  if (!finite(value)) throw Error("Введите числовое значение");
-  return value;
-}
 
 /** Поле без выделения относится к проекту, иначе — к выделенному элементу. */
 export function applyField(project, selection, field, raw) {
@@ -52,6 +48,8 @@ function applyItemField(project, selection, field, raw) {
     if (!isHexColor(raw)) throw Error("Некорректный цвет");
     const targets = selection.kind === "room" ? zoneParts(project.rooms, item) : [item];
     for (const target of targets) target.color = raw;
+  } else if (isGap(field)) {
+    setGap(project, item, field, raw);
   } else if (selection.kind === "opening") {
     applyOpeningField(project, item, field, parseNumber(raw));
   } else if (selection.kind === "room") {

@@ -14,6 +14,7 @@ export class SceneHost {
     this.dark = false;
     this.loading = null;
     this.shown = false;
+    this.frames = 0;
     document.querySelector(".scene-bar").addEventListener("click", ({ target }) => {
       const { angle } = target.closest("[data-angle]")?.dataset ?? {};
       if (!angle || !this.view) return;
@@ -64,6 +65,7 @@ export class SceneHost {
     this.view.resize();
   }
   #progress(value) {
+    this.#boot(value);
     if (value === this.value) return;
     this.value = value;
     if (value >= 1 || performance.now() - this.started > REVEAL_MS) this.shown = true;
@@ -72,6 +74,23 @@ export class SceneHost {
     loader.state = state;
     $("sceneProgress").value = value;
     if (state === "loading") $("sceneLoaderText").textContent = value ? STEPS.find(([limit]) => value <= limit)[1] : "Загружаю 3D";
+  }
+  /** Общий экран загрузки: он ждёт полной готовности, а не первого кадра. */
+  #boot(value) {
+    const { loader } = this.studio;
+    if (!loader.active) return;
+    this.frames += 1;
+    const [from, to] = this.opening ? [0, 1] : [0.45, 1];
+    if (value < 1) loader.set(from + (to - from) * value, value ? STEPS.find(([limit]) => value <= limit)[1] : "Загружаю 3D");
+    // Первый кадр после смены проекта ещё не знает о новой мебели.
+    else if (this.frames > 2 || !this.view) loader.finish();
+    else this.view.requestRender?.();
+  }
+  prepare(text) {
+    this.opening = true;
+    this.frames = 0;
+    this.studio.loader.start(text);
+    this.view.invalidate();
   }
   #onWalk(walking) {
     document.querySelector('[data-angle="walk"]').setAttribute("aria-pressed", walking);

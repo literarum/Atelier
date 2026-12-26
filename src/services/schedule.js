@@ -1,8 +1,11 @@
 /** Экспликация помещений и проёмов в CSV для Excel с русской локалью. */
 import { millimetres, round } from "../core/utils.js";
+import { itemName } from "../data/catalog.js";
+import { mountRows } from "./mounting.js";
 import { doorLeaf, openingName } from "./openings.js";
 import { pointSchedule } from "./utilities.js";
 import { clearFloor } from "./walls.js";
+import { pipePlan, wiringPlan } from "./wiring.js";
 import { indoorArea, zoneRows } from "./zones.js";
 
 /** Значение, начинающееся с =, +, @, - или табуляции, Excel выполнил бы как формулу. */
@@ -47,3 +50,16 @@ export const estimateCsv = ({ rooms, totals }) => csv([
   ["Помещение", "Пол м²", "Стены м²", "Плинтус м"],
   ...rooms.map((r) => [r.name, areaCell(r.floorArea), areaCell(r.wallArea), number(r.plinth, 2)]),
 ]);
+
+/** Линии щита, трубы и крепёж одной таблицей для мастера. */
+export function networkCsv(data) {
+  const { lines } = wiringPlan(data);
+  const comma = (v) => String(v).replace(".", ",");
+  return csv([
+    ["Линия", "Точек", "Мощность, кВт", "Ток, А", "Автомат, А", "Кабель", "Длина, м", "Потери, %"], ...lines.map((l) => [l.name, l.points.length, comma(l.kw), comma(l.amps), l.breaker || "", l.cable,
+      comma(l.length), comma(l.drop)]),
+    [], ["Труба", "Диаметр, мм", "Длина, м", "Перепад, м"], ...pipePlan(data).rows.map((r) => [r.name, r.size, comma(r.length), comma(r.fall ?? "")]),
+    [], ["Предмет", "Вес, кг", "Точек", "На точку, кг", "Крепёж", "Высота, м", "Как крепить"], ...mountRows(data).map(({ o, mount: m }) => [itemName(o), comma(m.mass), m.points.length, comma(m.each), m.fastener,
+      comma(m.height), m.note]),
+  ]);
+}

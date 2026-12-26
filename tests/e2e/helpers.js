@@ -51,7 +51,7 @@ export async function pool(checks) {
 }
 
 /** Открывает редактор и собирает ошибки страницы: любой тест вправе потребовать, чтобы их не было. */
-export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, quality = "simple", ...context } = {}) {
+export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, quality = "simple", loading = false, ...context } = {}) {
   const page = await (await browser.newContext({
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
@@ -73,9 +73,16 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   if (init) await page.addInitScript(init.script, init.arg);
   await page.goto(url);
   await ready(page);
+  // Экран загрузки ждёт полного света в 3D: сценарии, которым это не нужно, входят раньше, как и человек по кнопке.
+  if (!loading) await skipLoader(page);
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+
+export const skipLoader = (page) => page.evaluate(() => import(new URL("src/main.js", document.baseURI)).then(({ studio }) => {
+  studio?.loader.finish({ skipped: true });
+  if (studio) document.getElementById("boot").hidden = true;
+}));
 
 /** Доступ к состоянию через импорт модуля, а не через глобальную переменную. Строка, а не eval: его запрещает CSP. */
 export const inStudio = (page, fn, arg = null) =>

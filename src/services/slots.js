@@ -1,5 +1,5 @@
 /** Из каких частей состоит предмет, проём или точка сетей и чем каждая отделана. */
-import { MODEL_SLOTS, POINT_SLOTS, TYPE_SLOTS } from "../data/model-slots.js";
+import { MODEL_SLOTS, MOVING, POINT_SLOTS, TYPE_SLOTS } from "../data/model-slots.js";
 import { OPENING_SLOTS } from "../data/opening-options.js";
 import { FALLBACK, SLOT_NAMES, SLOTS } from "../data/options.js";
 import { DEFAULT_FINISH, LEGACY_NAMES } from "../data/materials.js";
@@ -14,6 +14,8 @@ const row = (slot, [label, purpose], choice, usual) => {
   const color = choice?.color && choice.color !== surface.color ? choice.color : "";
   return { slot, label, purpose, id, color, name: color ? `${surface.name}, свой цвет` : surface.name };
 };
+/** Открывается, раскладывается или включается. */
+export const moves = (o) => MOVING.has(o.type) || Boolean(o.build);
 /** Части собранной мебели, которые есть, только если их добавили. */
 const PRESENT = {
   top: (build) => build.top > 0, legs: (build) => build.base === "legs", cane: (build) => build.style === "cane",

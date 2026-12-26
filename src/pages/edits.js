@@ -145,6 +145,13 @@ export class Edits {
   setMaterial(selection, target, slot, choice) {
     return this.#apply((project) => void setMaterial(project, selection, target, slot, choice));
   }
+  setWiring(patch) {
+    return this.#apply((project) => void (project.wiring = { ...project.wiring, ...patch }));
+  }
+  /** Недостающие точки сетей ставятся одной правкой: её можно отменить целиком. */
+  addPoints(list) {
+    return this.#apply((project) => void project.points.push(...list.map(newPoint)));
+  }
   setCeiling(id, over) {
     return this.#apply((project) => void setCeiling(project, itemOf(project, { kind: "room", id }), over));
   }
@@ -219,7 +226,8 @@ export class Edits {
   nudge([dx, dy], multiplier) {
     const { selection, selected, data } = this.store;
     if (!selected) return false;
-    const step = data.settings.grid * multiplier;
+    // Точный шаг — один миллиметр, обычный — ячейка сетки.
+    const step = multiplier ? data.settings.grid * multiplier : 0.001;
     const mergeKey = `nudge:${selection.id ?? selection.ids}`;
     if (this.#objects.length) return this.#changeObjects((objects) => moveObjects(objects, dx * step, dy * step), { mergeKey });
     if (selection.kind === "opening") {
@@ -355,6 +363,8 @@ const CONTROLS = {
     setFit("trim", item, "trim", key, value, trimUsual(item));
     setZone(project, item, "trim", item.trim);
   },
+  mirror: (item, value) => setOptional(item, "mirror", value),
+  open: (item, value) => setOptional(item, "open", value),
   lit: (item, value) => setOptional(item, "off", !value),
   param(item, raw, project, key) {
     const spec = optionsOf(modelOf(item)[0], modelOf(item)[1].kind).find(([k]) => k === key)[2];

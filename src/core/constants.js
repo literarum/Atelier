@@ -107,6 +107,9 @@ export const LAYERS = Object.freeze([
   ["dimensions", "Размеры помещений"],
   ["notes", "Размерные линии"],
   ["utilities", "Электрика и сантехника"],
+  ["wiring", "Кабели и трубы"],
+  ["mounts", "Точки крепления"],
+  ["ceilings", "Потолочный свет"],
   ["clearance", "Место для пользования"],
   ["reference", "Подложка чертежа"],
 ]);
@@ -126,7 +129,7 @@ export const SETTING_RANGES = Object.freeze({
 export const DEFAULT_SETTINGS = Object.freeze({
   wallHeight: 2.5, wallThickness: 0.14, grid: 0.05, snap: true, dimensions: false, walls: true, furniture: true,
   labels: true, openings: true, ceiling: false, notes: true, reference: false, cutaway: true, materials: true,
-  utilities: true, clearance: false, xray: true, sun: false, lamps: false, phase: "plan",
+  utilities: true, wiring: false, mounts: false, ceilings: true, clearance: false, xray: true, sun: false, lamps: false, phase: "plan",
   north: 0, latitude: 54, month: 6, hour: 12, passage: 0.7,
 });
 

@@ -6,7 +6,6 @@
 .budget {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .budget > * {
   max-width: 1120px;

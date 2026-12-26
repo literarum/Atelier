@@ -64,3 +64,9 @@ export function luminance(hex) {
   const [r, g, b] = hexToRgb(hex);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+
+export function parseNumber(raw) {
+  const value = String(raw).trim() === "" ? Number.NaN : Number(String(raw).replace(",", "."));
+  if (!finite(value)) throw Error("Введите числовое значение");
+  return value;
+}

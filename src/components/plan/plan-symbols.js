@@ -2,7 +2,7 @@
 import { shapeOf } from "../../data/catalog.js";
 import { CUT_MAP } from "../../data/worktop-options.js";
 import { modelOf, topOf } from "../../services/furnish.js";
-import { cornerSeat } from "../../services/occupancy.js";
+import { cornerSeat, foldout } from "../../services/foldout.js";
 import { contour, cutRing } from "../../services/worktop.js";
 import { KITCHEN_SYMBOLS } from "./kitchen-symbols.js";
 import { tracePolygon } from "./plan-floors.js";
@@ -257,14 +257,28 @@ function drawCuts(ctx, { cuts }) {
 }
 
 /** Угловой диван занимает не весь габарит, поэтому его контур — буква «Г». */
-function cornerSofaPath(ctx, w, d) {
-  const seat = cornerSeat({ w, d });
+function cornerSofaPath(ctx, o) {
+  const { w, d } = o;
+  const seat = cornerSeat(o);
   ctx.beginPath();
   [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + seat], [-w / 2 + seat, -d / 2 + seat], [-w / 2 + seat, d / 2], [-w / 2, d / 2]]
     .forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
 
+/** Разложенный диван — пунктиром: сразу видно, помещается ли спальное место. */
+function drawUnfolded(ctx, o, { palette, px }) {
+  const bed = foldout(o);
+  if (!bed) return;
+  ctx.save();
+  ctx.setLineDash([4 * px, 4 * px]);
+  ctx.lineWidth = px;
+  ctx.globalAlpha *= 0.6;
+  ctx.strokeStyle = palette.ink;
+  box(ctx, -o.w / 2 - bed.side, -o.d / 2 - bed.back, o.w + bed.side * 2, o.d + bed.back + bed.front, 0.05);
+  ctx.stroke();
+  ctx.restore();
+}
 /** @param look {{palette, px, selected}} */
 export function drawFurniture(ctx, o, { palette, px, selected }) {
   const shape = shapeOf(o);
@@ -273,11 +287,13 @@ export function drawFurniture(ctx, o, { palette, px, selected }) {
   ctx.save();
   ctx.translate(o.x, o.y);
   ctx.rotate((o.rotation * Math.PI) / 180);
+  drawUnfolded(ctx, o, { palette, px });
+  if (o.mirror) ctx.scale(-1, 1);
   const top = topOf(o);
   const round = ROUND.has(shape) || (["table", "rug"].includes(shape) && ["round", "oval", "blob"].includes(modelOf(o)[1].shape));
   if (top && ["worktop", "table", "desk", "roundtable"].includes(shape)) worktopPath(ctx, top);
   else if (round) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
-  else if (shape === "cornersofa") cornerSofaPath(ctx, o.w, o.d);
+  else if (shape === "cornersofa") cornerSofaPath(ctx, o);
   else if (TANK.has(shape)) box(ctx, -o.w / 2, -o.d / 2, o.w, o.d * 0.26, 0.03);
   else box(ctx, -o.w / 2, -o.d / 2, o.w, o.d, Math.min(0.08, o.w / 7, o.d / 7));
   if (overhead) ctx.globalAlpha *= 0.35;

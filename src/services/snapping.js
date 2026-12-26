@@ -43,8 +43,8 @@ export function snapBox(box, data, ignored, magnet) {
   return { dx: x?.shift, dy: y?.shift, guides };
 }
 
-/** Свободное расстояние от габарита до ближайшей стены или предмета в четыре стороны. */
-export function clearances(box, data, ignored) {
+/** Свободное расстояние от габарита до ближайшей стены или предмета в четыре стороны. least — с какого зазора считать, что он есть. */
+export function clearances(box, data, ignored, least = 0.005) {
   const obstacles = [...wallRects(data), ...data.objects.filter((o) => !ignored.has(o.id) && blocksDoor(o)).map(footprint)];
   const [cx, cy] = [box.x + box.w / 2, box.y + box.d / 2];
   const ray = (key, size, other, otherSize, center, sign) => {
@@ -52,14 +52,14 @@ export function clearances(box, data, ignored) {
     const distances = obstacles
       .filter((o) => o[other] < center && o[other] + o[otherSize] > center)
       .map((o) => (sign > 0 ? o[key] - from : from - o[key] - o[size]))
-      .filter((d) => d > 0.005);
-    const distance = Math.min(...distances);
+      .filter((d) => (least ? d > least : d > -0.02));
+    const distance = Math.max(Math.min(...distances), least ? -Infinity : 0);
     return Number.isFinite(distance) ? { from, to: from + sign * distance, distance: round(distance) } : null;
   };
   return [
     ...[-1, 1].map((sign) => ({ hit: ray("x", "w", "y", "d", cy, sign), axis: "x", at: cy })),
     ...[-1, 1].map((sign) => ({ hit: ray("y", "d", "x", "w", cx, sign), axis: "y", at: cx })),
   ].filter((r) => r.hit).map(({ hit, axis, at }) => (axis === "x"
-    ? { x1: hit.from, x2: hit.to, y1: at, y2: at, distance: hit.distance }
-    : { x1: at, x2: at, y1: hit.from, y2: hit.to, distance: hit.distance }));
+    ? { axis, x1: hit.from, x2: hit.to, y1: at, y2: at, distance: hit.distance }
+    : { axis, x1: at, x2: at, y1: hit.from, y2: hit.to, distance: hit.distance }));
 }

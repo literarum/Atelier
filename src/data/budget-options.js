@@ -67,6 +67,7 @@ export const WORK_NAMES = Object.freeze({
 export const SECTION_OF = Object.freeze({
   Гостиная: "furniture", Спальня: "furniture", Детская: "furniture", Столовая: "furniture", Хранение: "furniture", Прихожая: "furniture", Кабинет: "furniture", Балкон: "furniture",
   Кухня: "tech", "Кухня/Гарнитуры": "kitchen", "Кухня/Отдельные модули": "kitchen", "Кухня/Мойки": "kitchen", "Кухня/Столешницы": "kitchen",
+  Стройка: "rebuild", "Санузел/Мелочи": "decor", "Санузел/Мелочи для ванной": "decor", "Кухня/Посуда и мелочи": "decor", "Прихожая/Мелочи у входа": "decor", "Балкон/Растения и отдых": "decor", "Балкон/Покрытия": "decor",
   Санузел: "plumbing", "Санузел/Мебель": "furniture", "Санузел/Стирка и сушка": "tech", Техника: "tech", Климат: "tech", Освещение: "light", Текстиль: "decor", Декор: "decor", "Мои предметы": "other",
 });
 /** Работы по виду модели. Точнее, чем по разделу каталога. */
@@ -85,6 +86,8 @@ export const SCALED = Object.freeze({ "Хранение/Шкафы-купе": "w
 /** Модели, для которых ориентир в прайсах задан видом техники, а не разделом каталога. */
 export const PRICED_MODELS = Object.freeze(["fridge", "washer", "dishwasher", "hob", "oven", "hood", "microwave", "tv", "boiler", "bathtub", "shower", "toilet", "faucet", "towelrail"]);
 /** Предметы со своим ориентиром по коду каталога. */
+/** Модели, к которым ориентир раздела не относится: светильники особой формы, конструкции, мелочи. */
+export const UNPRICED_MODELS = new Set(["structure", "smallware", "terrace", "gizmo"]);
 export const PRICED_TYPES = Object.freeze(["aircon", "robot"]);
 /** Стоят в том же разделе каталога, но устроены иначе, поэтому общий ориентир к ним не относится. */
 export const NO_GUIDE = new Set([

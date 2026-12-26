@@ -57,7 +57,6 @@
   padding: var(--space-4) var(--space-4) calc(var(--space-6) + var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 #inspectorBody > section + section,
 #catalogList > section + section {

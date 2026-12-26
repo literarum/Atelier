@@ -95,8 +95,9 @@ jobs:
       # Публикуется только сайт: без тестов, документации и служебных файлов.
       - run: |
           mkdir _site
-          cp -r index.html 404.html site.webmanifest sitemap.xml sw.js assets src vendor _site/
-          cp dist/atelier8-standalone.html _site/
+          cp -r index.html 404.html site.webmanifest sitemap.xml sw.js version.json assets src vendor _site/
+          mkdir _site/download
+          cp dist/atelier8-standalone.html _site/download/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
       - id: deploy

@@ -1,0 +1,75 @@
+/* Экран загрузки: план квартиры вычерчивается по мере готовности. */
+.boot {
+  --done: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface-2);
+  text-align: center;
+  transition: opacity 600ms var(--ease-in-view), visibility 0s 600ms;
+}
+.boot[data-state="off"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.boot__plan {
+  width: min(260px, 62vw);
+  height: auto;
+  margin-bottom: var(--space-3);
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.boot__plan .boot__ink {
+  stroke: var(--ink);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--done));
+  transition: stroke-dashoffset var(--slow) var(--ease-in-view);
+}
+.boot__name {
+  font-size: var(--text-s);
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+.boot__percent {
+  font-size: 2.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.boot__text {
+  min-height: 1.45em;
+  color: var(--ink-3);
+  font-size: var(--text-s);
+}
+.boot progress {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.boot__skip {
+  min-height: var(--control);
+}
+.boot__skip[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+@media (max-height: 380px) {
+  .boot__plan {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot,
+  .boot__plan .boot__ink {
+    transition: none;
+  }
+}

@@ -1,22 +1,128 @@
-/** Работа без сети: сервис-воркер хранит файлы приложения, проект и так лежит в браузере. */
-export function registerOffline(studio) {
-  const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
-  // В автономном файле воркер невозможен, а при разработке он показывал бы старый код.
-  if (!("serviceWorker" in navigator) || !location.protocol.startsWith("http") || (isLocal && !location.search.includes("offline"))) return;
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloading) return;
-    reloading = true;
-    studio.autosave.flush();
-    location.reload();
-  });
-  navigator.serviceWorker.register("sw.js").then((registration) => {
-    const offer = (worker) => worker && hadController && studio.notify("Доступна новая версия редактора.", { label: "Обновить", run: () => worker.postMessage("activate") });
-    offer(registration.waiting);
-    registration.addEventListener("updatefound", () => {
-      const worker = registration.installing;
-      worker?.addEventListener("statechange", () => worker.state === "installed" && offer(worker));
+/** Обновления и работа без сети: сервис-воркер хранит файлы приложения, проект и так лежит в браузере. */
+import { updateBody, updateDialog } from "../components/dialogs/update-dialog.js";
+import { downloadUrl, isStandalone, latestRelease } from "../services/updates.js";
+
+const EVERY_MS = 60 * 60 * 1000;
+
+export class Updates {
+  constructor(studio) {
+    this.studio = studio;
+    this.standalone = isStandalone();
+    this.state = {
+      name: "idle", at: 0, progress: 0, release: null, error: "", auto: studio.preferences.autoUpdate ?? true, standalone: this.standalone,
+      installable: false, installed: matchMedia("(display-mode: standalone)").matches, offline: false,
+    };
+    addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      this.prompt = event;
+      this.#set({ installable: true });
     });
-  }).catch((error) => console.info("Режим без сети недоступен:", error.message));
+    addEventListener("appinstalled", () => this.#set({ installable: false, installed: true }));
+    this.#register();
+    if (this.enabled) this.#watch();
+  }
+  /** На адресе разработчика воркер показывал бы старый код, поэтому там он включается только параметром. */
+  get enabled() {
+    const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+    return !this.standalone && "serviceWorker" in navigator && location.protocol.startsWith("http") && !(isLocal && !location.search.includes("offline"));
+  }
+  #watch() {
+    const due = () => this.state.auto && !document.hidden && navigator.onLine && Date.now() - this.state.at > EVERY_MS;
+    const look = () => due() && this.check({ quiet: true });
+    setInterval(look, EVERY_MS / 6);
+    addEventListener("online", look);
+    document.addEventListener("visibilitychange", look);
+  }
+  #register() {
+    if (!this.enabled) return;
+    const { serviceWorker } = navigator;
+    const hadController = Boolean(serviceWorker.controller);
+    this.#set({ offline: hadController });
+    let reloading = false;
+    serviceWorker.addEventListener("controllerchange", () => {
+      this.#set({ offline: true });
+      if (!hadController || reloading) return;
+      reloading = true;
+      this.studio.autosave.flush();
+      location.reload();
+    });
+    serviceWorker.addEventListener("message", ({ data }) => {
+      if (data?.type === "progress" && hadController) this.#set({ name: "loading", progress: data.done / data.total });
+    });
+    serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registration) => {
+      this.registration = registration;
+      const offer = (worker) => {
+        if (!worker || !hadController) return;
+        this.waiting = worker;
+        this.#set({ name: "ready" });
+        this.studio.notify("Обновление загружено.", { label: "Что нового", run: () => this.open() });
+        this.#release().catch(() => null);
+      };
+      offer(registration.waiting);
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => worker.state === "installed" && offer(worker));
+      });
+    }).catch((error) => console.info("Режим без сети недоступен:", error.message));
+  }
+  async #release() {
+    const release = await latestRelease();
+    this.#set({ release, at: Date.now() });
+    return release;
+  }
+  #set(patch) {
+    Object.assign(this.state, patch);
+    if (this.opened) this.studio.dialog.update(updateBody(this.state));
+  }
+
+  /** Проверить сейчас. quiet — проверка по расписанию: о неудаче не сообщает. */
+  async check({ quiet = false } = {}) {
+    if (["checking", "loading", "ready"].includes(this.state.name)) return;
+    const before = this.state.name;
+    if (!quiet) this.#set({ name: "checking" });
+    try {
+      const release = await this.#release();
+      const found = await this.registration?.update();
+      if (found?.waiting || found?.installing) this.#set({ name: found.waiting ? "ready" : "loading" });
+      else if (release.newer && !this.registration) this.#set({ name: this.standalone ? "file" : "idle" });
+      else this.#set({ name: "latest" });
+    } catch (error) {
+      this.#set(quiet ? { name: before } : { name: "offline", error: navigator.onLine ? error.message : "нет сети" });
+    }
+  }
+  open() {
+    const { studio } = this;
+    studio.dialog.open({
+      ...updateDialog(this.state, {
+        check: () => this.check(),
+        apply: () => this.waiting?.postMessage("activate"),
+        auto: (auto) => {
+          this.state.auto = auto;
+          studio.savePreference("autoUpdate", auto);
+        },
+        backup: () => studio.files.exportJson(),
+        download: () => this.#download(),
+        install: () => this.#install(),
+        repair: () => this.#repair(),
+      }),
+      onClose: () => (this.opened = false),
+    });
+    this.opened = true;
+  }
+  #download() {
+    const link = Object.assign(document.createElement("a"), { href: downloadUrl(), download: "atelier8-standalone.html", rel: "noopener" });
+    link.click();
+  }
+  async #install() {
+    await this.prompt?.prompt();
+    this.prompt = null;
+    this.#set({ installable: false });
+  }
+  /** Чистая установка: файлы приложения удаляются и загружаются снова, проекты остаются. */
+  async #repair() {
+    this.studio.autosave.flush();
+    for (const key of await caches.keys()) if (key.startsWith("atelier8-")) await caches.delete(key);
+    await this.registration?.unregister();
+    location.reload();
+  }
 }

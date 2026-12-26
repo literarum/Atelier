@@ -1,0 +1,79 @@
+/** Чем и куда крепить предмет: оценка веса, точки крепления на стене или потолке, подходящий крепёж. */
+import { round } from "../core/utils.js";
+import { FASTENERS } from "../data/electric-options.js";
+import { ceilingHeight, isHung } from "./ceiling.js";
+import { modelOf } from "./furnish.js";
+import { contains, footprint } from "./geometry.js";
+import { activeWalls, wallAtPoint, wallThickness } from "./walls.js";
+
+/** Вес предмета с содержимым, кг. Это оценка по габаритам: точный вес пишут в паспорте. */
+const MASS = {
+  tv: ({ w, h }) => 22 * w * h, boiler: ({ w, d, h }) => 20 + w * d * h * 620, conditioner: ({ w }) => 11 * w, hood: ({ w, h }) => 9 + 12 * w * h, radiator: ({ w, h }) => 32 * w * h, towelrail: ({ w,
+    h }) => 9 * w * h + 3,
+  mirror: ({ w, h }) => 13 * w * h, picture: ({ w, h }) => 5 * w * h + 0.5, cabinet: ({ w, d, h }) => 12 * (w * h + 2 * d * h + 3 * w * d) + 110 * w * d * h, kitchenrun: ({ w }) => w * 95,
+  pendant: ({ w, h }) => 1.5 + 6 * w * h, glowlamp: ({ w, h }) => 0.4 + 4 * w * h, ceilinglamp: ({ w, d }) => 0.4 + 6 * w * d, sconce: () => 1.2, basin: ({ w, d }) => 60 * w * d, faucet: () => 1.5, toilet: () => 25,
+  structure: ({ w, d, h }) => w * d * h * 900, fan: () => 6, breezer: () => 6, household: () => 5, decor: ({ w, d }) => 4 + 60 * w * d,
+};
+const massOf = (o, name) => round(o.mass ?? MASS[name]?.(o) ?? 3 + 40 * o.w * o.d * o.h, 1);
+
+/** Стена позади предмета: у неё и сверлят. */
+function wallBehind(o, data) {
+  const a = (o.rotation * Math.PI) / 180;
+  const back = [o.x + Math.sin(a) * (o.d / 2), o.y - Math.cos(a) * (o.d / 2)];
+  const wall = wallAtPoint(...back, activeWalls(data));
+  return wall && wall.dist < 0.12 + wallThickness(wall, data.settings) ? wall : null;
+}
+/** Разметка по видам: [доля ширины от центра, доля высоты] каждой точки. */
+const pairs = (x, ...rows) => rows.flatMap((y) => [[-x, y], [x, y]]);
+const MARKS = {
+  tv: pairs(0.18, 0.36, 0.64), boiler: pairs(0.28, 0.86), conditioner: [...pairs(0.38, 0.85), ...pairs(0.2, 0.5)], hood: pairs(0.3, 0.92), radiator: pairs(0.34, 0.12, 0.88), towelrail: pairs(0.44, 0.1, 0.9),
+    sconce: pairs(0.2, 0.5),
+  basin: pairs(0.24, 0.62), mirror: pairs(0.3, 0.92), picture: pairs(0.3, 0.94), cabinet: pairs(0.44, 0.94), kitchenrun: pairs(0.46, 0.97), toilet: pairs(0.25, 0.5),
+};
+
+/** Мелочи стоят на полках, а не висят. */
+const STANDING = new Set(["faucet", "gadget", "smallware", "kettle", "coffeemaker", "toaster", "mixer", "multicooker", "microwave", "airfryer", "laptop", "monitor", "vase", "tablelamp", "plant", "hob"]);
+/** Под предметом стоит другой: он опирается, а не висит. */
+const restsOn = (o, data) => data.objects.some((q) => q !== o && Math.abs((q.z ?? 0) + q.h - (o.z ?? 0)) < 0.12 && !isHung(q) && contains(footprint(q), o.x, o.y));
+
+/** @returns {{kind, mass, points, each, fastener, note, wall, height} | null} kind: wall, ceiling, tip — страховка от опрокидывания */
+export function mountOf(o, data) {
+  const [name, params] = modelOf(o);
+  const mass = massOf(o, name);
+  const z = o.z ?? 0;
+  const top = z + o.h;
+  const room = data.rooms.find((r) => contains(r, o.x, o.y));
+  if (isHung(o) || (name === "structure" && params.kind === "beam")) {
+    const slab = data.settings.wallHeight;
+    const gap = room ? round(slab - ceilingHeight(data.settings, room), 3) : 0;
+    const stretch = gap > 0;
+    const n = name === "structure" ? 4 : mass > 8 ? 4 : 2;
+    return {
+      kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? "Клиновой анкер 8×80 в плиту" : "Дюбель 6×40 в плиту",
+      note: stretch ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.`
+        : "Светильник держит крюк или планка в плите, а не провод. Концы провода выводят на 10–15 см.",
+    };
+  }
+  const wall = wallBehind(o, data);
+  const hung = z > 0.06 && wall && !STANDING.has(name) && !restsOn(o, data);
+  const tip = !hung && wall && (name === "cabinet" || name === "fridge") && o.h > 1.3 && o.h > o.d * 2.4;
+  const run = name === "kitchenrun" && wall;
+  if (!hung && !tip && !run) return null;
+  const spots = tip ? pairs(0.4, 0.97) : (MARKS[name] ?? pairs(0.3, 0.9));
+  const [main, small, note] = FASTENERS[wall.material ?? ""] ?? FASTENERS[""];
+  return {
+    kind: tip ? "tip" : "wall", mass, wall, each: round(mass / spots.length, 1), fastener: mass > 12 || tip ? main : small, height: round(run ? o.h - 0.06 : z + o.h * Math.max(...spots.map(([, y]) => y)), 3),
+    points: spots.map(([x, y]) => place(o, x * o.w, run ? top - 0.06 : z + y * o.h)), note: tip ? `Высокую мебель притягивают к стене уголками, иначе она может опрокинуться. ${note}` : note,
+  };
+}
+const place = (o, x, z) => {
+  const a = (o.rotation * Math.PI) / 180;
+  const y = -o.d / 2;
+  return [round(o.x + x * Math.cos(a) - y * Math.sin(a), 4), round(o.y + x * Math.sin(a) + y * Math.cos(a), 4), round(z, 4), o.rotation];
+};
+const ring = (o, n, z) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2;
+  const r = Math.min(0.06, o.w / 3);
+  return [round(o.x + Math.cos(a) * r, 4), round(o.y + Math.sin(a) * r, 4), round(z, 4), null];
+});
+export const mountRows = (data) => data.objects.map((o) => ({ o, mount: mountOf(o, data) })).filter(({ mount }) => mount);
