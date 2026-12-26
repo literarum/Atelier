@@ -1,1 +1,23 @@
-{"name":"atelier-8","private":true,"type":"module"}
+{
+  "name": "atelier-8",
+  "version": "5.0.0",
+  "description": "Редактор планировки квартиры в 2D и 3D без сервера",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "node --test \"tests/e2e/*.test.js\"",
+    "preload": "node scripts/update-preload.mjs",
+    "build": "node scripts/build-standalone.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0"
+  }
+}
