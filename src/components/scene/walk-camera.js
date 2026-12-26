@@ -70,6 +70,11 @@ export class WalkCamera {
     return this.blocks.some((o) => (o.type ? gapTo(o, x, z) : distanceToBox(o, x, z)) < radius);
   }
 
+  /** Можно ли стоять в точке при открытых дверях: по этому строится маршрут автообзора. */
+  isFree(x, z, radius) {
+    return this.data.rooms.some((room) => contains(room, x, z)) && !this.#blocked(x, z, radius);
+  }
+
   look(dx, dy) {
     this.yaw -= dx * LOOK_SPEED;
     this.pitch = clamp(this.pitch + dy * LOOK_SPEED * (this.options.invert ? -1 : 1), -MAX_PITCH, MAX_PITCH);

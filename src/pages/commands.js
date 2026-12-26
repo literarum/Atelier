@@ -66,6 +66,7 @@ export class Commands {
       costSelection: () => studio.finance.openSelection(),
       costLine: ({ key }) => studio.finance.openLine(key),
       exportBudget: () => studio.finance.exportCsv(),
+      tour: () => studio.sceneHost.tour(),
       renovation: () => this.#renovation(),
       openingSchedule: () => dialog.open(scheduleDialog(this.data.openings)),
       networks: () => this.#networks(),

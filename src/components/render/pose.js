@@ -39,6 +39,19 @@ export function linked(list, part) {
   const { group } = list[part].part.motion;
   return group ? list.filter((m) => m.part.motion.group === group) : [list[part]];
 }
+/** Что предмет умеет показать: дверцы по одной, выдвижное содержимое и включение. */
+export function showable(list = []) {
+  const groups = (test) => {
+    const seen = new Set();
+    return list.flatMap((m, i) => {
+      const { motion } = m.part;
+      if (!test(motion) || motion.kind === "stay" || (motion.group && seen.has(motion.group))) return [];
+      if (motion.group) seen.add(motion.group);
+      return [linked(list, i)];
+    });
+  };
+  return { fronts: groups((m) => !m.inside && m.group !== "run"), inner: groups((m) => m.inside && m.kind === "slide"), run: list.filter((m) => m.part.motion.group === "run") };
+}
 /** Дверца или ящик: то, что открывает внутренности. */
 const opens = ({ part: { motion } }) => !motion.inside && motion.group !== "run" && motion.kind !== "stay";
 /** Видна ли часть, когда весь предмет открыт на share. */

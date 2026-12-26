@@ -1,6 +1,9 @@
 /** Загружает 3D, когда оно впервые понадобилось: на телефоне это экономит трафик и время запуска. */
 import { $ } from "../core/dom.js";
+import { tourDialog } from "../components/dialogs/tour-dialog.js";
 import { downloadBlob } from "../services/download.js";
+import { tourOptions } from "../services/tour.js";
+import { mainPart } from "../services/zones.js";
 
 /** Если свет считается дольше, вид показывается как есть и уточняется на глазах. */
 const REVEAL_MS = 14000;
@@ -102,6 +105,31 @@ export class SceneHost {
     this.#status(touch ? "Джойстик — идти, протягивание — осматриваться" : "W A S D — идти, протягивание — осматриваться, E — открыть");
     this.hint = setTimeout(() => this.#status(""), HINT_MS);
     this.studio.savePreference("walked", true);
+  }
+  /** Автообзор: настройки, затем проход по квартире на весь вид. */
+  async tour() {
+    const { studio } = this;
+    const rooms = studio.store.data.rooms.filter((r, i, all) => mainPart(all, r) === r);
+    if (!rooms.length) {
+      studio.notify("Сначала создайте помещение");
+      return;
+    }
+    if (!["split", "scene"].includes(studio.view)) studio.setView("scene");
+    await this.load();
+    studio.dialog.open(tourDialog({
+      options: tourOptions(studio.preferences.tour), rooms,
+      estimate: (options) => {
+        const { seconds, stops, missed } = this.view.walk.planTour(options);
+        return { seconds, missed, stops: stops.length };
+      },
+      start: (options) => {
+        studio.savePreference("tour", options);
+        studio.setView("scene");
+        studio.panels.closeAll();
+        if (!this.view.walking) this.view.show("walk");
+        this.view.walk.startTour(options);
+      },
+    }));
   }
   /** Чистовой снимок с того места, где стоит человек. */
   async photo() {

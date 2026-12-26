@@ -155,7 +155,10 @@ export class SceneView {
           return;
         }
         this.flight = null;
-        if (this.walking) this.walk.camera.look(dx, dy);
+        if (this.walking) {
+          this.walk.takeOver();
+          this.walk.camera.look(dx, dy);
+        }
         else if (p.button === SECONDARY_BUTTON || p.shift) this.orbit.pan(dx, dy);
         else this.orbit.rotate(dx, dy);
         this.#userMove();
@@ -351,7 +354,8 @@ export class SceneView {
 
   /** Один кадр. @returns {boolean} есть ли что доводить дальше */
   render({ seconds = 0.016, moving = false } = {}) {
-    const { data, selection } = this.store;
+    const { selection } = this.store;
+    const data = this.walk.tour?.shown(this.store.data) ?? this.store.data;
     const cutSides = data.settings.cutaway && !this.walking ? this.orbit.facingSides() : [];
     const hidden = this.walking ? new Set() : obscuringWalls(data, this.#target, this.orbit.eye);
     const key = [cutSides, [...hidden], this.walking].join("|");

@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="assets/styles/components/forms.css">
   <link rel="stylesheet" href="assets/styles/components/boot.css">
   <link rel="stylesheet" href="assets/styles/components/repair.css">
+  <link rel="stylesheet" href="assets/styles/components/tour.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -276,6 +277,10 @@
   <link rel="modulepreload" href="src/pages/repair.js">
   <link rel="modulepreload" href="src/components/library/repair-panel.js">
   <link rel="modulepreload" href="src/pages/scene-host.js">
+  <link rel="modulepreload" href="src/components/dialogs/tour-dialog.js">
+  <link rel="modulepreload" href="src/data/tour-options.js">
+  <link rel="modulepreload" href="src/services/tour.js">
+  <link rel="modulepreload" href="src/services/route.js">
   <link rel="modulepreload" href="src/components/scene/scene-module.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/light-panel.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
@@ -310,6 +315,8 @@
   <link rel="modulepreload" href="src/components/scene/pace.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-picking.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-mode.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/tour.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/tour-hud.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-camera.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-controls.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-hud.js" media="(min-width: 700px)">
@@ -401,6 +408,7 @@
           <button type="button" data-angle="top" aria-label="Вид сверху" title="Вид сверху"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#view-top"></use></svg></button>
           <button type="button" data-angle="room" aria-label="Комната крупно" title="Комната крупно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#view-room"></use></svg></button>
           <button type="button" data-angle="walk" aria-pressed="false" aria-label="Прогулка" title="Прогулка"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#walk"></use></svg></button>
+          <button type="button" data-command="tour" aria-label="Автообзор квартиры" title="Автообзор квартиры"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#play"></use></svg></button>
           <button type="button" id="lightToggle" aria-label="Солнце и лампы" title="Солнце и лампы" aria-expanded="false" aria-controls="lightPanel"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#sun"></use></svg></button>
           </div>
           <div class="light-panel" id="lightPanel" hidden></div>
@@ -433,6 +441,11 @@
           <button type="button" data-command="sceneZoomIn" aria-label="Приблизить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg></button>
           <button type="button" data-command="sceneZoomOut" aria-label="Отдалить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#minus"></use></svg></button>
           <button type="button" data-command="sceneFit" aria-label="Вернуть камеру"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#fit"></use></svg></button>
+        </div>
+        <div class="tour" id="tourHud" role="region" aria-label="Автообзор" hidden>
+          <div class="tour__card" id="tourCard" aria-live="off" hidden></div>
+          <progress class="tour__progress" id="tourProgress" max="1" value="0" aria-label="Пройдено"></progress>
+          <div class="tour__bar" id="tourBar" role="group" aria-label="Управление обзором"></div>
         </div>
         <div class="scene-loader" id="sceneLoader" data-state="idle" role="status">
           <p id="sceneLoaderText">Готовлю 3D</p>

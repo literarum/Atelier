@@ -304,6 +304,10 @@ export class Studio {
   }
   escape() {
     if (this.plan.cancelDraft()) return;
+    if (this.scene?.walk.tour) {
+      this.scene.walk.stopTour();
+      return;
+    }
     if (this.scene?.walking && ["split", "scene"].includes(this.view)) {
       this.scene.show("corner");
       return;

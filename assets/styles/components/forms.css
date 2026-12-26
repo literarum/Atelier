@@ -4,9 +4,7 @@ select {
   appearance: none;
   cursor: pointer;
 }
-.field select,
-.modules select,
-.tool-options select {
+select:not([multiple]) {
   padding-right: 34px;
   background-image: var(--chevron);
   background-position: right 11px center;

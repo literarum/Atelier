@@ -2,6 +2,10 @@
 import { cssToken } from "../../core/dom.js";
 import { contains } from "../../services/geometry.js";
 import { project as onLine } from "../../services/lines.js";
+import { planTour } from "../../services/tour.js";
+import { showable } from "../render/pose.js";
+import { Tour } from "./tour.js";
+import { TourHud } from "./tour-hud.js";
 import { WalkCamera } from "./walk-camera.js";
 import { WalkControls } from "./walk-controls.js";
 import { WalkHud } from "./walk-hud.js";
@@ -32,6 +36,19 @@ export class WalkMode {
       select: () => this.#selectAhead(),
       lock: () => this.lock(),
     });
+    this.tourHud = new TourHud({
+      pause: () => this.#pauseTour(),
+      next: () => this.tour.next(),
+      back: () => this.tour.next(-1),
+      room: () => this.tour.room(),
+      stop: () => this.stopTour(),
+      rate: (value) => {
+        this.tour.rate = value;
+        // Клавиши обзора снова слышит холст, а не список скоростей.
+        view.canvas.focus({ preventScroll: true });
+      },
+    });
+    this.tour = null;
     this.active = false;
     /** Подключённый геймпад не присылает событий, поэтому кадры идут, пока он есть. */
     this.polling = false;
@@ -63,6 +80,7 @@ export class WalkMode {
     this.setActive(true);
   }
   setActive(active) {
+    this.stopTour();
     if (this.locked && !active) document.exitPointerLock();
     this.active = active;
     this.controls.setActive(active);
@@ -88,10 +106,69 @@ export class WalkMode {
     this.hud.showLock(this.locked);
   }
 
+  // --- автообзор ------------------------------------------------------------
+
+  /** Маршрут для настроек: по нему видно, сколько займёт обзор. */
+  planTour(options) {
+    const { store, engine } = this.view;
+    const camera = new WalkCamera();
+    camera.setOptions(this.camera.options);
+    camera.setProject(store.data);
+    return planTour(store.data, options, {
+      free: (x, z, radius) => camera.isFree(x, z, radius),
+      parts: (key) => {
+        const { fronts, run } = showable(engine.stage?.motions.get(key));
+        return { fronts: fronts.length, run: run.length > 0 };
+      },
+      selected: store.selection?.kind === "room" ? store.selected : null,
+    });
+  }
+  startTour(options) {
+    const plan = this.planTour(options);
+    if (!plan.stops.length) throw Error("Нечего показывать: добавьте помещения или уберите мебель из проходов");
+    const { view } = this;
+    this.stopTour();
+    this.tour = new Tour({ camera: this.camera, stage: () => view.engine.stage, data: () => view.store.data, moved: () => view.moved() }, plan, options, {
+      onStop: (stop, index, total) => {
+        this.tourHud.caption(stop, index, total, options.captions);
+        if (stop.kind === "around") view.actions.announce(`${stop.title}. ${stop.meta}`);
+      },
+      onEnd: () => {
+        this.stopTour();
+        view.actions.notify("Автообзор закончен. Можно пройтись самому");
+      },
+      light: () => view.invalidate(),
+    });
+    this.tourHud.show(this.tour);
+    this.hud.showPrompt(null);
+    view.canvas.focus({ preventScroll: true });
+    view.moved();
+  }
+  stopTour() {
+    if (!this.tour) return;
+    this.tour.finish();
+    this.tour = null;
+    this.tourHud.show(null);
+    this.view.invalidate();
+    this.view.moved();
+  }
+  /** Человек взял управление на себя. */
+  takeOver() {
+    if (this.tour && !this.tour.paused) this.#pauseTour();
+  }
+  #pauseTour() {
+    this.tour.pause();
+    this.tourHud.paused(this.tour.paused);
+  }
+
   /** Кадр прогулки. @returns {boolean} продолжается ли движение */
   frame(seconds, now) {
     const { data } = this.view.store;
     this.camera.setProject(data, this.#shutDoors(data));
+    if (this.tour && !this.tour.paused) {
+      this.polling = true;
+      return this.tour.frame(seconds);
+    }
     const { input } = this.controls;
     this.polling = Boolean(input.pad);
     if (input.use) this.interact();
@@ -222,6 +299,7 @@ export class WalkMode {
 
   /** Нажатие по виду: дверь откроется, к точке пола можно подойти, предмет — выбрать. */
   tap(nx, ny) {
+    this.takeOver();
     const hit = this.view.engine.pickPart(nx, ny, TAP_REACH);
     if (!hit?.tag) return;
     if (hit.distance < REACH * 1.6 && this.#run(this.#actionFor(hit))) return;
@@ -242,6 +320,15 @@ export class WalkMode {
 
   /** @returns {boolean} относится ли клавиша к прогулке */
   press(event, code) {
+    if (this.tour) {
+      const act = { Space: () => this.#pauseTour(), ArrowRight: () => this.tour.next(), ArrowLeft: () => this.tour.next(-1), KeyR: () => this.tour.room() }[code];
+      if (act) {
+        event.preventDefault();
+        if (!event.repeat) act();
+        return true;
+      }
+      this.takeOver();
+    }
     const rooms = this.view.store.data.rooms.filter((r) => r.label !== false);
     const run = {
       KeyE: () => this.interact(), Enter: () => this.#selectAhead(), KeyF: () => this.lock(), KeyM: () => this.hud.toggleMap(), KeyH: () => this.hud.toggleAll(),
