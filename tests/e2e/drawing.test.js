@@ -179,6 +179,8 @@ scenario("свой чертёж: загрузка, масштаб по двум 
   near(scaled.scale * 600, 6, 0.05);
   await run(page, "underlay");
   await act(page, "move").click();
+  await page.locator("#dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !document.getAnimations().some((animation) => animation.playState === "running"));
   await dragPlan(page, [scaled.x + 1, scaled.y + 1], [scaled.x + 2, scaled.y + 1.5]);
   const moved = (await project(page)).underlay;
   near(moved.x - scaled.x, 1, 0.06);
