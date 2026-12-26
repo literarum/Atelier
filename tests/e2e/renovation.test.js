@@ -46,8 +46,11 @@ scenario("пустой проект открывается без экрана �
   });
   await page.locator('#dialog [data-id="blank"]').click();
   assert.equal(await inStudio(page, (studio) => studio.loader.active), false);
-  await inStudio(page, (studio) => studio.projects.demo());
-  assert.equal(await inStudio(page, (studio) => studio.loader.active), true, "обставленный проект экран показывает");
+  const furnished = await inStudio(page, (studio) => {
+    studio.projects.demo();
+    return studio.loader.active;
+  });
+  assert.equal(furnished, true, "обставленный проект экран показывает");
 });
 scenario("уход в смету во время подготовки 3D не оставляет экран загрузки", {}, async (page) => {
   await inStudio(page, (studio) => {
