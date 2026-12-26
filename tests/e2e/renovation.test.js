@@ -39,6 +39,16 @@ scenario("при первом открытии знакомство ждёт к�
   assert.equal(early, false);
   await page.getByText("Как всё устроено").waitFor();
 });
+scenario("пустой проект открывается без экрана загрузки: чертить можно сразу", {}, async (page) => {
+  await inStudio(page, async (studio) => {
+    await studio.sceneHost.load();
+    studio.commands.run("newProject");
+  });
+  await page.locator('#dialog [data-id="blank"]').click();
+  assert.equal(await inStudio(page, (studio) => studio.loader.active), false);
+  await inStudio(page, (studio) => studio.projects.demo());
+  assert.equal(await inStudio(page, (studio) => studio.loader.active), true, "обставленный проект экран показывает");
+});
 scenario("уход в смету во время подготовки 3D не оставляет экран загрузки", {}, async (page) => {
   await inStudio(page, (studio) => {
     studio.projects.demo();
