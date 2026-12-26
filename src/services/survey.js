@@ -135,6 +135,8 @@ export function placeContour(room, inner, data) {
     points = offsetEdges(inner, edgeThickness(points, others).map((t) => t / 2));
   }
   setPoints(room, points);
+  // Прямоугольнику по осям точки не нужны: без них доступны размеры между стенами и сдвиг границы.
+  if (isRectangle(points) && Math.abs(points[0][1] - points[1][1]) < 1e-6) delete room.points;
 }
 const asRoom = (points) => {
   const probe = {};

@@ -2,26 +2,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
-import { KEY, inStudio, launch, openStudio, project, ready, selection } from "./helpers.js";
+import { KEY, download, inStudio, launch, loadScene, openStudio, project, ready, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
 after(() => env.close());
-/** expected — предупреждение, которое приложение само пишет в консоль о штатно обработанном сбое. */
-const scenario = (name, { expected, ...options }, run) =>
-  test(name, async () => {
-    const page = await openStudio(env, options);
-    await run(page);
-    assert.deepEqual(page.problems.filter((text) => !expected?.test(text)), []);
-    await page.context().close();
-  });
+const scenario = scenarios(() => env);
 
 const upload = (page, content, name = "p.json") =>
   page.locator("#fileInput").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(typeof content === "string" ? content : JSON.stringify(content)) });
-const download = async (page, button) => {
-  const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
-  return { name: file.suggestedFilename(), body: await readFile(await file.path()) };
-};
 const stored = (value, key = KEY) => ({ script: ([k, v]) => localStorage.setItem(k, v), arg: [key, typeof value === "string" ? value : JSON.stringify(value)] });
 
 scenario("проект переживает перезагрузку", {}, async (page) => {
@@ -43,7 +32,7 @@ scenario("закрытие сразу после правки не теряет 
 
 scenario("экспортированный JSON импортируется обратно", {}, async (page) => {
   await page.getByRole("button", { name: /^Диван/ }).click();
-  const { name, body } = await download(page, page.locator(".topbar").getByRole("button", { name: "Скачать JSON" }));
+  const { name, body } = await download(page, () => page.locator(".topbar").getByRole("button", { name: "Скачать JSON" }).click());
   assert.equal(name, "atelier8-project.json");
   const saved = JSON.parse(body);
   await page.keyboard.press("Control+z");
@@ -55,15 +44,15 @@ scenario("экспортированный JSON импортируется об�
 });
 
 scenario("CSV и оба PNG скачиваются, раскладка возвращается", {}, async (page) => {
-  const csv = await download(page, page.getByRole("button", { name: "Экспликация CSV" }));
+  const csv = await download(page, () => page.getByRole("button", { name: "Экспликация CSV" }).click());
   assert.equal(csv.body.subarray(0, 3).toString("hex"), "efbbbf", "BOM нужен Excel для кириллицы");
   assert.match(csv.body.toString(), /10,36/);
   await page.getByRole("button", { name: "2D", exact: true }).click();
-  const scene = await download(page, page.getByRole("button", { name: "3D-вид PNG" }));
+  const scene = await download(page, () => page.getByRole("button", { name: "3D-вид PNG" }).click());
   assert.equal(scene.body.subarray(1, 4).toString(), "PNG");
   assert.ok(scene.body.length > 8000, "снимок 3D не должен быть пустым");
   assert.equal(await page.locator("#stage").getAttribute("data-layout"), "plan");
-  const plan = await download(page, page.getByRole("button", { name: "План PNG" }));
+  const plan = await download(page, () => page.getByRole("button", { name: "План PNG" }).click());
   assert.equal(plan.body.subarray(1, 4).toString(), "PNG");
 });
 
@@ -102,7 +91,7 @@ scenario("некорректные файлы отклоняются понят�
     "слишком большой": " ".repeat(2 * 1024 * 1024 + 1),
   };
   for (const [name, content] of Object.entries(files)) {
-    await page.evaluate(() => (document.querySelector("#toast").textContent = ""));
+    await page.evaluate(() => (document.querySelector("#toastText").textContent = ""));
     await upload(page, content);
     await page.waitForFunction(() => /отклон/.test(document.querySelector("#toast").textContent), null, { timeout: 3000 }).catch(() => assert.fail(`не отклонён: ${name}`));
     assert.doesNotMatch(await page.locator("#toast").textContent(), /Unexpected|JSON at|undefined/, name);
@@ -114,7 +103,7 @@ scenario("некорректные файлы отклоняются понят�
 scenario("повреждённое сохранение не ломает запуск и доступно для скачивания", { init: stored("{broken"), expected: /Сохранённый проект не прочитан/ }, async (page) => {
   assert.equal(await page.locator("#saveStatus").getAttribute("data-status"), "damaged");
   await page.getByRole("tab", { name: "Проект" }).click();
-  const file = await download(page, page.getByRole("button", { name: "Скачать повреждённое сохранение" }));
+  const file = await download(page, () => page.getByRole("button", { name: "Скачать повреждённое сохранение" }).click());
   assert.equal(file.body.toString(), "{broken");
 });
 
@@ -132,6 +121,7 @@ scenario("запрет localStorage не мешает работать", {
   expected: /не прочитан|Автосохранение недоступно/,
   init: { script: () => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("denied", "SecurityError"); } }) },
 }, async (page) => {
+  await page.getByRole("button", { name: "Начать", exact: true }).click();
   await page.getByRole("button", { name: /^Стул/ }).click();
   await page.waitForFunction(() => document.querySelector("#saveStatus").dataset.status === "failed");
 });
@@ -170,6 +160,7 @@ scenario("без WebGL работает программная отрисовк�
     };
   } },
 }, async (page) => {
+  await loadScene(page);
   const colors = await inStudio(page, async ({ scene }) => {
     const { width, height } = scene.canvas;
     const pixels = scene.canvas.getContext("2d").getImageData(0, 0, width, height).data;

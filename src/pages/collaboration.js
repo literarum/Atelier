@@ -24,6 +24,8 @@ export class Collaboration {
     this.file = null;
     this.#resetPeers();
     studio.store.subscribe((reason) => reason === "commit" && this.#changed());
+    // Без прощания собеседник узнал бы о закрытой вкладке только по таймауту.
+    addEventListener("pagehide", () => this.stop());
   }
   get store() {
     return this.studio.store;

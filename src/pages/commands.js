@@ -57,7 +57,7 @@ export class Commands {
       align: ({ value }) => edits.align(value),
       distribute: ({ value }) => edits.distribute(value),
       diagnose: () => this.#diagnose(),
-      estimate: () => dialog.open(estimateDialog(this.data, (result) => files.exportEstimate(result))),
+      estimate: () => this.#withRooms(() => dialog.open(estimateDialog(this.data, (result) => files.exportEstimate(result)))),
       renovation: () => this.#renovation(),
       openingSchedule: () => dialog.open(scheduleDialog(this.data.openings)),
       pointSchedule: () => dialog.open(pointsDialog(this.data)),

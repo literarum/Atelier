@@ -312,6 +312,7 @@
         </div>
         <h3 class="label">Оформление</h3>
         <div class="field"><label for="themeSelect">Тема</label><select id="themeSelect"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+        <button type="button" class="btn" data-command="help"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Как работать с планом</span></button>
         <button type="button" class="btn" data-command="onboarding"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Показать знакомство</span></button>
       </div>
     </div>
@@ -331,7 +332,7 @@
 <div id="liveRegion" class="visually-hidden" role="status" aria-live="polite"></div>
 <dialog id="dialog" class="dialog" aria-labelledby="dialogTitle">
   <form id="dialogForm" class="dialog__form" novalidate>
-    <header class="dialog__head"><h2 id="dialogTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="dialogClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></header>
+    <div class="dialog__head"><h2 id="dialogTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="dialogClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
     <div id="dialogBody" class="dialog__body"></div>
     <p id="dialogError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="dialogCancel">Отмена</button><button type="submit" class="btn btn--primary" id="dialogConfirm">Понятно</button></footer>

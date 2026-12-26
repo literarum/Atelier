@@ -27,7 +27,10 @@ export class ProjectStorage {
     let raw = null;
     try {
       raw = this.getStorage().getItem(STORAGE_KEYS.current);
-      if (raw) return parseProject(raw);
+      const project = raw ? parseProject(raw) : normalizeProject(deep(INITIAL));
+      // Номер проекта появляется при первом открытии; без записи вторая вкладка получила бы другой.
+      if (!raw?.includes(project.meta.id)) this.save(project);
+      return project;
     } catch (error) {
       this.damaged = raw;
       console.warn("Сохранённый проект не прочитан:", error);

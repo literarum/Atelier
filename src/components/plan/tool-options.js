@@ -17,7 +17,7 @@ export class ToolOptions {
       const value = target.closest("[data-option]")?.dataset.option;
       if (value === "multi") actions.setMulti();
       else if (value === "close") actions.closePolygon();
-      else if (value) actions.setTool(value);
+      else if (value && value !== this.tool) actions.setTool(value); // повторный выбор сбросил бы начатый контур
     });
     this.element.addEventListener("change", ({ target }) => actions.setVariant(this.tool, target.value));
   }

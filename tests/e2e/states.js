@@ -1,0 +1,75 @@
+/** Состояния интерфейса, общие для проверок доступности и раскладки. */
+import { inStudio, loadScene } from "./helpers.js";
+
+/** Состояния, в которых интерфейс проверяется целиком. */
+export const STATES = {
+  обзор: async () => {},
+  "выбран предмет": (page) => select(page, "object"),
+  "выбран проём": (page) => select(page, "opening"),
+  "выбрано помещение": (page) => select(page, "room"),
+  каталог: (page) => openLibrary(page),
+  слои: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("tab", { name: "Слои" }).click();
+  },
+  проект: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("tab", { name: "Проект" }).click();
+  },
+  справка: (page) => page.locator('.view-options [data-command="help"]').click(),
+  форма: async (page) => {
+    if (await page.locator("#inspectorToggle").isVisible()) await page.locator("#inspectorToggle").click();
+    await page.getByRole("button", { name: "Помещение по размерам" }).click();
+  },
+};
+const command = (name) => (page) => inStudio(page, (studio, key) => studio.commands.run(key), name);
+
+const inspector = (action) => async (page) => {
+  await inStudio(page, action);
+  if (await page.locator("#inspectorToggle").isVisible() && (await page.locator("#inspectorToggle").getAttribute("aria-expanded")) !== "true") {
+    await page.locator("#inspectorToggle").click();
+  }
+};
+
+/** Окна и панели, которые открываются поверх редактора. */
+export const DIALOGS = {
+  "мои проекты": command("projects"),
+  "новый проект": command("newProject"),
+  обмер: command("survey"),
+  "свой чертёж": command("underlay"),
+  материалы: command("estimate"),
+  проверка: command("diagnose"),
+  перепланировка: command("renovation"),
+  PDF: command("pdf"),
+  версии: command("versions"),
+  ссылка: command("share"),
+  "совместная работа": command("sync"),
+  "свой предмет": (page) => inStudio(page, (studio) => studio.commands.editCustomItem(null)),
+  знакомство: command("onboarding"),
+  "выбрана стена": inspector(async (studio) => {
+    const { allWalls } = await import(new URL("src/services/walls.js", document.baseURI));
+    studio.select({ kind: "wall", id: allWalls(studio.store.data)[0].id });
+  }),
+  "кухня из модулей": inspector((studio) => {
+    studio.edits.addObject("kitchenrun");
+    studio.toast.hide();
+  }),
+  "несколько предметов": inspector((studio) => studio.select({ kind: "group", ids: studio.store.data.objects.slice(0, 3).map((o) => o.id) })),
+  "инструмент стены": (page) => page.locator('.tool[data-tool="wall"]').click(),
+  "свет в 3D": async (page) => {
+    await page.locator('[data-view="scene"]').click();
+    await loadScene(page);
+    await page.locator("#lightToggle").click();
+  },
+};
+export async function select(page, kind) {
+  if (await page.locator("#inspectorToggle").isVisible()) await page.locator("#inspectorToggle").click();
+  await page.locator(`#inspectorBody [data-kind="${kind}"]`).first().click();
+}
+export async function openLibrary(page) {
+  if (await page.locator("#libraryToggle").isVisible()) await page.locator("#libraryToggle").click();
+}
+export const everyState = (sizes, check, states = STATES) =>
+  sizes.flatMap(([width, height]) => Object.entries(states).map(([name, prepare]) => () => check(width, height, name, prepare)));
+export const settle = (page) => page.waitForTimeout(450);
+

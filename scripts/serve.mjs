@@ -16,7 +16,13 @@ const TYPES = {
 };
 
 export function serve(port = 0, root = PROJECT) {
+  const site = { offline: false };
   const server = createServer(async (request, response) => {
+    // Тесты режима без сети обрывают соединения, не останавливая сервер.
+    if (site.offline) {
+      request.socket.destroy();
+      return;
+    }
     const send = (status, type, body) => response.writeHead(status, { "content-type": type }).end(body);
     try {
       const { pathname } = new URL(request.url, "http://localhost");
@@ -30,7 +36,7 @@ export function serve(port = 0, root = PROJECT) {
     }
   });
   return new Promise((done) => {
-    server.listen(port, "127.0.0.1", () => done({ url: `http://localhost:${server.address().port}${PREFIX}`, close: () => server.close() }));
+    server.listen(port, "127.0.0.1", () => done(Object.assign(site, { url: `http://localhost:${server.address().port}${PREFIX}`, close: () => server.close() })));
   });
 }
 

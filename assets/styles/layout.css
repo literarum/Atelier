@@ -50,6 +50,11 @@
 .project {
   min-width: 0;
 }
+/* Строка состояния лежит поверх кнопки: так палец попадает в неё по всей высоте шапки. */
+.project .project__status {
+  margin-top: -21px;
+  pointer-events: none;
+}
 .project p,
 .project__title > span:first-child {
   overflow: hidden;
@@ -58,10 +63,11 @@
 }
 .project__title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
   max-width: 100%;
-  min-height: 26px;
+  min-width: var(--control);
+  min-height: var(--control);
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -70,6 +76,8 @@
   text-align: left;
 }
 .project__title .icon {
+  flex: none;
+  margin-top: 3px;
   width: 16px;
   height: 16px;
   color: var(--ink-3);

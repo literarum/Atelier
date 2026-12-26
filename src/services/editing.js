@@ -6,7 +6,7 @@ import { DEFAULT_FINISH } from "../data/materials.js";
 import { contains } from "./geometry.js";
 import { endpoints, lineFields, lineOf, pointAt } from "./lines.js";
 import { checkOpening, doorLeaf, fitIntoWall, isSwinging, markEstimated, openingError } from "./openings.js";
-import { findPlacement, placementTargets } from "./placement.js";
+import { findPlacement, placementTargets, placeNew } from "./placement.js";
 import { moveRoom, resizeRoom, setPoints, toPolygon } from "./reshape.js";
 import { WALL_PROPS, allWalls, coversMiddle } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
@@ -195,7 +195,7 @@ export function placeFromCatalog(project, source, selectedRoom) {
   const { type } = typeof source === "string" ? { type: source } : source;
   for (const room of placementTargets(type, project.rooms, selectedRoom)) {
     const object = newObject(source);
-    if (findPlacement(object, room, project)) return { object, room };
+    if (placeNew(object, room, project)) return { object, room };
   }
   return null;
 }

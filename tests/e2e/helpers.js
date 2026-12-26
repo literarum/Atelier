@@ -1,13 +1,20 @@
-import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import * as playwright from "playwright";
 import { serve } from "../../scripts/serve.mjs";
 
+/** BROWSER=firefox или webkit запускает те же сценарии в другом движке. */
+export const BROWSER = process.env.BROWSER || "chromium";
 export const KEY = "atelier8_project_reference_v4";
 
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {
   const server = await serve();
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  const args = { chromium: ["--enable-unsafe-swiftshader"] }[BROWSER] ?? [];
+  const browser = await playwright[BROWSER].launch({ args });
   return {
+    server,
     url: server.url,
     browser,
     async close() {
@@ -32,16 +39,23 @@ export async function pool(checks, size = 4) {
 }
 
 /** Открывает редактор и собирает ошибки страницы: любой тест вправе потребовать, чтобы их не было. */
-export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, ...context } = {}) {
+export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, ...context } = {}) {
   const page = await (await browser.newContext({
-    viewport: { width, height }, hasTouch: touch, isMobile: touch, acceptDownloads: true, locale: "ru-RU", ...context,
+    viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
+  page.setDefaultTimeout(8000);
   page.problems = [];
   page.on("pageerror", (error) => page.problems.push(error.stack));
   page.on("console", (message) => {
     if (message.type() === "error" || (message.type() === "warning" && !message.text().includes("GL Driver"))) page.problems.push(message.text());
   });
   page.on("requestfailed", (request) => page.problems.push(`не загружен ${request.url()}`));
+  // Знакомство показывается один раз; в остальных тестах оно закрывало бы экран.
+  if (welcomed) await page.addInitScript(() => {
+    try {
+      localStorage.atelier8_preferences_v1 ??= JSON.stringify({ welcomed: true });
+    } catch { /* сценарий без хранилища */ }
+  });
   if (init) await page.addInitScript(init.script, init.arg);
   await page.goto(url);
   await ready(page);
@@ -61,5 +75,41 @@ export const planPoint = (page, x, y) =>
     return { x: box.left + ox + px * scale, y: box.top + oy + py * scale };
   }, [x, y]);
 
+/** 3D загружается отложенно, поэтому тесты дожидаются его явно. */
+export const loadScene = (page) => inStudio(page, async (studio) => { await studio.sceneHost.load(); });
+
 export const project = (page) => inStudio(page, ({ store }) => store.committed);
 export const selection = (page) => inStudio(page, ({ store }) => store.selection);
+
+/** Сценарий с чистой консолью. expected — предупреждение, которое приложение само пишет о штатно обработанном сбое. */
+export const scenarios = (env) => (name, { expected, ...options }, run) =>
+  test(name, async () => {
+    const page = await openStudio(env(), options);
+    await run(page);
+    assert.deepEqual(page.problems.filter((text) => !expected?.test(text)), [], "в консоли не должно быть ошибок");
+    await page.context().close();
+  });
+export const clickPlan = async (page, x, y, options) => {
+  const p = await planPoint(page, x, y);
+  await page.mouse.click(p.x, p.y, options);
+};
+export const dragPlan = async (page, from, to) => {
+  const [a, b] = [await planPoint(page, ...from), await planPoint(page, ...to)];
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+};
+export const run = (page, command) => inStudio(page, (studio, name) => studio.commands.run(name), command);
+export const act = (page, name) => page.locator(`#dialog [data-act="${name}"]`);
+export const download = async (page, action) => {
+  const [file] = await Promise.all([page.waitForEvent("download"), action()]);
+  return { name: file.suggestedFilename(), body: await readFile(await file.path()) };
+};
+export const toast = (page) => page.locator("#toastText").textContent();
+/** Пустой проект — чистое поле для сценариев черчения. */
+export const emptyProject = async (page) => {
+  await run(page, "newProject");
+  await page.locator('#dialog [data-id="blank"]').click();
+};

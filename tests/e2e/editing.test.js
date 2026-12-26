@@ -1,31 +1,13 @@
 /** Работа с планом мышью, касаниями и клавиатурой. */
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
-import { inStudio, launch, openStudio, planPoint, project, selection } from "./helpers.js";
+import { after, before } from "node:test";
+import { clickPlan, dragPlan, inStudio, launch, loadScene, planPoint, project, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
 after(() => env.close());
 
-const scenario = (name, options, run) =>
-  test(name, async () => {
-    const page = await openStudio(env, options);
-    await run(page);
-    assert.deepEqual(page.problems, [], "в консоли не должно быть ошибок");
-    await page.context().close();
-  });
-const clickPlan = async (page, x, y) => {
-  const p = await planPoint(page, x, y);
-  await page.mouse.click(p.x, p.y);
-};
-const dragPlan = async (page, from, to) => {
-  const [a, b] = [await planPoint(page, ...from), await planPoint(page, ...to)];
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
-  await page.mouse.move(b.x, b.y, { steps: 4 });
-  await page.mouse.up();
-};
+const scenario = scenarios(() => env);
 
 scenario("мебель добавляется, перетаскивается и возвращается отменой", {}, async (page) => {
   const before = (await project(page)).objects.length;
@@ -125,7 +107,7 @@ scenario("фокус не теряется после правки поля и �
   await page.locator("#inspectorBody").getByRole("button", { name: /Спальня/ }).click();
   await page.getByLabel("Название").fill("Кабинет");
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.id), "field-w");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.action), "survey", "фокус на следующем элементе, а не потерян");
   assert.equal(await page.locator("#inspectorTitle").textContent(), "Кабинет");
   await page.getByRole("button", { name: "К обзору" }).click();
   await page.locator('[data-kind="object"]').first().click();
@@ -203,6 +185,7 @@ scenario("масштаб не сбрасывается при изменении
 });
 
 scenario("в 3D камера вращается, а нажатие выделяет предмет", {}, async (page) => {
+  await loadScene(page);
   const yaw = () => inStudio(page, ({ scene }) => scene.camera.yaw);
   const start = await yaw();
   const box = await page.locator("#sceneCanvas").boundingBox();
