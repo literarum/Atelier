@@ -4,6 +4,8 @@
  */
 import { shade } from "../../core/utils.js";
 import { CATALOG_MAP, CUSTOM_SHAPES, shapeOf } from "../../data/catalog.js";
+import { topOf } from "../../services/furnish.js";
+import { contour, onPlan } from "../../services/worktop.js";
 import { MORE_MODELS, kitchenParts } from "./furniture-models-more.js";
 
 const SIDES = [-1, 1];
@@ -108,10 +110,16 @@ function presetOf(o) {
 }
 
 export function addFurniture(mesh, o) {
+  const top = topOf(o);
+  if (top) {
+    const high = (o.z ?? 0) + o.h;
+    mesh.slab(contour(top.points).ring.map((p) => onPlan(o, p)), high - top.t, high, o.color);
+    if (shapeOf(o) === "worktop") return;
+  }
   const shape = shapeOf(o);
   const { w: pw, d: pd, h: ph } = shape === "box" || shape === "cabinet" ? o : presetOf(o);
   const look = { w: pw, d: pd, h: ph, base: o.color, dark: shade(o.color, 0.83), light: shade(o.color, 1.1) };
-  const parts = shape === "kitchenrun" ? kitchenParts(o, look) : MODELS[shape](look);
+  const parts = shape === "kitchenrun" ? kitchenParts(o, look) : (MODELS[shape] ?? MODELS.box)(look);
   const extent = (offset, size) => {
     const min = Math.min(...parts.map((p) => p[offset] - p[size] / 2));
     const max = Math.max(...parts.map((p) => p[offset] + p[size] / 2));

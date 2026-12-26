@@ -2,17 +2,19 @@
 import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Scene } from "../../../vendor/three.js";
 import { COLORS } from "../../core/constants.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
+import { PLAIN_CEILING, PLAIN_FLOOR, finishOf } from "../../services/finish.js";
+import { furnish } from "../../services/furnish.js";
 import { bounds, contains } from "../../services/geometry.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { activeOpenings, activeWalls, allWalls, onWall, placeOn, roomsBeside, wallThickness } from "../../services/walls.js";
 import { zoneKey, zoneParts } from "../../services/zones.js";
 import { isCut } from "../scene/scene-walls.js";
-import { furnish } from "./furnish.js";
 import { buildModel } from "./models/index.js";
 import { buildDoor, buildRailing, buildWindow } from "./models/openings.js";
+import { poseMatrix } from "./pose.js";
 import { RoomLight, boxProxy, tint } from "./room-light.js";
 import { CUT_HEIGHT, cornerPosts, flat, trims, wallFaces, wallGeometry } from "./shell.js";
-import { PLAIN_FLOOR, finishOf, groundShadow, placeGround, pointSpec } from "./stage-parts.js";
+import { groundShadow, placeGround, pointSpec } from "./stage-parts.js";
 import { roomUniforms } from "./material-patch.js";
 
 const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
@@ -122,7 +124,7 @@ export class Stage {
       const box = bounds(parts);
       const balcony = room.kind === "balcony";
       const origin = [box.x + s.wallThickness / 2, box.y + s.wallThickness / 2];
-      const [id, options] = finishOf(room.floor ?? "plain", s.materials ? room.color : room.color, s.materials ? room.lay : null);
+      const [id, options] = finishOf(room.floor ?? "plain", room.color, s.materials ? room.lay : null);
       const floor = s.materials ? library.surface(light, id, { ...options, large: true }) : library.surface(light, PLAIN_FLOOR, { color: room.color });
       const tag = { kind: "room", ids: parts.map((p) => p.id), zone: key };
       this.#mesh(group, flat(parts, balcony ? -0.05 : 0, true, origin), floor, { cast: false, tag });
@@ -131,7 +133,7 @@ export class Stage {
       if (view.closed) this.#mesh(casters, flat(parts, s.wallHeight + 0.02, true, origin), casterMaterial, { receive: false });
       if (view.ceiling) {
         const c = room.ceiling ?? {};
-        const [cid, copt] = finishOf(c.type ?? "paintmatt.white", c.color, c.lay);
+        const [cid, copt] = finishOf(c.type ?? PLAIN_CEILING, c.color, c.lay);
         this.#mesh(group, flat(parts, s.wallHeight, false, origin), library.surface(light, cid, { ...copt, large: true }), { cast: false, tag });
       }
     }
@@ -454,10 +456,6 @@ export class Stage {
 }
 
 function pose({ node, part, state }) {
-  const { motion } = part;
-  const local = new Matrix4();
-  if (motion.kind === "slide") local.makeTranslation(...motion.shift.map((v) => v * state));
-  else local[{ x: "makeRotationX", y: "makeRotationY", z: "makeRotationZ" }[motion.axis]](motion.angle * DEGREE * state);
-  node.matrix.copy(part.matrix).multiply(local);
+  node.matrix.copy(poseMatrix(part, state));
   node.matrixWorldNeedsUpdate = true;
 }

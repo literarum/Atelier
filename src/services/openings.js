@@ -15,7 +15,9 @@ const MIN_WIDTH = 0.35;
 
 export const styleOf = (o) => o.style ?? (o.kind === "door" ? "swing" : "single");
 /** Раздвижная дверь и арка не занимают место при открывании. */
-export const isSwinging = (o) => o.kind === "door" && ["swing", "double"].includes(styleOf(o));
+export const isSwinging = (o) => o.kind === "door" && ["swing", "double", "entry"].includes(styleOf(o));
+/** У арки и пустого проёма полотна нет. */
+export const hasLeaf = (o) => o.kind === "door" && !["arch", "empty"].includes(styleOf(o));
 export const doorLeaf = (o) => o.leafWidth ?? Math.max(MIN_WIDTH, o.width - FRAME_ALLOWANCE);
 export const doorPreset = (o) =>
   DOOR_PRESETS.find((p) => Math.abs(p.opening - o.width) < 0.002 && Math.abs(p.leaf - (o.leafWidth ?? p.leaf)) < 0.002);
@@ -63,7 +65,7 @@ export function openingCandidate(kind, x, y, data, snap = (value) => value, styl
     id: null, kind, axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }),
     at: clamp(snap(wall.at), min, max), ...defaults, ...(style && { style }), flip: false, confidence: "estimated",
   };
-  if (kind === "door" && style === "arch") delete opening.leafWidth;
+  if (!hasLeaf(opening)) delete opening.leafWidth;
   const error = openingError(opening, data);
   return { opening: error ? null : opening, error };
 }
@@ -117,5 +119,6 @@ export function doorSweeps(o) {
   if (!isSwinging(o)) return [];
   return styleOf(o) === "double" ? [1, -1].map((side) => sector(o, side, doorLeaf(o) / 2)) : [doorSweep(o)];
 }
-export const conflictsDoor = (o, data) =>
-  activeOpenings(data).filter((p) => doorSweeps(p).some((sweep) => polysOverlap(corners(o), sweep, 0.01)));
+export const conflictsDoorShape = (parts, data) =>
+  activeOpenings(data).filter((p) => doorSweeps(p).some((sweep) => parts.some((part) => polysOverlap(part, sweep, 0.01))));
+export const conflictsDoor = (o, data) => conflictsDoorShape([corners(o)], data);

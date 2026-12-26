@@ -5,7 +5,7 @@ import { CATALOG_MAP, DEFAULT_KITCHEN } from "../data/catalog.js";
 import { DEFAULT_FINISH } from "../data/materials.js";
 import { contains } from "./geometry.js";
 import { endpoints, lineFields, lineOf, pointAt } from "./lines.js";
-import { checkOpening, doorLeaf, fitIntoWall, isSwinging, markEstimated, openingError } from "./openings.js";
+import { checkOpening, doorLeaf, fitIntoWall, hasLeaf, markEstimated, openingError } from "./openings.js";
 import { findPlacement, placementTargets, placeNew } from "./placement.js";
 import { moveRoom, resizeRoom, setPoints, toPolygon } from "./reshape.js";
 import { WALL_PROPS, allWalls, coversMiddle } from "./walls.js";
@@ -84,7 +84,7 @@ function applyOpeningField(project, opening, field, value) {
 /** Меняет вид проёма вместе с подходящими размерами. */
 export function applyOpeningStyle(project, opening, style, defaults) {
   Object.assign(opening, defaults, { style });
-  if (opening.kind === "door" && !isSwinging(opening) && style === "arch") delete opening.leafWidth;
+  if (!hasLeaf(opening)) delete opening.leafWidth;
   opening.height = Math.min(opening.height, round(project.settings.wallHeight - opening.sill));
   fitIntoWall(opening, allWalls(project));
   markEstimated(opening);
@@ -148,6 +148,9 @@ export function createPolygonRoom(points, name) {
 }
 export { toPolygon };
 
+/** Отделка, общая для всех частей зоны. */
+export const ZONE_FINISH = Object.freeze(["color", "floor", "lay", "finish", "ceiling", "plinth", "cornice", "plinthMaterial", "corniceMaterial"]);
+
 /** Объединяет помещение с соседней зоной: стена между ними исчезает. */
 export function mergeRooms(project, room, other) {
   const main = mainPart(project.rooms, room);
@@ -158,8 +161,10 @@ export function mergeRooms(project, room, other) {
     part.zone = zone;
     if (part === main) delete part.label;
     else part.label = false;
-    part.color = main.color;
-    if (main.floor) part.floor = main.floor;
+    for (const key of ZONE_FINISH) {
+      if (main[key] === undefined) delete part[key];
+      else part[key] = structuredClone(main[key]);
+    }
   }
   dropOrphans(project);
 }
@@ -185,8 +190,11 @@ export function newObject(source, x = 0, y = 0) {
   const { type, w, d, h, color, z, name, shape } = base;
   const object = { id: uid(), type, x: round(x), y: round(y), w, d, h, rotation: 0, color, locked: false };
   if (z !== undefined) object.z = z;
-  if (type === "custom") Object.assign(object, { name, shape: shape ?? "box" });
-  if (type === "kitchenrun") Object.assign(object, { modules: DEFAULT_KITCHEN.map((m) => ({ ...m })), upper: true });
+  if (type === "custom") {
+    Object.assign(object, { name, shape: shape ?? "box" });
+    for (const key of ["params", "mats", "build", "worktop"]) if (base[key]) object[key] = structuredClone(base[key]);
+  }
+  if (base.kitchen) Object.assign(object, { modules: DEFAULT_KITCHEN.map((m) => ({ ...m })), upper: true });
   return object;
 }
 

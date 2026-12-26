@@ -1,12 +1,12 @@
 /**
- * Собирает треугольники: позиция, нормаль, цвет, номер рисунка — 10 чисел на вершину.
+ * Собирает треугольники: позиция, нормаль, цвет — 9 чисел на вершину.
  * Сплошное и прозрачное копятся отдельно: прозрачное рисуется последним.
  */
 import { hexToRgb } from "../../core/utils.js";
 import { edgesOf, triangulate } from "../../services/polygon.js";
 import { frame, pointAt } from "../../services/lines.js";
 
-export const FLOATS_PER_VERTEX = 10;
+export const FLOATS_PER_VERTEX = 9;
 const EPSILON = 0.001;
 
 export class MeshBuilder {
@@ -27,7 +27,7 @@ export class MeshBuilder {
 
   /**
    * Прямоугольный параллелепипед с поворотом вокруг вертикальной оси.
-   * @param sides отделка граней [тыл, право, перёд, лево] вида {color, pattern}; по умолчанию — общий цвет
+   * @param sides отделка граней [тыл, право, перёд, лево] вида {color}; по умолчанию — общий цвет
    */
   box(cx, cz, w, d, y0, y1, color, rotation = 0, sides = []) {
     if (w <= 0 || d <= 0 || y1 <= y0) return;
@@ -44,22 +44,22 @@ export class MeshBuilder {
     normals.forEach((normal, i) => {
       const next = (i + 1) % 4;
       const side = sides[i];
-      this.#quad([low[i], low[next], high[next], high[i]], normal, side ? hexToRgb(side.color) : rgb, side?.pattern);
+      this.#quad([low[i], low[next], high[next], high[i]], normal, side ? hexToRgb(side.color) : rgb);
     });
   }
-  #quad([a, b, c, d], normal, rgb, pattern = 0) {
-    for (const vertex of [a, b, c, a, c, d]) this.buffer.push(...vertex, ...normal, ...rgb, pattern);
+  #quad([a, b, c, d], normal, rgb) {
+    for (const vertex of [a, b, c, a, c, d]) this.buffer.push(...vertex, ...normal, ...rgb);
   }
 
   /** Плита по произвольному контуру: пол, потолок. */
-  slab(points, y0, y1, color, pattern = 0) {
+  slab(points, y0, y1, color) {
     const rgb = hexToRgb(color);
-    const add = (vertices, normal, p) => {
-      for (const vertex of vertices) this.buffer.push(...vertex, ...normal, ...rgb, p);
+    const add = (vertices, normal) => {
+      for (const vertex of vertices) this.buffer.push(...vertex, ...normal, ...rgb);
     };
     for (const triangle of triangulate(points)) {
-      add(triangle.map(([x, z]) => [x, y1, z]), [0, 1, 0], pattern);
-      add(triangle.map(([x, z]) => [x, y0, z]), [0, -1, 0], 0);
+      add(triangle.map(([x, z]) => [x, y1, z]), [0, 1, 0]);
+      add(triangle.map(([x, z]) => [x, y0, z]), [0, -1, 0]);
     }
     for (const [[x1, z1], [x2, z2]] of edgesOf(points)) {
       const length = Math.hypot(x2 - x1, z2 - z1) || 1;

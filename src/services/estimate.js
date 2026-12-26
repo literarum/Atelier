@@ -1,7 +1,8 @@
 /** Расчёт отделочных материалов по модели. Всё считается по граням стен в чистоте. */
 import { round, sum } from "../core/utils.js";
-import { ESTIMATE_DEFAULTS, FINISH_MAP, FLOOR_MAP } from "../data/materials.js";
+import { ESTIMATE_DEFAULTS } from "../data/materials.js";
 import { facesOf, wallFaces } from "./faces.js";
+import { finishInfo, floorTiles } from "./finish.js";
 import { clearFloor } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
 
@@ -20,39 +21,59 @@ export function estimate(data, options = {}) {
     const finishes = new Map();
     for (const face of own) {
       const area = Math.max(0, face.length * wallHeight - sum(face.openings, (o) => o.width * o.height));
-      finishes.set(face.finish.type, (finishes.get(face.finish.type) ?? 0) + area);
+      const { type, lay } = face.finish;
+      const entry = finishes.get(type) ?? { area: 0, lay };
+      finishes.set(type, { ...entry, area: entry.area + area });
     }
     return {
-      name: room.name, floor: room.floor ?? NO_FLOOR, floorArea: clearFloor(data, zoneParts(data.rooms, room)),
-      perimeter: sum(own, (f) => f.length), plinth: Math.max(0, sum(own, (f) => f.length) - doors), finishes, wallArea: sum([...finishes.values()], (v) => v),
+      name: room.name, floor: room.floor ?? NO_FLOOR, lay: room.lay, floorArea: clearFloor(data, zoneParts(data.rooms, room)), tiles: floorTiles(data, room),
+      perimeter: sum(own, (f) => f.length), plinth: room.plinth === "none" ? 0 : Math.max(0, sum(own, (f) => f.length) - doors), finishes, wallArea: sum([...finishes.values()], (v) => v.area),
+      cornice: ["cove", "step", "light"].includes(room.cornice) ? sum(own, (f) => f.length) : 0, ceiling: room.ceiling?.type ?? "",
     };
   });
   return { rooms, totals: totals(rooms, settings) };
 }
 
+/** Складывает площади одинаковых покрытий; ключ учитывает раскладку: у ёлочки и прямой укладки разный запас. */
+function gather(list) {
+  const map = new Map();
+  for (const { type, lay, area, tiles } of list) {
+    const key = JSON.stringify([type, lay?.layout, lay?.size]);
+    const row = map.get(key) ?? { type, lay, area: 0, tiles: [] };
+    row.area += area;
+    row.tiles.push(tiles);
+    map.set(key, row);
+  }
+  return [...map.values()];
+}
+
 function totals(rooms, options) {
-  const floors = new Map();
-  const walls = new Map();
-  for (const room of rooms) {
-    floors.set(room.floor, (floors.get(room.floor) ?? 0) + room.floorArea);
-    for (const [type, area] of room.finishes) walls.set(type, (walls.get(type) ?? 0) + area);
-  }
   const rows = [];
-  for (const [id, area] of floors) {
-    const { name, waste } = FLOOR_MAP.get(id);
-    rows.push({ name: id === NO_FLOOR ? "Покрытие пола (не выбрано)" : name, net: area, waste, gross: area * (1 + waste / 100), unit: "м²" });
+  for (const { type, lay, area, tiles } of gather(rooms.map((r) => ({ type: r.floor, lay: r.lay, area: r.floorArea, tiles: r.tiles })))) {
+    const { waste } = finishInfo(type, lay);
+    const row = { name: type === NO_FLOOR ? "Покрытие пола (не выбрано)" : `${titleOf(type, lay)}, пол`, net: area, waste, gross: area * (1 + waste / 100), unit: "м²" };
+    if (tiles.every(Boolean)) row.pieces = `целых ${sum(tiles, (t) => t.whole)}, с подрезкой ${sum(tiles, (t) => t.cut)}`;
+    rows.push(row);
   }
-  for (const [id, area] of walls) rows.push(wallRow(FINISH_MAP.get(id), area, options));
+  for (const { type, lay, area } of gather(rooms.flatMap((r) => [...r.finishes].map(([key, v]) => ({ type: key, lay: v.lay, area: v.area }))))) rows.push(wallRow(type, lay, area, options));
   const plinth = sum(rooms, (r) => r.plinth);
   const gross = plinth * 1.05;
   rows.push({ name: "Плинтус", net: plinth, waste: 5, gross, unit: "м", pieces: `${Math.ceil(gross / options.plinthLength)} шт. по ${decimal(options.plinthLength)} м` });
-  rows.push({ name: "Потолок", net: sum(rooms, (r) => r.floorArea), waste: 0, gross: sum(rooms, (r) => r.floorArea), unit: "м²" });
+  const cornice = sum(rooms, (r) => r.cornice);
+  if (cornice) rows.push({ name: "Потолочный карниз", net: cornice, waste: 10, gross: cornice * 1.1, unit: "м" });
+  for (const { type, area } of gather(rooms.map((r) => ({ type: r.ceiling, area: r.floorArea })))) rows.push({ name: type ? `${titleOf(type)}, потолок` : "Потолок", net: area, waste: 0, gross: area, unit: "м²" });
   return rows;
 }
-function wallRow({ id, name, waste }, area, options) {
+function titleOf(type, lay) {
+  const { name, base, tile, laid } = finishInfo(type, lay);
+  const own = laid && lay?.size && base;
+  return own ? `${base.name}, ${tile.map((v) => decimal(round(v * 100, 1))).join(" × ")} см` : name;
+}
+function wallRow(type, lay, area, options) {
+  const { group, waste } = finishInfo(type, lay);
   const gross = area * (1 + waste / 100);
-  const row = { name: `${name}, стены`, net: area, waste, gross, unit: "м²" };
-  if (id === "paint") row.pieces = `${decimal(round(gross * options.paintLayers * options.paintRate, 1))} л, слоёв: ${options.paintLayers}`;
-  if (id === "wallpaper") row.pieces = `${Math.ceil(gross / (options.rollWidth * options.rollLength))} рул. ${decimal(options.rollWidth)} × ${decimal(options.rollLength)} м`;
+  const row = { name: `${titleOf(type, lay)}, стены`, net: area, waste, gross, unit: "м²" };
+  if (group === "Краска") row.pieces = `${decimal(round(gross * options.paintLayers * options.paintRate, 1))} л, слоёв: ${options.paintLayers}`;
+  if (group === "Обои") row.pieces = `${Math.ceil(gross / (options.rollWidth * options.rollLength))} рул. ${decimal(options.rollWidth)} × ${decimal(options.rollLength)} м`;
   return row;
 }

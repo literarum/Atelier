@@ -4,7 +4,7 @@
  */
 import { WALL } from "../core/constants.js";
 import { clamp, round, sum } from "../core/utils.js";
-import { contains, corners, obbOverlap, outline } from "./geometry.js";
+import { contains, corners, outline } from "./geometry.js";
 import { endpoints, frame, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
 import { clipConvex, edgesOf, triangulate, unionArea } from "./polygon.js";
 import { roomArea } from "./zones.js";
@@ -168,8 +168,6 @@ export function wallBlocks(wall, data, height = 0) {
   return solidSpans(wall, passages).map(([a, b]) => wallBox(wall, a, b, thickness));
 }
 
-export const wallCollision = (o, wall, data) =>
-  wallBlocks(wall, data, o.h).some((block) => obbOverlap(o, block, 0.005));
 
 /** Площадь пола за вычетом толщины стен; дверные проёмы считаются полом. */
 export function clearFloor(data, rooms = data.rooms.filter((r) => r.kind !== "balcony")) {

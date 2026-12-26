@@ -1,40 +1,49 @@
 /** Поиск свободного места для нового предмета. */
 import { WALL } from "../core/constants.js";
 import { round } from "../core/utils.js";
-import { CATALOG_MAP } from "../data/catalog.js";
-import { bounds, contains, corners, insideUnion, obbOverlap, outline, polysOverlap } from "./geometry.js";
+import { CATALOG_MAP, isFlat, shapeOf } from "../data/catalog.js";
+import { bounds, contains, corners, outline, polysOverlap } from "./geometry.js";
 import { openingCenter } from "./lines.js";
-import { conflictsDoor } from "./openings.js";
+import { blocksDoor, doorsHit, hitsWall, objectsOverlap, standsInside } from "./occupancy.js";
 import { edgesOf } from "./polygon.js";
-import { activeWalls, wallCollision } from "./walls.js";
+import { activeWalls } from "./walls.js";
 import { roomArea, zoneParts } from "./zones.js";
 
 const GRID_DIVISIONS = 50;
-const HEAD_ROOM = 2.1;
 
 /** Предметы мешают друг другу, только если пересекаются и по высоте: шкаф над столом столу не помеха. */
 export const sameLevel = (a, b) => (a.z ?? 0) < (b.z ?? 0) + b.h - 0.001 && (b.z ?? 0) < (a.z ?? 0) + a.h - 0.001;
-export const blocksDoor = (o) => o.type !== "rug" && (o.z ?? 0) < HEAD_ROOM;
 
-/** Предметы, которым место посреди комнаты или где угодно; остальные ставятся спинкой к стене. */
-const FREE_STANDING = new Set([
-  "rug", "table", "plant", "chair", "lamp", "pouf", "armchair", "diningtable", "roundtable", "barstool", "pendant", "chandelier", "tablelamp", "treadmill", "custom",
-]);
 const WALL_GAP = 0.01;
 const WALL_STEP = 0.05;
 
-/** Место для нового предмета: у стены, если ему там положено стоять, иначе ближе к центру. */
+/** Место для нового предмета: на своей опоре, у стены, если ему там положено стоять, иначе ближе к центру. */
 export function placeNew(o, target, data) {
-  return (o.type === "tv" && aboveStand(o, target, data)) || (!FREE_STANDING.has(o.type) && alongWall(o, target, data)) || findPlacement(o, target, data);
+  const { on, free } = CATALOG_MAP.get(o.type);
+  return (on && onTop(o, on, target, data)) || (!free && !isFlat(o) && alongWall(o, target, data)) || findPlacement(o, target, data);
 }
-function aboveStand(o, target, data) {
+/** Выше этого предмета сверху ничего не ставят. */
+const REACH = 1.3;
+/** Телевизор — над тумбой, чайник — на столешницу, лампа — на комод. */
+function onTop(o, shapes, target, data) {
   const fits = checker(o, target, data);
-  const start = { x: o.x, y: o.y, rotation: o.rotation };
-  for (const stand of data.objects.filter((item) => item.type === "tvstand")) {
+  const start = { x: o.x, y: o.y, z: o.z, rotation: o.rotation };
+  const { model } = CATALOG_MAP.get(o.type);
+  const hung = model[0] === "tv" && !model[1].stand;
+  const stands = data.objects.filter((item) => shapes.includes(shapeOf(item)) && (item.z ?? 0) + item.h <= REACH && item.w >= o.w * 0.6);
+  for (const stand of stands) {
     const angle = (stand.rotation * Math.PI) / 180;
-    const back = (stand.d - o.d) / 2;
-    Object.assign(o, { x: round(stand.x + Math.sin(angle) * back), y: round(stand.y - Math.cos(angle) * back), rotation: stand.rotation });
-    if (fits()) return true;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const top = round((stand.z ?? 0) + stand.h);
+    const back = hung ? (stand.d - o.d) / 2 : Math.max(0, (stand.d - o.d) / 2 - 0.05);
+    const room = Math.max(0, (stand.w - o.w) / 2 - 0.03);
+    for (let along = 0; along <= room; along += 0.1) {
+      for (const sign of along ? [1, -1] : [1]) {
+        const [x, y] = [along * sign, -back];
+        Object.assign(o, { x: round(stand.x + x * c - y * s), y: round(stand.y + x * s + y * c), z: hung ? Math.max(o.z ?? 0, top) : top, rotation: stand.rotation });
+        if (fits()) return true;
+      }
+    }
   }
   Object.assign(o, start);
   return false;
@@ -86,11 +95,10 @@ export function findPlacement(o, target, data) {
 /** Проверка нынешнего положения предмета: внутри помещения, без соседей, стен и дверей. */
 function checker(o, target, data) {
   const zones = zoneParts(data.rooms, target);
-  const isRug = o.type === "rug";
-  const obstacles = isRug ? [] : data.objects.filter((item) => item.type !== "rug" && sameLevel(item, o));
+  const obstacles = isFlat(o) ? [] : data.objects.filter((item) => !isFlat(item));
   const walls = activeWalls(data).filter((w) => !w.balconyExterior);
-  return () => insideUnion(o, zones) && !obstacles.some((item) => obbOverlap(item, o, 0.001))
-    && !walls.some((wall) => wallCollision(o, wall, data)) && !(blocksDoor(o) && conflictsDoor(o, data).length);
+  return () => standsInside(o, zones) && !obstacles.some((item) => sameLevel(item, o) && objectsOverlap(item, o, 0.001))
+    && !walls.some((wall) => hitsWall(o, wall, data)) && !(blocksDoor(o) && doorsHit(o, data).length);
 }
 
 function candidatePoints(target, area) {

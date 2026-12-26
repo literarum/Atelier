@@ -97,14 +97,6 @@ export function cornerPosts(walls, settings, heightOf) {
 }
 
 const PLINTH = { low: [0.06, 0.012], mid: [0.08, 0.016], high: [0.12, 0.018], none: null };
-export const PLINTHS = Object.freeze([["mid", "Плинтус 80 мм"], ["low", "Плинтус 60 мм"], ["high", "Плинтус 120 мм"], ["none", "Без плинтуса"]]);
-export const CORNICES = Object.freeze([
-  ["none", "Без карниза"],
-  ["cove", "Галтель 60 мм"],
-  ["step", "Ступенчатый 100 мм"],
-  ["shadow", "Теневой зазор"],
-  ["light", "Карниз с подсветкой"],
-]);
 
 /** Плинтус вдоль видимых участков грани с разрывами у дверей и карниз под потолком. */
 export function trims(face, room, settings, casing = 0.052) {

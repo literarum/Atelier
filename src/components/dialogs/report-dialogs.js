@@ -4,7 +4,7 @@ import { html, icon, render } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { ESTIMATE_DEFAULTS } from "../../data/materials.js";
 import { estimate } from "../../services/estimate.js";
-import { doorLeaf, isSwinging, openingName } from "../../services/openings.js";
+import { doorLeaf, hasLeaf, isSwinging, openingName } from "../../services/openings.js";
 import { renovationReport } from "../../services/renovation.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { act, number, read, table } from "./form-parts.js";
@@ -16,7 +16,7 @@ export const scheduleDialog = (openings) => ({
   body: openings.length ? html`
     ${table("Таблица проёмов", ["№", "Тип", "Центр", "Проём", "Полотно", "Петли", "Источник"], openings.map((o, i) => [
       i + 1, openingName(o), `${{ h: "X ", v: "Y ", s: "" }[o.axis]}${fmt(o.at)} м`, `${millimetres(o.width)} мм`,
-      o.kind === "door" && o.style !== "arch" ? `${millimetres(doorLeaf(o))} мм` : "—", hingeName(o), o.confidence === "measured" ? "обмер" : "эскиз",
+      hasLeaf(o) ? `${millimetres(doorLeaf(o))} мм` : "—", hingeName(o), o.confidence === "measured" ? "обмер" : "эскиз",
     ]))}
     <p>Ширина проёма отличается от ширины полотна. Статус «обмер» — отметка пользователя, а не независимая проверка.</p>`
     : html`<p>В проекте пока нет дверей и окон.</p>`,

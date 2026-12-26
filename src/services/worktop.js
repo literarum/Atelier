@@ -112,6 +112,7 @@ export function worktopValid(s) {
     (c.bare === undefined || typeof c.bare === "boolean") && (c.color === undefined || isHexColor(c.color)) &&
     (c.points === undefined || (Array.isArray(c.points) && c.points.length >= 3 && c.points.length <= L.points && c.points.every((q) => Array.isArray(q) && q.length === 2 && q.every(near)) && isSimple(c.points)));
   if (!s.cuts.every(cut)) return false;
+  if (s.fit !== undefined && !(Array.isArray(s.fit) && s.fit.length === 2 && s.fit.every((v) => within(v, 0.02, 15)))) return false;
   const { ring } = contour(s.points);
   return ring.length >= 3 && isSimpleRing(ring);
 }
@@ -132,10 +133,8 @@ export function centred(spec) {
   const move = (q) => ({ ...q, x: round(q.x - dx, 4), y: round(q.y - dy, 4) });
   return [{ ...spec, points: spec.points.map(move), cuts: spec.cuts.map(move) }, dx, dy];
 }
-/** Растягивает контур до новых габаритов; вырезы сохраняют размер, меняется только их место. */
-export function scaled(spec, w, d) {
-  const b = worktopBox(spec);
-  const [kx, ky] = [w / b.w, d / b.d];
+/** Растягивает контур в kx и ky раз от начала координат; вырезы сохраняют размер, меняется только их место. */
+function stretched(spec, kx, ky) {
   const move = (q) => ({ ...q, x: round(q.x * kx, 4), y: round(q.y * ky, 4) });
   const bulge = (q, i) => {
     const next = spec.points[(i + 1) % spec.points.length];
@@ -143,7 +142,33 @@ export function scaled(spec, w, d) {
     const across = Math.abs(next.x - q.x) > Math.abs(next.y - q.y);
     return { ...move(q), bulge: round((q.bulge ?? 0) * (across ? ky : kx), 4) };
   };
-  return centred({ ...spec, points: spec.points.map(bulge), cuts: spec.cuts.map(move) })[0];
+  return { ...spec, points: spec.points.map(bulge), cuts: spec.cuts.map(move) };
+}
+export function scaled(spec, w, d) {
+  const b = worktopBox(spec);
+  return centred(stretched(spec, w / b.w, d / b.d))[0];
+}
+
+const resolved = new WeakMap();
+const presets = new Map();
+/**
+ * Столешница предмета в его нынешних размерах. fit — габариты предмета, для которых контур нарисован:
+ * если предмет потом растянули, столешница тянется вместе с ним. @returns {object | null}
+ */
+export function worktopOf(o, preset) {
+  if (!o.worktop) {
+    if (!preset) return null;
+    const key = `${preset}|${o.w}|${o.d}|${o.h}`;
+    if (!presets.has(key)) presets.set(key, { ...scaled(presetWorktop(preset), o.w, o.d), t: Math.min(L.thick, Math.max(L.thin, o.h)) });
+    return presets.get(key);
+  }
+  const { fit, ...spec } = o.worktop;
+  if (!fit || (Math.abs(fit[0] - o.w) < 0.0005 && Math.abs(fit[1] - o.d) < 0.0005)) return spec;
+  const saved = resolved.get(o.worktop);
+  if (saved?.w === o.w && saved.d === o.d) return saved.spec;
+  const result = stretched(spec, o.w / fit[0], o.d / fit[1]);
+  resolved.set(o.worktop, { w: o.w, d: o.d, spec: result });
+  return result;
 }
 /** Добавляет вершину посередине стороны. */
 export function splitSide(spec, index) {
@@ -202,11 +227,29 @@ export function kitchenWorktops(modules, d) {
   return runs.map(({ a, b, cuts }) => rectWorktop(round(b - a, 4), d, { cuts }, (a + b) / 2)).sort((s, t) => worktopBox(t).w - worktopBox(s).w);
 }
 
-/** Выпуклые части контура в координатах плана: по ним проверяются пересечения. */
-export function worktopFootprint(o) {
+/** Свободное место для выреза: внутри контура, не ближе 5 см к краю и к другим вырезам. @returns [x, y] ближайшее к желаемому */
+export function freeSpot(spec, cut, [wx, wy]) {
+  const { ring } = contour(spec.points);
+  const box = boxOf(ring);
+  const margin = Math.max(cut.w, cut.d) < 0.1 ? 0.025 : 0.05;
+  const others = spec.cuts.map((c) => boxOf(cutRing(c)));
+  const [hw, hd] = [cut.w / 2 + margin, cut.d / 2 + margin];
+  const fits = ([x, y]) => [-1, -0.5, 0, 0.5, 1].every((a) => [-1, 0, 1].every((b) => pointInside(ring, x + a * hw, y + b * hd))) &&
+    others.every((o) => x + hw < o.x || x - hw > o.x + o.w || y + hd < o.y || y - hd > o.y + o.d);
+  const spots = [[wx, wy]];
+  for (let x = box.x + hw; x <= box.x + box.w - hw; x += 0.05) for (let y = box.y + hd; y <= box.y + box.d - hd + 0.001; y += 0.02) spots.push([round(x), round(y)]);
+  // По глубине место важнее: вырез должен остаться на той же линии, что и желаемое.
+  const far = ([x, y]) => Math.abs(x - wx) + 3 * Math.abs(y - wy);
+  return spots.filter(fits).sort((a, b) => far(a) - far(b))[0] ?? [wx, wy];
+}
+/** Точка столешницы на плане. */
+export function onPlan(o, [x, y]) {
   const angle = (o.rotation * Math.PI) / 180;
-  const [c, s] = [Math.cos(angle), Math.sin(angle)];
-  return triangulate(contour(o.worktop.points).ring).filter((t) => t.length === 3).map((t) => t.map(([x, y]) => [o.x + x * c - y * s, o.y + x * s + y * c]));
+  return [o.x + x * Math.cos(angle) - y * Math.sin(angle), o.y + x * Math.sin(angle) + y * Math.cos(angle)];
+}
+/** Выпуклые части контура в координатах плана: по ним проверяются пересечения. */
+export function worktopFootprint(o, spec) {
+  return triangulate(contour(spec.points).ring).filter((t) => t.length === 3).map((t) => t.map((p) => onPlan(o, p)));
 }
 
 // --- расчёт ---------------------------------------------------------------
@@ -257,7 +300,8 @@ export function worktopWarnings(spec, materialId) {
   });
   const report = worktopReport(spec, materialId);
   const stone = report.sheet !== SHEETS.board && report.sheet !== SHEETS.wood;
-  if (stone && spec.cuts.some((c) => CUT_MAP.get(c.kind).shape !== "oval" && c.r < 0.00635)) notes.push("Внутренний угол выреза в камне скругляют не меньше чем на 6,35 мм (1/4 дюйма), лучше на 12 мм: в остром углу начинается трещина");
+  if (stone && spec.cuts.some((c) => CUT_MAP.get(c.kind).shape !== "oval" &&
+    c.r < 0.00635)) notes.push("Внутренний угол выреза в камне скругляют не меньше чем на 6,35 мм (1/4 дюйма), лучше на 12 мм: в остром углу начинается трещина");
   if (stone && spec.points.length > 3 && innerCorners(spec).some((q) => q.r < 0.0095)) notes.push("Внутренний угол контура из камня скругляют не меньше чем на 9,5 мм (3/8 дюйма)");
   if (!report.fits) notes.push(`Не помещается в один ${report.sheet.name} ${report.sheet.size.map((v) => Math.round(v * 1000)).join(" × ")} мм: понадобится стык. Планируйте его не через вырез`);
   return [...new Set(notes)];

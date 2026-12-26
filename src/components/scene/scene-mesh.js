@@ -1,5 +1,4 @@
 /** Превращает проект в треугольники: полы, стены с проёмами, мебель, точки сетей. */
-import { FLOOR_MAP } from "../../data/materials.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
@@ -21,7 +20,7 @@ export function buildSceneMesh(data, selection, { cutSides = [], hidden = NOTHIN
     const balcony = r.kind === "balcony";
     const top = balcony ? -0.05 : 0;
     const highlighted = selected && zoneKey(selected) === zoneKey(r);
-    mesh.slab(outline(r), top - 0.12, top, highlighted ? SELECTED_FLOOR : r.color, settings.materials ? FLOOR_MAP.get(r.floor)?.pattern : 0);
+    mesh.slab(outline(r), top - 0.12, top, highlighted ? SELECTED_FLOOR : r.color);
     if (ceiling && !balcony) mesh.slab(outline(r), settings.wallHeight, settings.wallHeight + 0.06, CEILING);
   }
   if (settings.walls) addWalls(mesh, data, { cutSides, hidden, accent, selectedId: selection?.kind === "wall" ? selection.id : null });

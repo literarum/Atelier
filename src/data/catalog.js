@@ -45,7 +45,7 @@ export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH
 /** Свой предмет: название и форму хранит сам предмет, поэтому проект открывается и на чужом устройстве. */
 export const CUSTOM_ITEM = Object.freeze({ type: "custom", name: "Свой предмет", group: "Мои предметы", sub: "Мои предметы", room: "Гостиная", w: 1, d: 0.6, h: 0.75, color: "#b5afa3", icon: "box", free: true });
 export const CUSTOM_SHAPES = Object.freeze([["box", "Простой блок"], ["sofa", "Диван"], ["armchair", "Кресло"], ["bed", "Кровать"],
-  ["table", "Стол"], ["roundtable", "Круглый стол"], ["chair", "Стул"], ["wardrobe", "Шкаф"], ["shelf", "Стеллаж"], ["cabinet", "Тумба"]]);
+  ["table", "Стол"], ["roundtable", "Круглый стол"], ["chair", "Стул"], ["wardrobe", "Шкаф"], ["shelf", "Стеллаж"], ["cabinet", "Тумба"], ["worktop", "Столешница"]]);
 
 export const CATALOG_MAP = new Map([...CATALOG, CUSTOM_ITEM].map((item) => [item.type, item]));
 export const itemName = (o) => o.name || CATALOG_MAP.get(o.type).name;

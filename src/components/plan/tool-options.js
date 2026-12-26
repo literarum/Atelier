@@ -2,7 +2,7 @@
 import { OPENING_STYLES } from "../../core/constants.js";
 import { $ } from "../../core/dom.js";
 import { html, render } from "../../core/html.js";
-import { POINT_KINDS } from "../../data/utilities.js";
+import { POINT_GROUPS, POINT_KINDS } from "../../data/utilities.js";
 
 const choice = (items, current) => html`<div class="segment">${items.map(([key, text]) => html`
   <button type="button" data-option="${key}" aria-pressed="${String(key === current)}">${text}</button>`)}</div>`;
@@ -29,7 +29,7 @@ export class ToolOptions {
       polygon: () => html`${choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool)}<button type="button" class="btn" data-option="close">Замкнуть</button>`,
       door: () => list("Вид двери", options(OPENING_STYLES.door, variant.door)),
       window: () => list("Вид окна", options(OPENING_STYLES.window, variant.window)),
-      point: () => list("Вид точки", ["Электрика", "Сантехника"].map((group) => html`<optgroup label="${group}">
+      point: () => list("Вид точки", POINT_GROUPS.map((group) => html`<optgroup label="${group}">
         ${options(POINT_KINDS.filter((k) => k.group === group).map((k) => [k.id, k.name]), variant.point)}</optgroup>`)),
       select: () => touch && html`<button type="button" class="btn btn--toggle" data-option="multi" aria-pressed="${String(multi)}">Несколько</button>`,
     }[tool]?.();

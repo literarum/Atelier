@@ -1,6 +1,11 @@
 /** Условные обозначения мебели на плане. Начало координат — центр предмета, «спинка» — сверху (−d/2). */
 import { shapeOf } from "../../data/catalog.js";
+import { CUT_MAP } from "../../data/worktop-options.js";
+import { modelOf, topOf } from "../../services/furnish.js";
+import { cornerSeat } from "../../services/occupancy.js";
+import { contour, cutRing } from "../../services/worktop.js";
 import { KITCHEN_SYMBOLS } from "./kitchen-symbols.js";
+import { tracePolygon } from "./plan-floors.js";
 
 /** Выше этой отметки предмет висит над головой и на плане рисуется пунктиром. */
 const OVERHEAD = 1.2;
@@ -50,17 +55,19 @@ const SYMBOLS = {
     }
     lines(ctx, [-w / 2, -d * 0.16, w / 2, -d * 0.16]);
   },
-  table(ctx, w, d) {
-    box(ctx, -w / 2 + 0.06, -d / 2 + 0.06, w - 0.12, d - 0.12, 0.04);
+  table(ctx, w, d, round) {
+    if (round) ellipse(ctx, 0, 0, Math.max(0.01, w / 2 - 0.06), Math.max(0.01, d / 2 - 0.06));
+    else box(ctx, -w / 2 + 0.06, -d / 2 + 0.06, w - 0.12, d - 0.12, 0.04);
     ctx.stroke();
   },
   chair(ctx, w, d) {
     box(ctx, -w / 2, -d / 2, w, d * 0.2, 0.04);
     soft(ctx);
   },
-  rug(ctx, w, d) {
+  rug(ctx, w, d, round) {
     ctx.setLineDash([0.06, 0.05]);
-    box(ctx, -w / 2 + 0.1, -d / 2 + 0.1, w - 0.2, d - 0.2, 0.03);
+    if (round) ellipse(ctx, 0, 0, Math.max(0.01, w / 2 - 0.1), Math.max(0.01, d / 2 - 0.1));
+    else box(ctx, -w / 2 + 0.1, -d / 2 + 0.1, w - 0.2, d - 0.2, 0.03);
     ctx.stroke();
     ctx.setLineDash([]);
   },
@@ -211,14 +218,47 @@ Object.assign(SYMBOLS, {
     lines(ctx, [-w * 0.4, -d / 2, -w * 0.4, d / 2]);
   },
   bidet: SYMBOLS.toilet,
+  /** Складки ткани: волна по всей длине карниза. */
+  curtain(ctx, w, d) {
+    const n = Math.max(4, Math.round(w / 0.12));
+    ctx.beginPath();
+    for (let i = 0; i <= n * 6; i++) {
+      const [x, y] = [-w / 2 + (w * i) / (n * 6), Math.sin((i / 6) * Math.PI * 2) * d * 0.3];
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  },
 });
 
 const ROUND = new Set(["lamp", "plant", "roundtable", "barstool", "pouf", "pendant", "boiler", "sconce"]);
 const TANK = new Set(["toilet", "bidet"]);
 
+/** Столешница: настоящий контур и вырезы с тем, что в них стоит. */
+function worktopPath(ctx, { points }) {
+  tracePolygon(ctx, contour(points).ring);
+}
+function drawCuts(ctx, { cuts }) {
+  for (const c of cuts) {
+    tracePolygon(ctx, cutRing(c));
+    soft(ctx);
+    const { device } = CUT_MAP.get(c.kind);
+    if (c.bare || !["hob", "hob2", "sink", "sink2", "bowl"].includes(device)) continue;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(((c.angle ?? 0) * Math.PI) / 180);
+    const spots = { hob: [[-0.25, -0.22], [0.25, -0.22], [0.25, 0.22], [-0.25, 0.22]], hob2: [[0, -0.22], [0, 0.22]], sink: [[0, 0]], sink2: [[-0.25, 0], [0.25, 0]], bowl: [[0, 0]] }[device];
+    for (const [x, y] of spots) {
+      ellipse(ctx, x * c.w, y * c.d, device.startsWith("hob") ? 0.08 : 0.025, device.startsWith("hob") ? 0.08 : 0.025);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 /** Угловой диван занимает не весь габарит, поэтому его контур — буква «Г». */
 function cornerSofaPath(ctx, w, d) {
-  const seat = Math.min(0.9, w * 0.4, d * 0.6);
+  const seat = cornerSeat({ w, d });
   ctx.beginPath();
   [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + seat], [-w / 2 + seat, -d / 2 + seat], [-w / 2 + seat, d / 2], [-w / 2, d / 2]]
     .forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -233,7 +273,10 @@ export function drawFurniture(ctx, o, { palette, px, selected }) {
   ctx.save();
   ctx.translate(o.x, o.y);
   ctx.rotate((o.rotation * Math.PI) / 180);
-  if (ROUND.has(shape)) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
+  const top = topOf(o);
+  const round = ROUND.has(shape) || (["table", "rug"].includes(shape) && ["round", "oval", "blob"].includes(modelOf(o)[1].shape));
+  if (top && ["worktop", "table", "desk", "roundtable"].includes(shape)) worktopPath(ctx, top);
+  else if (round) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
   else if (shape === "cornersofa") cornerSofaPath(ctx, o.w, o.d);
   else if (TANK.has(shape)) box(ctx, -o.w / 2, -o.d / 2, o.w, o.d * 0.26, 0.03);
   else box(ctx, -o.w / 2, -o.d / 2, o.w, o.d, Math.min(0.08, o.w / 7, o.d / 7));
@@ -248,7 +291,14 @@ export function drawFurniture(ctx, o, { palette, px, selected }) {
   ctx.setLineDash([]);
   ctx.lineWidth = px * 0.8;
   if (shape === "kitchenrun") KITCHEN_SYMBOLS.run(ctx, o, { px, soft });
-  else SYMBOLS[shape]?.(ctx, o.w, o.d);
+  else if (!top) SYMBOLS[shape]?.(ctx, o.w, o.d, round);
+  if (top) {
+    if (shape === "kitchenrun" || shape === "cabinet") {
+      worktopPath(ctx, top);
+      ctx.stroke();
+    }
+    if (shape !== "kitchenrun") drawCuts(ctx, top);
+  }
   if (selected) {
     ctx.strokeStyle = palette.accent;
     ctx.lineWidth = px * 2;

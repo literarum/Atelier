@@ -23,6 +23,10 @@
   --brand-ink: #d7eee5;
   --scene: #ecf0ef;
   --scrim: #14252c8c;
+  /* Подложка снимков каталога и предпросмотра одинакова в обеих темах. */
+  --plate: #f1f3f2;
+  --plate-ink: #5c6d73;
+  --like: #c2334d;
 
   --font: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-xs: 0.75rem;

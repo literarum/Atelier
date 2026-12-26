@@ -35,16 +35,22 @@ const tagged = (text) => (ctx, radians) => {
   arc(ctx, R, R);
   letter(ctx, text, R, radians);
 };
+const row = (ctx, n) => {
+  for (let i = 0; i < n; i++) {
+    ctx.save();
+    ctx.translate(R * 2.2 * (i - (n - 1) / 2), 0);
+    socket(ctx);
+    ctx.restore();
+  }
+};
+/** Потолочное или напольное устройство: знак в круге без привязки к стене. */
+const ceiling = (text) => (ctx, radians) => {
+  arc(ctx, 0, R * 1.2);
+  letter(ctx, text, 0, radians);
+};
 const SYMBOLS = {
   socket,
-  socket2(ctx) {
-    for (const x of [-R * 1.1, R * 1.1]) {
-      ctx.save();
-      ctx.translate(x, 0);
-      socket(ctx);
-      ctx.restore();
-    }
-  },
+  socket2: (ctx) => row(ctx, 2),
   socketwet(ctx) {
     socket(ctx);
     ctx.beginPath();
@@ -62,6 +68,35 @@ const SYMBOLS = {
     ctx.strokeRect(-2 * R, 0, 4 * R, 1.4 * R);
     strokes(ctx, [-2 * R, 1.4 * R, 2 * R, 0]);
   },
+  socket3: (ctx) => row(ctx, 3),
+  socket4: (ctx) => row(ctx, 4),
+  sockethob(ctx) {
+    socket(ctx);
+    strokes(ctx, [-R * 0.5, R * 0.45, R * 0.5, R * 0.45]);
+  },
+  sockettable(ctx) {
+    ctx.strokeRect(-1.2 * R, -1.2 * R, 2.4 * R, 2.4 * R);
+    ctx.save();
+    ctx.translate(0, -R * 0.7);
+    ctx.scale(0.7, 0.7);
+    socket(ctx);
+    ctx.restore();
+  },
+  socketplinth(ctx) {
+    socket(ctx);
+    strokes(ctx, [-2 * R, 0, 2 * R, 0]);
+  },
+  switchpass(ctx) {
+    switcher(ctx, 1);
+    strokes(ctx, [R * 0.4, R * 0.2, -R * 0.8, -R * 0.1 + R], [-R * 0.8, R * 0.9, -R * 1.2, R * 0.4]);
+  },
+  dimmer(ctx) {
+    switcher(ctx, 1);
+    letter(ctx, "~", R * 0.6, 0);
+  },
+  smoke: ceiling("Д"), leak: ceiling("П"),
+  socketusb: tagged("USB"), sockettv: tagged("ТВ"), hdmi: tagged("HD"), thermostat: tagged("t°"), intercom: tagged("ДФ"), doorbell: tagged("З"), camera: tagged("К"), motion: tagged("Дв"),
+  exhaust: tagged("ВВ"), meter: tagged("СЧ"), collector: tagged("КШ"),
   internet: tagged("И"), cold: tagged("Х"), hot: tagged("Г"), drain: tagged("К"), gas: tagged("Газ"), vent: tagged("В"),
   riser(ctx) {
     arc(ctx, 0, R * 1.3);

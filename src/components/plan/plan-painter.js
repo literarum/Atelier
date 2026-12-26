@@ -1,5 +1,6 @@
 /** Отрисовка плана. Не знает о событиях и не меняет состояние. */
 import { clamp, fmt, millimetres } from "../../core/utils.js";
+import { isFlat } from "../../data/catalog.js";
 import { REFERENCE } from "../../data/reference-image.js";
 import { corners, footprint, outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
@@ -69,14 +70,14 @@ export class PlanPainter {
     const look = { palette, px: this.px };
     const isSelected = (kind, item) => (selection?.kind === "group" ? kind === "object" && selection.ids.includes(item.id) : selection?.kind === kind && selection.id === item.id);
     const space = new LabelSpace();
-    const furniture = settings.furniture ? [...data.objects].sort((a, b) => (b.type === "rug") - (a.type === "rug") || (a.z ?? 0) - (b.z ?? 0)) : [];
+    const furniture = settings.furniture ? [...data.objects].sort((a, b) => isFlat(b) - isFlat(a) || (a.z ?? 0) - (b.z ?? 0)) : [];
     this.#rooms(data, selection, scale);
     if (settings.reference) this.#underlay(data, overlay.underlaySrc);
-    for (const o of furniture.filter((f) => f.type === "rug")) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
+    for (const o of furniture.filter(isFlat)) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
     if (settings.walls) this.#walls(data, selection);
     const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
     if (settings.openings) for (const o of openings) drawOpening(ctx, o, { ...look, selected: isSelected("opening", o) });
-    for (const o of furniture.filter((f) => f.type !== "rug")) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
+    for (const o of furniture.filter((f) => !isFlat(f))) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
     if (settings.utilities && data.points?.length) {
       drawLinks(ctx, data.points, look);
       for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });
@@ -119,7 +120,7 @@ export class PlanPainter {
       tracePolygon(ctx, outline(room));
       ctx.fillStyle = palette.tone(room.color);
       ctx.fill();
-      if (data.settings.materials) drawFloorPattern(ctx, room, palette, scale);
+      if (data.settings.materials) drawFloorPattern(ctx, data, room, palette, scale);
       if (!selected || zoneKey(selected) !== zoneKey(room)) continue;
       tracePolygon(ctx, outline(room));
       ctx.globalAlpha = 0.12;
@@ -227,7 +228,7 @@ export class PlanPainter {
   #dimensions(data, space) {
     const { ctx, px, palette } = this;
     const size = clamp(11 * px, 0.08, 0.2);
-    for (const o of data.settings.furniture ? data.objects.filter((item) => item.type !== "rug") : []) {
+    for (const o of data.settings.furniture ? data.objects.filter((item) => !isFlat(item)) : []) {
       const box = footprint(o);
       // Мебель не запрещает подпись целиком, а лишь отодвигает её: занимаем середину предмета.
       space.taken.push({ x: box.x + box.w * 0.15, y: box.y + box.d * 0.15, w: box.w * 0.7, d: box.d * 0.7 });

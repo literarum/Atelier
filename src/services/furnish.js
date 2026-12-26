@@ -1,8 +1,12 @@
 /** Как предмет проекта превращается в модель: генератор, размеры и материалы частей. */
-import { CATALOG_MAP, shapeOf } from "../../data/catalog.js";
-import { CABINET_MATS } from "../../data/cabinet-options.js";
-import { POINT_MODELS } from "../../data/point-models.js";
-import { autoCabinet } from "../../services/cabinet-auto.js";
+import { finite, isHexColor } from "../core/utils.js";
+import { CATALOG_MAP, shapeOf } from "../data/catalog.js";
+import { CABINET_MATS } from "../data/cabinet-options.js";
+import { OPTIONS } from "../data/options.js";
+import { POINT_MODELS } from "../data/point-models.js";
+import { SURFACE_MAP } from "../data/surfaces.js";
+import { autoCabinet } from "./cabinet-auto.js";
+import { worktopOf } from "./worktop.js";
 
 /** Модели для условных форм — ими пользуются «свои предметы» и старые типы. */
 const BY_SHAPE = {
@@ -46,6 +50,7 @@ const BY_SHAPE = {
   plant: ["plant", { kind: "ficus" }],
   mirror: ["mirror", {}],
   hanger: ["coatrack", {}],
+  worktop: ["worktop", {}],
 };
 
 /** Из чего обычно сделана вещь: сантехника керамическая, техника эмалированная, мебель деревянная. */
@@ -64,18 +69,44 @@ const USUAL = new Map([
   ...same(["plant"], { main: "porcelainmatt.white" }),
 ]);
 
+/** Генератор модели и его настройки: из каталога, поверх них — выбранные пользователем. */
+export function modelOf(o) {
+  const [name, params] = (o.build ? ["cabinet", {}] : null) ?? (o.shape ? BY_SHAPE[o.shape] : CATALOG_MAP.get(o.type).model) ?? BY_SHAPE[shapeOf(o)] ?? ["box", {}];
+  return [name, o.params ? { ...params, ...o.params } : params];
+}
+/** Столешница предмета: своя либо из каталога; null — обычная, которую строит сама модель. */
+export const topOf = (o, model = modelOf(o)) => worktopOf(o, model[0] === "worktop" ? (model[1].preset ?? "straight") : null);
+/** Где у предмета можно заменить столешницу на свою. */
+export const takesWorktop = (o, [name, params] = modelOf(o)) => name === "worktop" || name === "kitchenrun" || name === "table" || (name === "cabinet" && (buildOf(o, [name, params])?.top ?? 0) > 0);
+
+const KNOWN = (value, [, , spec]) => (spec === undefined ? typeof value === "boolean" : Array.isArray(spec) ? spec.some(([v]) => v === value) : finite(value) && value >= spec.min && value <= spec.max);
+/** Настройки исполнения подходят этому виду предмета. */
+export function paramsValid(o) {
+  if (o.params === undefined) return true;
+  if (!o.params || typeof o.params !== "object" || Array.isArray(o.params)) return false;
+  const list = OPTIONS[modelOf({ ...o, params: undefined })[0]] ?? [];
+  return Object.entries(o.params).every(([key, value]) => {
+    const option = list.find(([k]) => k === key);
+    return option && KNOWN(value, option);
+  });
+}
+/** Материалы частей: { часть: код } либо { часть: { id, color } }. */
+export const matValid = (m) => (typeof m === "string" ? SURFACE_MAP.has(m) : Boolean(m && typeof m === "object" && SURFACE_MAP.has(m.id) && (m.color === undefined || isHexColor(m.color))));
+export const matsValid = (mats) => mats === undefined || Boolean(mats && typeof mats === "object" && !Array.isArray(mats) &&
+  Object.entries(mats).length <= 16 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}$/i.test(slot) && matValid(value)));
+
 /** @returns {{model: [string, object], mats: object, size: {w, d, h, build, modules, upper}}} */
 export function furnish(o) {
   const item = CATALOG_MAP.get(o.type);
-  const model = (o.build ? ["cabinet", {}] : null) ?? (o.shape ? BY_SHAPE[o.shape] : item.model) ?? BY_SHAPE[shapeOf(o)] ?? ["box", {}];
+  const model = modelOf(o);
   const cabinet = model[0] === "cabinet" || model[0] === "kitchenrun";
   const mats = { ...(cabinet ? CABINET_MATS : USUAL.get(model[0])), ...item.mats };
   for (const [slot, value] of Object.entries(o.mats ?? {})) mats[slot] = value;
   const main = item.tint ?? (cabinet ? "front" : "main");
   // Цвет предмета красит основную часть, если для неё не выбран собственный материал.
   if (o.color && !o.mats?.[main] && (o.color !== item.color || !item.model)) mats[main] = { id: mats[main]?.id ?? mats[main], color: o.color };
-  return { model, mats, size: { w: o.w, d: o.d, h: o.h, build: buildOf(o, model), modules: o.modules, upper: o.upper } };
+  return { model, mats, size: { w: o.w, d: o.d, h: o.h, z: o.z, build: buildOf(o, model), modules: o.modules, upper: o.upper, worktop: topOf(o, model) ?? undefined } };
 }
 /** Состав шкафа: собранный пользователем либо подобранный по размерам. */
-export const buildOf = (o, model = furnish(o).model) => o.build ?? (model[0] === "cabinet" ? autoCabinet(model[1], o) : undefined);
+export const buildOf = (o, model = modelOf(o)) => o.build ?? (model[0] === "cabinet" ? autoCabinet(model[1], o) : undefined);
 export const pointModel = (kind) => POINT_MODELS[kind];

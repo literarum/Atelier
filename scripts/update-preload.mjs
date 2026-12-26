@@ -39,7 +39,7 @@ export async function withPreload(page) {
 /** Всё, что нужно редактору без сети. Обложка для соцсетей, 404 и карта сайта в него не входят. */
 export async function withOfflineList(worker, page) {
   const styles = [...page.matchAll(/href="(assets\/styles\/[^"]+)"/g)].map((m) => m[1]);
-  const folders = await Promise.all(["assets/fonts", "assets/images"].map(async (dir) => (await readdir(new URL(dir, ROOT))).map((f) => `${dir}/${f}`)));
+  const folders = await Promise.all(["assets/fonts", "assets/images", "assets/thumbs"].map(async (dir) => (await readdir(new URL(dir, ROOT))).map((f) => `${dir}/${f}`)));
   const assets = folders.flat().filter((file) => !/og-cover|\.txt$/.test(file));
   const files = ["./", "index.html", "site.webmanifest", "src/theme-early.js", "src/file-guard.js", ...styles, ...assets.sort(), ...(await moduleGraph()).keys()];
   const hash = createHash("sha256");

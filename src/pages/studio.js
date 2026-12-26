@@ -12,9 +12,12 @@ import { PlanView } from "../components/plan/plan-view.js";
 import { ToolOptions } from "../components/plan/tool-options.js";
 import { Theme } from "../components/theme.js";
 import { Toast } from "../components/toast.js";
+import { CATALOG_MAP } from "../data/catalog.js";
+import { SURFACE_MAP } from "../data/surfaces.js";
 import { POINT_KINDS } from "../data/utilities.js";
 import { ProjectStorage } from "../services/storage.js";
 import { Autosave, SAVE_STATUS } from "../state/autosave.js";
+import { Shelf } from "../state/shelf.js";
 import { Store } from "../state/store.js";
 import { Collaboration } from "./collaboration.js";
 import { Commands } from "./commands.js";
@@ -36,6 +39,8 @@ export class Studio {
     this.store = new Store(this.storage.load());
     this.toast = new Toast($("toast"));
     this.dialog = new Dialog();
+    this.picker = new Dialog("picker");
+    this.surfaces = new Shelf(this.preferences.surfaces, (id) => SURFACE_MAP.has(id), (value) => this.savePreference("surfaces", value));
     this.panels = new Panels();
     this.edits = new Edits(this);
     this.files = new ProjectFiles(this);
@@ -114,7 +119,8 @@ export class Studio {
       setSetting: (key, value) => this.setSetting(key, value),
       editCustom: (item) => this.commands.editCustomItem(item),
       customItems: () => this.projects.customItems(),
-    });
+      workshop: (kind) => this.commands.workshops.create(kind),
+    }, new Shelf(this.preferences.items, (id) => CATALOG_MAP.has(id), (value) => this.savePreference("items", value)));
     this.inspector = new Inspector(this.store, {
       changeField: (field, value) => this.edits.changeField(field, value),
       changeControl: (name, value) => this.edits.changeControl(name, value),
@@ -205,7 +211,7 @@ export class Studio {
   }
 
   #offerForeignChange() {
-    if (document.hidden || !this.autosave.foreignChange || this.dialog.isOpen) return;
+    if (document.hidden || !this.autosave.foreignChange || this.dialog.isOpen || this.picker.isOpen) return;
     this.autosave.foreignChange = false;
     this.files.loadForeignChange();
   }

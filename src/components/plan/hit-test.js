@@ -1,7 +1,8 @@
 /** Что находится под точкой плана. Порядок — от мелкого и верхнего к крупному и нижнему. */
-import { shapeOf } from "../../data/catalog.js";
+import { isFlat } from "../../data/catalog.js";
 import { contains } from "../../services/geometry.js";
 import { project } from "../../services/lines.js";
+import { covers, partsOf } from "../../services/occupancy.js";
 import { distanceToSegment } from "../../services/polygon.js";
 import { activeOpenings, allWalls, existsIn, wallThickness } from "../../services/walls.js";
 
@@ -39,11 +40,12 @@ function nearestWall(data, x, y, reach) {
 /** Ковёр лежит под мебелью и проверяется последним; из остальных выбирается меньший, иначе его не достать. */
 function topObject(objects, x, y) {
   const under = objects.filter((o) => insideObject(o, x, y));
-  const standing = under.filter((o) => shapeOf(o) !== "rug");
+  const standing = under.filter((o) => !isFlat(o));
   return standing.sort((a, b) => a.w * a.d - b.w * b.d)[0] ?? under.at(-1);
 }
 
 function insideObject(o, x, y) {
+  if (partsOf(o).length > 1) return covers(o, x, y);
   const angle = (-o.rotation * Math.PI) / 180;
   const dx = x - o.x;
   const dy = y - o.y;

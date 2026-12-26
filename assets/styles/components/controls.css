@@ -181,8 +181,7 @@ section > .btn {
   overflow-wrap: anywhere;
   resize: vertical;
 }
-.field input[type="color"],
-.finish__color input {
+.field input[type="color"] {
   width: 100%;
   height: var(--control);
   padding: 5px;
@@ -205,6 +204,9 @@ input[type="range"] {
 .search input::placeholder {
   color: var(--ink-3);
   opacity: 1;
+}
+.list + .field-pair {
+  margin-top: var(--space-3);
 }
 .field-pair {
   display: grid;

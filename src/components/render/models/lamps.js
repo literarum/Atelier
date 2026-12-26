@@ -61,7 +61,7 @@ export function floorlamp(k, o, p) {
       shade(k, "shade", h - 0.27, r, r * 0.78, 0.27);
       bulb(k, [0, h - 0.13, 0], 0.03);
   }
-  k.light(at, { power: p.lm ?? 750, kelvin: 2700 });
+  k.light(at, { power: p.lm ?? 750, kelvin: p.k ?? 2700 });
 }
 
 export function tablelamp(k, o, p) {
@@ -116,7 +116,7 @@ export function tablelamp(k, o, p) {
     shade(k, "shade", h * 0.54, r, r * 0.72, h * 0.45);
     bulb(k, [0, h * 0.72, 0], 0.026);
   }
-  k.light(at, { power: p.lm ?? 420, kelvin: 2700 });
+  k.light(at, { power: p.lm ?? 420, kelvin: p.k ?? 2700 });
 }
 
 /** Бра: стена — со стороны −z. */
@@ -152,11 +152,11 @@ export function sconce(k, o, p) {
       bulb(k, [0, h * 0.26, 0], 0.024);
     });
   }
-  k.light(at, { power: p.lm ?? 400, kelvin: 2700 });
+  k.light(at, { power: p.lm ?? 400, kelvin: p.k ?? 2700 });
 }
 
 /** Гирлянда ламп по длине предмета. */
-export function garland(k, o) {
+export function garland(k, o, p) {
   const n = Math.max(4, Math.round(o.w / 0.18));
   const y = (t) => o.h * (0.2 + 0.8 * (2 * t - 1) ** 2);
   k.tube("cord", Array.from({ length: n * 3 + 1 }, (_, i) => [-o.w / 2 + (o.w * i) / (n * 3), y(i / (n * 3)), 0]), 0.0024, { sides: 7 });
@@ -165,5 +165,5 @@ export function garland(k, o) {
     k.cyl("dark", [-o.w / 2 + o.w * t, y(t) - 0.03, 0], 0.0095, 0.03);
     bulb(k, [-o.w / 2 + o.w * t, y(t) - 0.052, 0], 0.022);
   }
-  k.light([0, 0, 0], { power: 260, kelvin: 2400 });
+  k.light([0, 0, 0], { power: p.lm ?? 260, kelvin: p.k ?? 2400 });
 }

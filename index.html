@@ -51,6 +51,8 @@
   <link rel="stylesheet" href="assets/styles/components/walk.css">
   <link rel="stylesheet" href="assets/styles/components/overlays.css">
   <link rel="stylesheet" href="assets/styles/components/dialogs.css">
+  <link rel="stylesheet" href="assets/styles/components/library.css">
+  <link rel="stylesheet" href="assets/styles/components/workshop.css">
   <!-- modulepreload:start (список обновляет npm run preload) -->
   <link rel="modulepreload" href="src/pages/studio.js">
   <link rel="modulepreload" href="src/core/constants.js">
@@ -61,10 +63,32 @@
   <link rel="modulepreload" href="src/components/inspector/inspector.js">
   <link rel="modulepreload" href="src/components/inspector/item-panels.js">
   <link rel="modulepreload" href="src/data/catalog.js">
+  <link rel="modulepreload" href="src/data/catalog/bath.js">
+  <link rel="modulepreload" href="src/data/catalog/bedroom.js">
+  <link rel="modulepreload" href="src/data/catalog/decor.js">
+  <link rel="modulepreload" href="src/data/catalog/kitchen.js">
+  <link rel="modulepreload" href="src/data/catalog/lights.js">
+  <link rel="modulepreload" href="src/data/catalog/living.js">
+  <link rel="modulepreload" href="src/data/catalog/storage.js">
+  <link rel="modulepreload" href="src/data/catalog/tech.js">
+  <link rel="modulepreload" href="src/data/surfaces.js">
+  <link rel="modulepreload" href="src/data/surfaces/soft.js">
+  <link rel="modulepreload" href="src/data/surfaces/tones.js">
+  <link rel="modulepreload" href="src/data/surfaces/stone.js">
+  <link rel="modulepreload" href="src/data/surfaces/wood.js">
+  <link rel="modulepreload" href="src/data/opening-options.js">
+  <link rel="modulepreload" href="src/data/options.js">
+  <link rel="modulepreload" href="src/data/cabinet-options.js">
   <link rel="modulepreload" href="src/data/utilities.js">
   <link rel="modulepreload" href="src/services/diagnostics.js">
-  <link rel="modulepreload" href="src/services/geometry.js">
+  <link rel="modulepreload" href="src/services/occupancy.js">
+  <link rel="modulepreload" href="src/services/furnish.js">
+  <link rel="modulepreload" href="src/data/point-models.js">
+  <link rel="modulepreload" href="src/services/cabinet-auto.js">
+  <link rel="modulepreload" href="src/services/worktop.js">
+  <link rel="modulepreload" href="src/data/worktop-options.js">
   <link rel="modulepreload" href="src/services/polygon.js">
+  <link rel="modulepreload" href="src/services/geometry.js">
   <link rel="modulepreload" href="src/services/openings.js">
   <link rel="modulepreload" href="src/services/lines.js">
   <link rel="modulepreload" href="src/services/walls.js">
@@ -72,13 +96,22 @@
   <link rel="modulepreload" href="src/services/placement.js">
   <link rel="modulepreload" href="src/services/validation.js">
   <link rel="modulepreload" href="src/data/materials.js">
+  <link rel="modulepreload" href="src/services/cabinet.js">
+  <link rel="modulepreload" href="src/services/finish.js">
+  <link rel="modulepreload" href="src/services/tiles.js">
+  <link rel="modulepreload" href="src/services/slots.js">
+  <link rel="modulepreload" href="src/data/model-slots.js">
   <link rel="modulepreload" href="src/services/arrange.js">
   <link rel="modulepreload" href="src/components/inspector/fields.js">
+  <link rel="modulepreload" href="src/components/thumbs.js">
+  <link rel="modulepreload" href="src/data/thumbs.js">
   <link rel="modulepreload" href="src/components/inspector/panels.js">
   <link rel="modulepreload" href="src/services/survey.js">
   <link rel="modulepreload" href="src/services/reshape.js">
   <link rel="modulepreload" href="src/components/inspector/space-panels.js">
   <link rel="modulepreload" href="src/components/library/library.js">
+  <link rel="modulepreload" href="src/components/library/catalog-view.js">
+  <link rel="modulepreload" href="src/services/search.js">
   <link rel="modulepreload" href="src/components/library/catalog-drag.js">
   <link rel="modulepreload" href="src/components/panels.js">
   <link rel="modulepreload" href="src/components/plan/plan-palette.js">
@@ -112,6 +145,7 @@
   <link rel="modulepreload" href="src/services/storage.js">
   <link rel="modulepreload" href="src/data/initial-project.js">
   <link rel="modulepreload" href="src/state/autosave.js">
+  <link rel="modulepreload" href="src/state/shelf.js">
   <link rel="modulepreload" href="src/pages/collaboration.js">
   <link rel="modulepreload" href="src/components/dialogs/tool-dialogs.js">
   <link rel="modulepreload" href="src/components/plan/print-sheet.js">
@@ -128,13 +162,58 @@
   <link rel="modulepreload" href="src/services/faces.js">
   <link rel="modulepreload" href="src/services/renovation.js">
   <link rel="modulepreload" href="src/components/dialogs/survey-dialog.js">
+  <link rel="modulepreload" href="src/pages/workshops.js">
+  <link rel="modulepreload" href="src/components/dialogs/material-dialog.js">
+  <link rel="modulepreload" href="src/services/browse.js">
+  <link rel="modulepreload" href="src/components/workshop/preview-pane.js">
+  <link rel="modulepreload" href="src/components/render/preview.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="vendor/three.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/material-library.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/material-patch.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/texture-baker.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/surface-shader.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/appliances.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/bath.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/beds.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/cabinet.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/worktop.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/home.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/plate.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/quads.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/chairs.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/climate.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/decor.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/plants.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/electric.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/household.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/kitchen.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/lamps.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/lights.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/shower.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/sport.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/tables.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/tech.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/textile.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/pose.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/workshop/cabinet-workshop.js">
+  <link rel="modulepreload" href="src/services/download.js">
+  <link rel="modulepreload" href="src/services/workshop-files.js">
+  <link rel="modulepreload" href="src/services/cad.js">
+  <link rel="modulepreload" href="src/services/schedule.js">
+  <link rel="modulepreload" href="src/components/workshop/cabinet-canvas.js">
+  <link rel="modulepreload" href="src/components/workshop/workshop-parts.js">
+  <link rel="modulepreload" href="src/components/workshop/worktop-workshop.js">
+  <link rel="modulepreload" href="src/components/workshop/worktop-canvas.js">
+  <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/pages/edits.js">
   <link rel="modulepreload" href="src/pages/offline.js">
   <link rel="modulepreload" href="src/pages/project-files.js">
-  <link rel="modulepreload" href="src/services/download.js">
   <link rel="modulepreload" href="src/services/drawing.js">
   <link rel="modulepreload" href="src/services/pdf.js">
-  <link rel="modulepreload" href="src/services/schedule.js">
   <link rel="modulepreload" href="src/pages/projects.js">
   <link rel="modulepreload" href="src/components/dialogs/project-dialogs.js">
   <link rel="modulepreload" href="src/data/templates.js">
@@ -147,42 +226,14 @@
   <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-view.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/engine.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="vendor/three.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/material-library.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/surfaces.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/surfaces/soft.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/surfaces/tones.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/surfaces/stone.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/surfaces/wood.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/material-patch.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/texture-baker.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/surface-shader.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/stage.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-walls.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/furnish.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/cabinet-options.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/data/point-models.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/services/cabinet-auto.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/appliances.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/bath.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/beds.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/cabinet.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/services/cabinet.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/decor.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/home.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/kitchen.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/lights.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/tables.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/tech.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/openings.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/fallback-view.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/lighting.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/math3d.js" media="(min-width: 700px)">
@@ -328,7 +379,6 @@
     <div class="panel__scroll">
       <div id="catalogPanel" role="tabpanel" aria-labelledby="catalogTab">
         <div class="search"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#search"></use></svg><input id="catalogSearch" type="search" placeholder="Найти мебель" aria-label="Поиск по каталогу" autocomplete="off"></div>
-        <button type="button" class="btn catalog-custom" id="customItem"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg><span>Свой предмет</span></button>
         <div id="catalogList"></div>
         <p class="hint">Нажмите, чтобы поставить на свободное место, или перетащите на план.</p>
       </div>
@@ -395,6 +445,14 @@
     <div id="dialogBody" class="dialog__body"></div>
     <p id="dialogError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="dialogCancel">Отмена</button><button type="submit" class="btn btn--primary" id="dialogConfirm">Понятно</button></footer>
+  </form>
+</dialog>
+<dialog id="picker" class="dialog" aria-labelledby="pickerTitle">
+  <form id="pickerForm" class="dialog__form" novalidate>
+    <div class="dialog__head"><h2 id="pickerTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="pickerClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
+    <div id="pickerBody" class="dialog__body"></div>
+    <p id="pickerError" class="dialog__error" role="alert"></p>
+    <footer class="dialog__actions"><button type="button" class="btn" id="pickerCancel">Отмена</button><button type="submit" class="btn btn--primary" id="pickerConfirm">Выбрать</button></footer>
   </form>
 </dialog>
 <input type="file" id="fileInput" accept=".json,application/json" aria-label="Файл проекта" hidden>

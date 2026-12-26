@@ -1,12 +1,12 @@
 /** Библиотека проектов: переключение, варианты, сравнение, история версий, ссылки, напоминания о копии. */
 import { SITE, STORAGE_KEYS } from "../core/constants.js";
 import { html } from "../core/html.js";
-import { deep, finite, uid } from "../core/utils.js";
+import { deep, uid } from "../core/utils.js";
 import { compareDialog, projectsDialog, shareDialog, templatesDialog, versionsDialog } from "../components/dialogs/project-dialogs.js";
 import { Backup } from "../services/backup.js";
 import { database } from "../services/database.js";
 import { hasSharedProject, LONG_LINK, projectLink, readSharedProject } from "../services/share.js";
-import { normalizeProject, parseProject } from "../services/validation.js";
+import { itemValid, normalizeProject, parseProject } from "../services/validation.js";
 import { Versions } from "../services/versions.js";
 
 export class Projects {
@@ -183,6 +183,12 @@ export class Projects {
   }
   customItems() {
     const items = this.studio.storage.readJson(STORAGE_KEYS.customItems, []);
-    return Array.isArray(items) ? items.filter((i) => typeof i?.id === "string" && typeof i.name === "string" && [i.w, i.d, i.h].every(finite)) : [];
+    return Array.isArray(items) ? items.filter((i) => typeof i?.id === "string" && typeof i.name === "string" && itemValid(i)) : [];
+  }
+  /** Добавляет предмет в «Мои предметы» или обновляет его. @returns {boolean} удалось ли сохранить */
+  saveCustomItem(item) {
+    const items = this.customItems();
+    const known = items.some((i) => i.id === item.id);
+    return this.studio.storage.writeJson(STORAGE_KEYS.customItems, known ? items.map((i) => (i.id === item.id ? item : i)) : [...items, item]);
   }
 }

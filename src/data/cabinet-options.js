@@ -65,7 +65,7 @@ export const CABINET_PRESETS = Object.freeze([
     id: "wardrobe",
     name: "Распашной шкаф",
     icon: "wardrobe",
-    w: 1.8,
+    w: 1.6,
     d: 0.6,
     h: 2.4,
     build: { ...base, columns: [column([cell("shelves", "pair", 1, 0.4), cell("rod", "pair"), cell("drawers", "none", 2, 0.4)]), column([cell("shelves", "pair", 5)])] },

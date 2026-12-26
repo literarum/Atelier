@@ -1,8 +1,9 @@
 /** Притягивание предмета к стенам и соседям и расстояния до ближайших препятствий. */
 import { round } from "../core/utils.js";
+import { isFlat } from "../data/catalog.js";
 import { corners, footprint } from "./geometry.js";
 import { boxOf } from "./polygon.js";
-import { blocksDoor } from "./placement.js";
+import { blocksDoor } from "./occupancy.js";
 import { activeWalls, wallBox, wallThickness } from "./walls.js";
 
 const wallRects = (data) => activeWalls(data).filter((w) => w.axis !== "s").map((w) => ({
@@ -16,7 +17,7 @@ const overlaps = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.01;
  */
 export function snapBox(box, data, ignored, magnet) {
   const walls = wallRects(data);
-  const neighbours = data.objects.filter((o) => !ignored.has(o.id) && o.type !== "rug").map(footprint);
+  const neighbours = data.objects.filter((o) => !ignored.has(o.id) && !isFlat(o)).map(footprint);
   const axis = (key, size, other, otherSize) => {
     const [low, high, middle] = [box[key], box[key] + box[size], box[key] + box[size] / 2];
     const targets = [];

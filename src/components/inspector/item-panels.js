@@ -1,13 +1,17 @@
 /** Свойства предметов, групп, проёмов и точек сетей. */
-import { DOOR_PRESETS, LIMITS, OBJECT_SWATCHES, OPENING_STATUSES, OPENING_STYLES } from "../../core/constants.js";
+import { DOOR_PRESETS, LIMITS, OPENING_STATUSES, OPENING_STYLES } from "../../core/constants.js";
 import { html, icon } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { CATALOG_MAP, KITCHEN_MODULES } from "../../data/catalog.js";
+import { DOOR_DESIGNS } from "../../data/opening-options.js";
+import { OPTIONS } from "../../data/options.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { objectWarnings } from "../../services/diagnostics.js";
+import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
+import { objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
 import { groupBounds } from "../../services/arrange.js";
-import { doorLeaf, doorPreset, isSwinging, styleOf } from "../../services/openings.js";
-import { actionButton, checkField, colorField, fieldPair, iconAction, numberField, selectField, statList, textField } from "./fields.js";
+import { doorLeaf, doorPreset, hasLeaf, isSwinging, styleOf } from "../../services/openings.js";
+import { actionButton, checkField, fieldPair, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
 
@@ -17,6 +21,7 @@ export function objectPanel(o, data) {
   const { variants = [], w, d, h, name } = CATALOG_MAP.get(o.type);
   const sizes = [["Обычный размер", w, d, h], ...variants];
   const current = sizes.findIndex((v) => near(v[1], o.w) && near(v[2], o.d) && near(v[3], o.h));
+  const spec = furnish(o);
   return html`
     ${warnings.length > 0 && html`<div class="notice notice--warning" role="status">${icon("warning")}<ul>${warnings.map((text) => html`<li>${text}</li>`)}</ul></div>`}
     <section>${textField("Название", "name", o.name ?? name, LIMITS.roomName)}
@@ -24,7 +29,10 @@ export function objectPanel(o, data) {
         ...(current < 0 ? [["", "Свой"]] : []), ...sizes.map((v, i) => [String(i), `${v[0]}: ${fmt(v[1])} × ${fmt(v[2])} м`]),
       ], current < 0 ? "" : String(current))}
     </section>
+    ${workshopSection(o, spec)}
     ${o.modules && kitchenSection(o)}
+    ${slotsSection(objectSlots(o, spec), "slot")}
+    ${optionsSection(o, spec)}
     <section><h3 class="label">Габариты</h3>
       ${o.modules ? statList([["Ширина ряда", `${fmt(o.w)} м`]]) : fieldPair(numberField("Ширина, м", "w", o.w, limits), numberField("Глубина, м", "d", o.d, limits))}
       ${o.modules && numberField("Глубина, м", "d", o.d, limits)}
@@ -37,9 +45,30 @@ export function objectPanel(o, data) {
         actionButton("rotate", "rotate", "На 90°", "btn--align-end"))}
       ${checkField("Закрепить положение", "locked", o.locked)}
     </section>
-    <section>${colorField("Цвет", o.color, OBJECT_SWATCHES)}</section>
     <section><div class="stack">${actionButton("duplicate", "copy", "Дублировать")}
       ${actionButton("remove", "trash", "Удалить", "btn--danger-quiet")}</div></section>`;
+}
+
+/** Мастерские: конструкция шкафа и форма столешницы. */
+function workshopSection(o, { model }) {
+  const [cabinet, top] = [model[0] === "cabinet", takesWorktop(o, model)];
+  return (cabinet || top) && html`<section><div class="stack">
+    ${cabinet && actionButton("cabinet", "drill", "Открыть в мастерской мебели")}
+    ${top && actionButton("worktop", "vector", o.worktop ? "Изменить столешницу" : "Настроить столешницу")}</div>
+    ${o.build && html`<p class="hint">Собрано в мастерской: секции, ящики и двери заданы вами.</p>`}</section>`;
+}
+const slotsSection = (rows, target) => rows.length > 0 && html`<section><h3 class="label">Материалы</h3><ul class="list">${rows.map((row) => materialRow(row.label, target, row, row.slot))}</ul></section>`;
+
+function optionsSection(o, { model: [name] }) {
+  const list = OPTIONS[name] ?? [];
+  const usual = modelOf({ ...o, params: undefined })[1];
+  const field = (option) => optionField(option, o.params?.[option[0]], usual[option[0]]);
+  // У собранного в мастерской шкафа фасады и ручки задаются там же.
+  const look = o.build ? [] : list.filter(([, , spec]) => !spec?.light);
+  const light = list.filter(([, , spec]) => spec?.light);
+  return html`${look.length > 0 && html`<section><h3 class="label">Исполнение</h3>${look.map(field)}
+      ${o.params && actionButton("optionsReset", "undo", "Как в каталоге", "btn--ghost")}</section>`}
+    ${light.length > 0 && html`<section><h3 class="label">Свет</h3>${checkField("Включён", "lit", !o.off)}${light.map(field)}</section>`}`;
 }
 
 function kitchenSection(o) {
@@ -76,22 +105,24 @@ export function groupPanel({ items }) {
 
 export function openingPanel(o) {
   const isDoor = o.kind === "door";
-  const hasLeaf = isDoor && styleOf(o) !== "arch";
+  const leaf = isDoor && hasLeaf(o);
   return html`
     <section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
-      ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}</section>
+      ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
+      ${leaf && styleOf(o) !== "entry" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? "flat")}</section>
+    ${slotsSection(openingSlots(o), "slot")}
     <section><h3 class="label">Размеры</h3>
       ${isDoor && styleOf(o) === "swing" && doorFields(o)}
       ${fieldPair(
         numberField("Ширина проёма, м", "width", o.width, { min: 0.35, max: 6 }),
         numberField("Высота, м", "height", o.height, { min: 0.5, max: 3.6 }))}
-      ${hasLeaf && numberField(styleOf(o) === "double" ? "Ширина обоих полотен, м" : "Ширина полотна, м", "leafWidth", doorLeaf(o), { min: 0.35, max: 5.95 })}
+      ${leaf && numberField(styleOf(o) === "double" ? "Ширина обоих полотен, м" : "Ширина полотна, м", "leafWidth", doorLeaf(o), { min: 0.35, max: 5.95 })}
       ${!isDoor && numberField("Низ над полом, м", "sill", o.sill, { min: 0, max: 3 })}
     </section>
     <section><h3 class="label">Положение</h3>
       ${numberField(`Центр вдоль стены${o.axis === "s" ? "" : ` (${o.axis === "h" ? "X" : "Y"})`}, м`, "at", o.at)}
       <p class="hint">${wallNote(o)} Проём можно перетаскивать по этой стене; для другой стены поставьте новый.</p>
-      ${hasLeaf && doorDirection(o)}
+      ${leaf && doorDirection(o)}
       ${checkField("Размеры сверены мной на месте", "measured", o.confidence === "measured")}
       <p class="hint">Ваша отметка, а не независимая проверка. Изменение геометрии её снимает.</p>
     </section>
@@ -120,7 +151,9 @@ export function pointPanel(p, data) {
       ${!kind.wall && numberField("Поворот, °", "rotation", p.rotation, { min: 0, max: 360, step: 1 })}
       ${p.kind.startsWith("switch") && selectField("Чем управляет", "link", [["", "Не указано"], ...lights.map((l, i) => [l.id, l.note || `Светильник ${i + 1}`])], p.link ?? "")}
       ${textField("Заметка", "note", p.note ?? "", 200, p.kind === "light" ? "Например, люстра в гостиной" : "")}
+      ${p.kind === "light" && checkField("Включён", "lit", !p.off)}
       <p class="hint">Высота по умолчанию — обычная, а не нормативная. Проект электрики и сантехники составляет специалист.</p>
     </section>
+    ${slotsSection(pointSlots(p), "slot")}
     <section>${actionButton("remove", "trash", "Удалить точку", "btn--danger-quiet")}</section>`;
 }

@@ -88,8 +88,8 @@ export function sofa(k, o, p) {
     }
   }
   if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner, h - legs - deck - 0.24, 0));
-  for (const [i, x] of (p.pillows ? [-1, 1] : []).entries()) {
-    k.at([x * (inner / 2 - 0.24), legs + deck + 0.14, -d / 2 + backD + 0.2], () => k.cushion(i ? "accent" : "accent2", [0, 0, 0], [0.45, 0.43, 0.13], { r: 0.055, puff: [0.004, 0.004, 0.055], wrinkle: 0.003 }), {
+  for (const [i, x] of [-1, 1, -0.55, 0.55, -0.12, 0.2].slice(0, p.pillows === true ? 2 : (p.pillows ?? 0)).entries()) {
+    k.at([x * (inner / 2 - 0.24), legs + deck + 0.14, -d / 2 + backD + 0.2], () => k.cushion(i % 2 ? "accent" : "accent2", [0, 0, 0], [0.45, 0.43, 0.13], { r: 0.055, puff: [0.004, 0.004, 0.055], wrinkle: 0.003 }), {
       rx: -18,
       ry: -x * 14,
       rz: x * 4,

@@ -6,81 +6,107 @@ import { $ } from "../core/dom.js";
 import { render } from "../core/html.js";
 
 export class Dialog {
-  constructor() {
-    this.element = $("dialog");
+  /** @param id окон два: основное и поверх него — выбор материала */
+  constructor(id = "dialog") {
+    this.id = id;
+    this.element = $(id);
     this.options = null;
     this.element.addEventListener("click", (event) => {
-      if (event.target === this.element) this.close();
+      if (event.target === this.element && !this.options?.studio) this.close();
+    });
+    this.element.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      this.#leave();
     });
     this.element.addEventListener("close", () => {
       this.options?.onClose?.();
       this.options = null;
     });
-    $("dialogForm").addEventListener("submit", (event) => {
+    $(`${id}Form`).addEventListener("submit", (event) => {
       event.preventDefault();
       this.#confirm();
     });
-    $("dialogCancel").addEventListener("click", () => this.close());
-    $("dialogClose").addEventListener("click", () => this.close());
-    $("dialogBody").addEventListener("click", ({ target }) => {
+    $(`${id}Cancel`).addEventListener("click", () => this.#leave());
+    $(`${id}Close`).addEventListener("click", () => this.#leave());
+    $(`${id}Body`).addEventListener("click", ({ target }) => {
       const button = target.closest("button[data-act]");
       if (button) this.#run(() => this.options?.onAct?.(button.dataset, button));
     });
-    $("dialogBody").addEventListener("change", ({ target }) => this.#run(() => this.options?.onChange?.(target)));
+    $(`${id}Body`).addEventListener("change", ({ target }) => this.#run(() => this.options?.onChange?.(target)));
+    // В мастерской Enter подтверждает поле, а не закрывает окно с сохранением.
+    $(`${id}Body`).addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || !this.options?.studio || !event.target.matches("input")) return;
+      event.preventDefault();
+      event.target.blur();
+      event.target.focus();
+    });
+    $(`${id}Body`).addEventListener("input", ({ target }) => this.#run(() => this.options?.onInput?.(target)));
   }
   get isOpen() {
     return this.element.open;
   }
 
   /**
-   * @param {{title: string, body: object, action?: string, danger?: boolean, wide?: boolean,
+   * @param {{title: string, body: object, action?: string, danger?: boolean, wide?: boolean, studio?: boolean,
    *   onConfirm?: () => string | void | Promise<string | void>, onReady?: () => void,
-   *   onAct?: (dataset, button) => void, onChange?: (input) => void, onClose?: () => void}} options
+   *   onAct?: (dataset, button) => void, onChange?: (input) => void,
+   *   onInput?: (input) => void, onClose?: () => void, isDirty?: () => boolean}} options
    * onConfirm возвращает текст ошибки, если окно нужно оставить открытым.
    * Без onConfirm окно справочное и имеет только кнопку закрытия.
+   * studio — большое окно мастерской с рисунком и настройками рядом.
    * onAct получает нажатия кнопок с data-act внутри окна.
    */
   open(options) {
     if (this.options && this.options !== options) this.options.onClose?.();
     this.options = options;
-    const { title, body, action = "Понятно", danger = false, wide = false, onConfirm, onReady } = options;
-    $("dialogTitle").textContent = title;
+    this.warned = false;
+    const { title, body, action = "Понятно", danger = false, wide = false, studio = false, onConfirm, onReady } = options;
+    $(`${this.id}Title`).textContent = title;
     // Каждое открытие начинается с чистых узлов: обработчики прошлого окна не должны накапливаться.
-    $("dialogBody").replaceChildren();
-    render($("dialogBody"), body);
+    $(`${this.id}Body`).replaceChildren();
+    render($(`${this.id}Body`), body);
     this.showError("");
-    $("dialogConfirm").textContent = action;
-    $("dialogConfirm").disabled = false;
-    $("dialogConfirm").classList.toggle("btn--danger", danger);
-    $("dialogCancel").hidden = !onConfirm;
+    $(`${this.id}Confirm`).textContent = action;
+    $(`${this.id}Confirm`).disabled = false;
+    $(`${this.id}Confirm`).classList.toggle("btn--danger", danger);
+    $(`${this.id}Cancel`).hidden = !onConfirm;
     this.element.classList.toggle("dialog--wide", wide);
+    this.element.classList.toggle("dialog--studio", studio);
     if (!this.isOpen) this.element.showModal();
-    const content = $("dialogBody");
+    const content = $(`${this.id}Body`);
     content.scrollTop = 0;
     const firstInput = content.querySelector("input:not([type=file]), select, textarea");
     this.#makeScrollable();
-    (firstInput ?? (danger ? $("dialogCancel") : $("dialogConfirm"))).focus({ preventScroll: true });
+    (firstInput ?? (danger ? $(`${this.id}Cancel`) : $(`${this.id}Confirm`))).focus({ preventScroll: true });
     onReady?.();
   }
   /** Перерисовывает содержимое открытого окна, сохраняя фокус и введённое. */
   update(body) {
-    render($("dialogBody"), body);
+    render($(`${this.id}Body`), body);
     this.#makeScrollable();
   }
   /** Длинный текст без полей и кнопок должен прокручиваться стрелками. */
   #makeScrollable() {
-    const content = $("dialogBody");
+    const content = $(`${this.id}Body`);
     if (!content.querySelector("input, select, button, textarea") && content.scrollHeight > content.clientHeight) content.tabIndex = 0;
     else content.removeAttribute("tabindex");
   }
   showError(text) {
-    $("dialogError").textContent = text;
+    $(`${this.id}Error`).textContent = text;
+  }
+  /** Закрытие без сохранения: если работа пропадёт, первое нажатие только предупреждает. */
+  #leave() {
+    if (this.options?.isDirty?.() && !this.warned) {
+      this.warned = true;
+      this.showError("Изменения не сохранены. Нажмите ещё раз, чтобы закрыть без них");
+    } else this.close();
   }
   close() {
     if (this.isOpen) this.element.close();
   }
 
   async #run(action) {
+    this.warned = false;
     try {
       this.showError("");
       await action();
@@ -94,14 +120,14 @@ export class Dialog {
     try {
       error = options?.onConfirm?.();
       if (error instanceof Promise) {
-        $("dialogConfirm").disabled = true;
+        $(`${this.id}Confirm`).disabled = true;
         error = await error;
       }
     } catch (problem) {
       error = problem.message;
     }
     if (this.options !== options) return;
-    $("dialogConfirm").disabled = false;
+    $(`${this.id}Confirm`).disabled = false;
     if (error) this.showError(error);
     else this.close();
   }

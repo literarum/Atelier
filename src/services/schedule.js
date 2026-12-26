@@ -38,7 +38,7 @@ export function scheduleCsv(data) {
   }
   return csv(rows);
 }
-const csv = (rows) => "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
+export const csv = (rows) => "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
 
 /** Расчёт материалов из estimate(). */
 export const estimateCsv = ({ rooms, totals }) => csv([

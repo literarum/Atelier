@@ -40,7 +40,23 @@ export const spray = (k, n, seed, build) => {
   for (let i = 0; i < n; i++) build(i, r);
 };
 
+/** Кашпо на деревянной подставке: четыре стойки, крестовина под дном и обруч у верха. */
+function onStand(k, o, { stand, ...p }) {
+  const lift = Math.min(0.2, o.h * 0.2);
+  const inner = { ...o, h: o.h - lift };
+  const potH = p.potH ?? Math.min(inner.h * 0.3, 0.34);
+  const potR = p.potR ?? Math.min(o.w * 0.31, potH * 0.62);
+  const r = potR + 0.014;
+  for (let i = 0; i < 4; i++) {
+    const a = ((i + 0.5) / 4) * TAU;
+    k.cyl("legs", [Math.cos(a) * r, 0, Math.sin(a) * r], 0.0095, lift + potH * 0.72, { sides: 20 });
+  }
+  for (const turn of [45, -45]) k.at([0, lift - 0.022, 0], () => k.box("legs", [0, 0, 0], [r * 2, 0.02, 0.022], 0.003, { grain: "x" }), { ry: turn });
+  k.at([0, lift, 0], () => plant(k, inner, { ...p, potH, potR }));
+}
+
 export function plant(k, o, p) {
+  if (p.stand) return onStand(k, o, p);
   const { w, h } = o;
   const r = w / 2;
   const potH = p.potH ?? Math.min(h * 0.3, 0.34);
@@ -70,9 +86,6 @@ export function plant(k, o, p) {
     return;
   }
   pot(k, p.pot ?? "cone", potR, potH);
-  if (p.stand) {
-    k.legs(potR * 2.3, potR * 2.3, () => k.cyl("legs", [0, 0, 0], 0.008, potH * 0.6), 0.02);
-  }
   const top = potH - 0.02;
   const tall = h - top;
   switch (p.kind) {

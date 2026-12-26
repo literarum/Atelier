@@ -209,32 +209,6 @@
 }
 
 /* --- части панели свойств и каталога --- */
-.catalog-row {
-  display: flex;
-  align-items: center;
-}
-.catalog-row .row {
-  touch-action: pan-y;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.catalog-custom {
-  width: 100%;
-  margin-bottom: var(--space-5);
-}
-.is-carrying,
-.is-carrying * {
-  cursor: grabbing !important;
-}
-.finish {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px;
-  align-items: end;
-  gap: var(--space-2);
-}
-.finish__color {
-  margin-bottom: var(--space-3);
-}
 .vertex {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control);

@@ -1,0 +1,439 @@
+/* Большие окна: база материалов, мастерская мебели и мастерская столешниц. */
+.dialog--studio {
+  width: min(1240px, 100vw - 24px);
+  height: min(920px, 100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  max-height: none;
+}
+.dialog--studio .dialog__head {
+  border-bottom: 1px solid var(--line);
+}
+.dialog--studio .dialog__body {
+  padding: 0;
+}
+.dialog--studio .dialog__actions {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.dialog--studio .dialog__error:not(:empty) {
+  padding-block: var(--space-2);
+}
+.studio {
+  display: grid;
+}
+.studio__side,
+.studio__main {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+.studio__side > * + * {
+  margin-top: var(--space-5);
+}
+.studio--materials .studio__side > * + * {
+  margin-top: var(--space-3);
+}
+.studio--materials .studio__main {
+  border-top: 1px solid var(--line);
+}
+.studio__reset {
+  width: 100%;
+}
+.studio__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.studio__bar .hint {
+  flex: 1;
+  margin: 0 0 0 var(--space-2);
+}
+.studio--shop .studio__main {
+  display: grid;
+  gap: var(--space-3);
+}
+.studio .list {
+  display: block;
+  padding: 0;
+  list-style: none;
+}
+.segment--wide button {
+  flex: 1;
+}
+.field-pair--tight {
+  align-items: end;
+}
+
+.preview {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--plate);
+}
+.preview__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  touch-action: none;
+  cursor: grab;
+}
+.preview__canvas:active {
+  cursor: grabbing;
+}
+.preview__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  color: var(--plate-ink) !important;
+  font-size: var(--text-s);
+  text-align: center;
+  pointer-events: none;
+}
+.preview__status[hidden] {
+  display: none;
+}
+.preview__doors {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+}
+
+/* --- чертёж --- */
+.shop-canvas {
+  display: block;
+  width: 100%;
+  height: 300px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wt-grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.wt-body {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.wt-top {
+  fill: var(--surface);
+  stroke: none;
+}
+.wt-side {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.wt-side--wall {
+  stroke: var(--line-strong);
+  stroke-width: 5;
+}
+.wt-side--splash {
+  stroke: var(--success);
+  stroke-width: 5;
+}
+.wt-side--fall {
+  stroke: var(--warning-ink);
+  stroke-width: 5;
+}
+.wt-side.is-active {
+  stroke: var(--accent);
+}
+.wt-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  cursor: move;
+  pointer-events: stroke;
+}
+.wt-cut {
+  fill: var(--surface-3);
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  cursor: move;
+}
+.wt-cut.is-active {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.wt-point {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.wt-point.is-active,
+.wt-point--cut {
+  fill: var(--accent);
+  stroke: var(--surface);
+}
+.wt-touch {
+  fill: transparent;
+  cursor: grab;
+}
+.wt-guide,
+.wt-dimension {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.wt-guide {
+  stroke-dasharray: 4 4;
+}
+.wt-label {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface-2);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.wt-label.is-active {
+  fill: var(--accent);
+}
+.cab-body {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.cab-top {
+  fill: var(--ink-2);
+}
+.cab-base {
+  fill: var(--surface-3);
+  stroke: var(--line-strong);
+}
+.cab-leg {
+  stroke: var(--ink-2);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cab-cell {
+  fill: var(--surface-2);
+  stroke: var(--line-strong);
+}
+.cab-front {
+  fill: var(--accent-soft);
+  fill-opacity: 0.55;
+  stroke: var(--ink-2);
+}
+.cab-glass {
+  fill: var(--surface);
+  fill-opacity: 0.45;
+  stroke: var(--ink-2);
+}
+.cab-device {
+  fill: var(--ink-2);
+}
+.cab-line {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+.cab-line--dash {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.cab-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.cab-hit.is-active {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.cab-divider {
+  fill: transparent;
+  cursor: col-resize;
+}
+.cab-divider--y {
+  cursor: row-resize;
+}
+
+/* --- настройки --- */
+.shapes,
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-2);
+}
+.shape,
+.tile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 78px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.shape svg {
+  width: 100%;
+  max-width: 76px;
+}
+.shape path {
+  fill: var(--surface-3);
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.sides {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sides li {
+  display: grid;
+  grid-template-columns: 24px 76px minmax(0, 1fr);
+  padding-block: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+.studio .notice + .stack {
+  margin-top: var(--space-3);
+}
+.notice--ok .icon {
+  color: var(--success);
+}
+.dialog__body .notice ul {
+  padding: 0;
+  list-style: none;
+}
+.dialog__body .notice--warning :is(li, p, span) {
+  color: inherit;
+}
+.table-scroll small {
+  display: block;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  :is(.shape, .tile):hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+}
+
+@media (min-width: 860px) {
+  .dialog--studio .dialog__body {
+    display: grid;
+    overflow: hidden;
+  }
+  .studio {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .studio--materials {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .studio--shop {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .studio__side {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Полоса прокрутки не должна сдвигать поля: место под неё одинаково с обеих сторон. */
+    scrollbar-gutter: stable both-edges;
+    padding-inline: var(--space-3);
+  }
+  .studio--materials .studio__side {
+    border-right: 1px solid var(--line);
+  }
+  .studio--shop .studio__side {
+    border-left: 1px solid var(--line);
+  }
+  .studio--materials .studio__main {
+    display: flex;
+    flex-direction: column;
+    border-top: 0;
+    padding-bottom: 0;
+  }
+  .studio--materials .search {
+    margin-bottom: var(--space-3);
+  }
+  .picker__results {
+    flex: 1;
+    min-height: 0;
+    margin-inline: calc(-1 * var(--space-2));
+    padding: 4px var(--space-2) var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .studio--shop .studio__main {
+    grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .studio--shop .shop-canvas,
+  .studio--shop .preview__canvas {
+    height: 100%;
+    min-height: 0;
+  }
+  .studio--materials .preview {
+    height: 230px;
+  }
+}
+/* На невысоком широком экране чертёж и модель встают рядом. */
+@media (min-width: 1100px) and (max-height: 760px) {
+  .studio--shop .studio__main {
+    grid-template: auto minmax(0, 1fr) / 1fr 1fr;
+  }
+  .studio--shop .studio__bar {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 859px) {
+  .dialog--studio {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    margin: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    border-radius: 0;
+  }
+  .studio__side,
+  .studio__main {
+    padding-inline: var(--space-4);
+  }
+  .studio--materials .chips {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--space-4));
+    padding: 2px var(--space-4) 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .studio--materials .chip {
+    flex: none;
+  }
+  .preview__canvas {
+    height: 220px;
+  }
+}

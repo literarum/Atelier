@@ -6,7 +6,7 @@ const taper = (h, top = 0.019, low = 0.012) => [[0, 0], [low * 0.85, 0], [low, 0
 /** Стулья: kind задаёт конструкцию, slots — main (обивка или корпус) и legs. */
 export function chair(k, o, p) {
   const { w, d, h } = o;
-  const seat = p.seat ?? 0.46;
+  const seat = p.seat ?? Math.min(0.46, h * 0.55);
   const kind = p.kind ?? "wood";
   const splay = (list, r) => k.legs(w, d, (x, z) => k.at([0, 0, 0], () => k.lathe("legs", [0, 0, 0], list, { sides: 24 }), { rx: -z * r, rz: x * r }), 0.05);
   if (kind === "wood" || kind === "cross" || kind === "spindle") {
@@ -53,8 +53,10 @@ export function chair(k, o, p) {
           { sides: 14 },
         );
     else {
-      rail(seat + 0.24, 0.05, 0.026);
-      rail(seat + 0.13, 0.05, 0.02);
+      // Поперечин столько, сколько помещается между сиденьем и верхней планкой.
+      const free = h - 0.1 - seat;
+      if (free > 0.3) rail(seat + free * 0.66, 0.05, 0.026);
+      rail(seat + free * 0.36, 0.05, 0.02);
     }
     return;
   }

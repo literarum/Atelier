@@ -1,7 +1,7 @@
 /** Прогулка от первого лица: камера на уровне глаз, стены и мебель не пропускают, шаг набирает и гасит скорость. */
 import { clamp } from "../../core/utils.js";
-import { contains } from "../../services/geometry.js";
-import { blocksDoor } from "../../services/placement.js";
+import { contains, distanceToBox } from "../../services/geometry.js";
+import { blocksDoor, gapTo } from "../../services/occupancy.js";
 import { activeWalls, onWall, wallBlocks } from "../../services/walls.js";
 import { mainPart } from "../../services/zones.js";
 import { lookAt, matMul, perspective, vcross, vnorm } from "./math3d.js";
@@ -67,13 +67,7 @@ export class WalkCamera {
     return spots.sort((a, b) => distance(b) - distance(a)).find(([x, z]) => contains(room, x, z) && !this.#blocked(x, z, BODY * 1.6));
   }
   #blocked(x, z, radius = BODY) {
-    return this.blocks.some((o) => {
-      const angle = (-o.rotation * Math.PI) / 180;
-      const [dx, dz] = [x - o.x, z - o.y];
-      const lx = Math.max(0, Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle)) - o.w / 2);
-      const lz = Math.max(0, Math.abs(dx * Math.sin(angle) + dz * Math.cos(angle)) - o.d / 2);
-      return Math.hypot(lx, lz) < radius;
-    });
+    return this.blocks.some((o) => (o.type ? gapTo(o, x, z) : distanceToBox(o, x, z)) < radius);
   }
 
   look(dx, dy) {

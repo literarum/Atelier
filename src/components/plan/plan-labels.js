@@ -1,5 +1,6 @@
 /** Подписи помещений: ищет место, где текст не ложится на мебель, стены и двери. */
 import { clamp, fmt } from "../../core/utils.js";
+import { isFlat } from "../../data/catalog.js";
 import { contains, footprint, intersects } from "../../services/geometry.js";
 import { doorSweeps } from "../../services/openings.js";
 import { boxOf } from "../../services/polygon.js";
@@ -37,7 +38,7 @@ function* variants(name, area, scale) {
 /** @param space {LabelSpace} куда записываются занятые места */
 export function drawLabels(ctx, data, scale, palette, space) {
   const obstacles = [
-    ...(data.settings.furniture ? data.objects.filter((o) => o.type !== "rug").map(footprint) : []),
+    ...(data.settings.furniture ? data.objects.filter((o) => !isFlat(o)).map(footprint) : []),
     ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o).map(boxOf)) : []),
   ];
   for (const room of data.rooms) {

@@ -1,32 +1,10 @@
 /** Части сцены: настройки покрытий, точки сетей, мягкая тень под квартирой. */
 import { Mesh, PlaneGeometry, ShaderMaterial } from "../../../vendor/three.js";
-import { LEGACY_SURFACES } from "../../data/materials.js";
-import { SURFACE_MAP } from "../../data/surfaces.js";
-import { pointModel } from "./furnish.js";
+import { pointModel } from "../../services/furnish.js";
 import { hasGenerator } from "./models/index.js";
 
-export const PLAIN_FLOOR = "microcement.light";
 const DEGREE = Math.PI / 180;
 
-/** Чем покрыт пол или стена: код поверхности и её настройки. */
-export function finishOf(type, color, lay) {
-  const legacy = LEGACY_SURFACES[type];
-  const id = legacy?.id ?? type;
-  return [SURFACE_MAP.has(id) ? id : PLAIN_FLOOR, { ...legacy?.options, ...(color && color !== SURFACE_MAP.get(id)?.color && { color }), ...layOptions(lay) }];
-}
-const layOptions = (l) =>
-  l
-    ? Object.fromEntries(
-        Object.entries({
-          lay: l.layout,
-          tile: l.size,
-          angle: l.angle || undefined,
-          joint: l.joint,
-          grout: l.grout,
-          shift: l.shift && (l.shift[0] || l.shift[1]) ? l.shift : undefined,
-        }).filter(([, v]) => v !== undefined),
-      )
-    : {};
 
 export function pointSpec(p, wallHeight) {
   const found = pointModel(p.kind);

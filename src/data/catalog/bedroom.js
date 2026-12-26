@@ -23,7 +23,7 @@ export const BEDROOM = Object.freeze([
     ["single_panel", "Кровать односпальная дубовая", 0.98, 2.08, 0.85, "solid.oak", { head: "panel", storage: true }],
     ["single_metal", "Кровать односпальная металлическая", 0.96, 2.05, 0.95, "coated.white", { head: "metal" }, { mats: { legs: "coated.white", metal: "coated.white" } }],
     ["daybed", "Кушетка", 0.95, 2.05, 0.75, "velvet.sage", {}, { gen: "daybed" }],
-    ["mattress", "Матрас", 1.6, 2, 0.22, "sheet.white", { head: "none", mattress: true }],
+    ["mattress", "Матрас", 1.6, 2, 0.22, "sheet.white", { kind: "mattress" }, { mats: { sheet: "sheet.white", accent2: "microfiber.grey" }, tint: "sheet" }],
   ] },
   { group: "Спальня", sub: "Прикроватные тумбы", room: "Спальня", shape: "cabinet", icon: "cabinet", gen: "cabinet", items: [
     ["nightstand", "Прикроватная тумба", 0.45, 0.4, 0.5, "veneer.oak", { auto: "nightstand" }],

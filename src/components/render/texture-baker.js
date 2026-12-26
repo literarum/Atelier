@@ -3,37 +3,8 @@ import {
   BufferGeometry, Color, Float32BufferAttribute, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoColorSpace, OrthographicCamera, RepeatWrapping,
   Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType, Vector2, WebGLRenderTarget,
 } from "../../../vendor/three.js";
+import { textureSpan } from "../../services/tiles.js";
 import { FULLSCREEN, paintShader, RESOLVE_SHADER } from "./surface-shader.js";
-
-/** Сколько плиток помещается в одну текстуру: меньше — заметен повтор, больше — размываются швы. */
-const SPAN = 2.4;
-const MAX_REPEATS = 24;
-const even = (n, step) => Math.max(step, Math.round(n / step) * step);
-
-/** Размер участка в метрах, который повторяется без шва при выбранной раскладке. */
-export function textureSpan({ lay, tile, size }) {
-  if (!lay || lay === "none") return size ?? [1, 1];
-  const [w, d] = tile;
-  const count = (side, step, least = 1) => Math.min(even(MAX_REPEATS, step), Math.max(least, even(SPAN / side, step)));
-  switch (lay) {
-    case "brick2": return [w * count(w, 1, 2), d * count(d, 2)];
-    case "brick3": return [w * count(w, 1, 2), d * count(d, 3)];
-    case "random": case "plank": return [w * count(w, 1, 2), d * count(d, 1, 8)];
-    case "strip": return [w, d * count(d, 1, 6)];
-    case "herring": {
-      const period = 2 * Math.round(w / d) * d;
-      const n = count(period, 1, 2);
-      return [period * n, period * n];
-    }
-    case "chevron": return [w * Math.SQRT1_2 * count(w * Math.SQRT1_2, 2), d * Math.SQRT2 * count(d * Math.SQRT2, 1, 8)];
-    case "basket": return [w * count(w, 2), w * count(w, 2)];
-    case "hex": return [w * count(w, 1, 4), d * 1.5 * count(d * 1.5, 1, 3)];
-    case "penny": return [w * count(w, 1, 4), w * Math.sqrt(3) * count(w * Math.sqrt(3), 1, 3)];
-    case "scale": return [w * count(w, 1, 4), (w / 2) * count(w / 2, 2, 8)];
-    case "pebble": return [w * 20, d * 20];
-    default: return [w * count(w, lay === "grid" ? 2 : 1, 2), d * count(d, 2)];
-  }
-}
 
 const linear = (hex) => new Color(hex);
 

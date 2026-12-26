@@ -1,5 +1,6 @@
 /** Повторяющиеся элементы панели свойств. */
 import { html, icon } from "../../core/html.js";
+import { surfaceThumb } from "../thumbs.js";
 
 export const numberField = (label, field, value, { min = -200, max = 200, step = 0.001 } = {}) => html`
   <div class="field"><label for="field-${field}">${label}</label>
@@ -46,11 +47,21 @@ export const selectRow = ({ kind, id, title, meta, iconName, color, exact = fals
     <span class="row__action">${icon("chevron")}</span>
   </button></li>`;
 
-/** Отделка: материал и цвет. key — имя поля (finish, finishA, finishB). */
-export const finishFields = (label, key, finish, options) => html`<div class="finish">
-  <div class="field"><label for="control-${key}">${label}</label><select id="control-${key}" data-control="${key}">
-    ${options.map(({ id, name }) => html`<option value="${id}" ${id === finish.type && html`selected`}>${name}</option>`)}</select></div>
-  <label class="finish__color"><span class="visually-hidden">${label}: цвет</span><input type="color" data-control="${key}Color" value="${finish.color}"></label></div>`;
+/** Строка материала: образец, что красим и чем; нажатие открывает базу материалов. */
+export const materialRow = (label, target, { id, color, name }, slot = "") => html`<li><button type="button" class="row" data-action="material" data-target="${target}" data-slot="${slot}">
+  <span class="row__sample">${surfaceThumb(id, color)}</span>
+  <span class="row__text"><span class="row__title">${label}</span><span class="row__meta">${name}</span></span><span class="row__action">${icon("chevron")}</span></button></li>`;
+
+/** Настройка исполнения по описанию из data/options.js. usual — значение из каталога. */
+export function optionField([key, label, spec], value, usual) {
+  const control = `param-${key}`;
+  if (!spec) return checkField(label, control, Boolean(value ?? usual));
+  const current = value ?? usual;
+  if (Array.isArray(spec)) return selectField(label, control, [...(usual === undefined ? [["", "Обычное"]] : []), ...spec], current ?? "");
+  const unit = spec.unit ? `, ${spec.unit}` : "";
+  return html`<div class="field"><label for="control-${control}">${label}${unit}</label><input id="control-${control}" data-control="${control}" type="number" inputmode="decimal"
+    min="${spec.min}" max="${spec.max}" step="${spec.step}" placeholder="обычно" value="${current ?? ""}"></div>`;
+}
 
 export const iconAction = (action, iconName, label, data = {}) => html`<button type="button" class="btn btn--icon" data-action="${action}"
   data-value="${data.value ?? ""}" data-index="${data.index ?? ""}" aria-label="${label}" title="${label}" ${data.disabled && html`disabled`}>${icon(iconName)}</button>`;

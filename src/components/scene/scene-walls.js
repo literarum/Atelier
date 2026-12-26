@@ -1,6 +1,5 @@
 /** Стены, ограждение балкона, двери и окна. */
 import { COLORS } from "../../core/constants.js";
-import { FINISH_MAP } from "../../data/materials.js";
 import { wallFaces } from "../../services/faces.js";
 import { bounds, corners, polysOverlap } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
@@ -60,7 +59,7 @@ export function addWalls(mesh, data, { cutSides, hidden, selectedId, accent }) {
     if (wall.id === selectedId || (planned && wall.status === "new")) return undefined;
     const material = (side) => {
       const finish = finishes.get(`${wall.id}:${side}`);
-      return finish && { color: finish.color, pattern: FINISH_MAP.get(finish.type).pattern };
+      return finish && { color: finish.color };
     };
     return [material(-1), undefined, material(1), undefined];
   };

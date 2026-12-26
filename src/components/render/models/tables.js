@@ -157,6 +157,12 @@ export function legsOf(k, kind, w, d, h, slot = "legs") {
         k.box("metal", [s * (w / 2 - 0.25), h * 0.55, 0], [0.076, h * 0.45, 0.046], 0.004);
       }
       return k.box(slot, [0, h - 0.045, 0], [w - 0.5, 0.045, 0.06], 0.004);
+    case "castors":
+      return k.legs(w, d, () => {
+        k.cyl(slot, [0, 0.062, 0], 0.014, h - 0.062, { sides: 28 });
+        k.box("metal", [0, 0.045, 0], [0.026, 0.02, 0.034], 0.004);
+        k.cyl("dark", [-0.011, 0.03, 0], 0.03, 0.022, { turn: [0, 0, -90], sides: 40, bevel: 0.003 });
+      }, inset);
     default:
       return k;
   }
@@ -175,7 +181,7 @@ export function table(k, o, p) {
     }
   }
   legsOf(k, kind, w, d, h - t, kind === "slabs" ? "main" : "legs");
-  if (p.shelf) top(k, p.shape, w - 0.14, d - 0.14, h * p.shelf, 0.016, p.shelfSlot ?? "main");
+  if (p.shelf) top(k, p.shape, w - 0.14, d - 0.14, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
   if (p.drawers) {
     const n = p.drawers;
     for (let i = 0; i < n; i++) {

@@ -312,9 +312,9 @@ export function decor(k, o, p) {
         k.pipe("metal", [[s * w * 0.36, 0, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, d / 2 - 0.02]], 0.0062, 0.012);
       break;
     case "moss":
-      k.box("base", [0, 0, -d * 0.3], [w, h, d * 0.3], 0.002);
-      spray(k, Math.min(420, Math.round(w * h * 420)), 83, (i, q) =>
-        k.ball("leaf", [(q() - 0.5) * (w - 0.04), 0.02 + q() * (h - 0.04), -d * 0.1], [0.026 + q() * 0.026, 0.024 + q() * 0.024, d * (0.24 + q() * 0.3)], { sides: 14, rows: 9 }),
+      k.box("leaf", [0, 0, -d * 0.3], [w, h, d * 0.3], 0.002);
+      spray(k, Math.min(900, Math.round(w * h * 900)), 83, (i, q) =>
+        k.ball("leaf", [(q() - 0.5) * (w - 0.04), 0.02 + q() * (h - 0.04), -d * 0.1], [0.03 + q() * 0.034, 0.028 + q() * 0.032, d * (0.2 + q() * 0.34)], { sides: 14, rows: 9 }),
       );
       break;
     default:

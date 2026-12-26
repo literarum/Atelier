@@ -4,11 +4,11 @@
  */
 import { round } from "../core/utils.js";
 import { itemName, shapeOf } from "../data/catalog.js";
-import { contains, corners, insideUnion, obbOverlap } from "./geometry.js";
+import { contains, corners, distanceToBox, insideUnion, obbOverlap, polysOverlap } from "./geometry.js";
 import { doorSweeps, openingName } from "./openings.js";
 import { openingCenter, pointAt } from "./lines.js";
 import { boxOf, pointInside } from "./polygon.js";
-import { blocksDoor } from "./placement.js";
+import { blocksDoor, gapTo, partsOf } from "./occupancy.js";
 import { activeOpenings, activeWalls, wallBlocks } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
 
@@ -39,7 +39,7 @@ export function checkZones(data) {
   const solid = data.objects.filter(blocksDoor);
   return data.objects.flatMap((o) => useZones(o).map((zone) => {
     const inset = { ...zone, w: zone.w - 0.04, d: zone.d - 0.04 };
-    const other = solid.find((p) => p.id !== o.id && obbOverlap(p, inset, 0.01) && !(shapeOf(p) === "chair" || shapeOf(p) === "barstool"));
+    const other = solid.find((p) => p.id !== o.id && obbOverlap(p, inset, 0.01) && partsOf(p).some((part) => polysOverlap(part, corners(inset), 0.01)) && !(shapeOf(p) === "chair" || shapeOf(p) === "barstool"));
     const blockedBy = other ? itemName(other) : walls.some((b) => obbOverlap(b, inset, 0.01)) || !insideUnion(inset, data.rooms) ? "стена" : "";
     return { object: o, zone, blockedBy };
   }));
@@ -111,13 +111,13 @@ function walkGrid(data, radius) {
   const doors = activeOpenings(data).filter((o) => o.sill <= 0.15).map((o) => ({ o, box: boxAround(openingCenter(o), o.width / 2 + 0.35) }));
   const obstacles = [
     ...activeWalls(data).flatMap((w) => wallBlocks(w, data, 1.5)).map((b) => ({ block: b, wall: true })),
-    ...data.objects.filter(blocksDoor).map((block) => ({ block })),
+    ...data.objects.filter(blocksDoor).map((block) => ({ block, object: true })),
   ];
-  for (const { block, wall } of obstacles) {
+  for (const { block, wall, object } of obstacles) {
     const box = boxOf(corners({ ...block, w: block.w + 2 * radius, d: block.d + 2 * radius }));
     fill(box, (x, y, i) => {
       const near = wall && doors.some((d) => x > d.box.x && x < d.box.x + d.box.w && y > d.box.y && y < d.box.y + d.box.d);
-      if (free[i] && distanceToBox(block, x, y) < (near ? Math.min(radius, 0.25) : radius) - 0.001) free[i] = 0;
+      if (free[i] && (object ? gapTo : distanceToBox)(block, x, y) < (near ? Math.min(radius, 0.25) : radius) - 0.001) free[i] = 0;
     });
   }
   function fill(box, visit) {
@@ -129,14 +129,6 @@ function walkGrid(data, radius) {
   return { free, columns, rows, cells };
 }
 const boxAround = ([x, y], r) => ({ x: x - r, y: y - r, w: 2 * r, d: 2 * r });
-
-function distanceToBox(o, x, y) {
-  const angle = (-o.rotation * Math.PI) / 180;
-  const [dx, dy] = [x - o.x, y - o.y];
-  const lx = Math.abs(dx * Math.cos(angle) - dy * Math.sin(angle)) - o.w / 2;
-  const ly = Math.abs(dx * Math.sin(angle) + dy * Math.cos(angle)) - o.d / 2;
-  return Math.hypot(Math.max(0, lx), Math.max(0, ly));
-}
 
 /** Вход — самая широкая дверь в наружной стене, которая не ведёт на балкон. */
 function entryCell(data, grid) {

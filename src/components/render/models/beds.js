@@ -99,7 +99,16 @@ const HEADBOARDS = {
   none() {},
 };
 
+/** Матрас без кровати: стёганые верх и низ, кант по краям и тканевый борт с ручками. */
+function mattress(k, { w, d, h }) {
+  k.cushion("sheet", [0, 0, 0], [w, h, d], { r: 0.04, puff: [0.003, 0.01, 0.003], wrinkle: 0.0012, cells: 30 });
+  for (const y of [0.028, h - 0.028]) k.tube("accent2", rounded(w + 0.004, d + 0.004, 0.045).map(([x, z]) => [x, y, z]), 0.005, { closed: true, sides: 10 });
+  for (const s of [-1, 1]) for (const z of [-d * 0.22, d * 0.22]) k.box("accent2", [s * (w / 2 + 0.002), h * 0.42, z], [0.006, 0.03, 0.2], 0.002);
+}
+const rounded = (w, d, r) => roundedRect(w, d, r, 8);
+
 export function bed(k, o, p) {
+  if (p.kind === "mattress") return mattress(k, o);
   const { w, d, h } = o;
   const kind = p.head ?? "soft";
   const soft = ["soft", "channels", "tiles", "tufted", "wings"].includes(kind);
@@ -131,7 +140,9 @@ export function bed(k, o, p) {
     for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), y - 0.05, 0], [0.05, 0.05, d - 0.1], 0.004);
     for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
   }
-  bedding(k, w - (slot === "main" ? 0.08 : 0.07), length - 0.08, rail - 0.05, { z: zc, thick: p.mattress ?? 0.22 });
+  const dress = [w - (slot === "main" ? 0.08 : 0.07), length - 0.08, rail - 0.05];
+  if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
+  else bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, plaid: !p.noplaid });
 }
 
 export function bunk(k, o) {

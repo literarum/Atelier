@@ -1,0 +1,159 @@
+/** Выбор материалов, мастерская мебели и мастерская столешниц: что открыть и куда записать результат. */
+import { fmt, uid } from "../core/utils.js";
+import { openMaterials } from "../components/dialogs/material-dialog.js";
+import { openCabinet } from "../components/workshop/cabinet-workshop.js";
+import { openWorktop } from "../components/workshop/worktop-workshop.js";
+import { CABINET_MATS, CABINET_PRESETS } from "../data/cabinet-options.js";
+import { itemName } from "../data/catalog.js";
+import { SURFACE_MAP } from "../data/surfaces.js";
+import { floorShape } from "../services/finish.js";
+import { materialAt } from "../services/finishing.js";
+import { buildOf, furnish, topOf } from "../services/furnish.js";
+import { wallSlot } from "../services/slots.js";
+import { roomsBeside } from "../services/walls.js";
+import { kitchenWorktops, presetWorktop, rectWorktop, scaled } from "../services/worktop.js";
+
+const LAID = { floor: (room) => room.lay, finish: (room) => room.finish?.lay, ceiling: (room) => room.ceiling?.lay, finishA: (wall) => wall.finishA?.lay, finishB: (wall) => wall.finishB?.lay };
+const choiceOf = (value) => (typeof value === "string" ? { id: value, color: "" } : { id: value.id, color: value.color ?? "" });
+const compact = (mats) => Object.fromEntries(Object.entries(mats).map(([slot, { id, color }]) => [slot, color ? { id, color } : id]));
+/** Высота верха обычной кухонной столешницы. */
+const COUNTER = 0.9;
+
+export class Workshops {
+  constructor(studio) {
+    this.studio = studio;
+  }
+  get data() {
+    return this.studio.store.data;
+  }
+
+  // --- материалы --------------------------------------------------------------
+
+  /** Материал поверхности или части выделенного элемента. */
+  material({ target, slot }) {
+    const { store, edits } = this.studio;
+    const { selection, selected } = store;
+    const row = this.#row(selection, selected, target, slot);
+    if (!row) return;
+    const laid = Boolean(LAID[target]);
+    const place = selection.kind === "object" ? itemName(selected) : (selected.name ?? "");
+    this.#pick({
+      title: place ? `${row.label}: ${place}` : row.label, purpose: row.purpose, value: row, laid, lay: LAID[target]?.(selected),
+      shape: target === "floor" ? floorShape(this.data, selected) : null,
+      reset: selection.kind === "wall" ? "Как во всём помещении" : "Вернуть обычный материал",
+      onReset: () => edits.setMaterial(selection, target, slot, null),
+      onApply: (choice) => edits.setMaterial(selection, target, slot, choice),
+    });
+  }
+  #row(selection, selected, target, slot) {
+    if (selection.kind !== "wall") return materialAt(this.data, selection, selected, target, slot);
+    const { a, b } = roomsBeside(selected, this.data);
+    return wallSlot(selected, target, target === "finishA" ? a : b);
+  }
+  #pick(options) {
+    const { picker, surfaces } = this.studio;
+    openMaterials({ dialog: picker, shelf: surfaces, ...options });
+  }
+  /** Выбор материала из мастерской: она сама хранит результат до сохранения. */
+  #pickFor = (label, purpose, value, done) => this.#pick({ title: label, purpose, value, laid: false, onApply: ({ id, color }) => done({ id, color }) });
+
+  // --- мебель -------------------------------------------------------------------
+
+  /** Мастерская из каталога: создаёт новый предмет. */
+  create(kind) {
+    if (kind === "cabinet") this.#newCabinet();
+    else this.#newWorktop();
+  }
+  /** @param keep сохранить ли в каталоге; картинка — снимок для карточки @returns {string | undefined} текст ошибки для окна */
+  #place(item, keep) {
+    const { edits, projects, library } = this.studio;
+    const saved = keep && projects.saveCustomItem({ ...item, id: uid(), ...(typeof keep === "string" && { thumb: keep }) });
+    if (keep) library.renderCatalog();
+    const placed = edits.addObject(item);
+    if (keep && !saved) return "Браузер не дал сохранить предмет в каталоге";
+    // Сохранённый в каталоге предмет не пропадёт, даже если на плане для него нет места.
+    return placed || keep ? undefined : "На плане нет свободного места под такой размер. Сохраните предмет в каталоге или уменьшите его";
+  }
+  #newCabinet() {
+    const preset = CABINET_PRESETS[0];
+    const mats = Object.fromEntries(Object.entries(CABINET_MATS).map(([slot, id]) => [slot, choiceOf(id)]));
+    this.#cabinet({
+      title: "Мастерская мебели", action: "Поставить на план", build: preset.build, size: { w: preset.w, d: preset.d, h: preset.h, z: 0 }, mats, name: "", fresh: true,
+      item: { type: "custom", shape: "cabinet", color: "#b5afa3", x: 0, y: 0, rotation: 0 },
+      onSave: ({ build, w, d, h, z, mats: chosen, name }, keep) => this.#place({
+        type: "custom", shape: "cabinet", name: name || `Мебель ${fmt(w)} × ${fmt(h)} м`, w, d, h, ...(z && { z }), color: chosen.front.color || SURFACE_MAP.get(chosen.front.id).color, build, mats: compact(chosen),
+      }, keep),
+    });
+  }
+  editCabinet() {
+    const { edits, store } = this.studio;
+    const o = store.selected;
+    const { mats } = furnish(o);
+    const all = Object.fromEntries(Object.keys(CABINET_MATS).map((slot) => [slot, choiceOf(mats[slot])]));
+    this.#cabinet({
+      title: itemName(o), action: "Сохранить", build: buildOf(o), size: { w: o.w, d: o.d, h: o.h }, mats: all, item: o,
+      onSave: ({ build, w, d, h, mats: chosen }) => edits.setCabinet(o.id, { build, size: { w, d, h }, mats: { ...o.mats, ...compact(chosen) } }),
+    });
+  }
+  #cabinet({ item, ...options }) {
+    openCabinet({
+      dialog: this.studio.dialog, ...options,
+      furnish: ({ build, w, d, h, mats }) => furnish({ ...item, params: undefined, build, w, d, h, mats }),
+      pickMaterial: (slot, label, purpose, value, done) => this.#pickFor(label, purpose, value, done),
+    });
+  }
+
+  // --- столешницы ---------------------------------------------------------------
+
+  #newWorktop() {
+    const item = { type: "custom", shape: "worktop", color: "#b5afa3", x: 0, y: 0, rotation: 0, z: 0 };
+    this.#worktop({
+      title: "Мастерская столешниц", action: "Поставить на план", spec: presetWorktop("cornerRight"), material: choiceOf("quartz.white"), body: null, free: true, fresh: true,
+      furnish: (spec, material) => ({ ...furnish({ ...item, w: 1, d: 1, h: spec.t, z: COUNTER, worktop: spec, mats: { main: material } }), floor: null }),
+      onSave: (spec, material, keep, name) => {
+        const saved = this.studio.edits.freeWorktop(spec);
+        return this.#place({
+          type: "custom", shape: "worktop", name: name || `Столешница ${fmt(saved.w)} × ${fmt(saved.d)} м`, ...saved, z: Math.max(0, Math.round((COUNTER - spec.t) * 1000) / 1000),
+          color: material.color || SURFACE_MAP.get(material.id).color, mats: compact({ main: material }),
+        }, keep);
+      },
+    });
+  }
+  editWorktop() {
+    const { edits, store } = this.studio;
+    const o = store.selected;
+    const spec = furnish(o);
+    const [name] = spec.model;
+    const slot = name === "worktop" || name === "table" ? "main" : "top";
+    const free = name === "worktop";
+    this.#worktop({
+      title: `Столешница: ${itemName(o)}`, action: "Сохранить столешницу", spec: topOf(o) ?? usualTop(o, spec), material: choiceOf(spec.mats[slot]), free,
+      body: free ? null : { w: o.w, d: o.d, marks: marksOf(o) },
+      furnish: (top, material) => {
+        const shown = furnish({ ...o, ...(free && { h: top.t }), worktop: { ...top, fit: undefined }, mats: { ...o.mats, [slot]: material } });
+        return free ? { ...shown, floor: null } : shown;
+      },
+      onSave: (top, material) => edits.setWorktop(o.id, top, { slot, ...material }),
+      onReset: o.worktop && !(free && o.type === "custom") ? () => edits.setWorktop(o.id, null) : null,
+    });
+  }
+  #worktop(options) {
+    openWorktop({ dialog: this.studio.dialog, ...options, pickMaterial: (value, done) => this.#pickFor("Столешница", "top", value, done) });
+  }
+}
+
+/** Столешница, которая у предмета сейчас: с неё начинается настройка. */
+function usualTop(o, { model: [name, params], size }) {
+  if (name === "kitchenrun") return kitchenWorktops(o.modules, o.d)[0] ?? rectWorktop(o.w, o.d);
+  if (name === "cabinet") return rectWorktop(o.w, o.d, { t: size.build.top });
+  const t = params.t ?? 0.028;
+  const round = params.shape === "round" || params.shape === "oval";
+  if (round) return { ...scaled(presetWorktop("round"), o.w, o.d), t };
+  const plain = rectWorktop(o.w, o.d, { t });
+  return { ...plain, points: plain.points.map((p) => ({ ...p, side: "open", r: params.shape === "soft" ? 0.08 : 0.004 })) };
+}
+/** Границы модулей кухни: по ним удобно ставить вырезы. */
+function marksOf(o) {
+  let x = -o.w / 2;
+  return (o.modules ?? []).slice(0, -1).map((m) => (x += m.w));
+}

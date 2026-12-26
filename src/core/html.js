@@ -39,10 +39,17 @@ const iconHref = (name) => `${document.documentElement.dataset.sprite ?? "assets
 export function render(container, content) {
   if (!(content instanceof SafeHtml)) throw new TypeError("render() принимает только html`…`");
   const template = document.createElement("template");
-  template.innerHTML = content.value;
-  syncChildren(container, template.content);
+  // Части рисунка разбираются внутри <svg>, иначе браузер примет их за неизвестные HTML-элементы.
+  const drawing = container instanceof SVGElement;
+  template.innerHTML = drawing ? `<svg>${content.value}</svg>` : content.value;
+  syncChildren(container, drawing ? template.content.firstChild : template.content);
   // CSP запрещает атрибут style, а произвольный цвет помещения классом не выразить.
   for (const node of container.querySelectorAll("[data-color]")) node.style.setProperty("--swatch", node.dataset.color);
+  for (const node of container.querySelectorAll("[data-thumb]")) {
+    const [url, position] = node.dataset.thumb.split("|");
+    node.style.setProperty("--thumb", `url("${url}")`);
+    node.style.backgroundPosition = position;
+  }
 }
 
 function syncChildren(current, next) {
@@ -63,6 +70,8 @@ function syncNode(existing, next) {
     if (existing.data !== next.data) existing.data = next.data;
     return;
   }
+  // Холстом и чертежом управляет их собственный модуль: разметка окна задаёт только место.
+  if (existing.hasAttribute("data-live")) return;
   for (const { name } of [...existing.attributes]) {
     if (!next.hasAttribute(name) && name !== "style") existing.removeAttribute(name);
   }

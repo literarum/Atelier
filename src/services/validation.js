@@ -2,12 +2,17 @@
 import { DEFAULT_SETTINGS, LIMITS, OPENING_STYLES, PHASES, SETTING_FLAGS, SETTING_RANGES } from "../core/constants.js";
 import { finite, isHexColor, uid } from "../core/utils.js";
 import { CATALOG_MAP, CUSTOM_SHAPES, KITCHEN_MODULES } from "../data/catalog.js";
-import { BEARING, FINISH_MAP, FLOOR_MAP, WALL_MATERIALS } from "../data/materials.js";
+import { BEARING, CORNICES, PLINTHS, WALL_MATERIALS } from "../data/materials.js";
+import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { POINT_MAP } from "../data/utilities.js";
+import { cabinetValid } from "./cabinet.js";
+import { knownFinish, layValid } from "./finish.js";
+import { matValid, matsValid, paramsValid } from "./furnish.js";
 import { roomsOverlap } from "./geometry.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
 import { allWalls } from "./walls.js";
+import { worktopValid } from "./worktop.js";
 
 export const PROJECT_VERSION = 3;
 /** Версия 2 отличается только отсутствием новых разделов, поэтому читается без преобразований. */
@@ -60,7 +65,11 @@ function checkRoom(r) {
   const badSide = (side) => !finite(side) || side < LIMITS.minRoomSide || side > LIMITS.maxRoomSide;
   if (badName || !withinPlan(r.x, r.y) || badSide(r.w) || badSide(r.d)) fail("Некорректная геометрия комнаты");
   if (r.points !== undefined) checkPoints(r);
-  if (r.floor !== undefined && !FLOOR_MAP.has(r.floor)) fail("Неизвестное покрытие пола");
+  if ((r.floor !== undefined && !knownFinish(r.floor)) || !layValid(r.lay)) fail("Неизвестное покрытие пола");
+  if (r.ceiling !== undefined && !(r.ceiling && knownFinish(r.ceiling.type) && isHexColor(r.ceiling.color) && layValid(r.ceiling.lay))) fail("Неизвестная отделка потолка");
+  const listed = (options, value) => value === undefined || options.some(([key]) => key === value);
+  const trim = [r.plinthMaterial, r.corniceMaterial].every((m) => m === undefined || matValid(m));
+  if (!listed(PLINTHS, r.plinth) || !listed(CORNICES, r.cornice) || !trim) fail("Неизвестный плинтус или карниз");
   checkFinish(r.finish);
   if (r.survey !== undefined && !validSurvey(r.survey)) fail("Некорректные данные обмера");
 }
@@ -74,7 +83,7 @@ function checkPoints(r) {
   if (["x", "y", "w", "d"].some((key) => Math.abs(box[key] - r[key]) > 0.001)) fail("Габарит помещения не совпадает с контуром");
 }
 function checkFinish(finish) {
-  if (finish !== undefined && !(finish && FINISH_MAP.has(finish.type) && isHexColor(finish.color))) fail("Неизвестная отделка стены");
+  if (finish !== undefined && !(finish && knownFinish(finish.type) && isHexColor(finish.color) && layValid(finish.lay))) fail("Неизвестная отделка стены");
 }
 
 function checkWall(w) {
@@ -92,7 +101,7 @@ const shortText = (text, max) => text === undefined || (typeof text === "string"
 
 function checkPoint(p) {
   if (!POINT_MAP.has(p.kind) || !withinPlan(p.x, p.y, p.height) || !finite(p.rotation) || p.height < 0 || p.height > 4 ||
-    !shortText(p.note, 200) || !shortText(p.link, 100)) fail("Некорректная точка электрики или сантехники");
+    !shortText(p.note, 200) || !shortText(p.link, 100) || !matsValid(p.mats)) fail("Некорректная точка электрики или сантехники");
 }
 
 function checkUnderlay(u) {
@@ -117,7 +126,22 @@ function checkObject(o) {
     o.w < 0.02 || o.d < 0.02 || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
   const shape = o.shape === undefined || CUSTOM_SHAPES.some(([key]) => key === o.shape);
   if (!shape || !shortText(o.name, LIMITS.roomName) || (o.z !== undefined && (!finite(o.z) || o.z < 0 || o.z > 4))) fail("Некорректный объект мебели");
-  if (o.modules !== undefined || o.type === "kitchenrun") checkKitchen(o);
+  if (o.modules !== undefined || CATALOG_MAP.get(o.type).kitchen) checkKitchen(o);
+  if (!paramsValid(o)) fail("Неизвестное исполнение предмета");
+  if (!matsValid(o.mats)) fail("Неизвестный материал предмета");
+  if (o.build !== undefined && !cabinetValid(o.build)) fail("Некорректная конструкция мебели");
+  if (o.worktop !== undefined && !worktopValid(o.worktop)) fail("Некорректная столешница");
+  if (o.off !== undefined && typeof o.off !== "boolean") fail("Некорректный объект мебели");
+}
+/** «Мои предметы» хранятся отдельно от проекта, поэтому проверяются сами по себе. */
+export function itemValid({ type, name, shape, w, d, h, z, color, params, mats, build, worktop, thumb }) {
+  if (thumb !== undefined && !(typeof thumb === "string" && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(thumb))) return false;
+  try {
+    checkObject({ type, name, shape, w, d, h, z, color, params, mats, build, worktop, x: 0, y: 0, rotation: 0, locked: false });
+    return type === "custom" && Boolean(name);
+  } catch {
+    return false;
+  }
 }
 function checkKitchen(o) {
   const valid = Array.isArray(o.modules) && o.modules.length > 0 && o.modules.length <= LIMITS.kitchenModules &&
@@ -131,6 +155,7 @@ function checkOpeningShape(o, walls, all) {
     (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
     (o.flip !== undefined && typeof o.flip !== "boolean") ||
     (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
+  if (!matsValid(o.mats) || (o.design !== undefined && !DOOR_DESIGNS.some(([key]) => key === o.design))) fail("Неизвестное исполнение двери или окна");
   const badStyle = o.style !== undefined && !OPENING_STYLES[o.kind]?.some(([key]) => key === o.style);
   if (badShape || badStyle || checkOpening(o, walls, all)) fail("Некорректные или пересекающиеся проёмы");
 }

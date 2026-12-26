@@ -101,3 +101,12 @@ export function polysOverlap(A, B, tol = 0) {
   return true;
 }
 export const obbOverlap = (a, b, tol = 0) => polysOverlap(corners(a), corners(b), tol);
+
+/** Расстояние от точки до повёрнутого прямоугольника; внутри — ноль. */
+export function distanceToBox(o, x, y) {
+  const angle = (-o.rotation * Math.PI) / 180;
+  const [dx, dy] = [x - o.x, y - o.y];
+  const lx = Math.abs(dx * Math.cos(angle) - dy * Math.sin(angle)) - o.w / 2;
+  const ly = Math.abs(dx * Math.sin(angle) + dy * Math.cos(angle)) - o.d / 2;
+  return Math.hypot(Math.max(0, lx), Math.max(0, ly));
+}

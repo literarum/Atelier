@@ -4,18 +4,20 @@ import { html } from "../core/html.js";
 import { deep, round } from "../core/utils.js";
 import { describeSelection } from "../components/inspector/panels.js";
 import { CATALOG_MAP, itemName, KITCHEN_MODULES } from "../data/catalog.js";
-import { DEFAULT_FINISH, FINISH_MAP, FLOOR_MAP } from "../data/materials.js";
+import { OPTIONS } from "../data/options.js";
 import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
 import {
   applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
   removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
 } from "../services/editing.js";
+import { freeWorktop, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
+import { modelOf } from "../services/furnish.js";
 import { contains } from "../services/geometry.js";
 import { applyDoorPreset, checkOpening, markEstimated, withId } from "../services/openings.js";
 import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
 import { newPoint } from "../services/utilities.js";
 import { allWalls } from "../services/walls.js";
-import { mainPart, zoneParts } from "../services/zones.js";
+import { mainPart } from "../services/zones.js";
 
 const ROOM_CONFLICTS = new Set(["Комнаты пересекаются", "Некорректные или пересекающиеся проёмы"]);
 const ROTATE_STEP = 15;
@@ -47,14 +49,18 @@ export class Edits {
 
   // --- добавление ---------------------------------------------------------
 
-  /** @param source тип из каталога или описание своего предмета */
+  /** @param source тип из каталога или описание своего предмета @returns {boolean} добавлен ли предмет */
   addObject(source) {
     const { data, selection, selected } = this.store;
     const name = typeof source === "string" ? CATALOG_MAP.get(source).name : source.name;
     const placed = data.rooms.length && placeFromCatalog(data, source, selection?.kind === "room" ? selected : null);
     if (!data.rooms.length) this.studio.notify("Сначала создайте помещение");
     else if (!placed) this.studio.notify(`Для предмета «${name}» нет свободного места`);
-    else if (this.#add("object", "objects", placed.object)) this.studio.notify(`${name}: добавлено в помещение «${placed.room.name}»`);
+    else if (this.#add("object", "objects", placed.object)) {
+      this.studio.notify(`${name}: добавлено в помещение «${placed.room.name}»`);
+      return true;
+    }
+    return false;
   }
   /** Предмет, перенесённый из каталога на план. */
   dropObject(object) {
@@ -115,8 +121,31 @@ export class Edits {
     const [key, index] = name.split("-");
     this.commit((project) => {
       const item = itemOf(project, selection);
-      if (selection.kind === "wall") changeWall(project, item, key, value);
-      else CONTROLS[key](item, value, project, Number(index));
+      if (selection.kind === "wall") setWallProp(project, item, key, value);
+      else CONTROLS[key](item, value, project, key === "param" ? index : Number(index));
+    });
+  }
+
+  /** Правки из окон выбора материала и мастерских. @returns {string | undefined} текст ошибки для окна */
+  #apply(change) {
+    return this.store.commit(change).error;
+  }
+  setMaterial(selection, target, slot, choice) {
+    return this.#apply((project) => void setMaterial(project, selection, target, slot, choice));
+  }
+  setCabinet(id, result) {
+    return this.#apply((project) => void setCabinet(itemOf(project, { kind: "object", id }), result));
+  }
+  /** Поля нового предмета-столешницы. */
+  freeWorktop(spec) {
+    const { shift, ...fields } = freeWorktop(spec);
+    return fields;
+  }
+  setWorktop(id, spec, material) {
+    return this.#apply((project) => {
+      const item = itemOf(project, { kind: "object", id });
+      setWorktop(item, spec);
+      if (material) setMaterial(project, { kind: "object", id }, "slot", material.slot, material);
     });
   }
 
@@ -126,6 +155,7 @@ export class Edits {
     const change = {
       toPolygon: (item) => void toPolygon(item),
       removeVertex: (item) => void removeVertex(item, Number(index)),
+      optionsReset: (item) => void delete item.params,
       splitZone: (item, project) => void splitZone(project, item),
       moduleAdd: (item) => void setKitchenModules(item, [...item.modules, { kind: "base", w: 0.6 }]),
       moduleRemove: (item) => void setKitchenModules(item, item.modules.toSpliced(Number(index), 1)),
@@ -285,32 +315,16 @@ const CONTROLS = {
     setKitchenModules(item, item.modules.with(index, { kind, w: widths.includes(w) ? w : widths.reduce((best, v) => (Math.abs(v - w) < Math.abs(best - w) ? v : best)) }));
   },
   moduleWidth: (item, value, project, index) => setKitchenModules(item, item.modules.with(index, { ...item.modules[index], w: Number(value) })),
-  floor(item, value, project) {
-    // Новый материал приходит со своим цветом: ламинат цвета прежней краски выглядел бы странно.
-    for (const part of zoneOf(project, item)) {
-      setOptional(part, "floor", value === "plain" ? "" : value);
-      part.color = FLOOR_MAP.get(value).color;
-    }
-  },
-  finish(item, type, project) {
-    for (const part of zoneOf(project, item)) part.finish = { type, color: FINISH_MAP.get(type).color };
-  },
-  finishColor(item, color, project) {
-    for (const part of zoneOf(project, item)) part.finish = { ...DEFAULT_FINISH, ...part.finish, color };
+  plinth: (item, value, project) => setZone(project, item, "plinth", value === "mid" ? "" : value),
+  cornice: (item, value, project) => setZone(project, item, "cornice", value === "none" ? "" : value),
+  design: (item, value) => setOptional(item, "design", value === "flat" ? "" : value),
+  lit: (item, value) => setOptional(item, "off", !value),
+  param(item, raw, project, key) {
+    const spec = OPTIONS[modelOf(item)[0]].find(([k]) => k === key)[2];
+    setParam(item, key, spec && !Array.isArray(spec) && raw !== "" ? Number(String(raw).replace(",", ".")) : Array.isArray(spec) ? (spec.find(([v]) => String(v) === raw)?.[0] ?? "") : raw);
   },
   mergeWith(item, id, project) {
     const other = project.rooms.find((r) => r.id === id);
     if (other) mergeRooms(project, item, mainPart(project.rooms, other));
   },
 };
-const zoneOf = (project, room) => zoneParts(project.rooms, room);
-function setOptional(item, key, value) {
-  if (value) item[key] = value;
-  else delete item[key];
-}
-
-function changeWall(project, wall, key, value) {
-  const [, side, isColor] = /^(finish[AB])(Color)?$/.exec(key) ?? [];
-  if (!side) setWallProp(project, wall, key, value);
-  else setWallProp(project, wall, side, isColor ? { ...DEFAULT_FINISH, ...wall[side], color: value } : { type: value, color: FINISH_MAP.get(value).color });
-}

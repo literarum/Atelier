@@ -231,7 +231,7 @@ void surface(vec2 p, vec2 z, vec3 q){ vec4 c = cells(p, vec2(170.), 1.), d = cel
   C *= .84 + .3 * c.w; float e = 1. - edge(c.y - c.x, .12); C *= 1. - .22 * e; H = -.0003 * e + .0003 * c.w; R = 0.; }`,
   metal: `
 void surface(vec2 p, vec2 z, vec3 q){ float a = vn(p, vec2(2.5, 1100.)), b = vn(p + .3, vec2(9., 700.)); float n = fbm(p, vec2(6.), 3); float m = (a * .6 + b * .4 - .5);
-  C = A * (.985 + .05 * m); H = .000012 * m; R = clamp(roughBase * 2., 0., .5) * m + .05 * (n - .5); }`,
+  C = A * (.985 + .05 * m); H = .000004 * m; R = clamp(roughBase * 2., 0., .5) * m + .05 * (n - .5); }`,
 };
 
 /** Раскладки: по точке пола находят плитку, её середину, случайное число и расстояние до шва. */

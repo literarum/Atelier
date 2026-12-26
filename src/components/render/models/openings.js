@@ -117,16 +117,6 @@ const DESIGNS = {
   },
   slat: (k, w, h, t) => k.at([0, h / 2, 0], () => facade(k, w, h, t, "slat", { slot: "main" })),
 };
-export const DOOR_DESIGNS = Object.freeze([
-  ["flat", "Гладкая"],
-  ["panel", "Филёнчатая"],
-  ["glass", "С матовым стеклом"],
-  ["loft", "Лофт, стекло в металле"],
-  ["lines", "С горизонтальными линиями"],
-  ["slat", "Реечная"],
-  ["entry", "Входная металлическая"],
-]);
-
 export function buildDoor(o, thickness) {
   const k = new Kit();
   const style = styleOf(o);

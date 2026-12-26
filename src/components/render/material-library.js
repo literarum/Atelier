@@ -1,6 +1,7 @@
 /** Материалы сцены. Карты общие для всех комнат, а сами материалы — свои у каждой: в них свет и отражения комнаты. */
 import { Color, DoubleSide, FrontSide, Matrix3, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "../../../vendor/three.js";
 import { luminance, mixColor as mix } from "../../core/utils.js";
+import { FALLBACK } from "../../data/options.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
 import { patchMaterial } from "./material-patch.js";
 import { TextureBaker } from "./texture-baker.js";
@@ -49,25 +50,6 @@ const GLOW = { glow: ["#ffe3bd", 1], screen: ["#9fd4ff", 0.35], glowblue: ["#5aa
 /** Плёнки и абажуры, сквозь которые виден свет. */
 const THIN = { tulle: ["#f7f4ec", 0.5], shade: ["#f1e6d2", 0.97], mesh: ["#26292b", 0.86] };
 const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0] };
-/** Запасные материалы для частей, которым каталог ничего не назначил. */
-export const FALLBACK = Object.freeze({
-  main: "matting.oat",
-  legs: "solid.oak",
-  metal: "metal.steel",
-  accent: "linen.terracotta",
-  accent2: "linen.sage",
-  main2: "linen.oat",
-  sheet: "sheet.white",
-  frame: "solid.oak",
-  inner: "chipplain.lightgrey",
-  front: "chipplain.white",
-  top: "chipplain.white",
-  base: "marbleslab.carrara",
-  unit: "enamelmatt.white",
-  towel: "microfiber.ecru",
-  cane: "rattan.natural",
-  leather: "leather.cognac",
-});
 const RAD = Math.PI / 180;
 
 /** Второй и третий цвета рисунка сдвигаются вслед за основным, который выбрал пользователь. */

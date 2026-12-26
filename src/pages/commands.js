@@ -9,10 +9,12 @@ import { surveyDialog } from "../components/dialogs/survey-dialog.js";
 import { customItemDialog, onboardingDialog, printDialog } from "../components/dialogs/tool-dialogs.js";
 import { diagnose } from "../services/diagnostics.js";
 import { checkComfort, passageWidth } from "../services/ergonomics.js";
+import { Workshops } from "./workshops.js";
 
 export class Commands {
   constructor(studio) {
     this.studio = studio;
+    this.workshops = new Workshops(studio);
     const { files, projects, edits, dialog } = studio;
     const setting = (key) => () => studio.setSetting(key, !this.data.settings[key]);
     this.actions = {
@@ -62,6 +64,9 @@ export class Commands {
       openingSchedule: () => dialog.open(scheduleDialog(this.data.openings)),
       pointSchedule: () => dialog.open(pointsDialog(this.data)),
       survey: () => this.#survey(),
+      material: (options) => this.workshops.material(options),
+      cabinet: () => this.workshops.editCabinet(),
+      worktop: () => this.workshops.editWorktop(),
       addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),
       addOpening: () => this.#withRooms(() => dialog.open(openingDialog(this.data, this.#apply))),
       addMeasurement: () => dialog.open(measurementDialog(this.#apply)),
@@ -131,8 +136,10 @@ export class Commands {
     const items = studio.projects.customItems();
     studio.dialog.open(customItemDialog(item, {
       save: (fields) => {
-        const next = { type: "custom", ...fields, id: item?.id ?? uid() };
-        return store(item ? items.map((i) => (i.id === item.id ? next : i)) : [...items, next]);
+        // Конструкция из мастерской и материалы сохраняются: форма меняет только название и габариты.
+        if (!studio.projects.saveCustomItem({ type: "custom", ...item, ...fields, id: item?.id ?? uid() })) return "Браузер не дал сохранить предмет";
+        studio.library.renderCatalog();
+        return undefined;
       },
       remove: (id) => {
         store(items.filter((i) => i.id !== id));
