@@ -321,57 +321,6 @@ input[type="range"] {
   color: var(--ink-3);
 }
 
-.colors .label {
-  margin-top: 0;
-}
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 -8px;
-}
-/* Видимый образец 28 px, зона нажатия 44 px. */
-.swatch {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--control);
-  height: var(--control);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: none;
-  cursor: pointer;
-}
-.swatch::before {
-  content: "";
-  grid-area: 1 / 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px #1c2a2f33;
-}
-.swatch[aria-pressed="true"]::before {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-.swatch--custom .icon {
-  grid-area: 1 / 1;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-}
-.swatch--custom input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.swatch--custom:focus-within {
-  outline: 2px solid var(--accent);
-}
-
 /* Наведение есть только у мыши: на касаниях оно «залипает». */
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
@@ -429,7 +378,6 @@ input[type="range"] {
   .switch input::before {
     background: ButtonText;
   }
-  .swatch::before,
   .row__color {
     forced-color-adjust: none;
   }
