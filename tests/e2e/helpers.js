@@ -62,7 +62,11 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   page.on("console", (message) => {
     if (message.type() === "error" || (message.type() === "warning" && !GPU_NOTES.test(message.text()))) page.problems.push(message.text());
   });
-  page.on("requestfailed", (request) => page.problems.push(`не загружен ${request.url()}`));
+  // Запрос, который прервала сама перезагрузка страницы, — не ошибка. Недоступный файл и ответ 404 сюда не подпадают.
+  page.on("requestfailed", (request) => {
+    const reason = request.failure()?.errorText ?? "";
+    if (!/abort|cancel/i.test(reason)) page.problems.push(`не загружен ${request.url()}: ${reason}`);
+  });
   // Знакомство показывается один раз; в остальных тестах оно закрывало бы экран.
   // Без видеокарты настоящий 3D-кадр занимает процессор целиком, поэтому он включён только там, где проверяется.
   await page.addInitScript((preferences) => {
