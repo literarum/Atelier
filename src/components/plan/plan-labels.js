@@ -5,7 +5,7 @@ import { doorSweeps } from "../../services/openings.js";
 import { boxOf } from "../../services/polygon.js";
 import { activeOpenings } from "../../services/walls.js";
 import { zoneArea } from "../../services/zones.js";
-import { PLAN_FONT as FONT } from "./plan-palette.js";
+import { drawText, textWidth } from "./plan-text.js";
 
 const MARGIN = 0.12;
 const STEPS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
@@ -40,8 +40,6 @@ export function drawLabels(ctx, data, scale, palette, space) {
     ...(data.settings.furniture ? data.objects.filter((o) => o.type !== "rug").map(footprint) : []),
     ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o).map(boxOf)) : []),
   ];
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
   for (const room of data.rooms) {
     if (room.label === false) continue;
     const layout = chooseLayout(ctx, room, data, obstacles, scale);
@@ -55,10 +53,7 @@ function chooseLayout(ctx, room, data, obstacles, scale) {
   const area = `${fmt(zoneArea(data.rooms, room))} м²`;
   let fallback = null;
   for (const { size, rows } of variants(room.name, area, scale)) {
-    const width = Math.max(...rows.map(([text, weight]) => {
-      ctx.font = `${weight} ${size}px ${FONT}`;
-      return ctx.measureText(text).width;
-    }));
+    const width = Math.max(...rows.map(([text, weight]) => textWidth(ctx, text, size, weight)));
     const box = { w: width, d: size * 1.25 * rows.length };
     const spot = freeSpot(room, box, obstacles);
     if (spot) return { spot, size, rows, box };
@@ -68,14 +63,9 @@ function chooseLayout(ctx, room, data, obstacles, scale) {
 }
 
 function paintLabel(ctx, room, { spot: [x, y], size, rows }, scale, palette) {
-  ctx.lineWidth = 3 / scale;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = palette.halo;
   rows.forEach(([text, weight], i) => {
     const line = y + (i - (rows.length - 1) / 2) * size * 1.25;
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.fillStyle = i ? palette.labelMuted : room.kind === "balcony" ? palette.labelBalcony : palette.label;
-    ctx.strokeText(text, x, line);
-    ctx.fillText(text, x, line);
+    const color = i ? palette.labelMuted : room.kind === "balcony" ? palette.labelBalcony : palette.label;
+    drawText(ctx, text, x, line, { size, weight, color, halo: palette.halo, haloWidth: 3 / scale });
   });
 }

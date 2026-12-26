@@ -177,7 +177,7 @@
   margin: 0;
 }
 .tool-options select {
-  overflow: hidden;
+  contain: paint;
   max-width: 100%;
   height: var(--control);
   padding: 0 var(--space-3);

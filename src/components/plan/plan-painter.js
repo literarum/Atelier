@@ -10,7 +10,8 @@ import { drawFloorPattern, tracePolygon } from "./plan-floors.js";
 import { drawLabels } from "./plan-labels.js";
 import { drawOpening } from "./plan-openings.js";
 import { OverlayPainter } from "./plan-overlays.js";
-import { LIGHT, PLAN_FONT } from "./plan-palette.js";
+import { LIGHT } from "./plan-palette.js";
+import { drawText, textWidth } from "./plan-text.js";
 import { drawLinks, drawPoint } from "./plan-points.js";
 import { drawFurniture } from "./plan-symbols.js";
 
@@ -210,16 +211,15 @@ export class PlanPainter {
 
   #openingWidths(openings, isSelected, showAll, space) {
     const { ctx, px, palette } = this;
-    ctx.font = `600 ${12 * px}px ${PLAN_FONT}`;
     for (const o of openings) {
       const selected = isSelected("opening", o);
       if (!selected && !showAll) continue;
       const [x, y] = openingCenter(o);
       const text = `${millimetres(o.width)}`;
-      const width = ctx.measureText(text).width + 6 * px;
+      const width = textWidth(ctx, text, 12 * px, 600) + 6 * px;
       const spots = o.axis === "h" ? [[x, y - 0.25], [x, y + 0.25]] : [[x + width / 2 + 0.12, y], [x - width / 2 - 0.12, y]];
       const spot = space.first(spots, width, 15 * px) ?? (selected ? spots[0] : null);
-      if (spot) this.#haloText(text, ...spot, selected ? palette.accent : palette.dimension);
+      if (spot) this.#haloText(text, ...spot, selected ? palette.accent : palette.dimension, 12 * px);
     }
   }
 
@@ -232,25 +232,24 @@ export class PlanPainter {
       // Мебель не запрещает подпись целиком, а лишь отодвигает её: занимаем середину предмета.
       space.taken.push({ x: box.x + box.w * 0.15, y: box.y + box.d * 0.15, w: box.w * 0.7, d: box.d * 0.7 });
     }
-    ctx.font = `600 ${size}px ${PLAN_FONT}`;
     for (const room of data.rooms.filter((r) => !r.points)) {
       const [across, along] = [`${fmt(room.w)} м`, `${fmt(room.d)} м`];
       const shares = [0.5, 0.35, 0.65, 0.2, 0.8];
       if (room.w >= MIN_DIMENSION_PX * px) {
-        const width = ctx.measureText(across).width;
+        const width = textWidth(ctx, across, size, 600);
         const spots = [room.y + room.d - 0.18, room.y + 0.18].flatMap((y) => shares.map((k) => [clamp(room.x + room.w * k, room.x + width / 2 + 0.1, room.x + room.w - width / 2 - 0.1), y]));
         const spot = space.first(spots, width + 0.04, size * 1.2);
-        if (spot) this.#haloText(across, ...spot, palette.dimension);
+        if (spot) this.#haloText(across, ...spot, palette.dimension, size);
       }
       if (room.d < MIN_DIMENSION_PX * px) continue;
-      const width = ctx.measureText(along).width;
+      const width = textWidth(ctx, along, size, 600);
       const spots = [room.x + 0.18, room.x + room.w - 0.18].flatMap((x) => shares.map((k) => [x, clamp(room.y + room.d * k, room.y + width / 2 + 0.1, room.y + room.d - width / 2 - 0.1)]));
       const spot = space.first(spots, size * 1.2, width + 0.04);
       if (!spot) continue;
       ctx.save();
       ctx.translate(...spot);
       ctx.rotate(-Math.PI / 2);
-      this.#haloText(along, 0, 0, palette.dimension);
+      this.#haloText(along, 0, 0, palette.dimension, size);
       ctx.restore();
     }
     for (const room of data.rooms.filter((r) => r.points)) this.#polygonDimensions(room, size, space);
@@ -263,13 +262,13 @@ export class PlanPainter {
       if (length < MIN_DIMENSION_PX * px) return;
       const text = `${fmt(length)} м`;
       const [cx, cy] = [(x1 + x2) / 2 - ((y2 - y1) / length) * 0.2, (y1 + y2) / 2 + ((x2 - x1) / length) * 0.2];
-      const reach = Math.max(size * 1.2, ctx.measureText(text).width * 0.7);
+      const reach = Math.max(size * 1.2, textWidth(ctx, text, size, 600) * 0.7);
       if (!space.take(cx, cy, reach, reach)) return;
       const angle = Math.atan2(y2 - y1, x2 - x1);
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(Math.abs(angle) > Math.PI / 2 + 0.01 ? angle + Math.PI : angle);
-      this.#haloText(text, 0, 0, palette.dimension);
+      this.#haloText(text, 0, 0, palette.dimension, size);
       ctx.restore();
     });
   }
@@ -297,21 +296,12 @@ export class PlanPainter {
     ctx.translate(cx, cy);
     const angle = Math.atan2(dy, dx);
     ctx.rotate(Math.abs(angle) > Math.PI / 2 ? angle - Math.sign(angle) * Math.PI : angle);
-    ctx.font = `650 ${13 * px}px ${PLAN_FONT}`;
-    this.#haloText(`${fmt(length)} м`, 0, -12 * px, color);
+    this.#haloText(`${fmt(length)} м`, 0, -12 * px, color, 13 * px, 650);
     ctx.restore();
   }
 
   /** Обводка цвета бумаги сохраняет читаемость поверх стен и мебели. */
-  #haloText(text, x, y, color) {
-    const { ctx, px } = this;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 3.5 * px;
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = this.palette.halo;
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
+  #haloText(text, x, y, color, size, weight = 600) {
+    drawText(this.ctx, text, x, y, { size, weight, color, halo: this.palette.halo, haloWidth: 3.5 * this.px });
   }
 }

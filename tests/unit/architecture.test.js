@@ -45,6 +45,12 @@ test("innerHTML используется только в шаблонизато�
   assert.match(page, /script-src 'self'; style-src 'self'/);
 });
 
+test("текст на холсте рисует только plan-text.js: дробный кегль Safari искажает", async () => {
+  for (const file of await list("src", ".js")) {
+    if (!file.endsWith("plan-text.js")) assert.doesNotMatch(await read(file), /\.(fillText|strokeText|measureText)\(|\.font = /, file);
+  }
+});
+
 test("все локальные ссылки страницы существуют и относительны", async () => {
   const page = await read("index.html");
   const links = [...page.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]).filter((l) => !l.startsWith("https:"));

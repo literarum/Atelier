@@ -3,7 +3,8 @@ import { millimetres, fmt } from "../../core/utils.js";
 import { bounds } from "../../services/geometry.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { indoorArea, zoneRows } from "../../services/zones.js";
-import { LIGHT, PLAN_FONT } from "./plan-palette.js";
+import { LIGHT } from "./plan-palette.js";
+import { drawText, textWidth } from "./plan-text.js";
 import { PlanPainter } from "./plan-painter.js";
 
 export const SHEETS = Object.freeze({ A4: [297, 210], A3: [420, 297] });
@@ -69,13 +70,9 @@ export function drawSheet(data, { page, sheet, scale, number, count }) {
 }
 
 function text(ctx, value, x, y, { size = 3, weight = 450, align = "left", color = "#1c2a2f", max } = {}) {
-  ctx.font = `${weight} ${size}px ${PLAN_FONT}`;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = color;
   let shown = value;
-  while (max && shown.length > 1 && ctx.measureText(shown).width > max) shown = `${shown.replace(/…$/, "").slice(0, -1)}…`;
-  ctx.fillText(shown, x, y);
+  while (max && shown.length > 1 && textWidth(ctx, shown, size, weight) > max) shown = `${shown.replace(/…$/, "").slice(0, -1)}…`;
+  drawText(ctx, shown, x, y, { size, weight, color, align, baseline: "alphabetic" });
 }
 const stroke = (ctx, width, ...segments) => {
   ctx.lineWidth = width;

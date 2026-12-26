@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "086f41e9e359";
+const VERSION = "a2d6f7e9b47e";
 const FILES = [
   "./",
   "index.html",
@@ -70,6 +70,7 @@ const FILES = [
   "src/components/plan/plan-overlays.js",
   "src/services/ergonomics.js",
   "src/components/plan/plan-floors.js",
+  "src/components/plan/plan-text.js",
   "src/components/plan/plan-symbols.js",
   "src/components/plan/kitchen-symbols.js",
   "src/components/plan/plan-points.js",

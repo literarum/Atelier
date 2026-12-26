@@ -1,4 +1,5 @@
 /** Условные знаки точек электрики и сантехники. Знак стоит на грани стены и обращён в комнату (+Y). */
+import { drawText } from "./plan-text.js";
 import { POINT_MAP } from "../../data/utilities.js";
 
 const R = 0.075;
@@ -19,10 +20,7 @@ function letter(ctx, text, y, radians) {
   ctx.save();
   ctx.translate(0, y);
   ctx.rotate(-radians);
-  ctx.font = `700 ${R * 1.4}px "Inter Variable", system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, 0, 0.005);
+  drawText(ctx, text, 0, 0.005, { size: R * 1.4, weight: 700, color: ctx.fillStyle });
   ctx.restore();
 }
 const socket = (ctx) => {

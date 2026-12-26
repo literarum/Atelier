@@ -10,6 +10,9 @@ export const BROWSER = process.env.BROWSER || "chromium";
 export const NO_TOUCH = BROWSER !== "chromium" && "касания подаются только в Chromium";
 export const KEY = "atelier8_project_reference_v4";
 
+/** Советы видеодрайвера и Firefox о скорости и точности — не ошибки страницы. */
+const GPU_NOTES = /GL Driver|drawArraysInstanced: (Tex image TEXTURE_2D level 0 is incurring lazy init|Depth texture comparison requests)/;
+
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {
   const server = await serve();
@@ -49,11 +52,12 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   const page = await (await browser.newContext({
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
-  page.setDefaultTimeout(8000);
+  // Firefox на сервере рисует 3D процессором и отвечает заметно медленнее.
+  page.setDefaultTimeout(BROWSER === "chromium" ? 8000 : 30000);
   page.problems = [];
   page.on("pageerror", (error) => page.problems.push(error.stack));
   page.on("console", (message) => {
-    if (message.type() === "error" || (message.type() === "warning" && !message.text().includes("GL Driver"))) page.problems.push(message.text());
+    if (message.type() === "error" || (message.type() === "warning" && !GPU_NOTES.test(message.text()))) page.problems.push(message.text());
   });
   page.on("requestfailed", (request) => page.problems.push(`не загружен ${request.url()}`));
   // Знакомство показывается один раз; в остальных тестах оно закрывало бы экран.

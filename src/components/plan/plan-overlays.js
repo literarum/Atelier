@@ -6,7 +6,7 @@ import { endpoints } from "../../services/lines.js";
 import { edgesOf } from "../../services/polygon.js";
 import { groupBounds } from "../../services/arrange.js";
 import { tracePolygon } from "./plan-floors.js";
-import { PLAN_FONT } from "./plan-palette.js";
+import { drawText } from "./plan-text.js";
 import { drawFurniture } from "./plan-symbols.js";
 import { drawPoint } from "./plan-points.js";
 
@@ -38,15 +38,7 @@ export class OverlayPainter {
 
   text(value, x, y, { size = 12, weight = 650, color = this.palette.accent, baseline = "middle" } = {}) {
     const { ctx, px } = this;
-    ctx.font = `${weight} ${size * px}px ${PLAN_FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = baseline;
-    ctx.lineWidth = 3.5 * px;
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = this.palette.halo;
-    ctx.strokeText(value, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
+    drawText(ctx, value, x, y, { size: size * px, weight, color, baseline, halo: this.palette.halo, haloWidth: 3.5 * px });
   }
 
   paint(data, selection, overlay) {

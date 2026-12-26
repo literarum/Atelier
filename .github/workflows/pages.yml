@@ -40,10 +40,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: xvfb-run --auto-servernum --server-args="-screen 0 2560x1600x24" npm run test:e2e
+      - run: xvfb-run --auto-servernum --server-args="-screen 0 2560x1600x24" node --test --test-concurrency=2 --test-timeout=600000 "tests/e2e/*.test.js"
         if: matrix.browser == 'firefox'
-      - run: npm run test:e2e
+      - run: node --test --test-concurrency=2 --test-timeout=600000 "tests/e2e/*.test.js"
         if: matrix.browser == 'webkit'
+      # Снимки показывают то, чего не видят проверки: искажённый текст или цвета.
+      - run: xvfb-run --auto-servernum --server-args="-screen 0 2560x1600x24" node tests/e2e/gallery.mjs
+        if: always()
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-${{ matrix.browser }}
+          path: artifacts
 
   publish:
     needs: [test, browsers]
