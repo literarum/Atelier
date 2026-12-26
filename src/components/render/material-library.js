@@ -3,6 +3,7 @@ import { Color, DoubleSide, FrontSide, Matrix3, MeshPhysicalMaterial, MeshStanda
 import { luminance, mixColor as mix } from "../../core/utils.js";
 import { FALLBACK } from "../../data/options.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
+import { textureSpan } from "../../services/tiles.js";
 import { patchMaterial } from "./material-patch.js";
 import { TextureBaker } from "./texture-baker.js";
 
@@ -64,6 +65,17 @@ export function recolour(surface, color) {
   return { ...surface, color, second: move(surface.second), third: move(surface.third) };
 }
 
+/** Мелкому рисунку на коротком участке хватает карты поменьше: 1400 точек на метр — это 0,7 мм. */
+const DENSITY = 1400;
+const sideFor = (surface, side) => {
+  const enough = 2 ** Math.round(Math.log2(Math.max(...textureSpan(surface)) * DENSITY));
+  return Math.min(side, surface.recipe === "paint" ? 1024 : side, Math.max(256, enough));
+};
+/** Память карт: три слоя по четыре байта и уменьшенные копии. */
+const weigh = (side) => side * side * 16;
+/** Сколько неиспользуемых карт держать про запас. */
+const IDLE = 12;
+
 export class MaterialLibrary {
   constructor(renderer, quality) {
     this.baker = new TextureBaker(renderer);
@@ -71,15 +83,51 @@ export class MaterialLibrary {
     this.materials = new Map();
     this.quality = quality;
     this.glowing = 1;
+    this.bytes = 0;
+    this.budget = quality.memory;
     this.tick = 0;
   }
   /** Карты поверхности: одна запись на материал, цвет и раскладку. */
   textureOf(surface, side) {
     const key = [surface.id, surface.color, surface.lay, surface.tile, surface.grout, surface.joint, side].join("|");
     let entry = this.textures.get(key);
-    if (!entry) this.textures.set(key, (entry = { key, users: 0, ...this.baker.bake(surface, side) }));
+    if (!entry) this.textures.set(key, (entry = { key, users: 0, ...this.#paint(surface, sideFor(surface, side)) }));
     entry.used = ++this.tick;
     return entry;
+  }
+  /**
+   * Рисует карты в пределах отведённой памяти. Когда видеокарте её не хватает, она молча отдаёт пустые карты —
+   * стены и диваны стали бы чёрными. Поэтому каждая карта проверяется, а не вышедшая рисуется вдвое меньшей.
+   */
+  #paint(surface, side) {
+    // Полы и столешницы занимают не больше половины памяти: остальное нужно стенам и мебели.
+    const over = () => this.bytes + weigh(side) - this.budget * (side > this.quality.texture ? 0.5 : 1);
+    while (side > 256 && over() > 0) {
+      this.#drop(over());
+      if (over() > 0) side /= 2;
+    }
+    let maps = this.baker.bake(surface, side);
+    while (maps.empty && side > 64) {
+      maps.dispose();
+      this.budget = Math.max(16e6, this.bytes * 0.8);
+      this.#drop(Infinity);
+      side /= 2;
+      maps = this.baker.bake(surface, side);
+    }
+    this.bytes += weigh(side);
+    return maps;
+  }
+  /** Освобождает память от карт, которыми никто не пользуется: сначала самые давние. */
+  #drop(bytes, keep = 0) {
+    const idle = [...this.textures.values()].filter((t) => !t.users).sort((a, b) => a.used - b.used);
+    for (const entry of idle.slice(0, Math.max(0, idle.length - keep))) {
+      if (bytes <= 0) return;
+      entry.dispose();
+      this.textures.delete(entry.key);
+      const size = weigh(entry.side);
+      this.bytes -= size;
+      bytes -= size;
+    }
   }
   /**
    * @param room {{id, uniforms, env}} @param id код поверхности из базы
@@ -178,11 +226,8 @@ export class MaterialLibrary {
       material.dispose();
       this.materials.delete(key);
     }
-    const idle = [...this.textures.values()].filter((t) => !t.users).sort((a, b) => a.used - b.used);
-    for (const entry of idle.slice(0, Math.max(0, this.textures.size - this.quality.keep))) {
-      entry.dispose();
-      this.textures.delete(entry.key);
-    }
+    // Недавние карты остаются: человек часто возвращается к прежнему материалу.
+    if (this.textures.size > this.quality.keep) this.#drop(Infinity, IDLE);
   }
   dispose() {
     this.materials.forEach((m) => m.dispose());

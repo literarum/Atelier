@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoProject } from "../../src/data/demo-project.js";
 import { budgetValid, linkTitle, parseLinks, writeLinks } from "../../src/services/budget-edit.js";
+import { ceilingLamps, lineLength } from "../../src/services/ceiling.js";
 import { newObject } from "../../src/services/editing.js";
 import { quantities } from "../../src/services/quantities.js";
 import { normalizeProject } from "../../src/services/validation.js";
@@ -35,4 +36,15 @@ test("настроенные двери, окна и плинтус попада
   assert.deepEqual([...of(window).keys()].sort(), ["o:board:300x26", "o:net", "o:reveal:panel"]);
   assert.ok(lines.some((l) => l.article === "s:plinth:high:classic:100x18" && l.name === "Плинтус, 100 × 18 мм, классический"));
   assert.equal(new Set(lines.map((l) => l.key)).size, lines.length);
+});
+
+test("световая линия: длина, свет и смета открытой и замкнутой линии", () => {
+  const open = { points: [[0, 0], [3, 0], [3, 4]] };
+  assert.equal(lineLength(open), 7);
+  assert.equal(lineLength({ ...open, closed: true }), 12);
+  const data = normalizeProject(demoProject(newObject));
+  const hall = data.rooms.find((r) => r.id === "r-hall");
+  const lamps = ceilingLamps(data, hall);
+  assert.ok(Math.abs(lamps.reduce((s, l) => s + l.power, 0) - 2300 * 2.44) < 1);
+  assert.ok(quantities(data).some((l) => l.article === "f:line:thin" && Math.abs(l.net - 2.44) < 0.01));
 });

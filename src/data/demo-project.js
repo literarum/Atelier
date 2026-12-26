@@ -6,15 +6,21 @@ const tone = (type) => ({ type, color: SURFACE_MAP.get(type).color });
 const floor = (id, lay) => ({ floor: id, color: SURFACE_MAP.get(id).color, ...(lay && { lay }) });
 const OAK = floor("board.oaksand");
 const STONE = floor("beton60.warm");
+/** Натяжной потолок гостиной: парящий профиль и световой контур, в прихожей — тонкая линия вдоль прохода. */
+const FLOATING = {
+  base: "stretch", drop: 0.06, edge: "float", lm: 500, k: 3000,
+  lines: [{ kind: "line", points: [[0.5, 0.5], [2.31, 0.5], [2.31, 4.3], [0.5, 4.3]], closed: true, w: 0.03, lm: 900, k: 3500 }],
+};
+const HALL = { base: "stretch", drop: 0.06, edge: "shadow", lines: [{ kind: "thin", points: [[0.3, 1.78], [2.74, 1.78]], w: 0.012, lm: 2300, k: 3500 }] };
 const ROOMS = {
   "r-bedroom": { ...OAK, finish: tone("limewash.greige"), cornice: "shadow", plinth: "high" },
   "r-closet": { ...OAK, finish: tone("paintmatt.linen") },
-  "r-living": { ...floor("herring.oaksand"), finish: tone("paintmatt.milk"), cornice: "light", plinth: "high" },
+  "r-living": { ...floor("herring.oaksand"), finish: tone("paintmatt.milk"), ceiling: tone("stretchmatt.white"), plinth: "high", over: FLOATING },
   "r-kitchen": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-kitchen-alcove": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
   "r-bath": { ...floor("hexmarble.carrara"), finish: tone("marble60.calacatta"), ceiling: tone("stretchmatt.white"), plinth: "none" },
-  "r-hall": { ...STONE, finish: tone("limewash.linen") },
-  "r-hall-alcove": { ...STONE, finish: tone("limewash.linen") },
+  "r-hall": { ...STONE, finish: tone("limewash.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
+  "r-hall-alcove": { ...STONE, finish: tone("limewash.linen"), ceiling: tone("stretchmatt.white"), over: HALL },
   "r-balcony": floor("deck.teak"),
 };
 /** [тип, x, y, поворот, отличия от каталога] */
@@ -34,7 +40,7 @@ const ITEMS = [
   ["pend_globe", 7.75, 0.3, 0], ["blind_roman", 7.49, 0.14, 0], ["fridge_retro", 6.34, 2.02, 180],
   ["bathtub", 8.3, 2.33, 0, { w: 1.5, d: 0.6 }], ["vanity_slat", 7.6, 3.42, 180, { w: 0.5, d: 0.36 }], ["mirror_round_light", 7.6, 3.58, 180, { w: 0.55, h: 0.55 }], ["toilet_wall", 8.78, 3.21, 90],
   ["washer", 7.24, 2.32, 0, { d: 0.5 }], ["showerset_brass", 8.81, 2.33, 90], ["ceil_disc", 7.9, 2.8, 0], ["towelrail_black", 8.35, 3.58, 180],
-  ["hanger_slat", 6.75, 4.77, 180], ["shoe_tall", 7.6, 4.74, 180], ["mirror_arch", 8.1, 3.8, 0], ["ceil_track", 7.6, 4.3, 0], ["rug_runner", 7.7, 4.32, 0, { w: 1.8, d: 0.6 }],
+  ["hanger_slat", 6.75, 4.77, 180], ["shoe_tall", 7.6, 4.74, 180], ["mirror_arch", 8.1, 3.8, 0], ["rug_runner", 7.7, 4.32, 0, { w: 1.8, d: 0.6 }],
   ["folding_set", 5.5, -0.34, 0, { w: 0.5, d: 0.5 }], ["planter", 4.7, -0.55, 0],
 ];
 

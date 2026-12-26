@@ -472,7 +472,9 @@
 }
 
 /* --- план потолка --- */
+.studio--shop .shop-canvas--tall { grid-row: span 2; }
 .shop-canvas--tall { height: clamp(320px, 56vh, 620px); }
+@media (min-width: 761px) and (min-height: 561px) { .shop-canvas--tall { height: clamp(320px, 100dvh - 290px, 900px); } }
 .cl-room { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
 .cl-frame { fill: var(--surface-3); stroke: var(--line-strong); }
 .cl-niche { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }

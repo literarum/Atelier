@@ -20,6 +20,7 @@ export class TextureBaker {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
     this.programs = new Map();
+    this.probe = new Uint8Array(4);
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.resolve = this.#material(RESOLVE_SHADER, { colorMap: null, heightMap: null, S: new Vector2(), metal: 0, strength: 1 });
   }
@@ -41,7 +42,7 @@ export class TextureBaker {
     return this.programs.get(key);
   }
 
-  /** @param s описание материала из базы, цвета уже подставлены @returns {{map, normalMap, armMap, span}} */
+  /** @param s описание материала из базы, цвета уже подставлены @returns {{map, normalMap, armMap, span, side, empty}} empty — видеокарта не дала памяти */
   bake(s, side) {
     const span = textureSpan(s);
     const program = this.#program(s);
@@ -74,10 +75,12 @@ export class TextureBaker {
     r.S.value.set(...span);
     r.metal.value = s.metal ?? 0;
     this.#draw(this.resolve, result);
+    renderer.readRenderTargetPixels(result, 0, 0, 1, 1, this.probe, undefined, 2);
+    const empty = !this.probe[3];
     renderer.setRenderTarget(previous);
     draft.dispose();
     const [map, normalMap, armMap] = result.textures;
-    return { map, normalMap, armMap, span, target: result, dispose: () => result.dispose() };
+    return { map, normalMap, armMap, span, side, empty, target: result, dispose: () => result.dispose() };
   }
   #draw(material, target) {
     this.quad.material = material;

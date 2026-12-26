@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "64b055d52fa6";
+const VERSION = "371055467b38";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -28,7 +28,7 @@ const FILES = {
   "assets/styles/components/overlays.css": "44e30ae601fc",
   "assets/styles/components/dialogs.css": "ca60f571d86b",
   "assets/styles/components/library.css": "0c6c623605e6",
-  "assets/styles/components/workshop.css": "e0be545bb4cc",
+  "assets/styles/components/workshop.css": "d4ff1d5ae4b2",
   "assets/styles/components/budget.css": "400b2d737dde",
   "assets/fonts/inter-cyrillic.woff2": "042db95c6104",
   "assets/fonts/inter-latin.woff2": "5854c2640917",
@@ -80,7 +80,7 @@ const FILES = {
   "src/pages/ar.js": "eaebc1af6492",
   "src/components/dialogs/ar-dialog.js": "3d81117a3ca0",
   "src/core/html.js": "93ab22475ea4",
-  "src/core/utils.js": "3bba14dee3da",
+  "src/core/utils.js": "5858bfcad372",
   "src/components/dialogs/form-parts.js": "728b0699ca07",
   "src/core/dom.js": "cc9946d85180",
   "src/data/catalog.js": "2b34e8ccf1b7",
@@ -154,13 +154,13 @@ const FILES = {
   "src/services/arrange.js": "1e97251244ca",
   "src/services/utilities.js": "9792d47643dd",
   "src/components/pointer-gestures.js": "5d11bd215fe5",
-  "src/components/render/engine.js": "2f3b2d55b01f",
+  "src/components/render/engine.js": "9a812730f2ca",
   "src/services/sight.js": "1912f132790d",
   "src/components/render/device.js": "59e47f235bc7",
   "src/components/render/frame-queue.js": "57422acf76f0",
-  "src/components/render/material-library.js": "3d3ab7c98042",
+  "src/components/render/material-library.js": "7e01d3ce2252",
   "src/components/render/material-patch.js": "2a57e0d2b8a2",
-  "src/components/render/texture-baker.js": "1ae205a0a8e0",
+  "src/components/render/texture-baker.js": "30a88cba57db",
   "src/components/render/surface-shader.js": "5471342db4fd",
   "src/components/render/pipeline.js": "66cc39252bf5",
   "src/components/render/room-light.js": "e9fd7b3b493a",
@@ -313,7 +313,7 @@ const FILES = {
   "src/components/dialogs/material-dialog.js": "e7cb5d9befc5",
   "src/services/browse.js": "0bc3ba272e2a",
   "src/components/workshop/preview-pane.js": "eb9beb2755b4",
-  "src/components/render/preview.js": "563708ded192",
+  "src/components/render/preview.js": "b2aaa93308b3",
   "src/components/workshop/cabinet-workshop.js": "e51267f7fa6e",
   "src/services/workshop-files.js": "4d8a9f5a315b",
   "src/services/cad.js": "1caee2afaaf4",
@@ -343,7 +343,7 @@ const FILES = {
   "src/services/updates.js": "d588d18a1d87",
   "src/pages/project-files.js": "a06b1f20273d",
   "src/data/templates.js": "debc60b4cad6",
-  "src/data/demo-project.js": "8f76439d586e",
+  "src/data/demo-project.js": "86b87779dbf2",
   "src/services/drawing.js": "8c567e2367b0",
   "src/pages/projects.js": "f3fe38908c0b",
   "src/components/dialogs/project-dialogs.js": "2aaa546d45e4",

@@ -50,7 +50,7 @@ export class Preview {
     renderer.toneMapping = NeutralToneMapping;
     renderer.toneMappingExposure = exposure;
     renderer.debug.checkShaderErrors = false;
-    this.library = new MaterialLibrary(renderer, { texture, large: texture, keep: 24 });
+    this.library = new MaterialLibrary(renderer, { texture, large: texture, keep: 24, memory: 1.2e8 });
     this.scene = new Scene();
     this.env = studio(renderer);
     this.room = { id: "preview", uniforms: roomUniforms(), env: this.env };
