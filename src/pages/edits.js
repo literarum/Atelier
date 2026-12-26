@@ -11,7 +11,7 @@ import {
   applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
   removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
 } from "../services/editing.js";
-import { freeWorktop, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
+import { freeWorktop, resizeFromBack, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
 import { setCeiling } from "../services/ceiling.js";
 import { trimUsual } from "../services/finish.js";
 import { setFit } from "../services/fit.js";
@@ -162,6 +162,14 @@ export class Edits {
   }
   setCabinet(id, result) {
     return this.#apply((project) => void setCabinet(itemOf(project, { kind: "object", id }), result));
+  }
+  setKitchen(id, { modules, w, d, h, upper, params, mats, worktop }) {
+    return this.#apply((project) => {
+      const o = itemOf(project, { kind: "object", id });
+      resizeFromBack(o, { w, d, h });
+      Object.assign(o, { modules, upper: Boolean(upper) });
+      for (const [key, value] of Object.entries({ params, mats, worktop })) setOptional(o, key, value);
+    });
   }
   /** Поля нового предмета-столешницы. */
   freeWorktop(spec) {

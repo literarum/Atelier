@@ -75,6 +75,7 @@ export class Commands {
       survey: () => this.#survey(),
       material: (options) => this.workshops.material(options),
       cabinet: () => this.workshops.editCabinet(),
+      kitchen: () => this.workshops.editKitchen(),
       worktop: () => this.workshops.editWorktop(),
       ceiling: () => this.workshops.editCeiling(),
       addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),

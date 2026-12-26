@@ -16,11 +16,12 @@ import { buildModel } from "./models/index.js";
 import { buildDoor } from "./models/doors.js";
 import { buildRailing } from "./models/railing.js";
 import { buildWindow } from "./models/windows.js";
+import { buildLanding } from "./landing.js";
 import { NetworkLayer } from "./network.js";
 import { advance, linked, poseMatrix, reveal } from "./pose.js";
 import { RoomLight, boxProxy, tint } from "./room-light.js";
 import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, wallFaces, wallGeometry } from "./shell.js";
-import { groundShadow, placeGround, pointSpec } from "./stage-parts.js";
+import { applySight, faceStrip, groundShadow, placeGround, pointSpec } from "./stage-parts.js";
 import { trims } from "./trims.js";
 import { roomUniforms } from "./material-patch.js";
 
@@ -28,8 +29,6 @@ const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
 const AIRY = new Set(["rug", "garland", "electric", "device", "picture", "shower", "curtain", "pendant", "chair", "stool", "plant", "coatrack", "faucet", "towelrail", "bike", "gym"]);
 const LIGHTS = new Set(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"]);
 const DEGREE = Math.PI / 180;
-/** Слой предметов, закрытых стенами: камера кадра его не рисует. */
-export const HIDDEN_LAYER = 1;
 const casterMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
 
 function release(group) {
@@ -106,10 +105,10 @@ export class Stage {
     return (room && this.roomOf.get(room.id)) ?? this.outside;
   }
 
-  #mesh(group, geometry, material, { cast = true, receive = true, tag = null } = {}) {
+  #mesh(group, geometry, material, { cast = true, receive = true, tag = null, sight = null } = {}) {
     const mesh = new Mesh(geometry, material);
     Object.assign(mesh, { castShadow: cast, receiveShadow: receive });
-    Object.assign(mesh.userData, { own: true, tag });
+    Object.assign(mesh.userData, { own: true, tag, ...(sight && { sight }) });
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
     return mesh;
@@ -185,7 +184,8 @@ export class Stage {
         this.#mesh(group, g.faces[side], library.surface(light, id, options), { cast: !view.closed, tag });
         if (face && !cut && light !== this.outside)
           for (const [slot, geometry] of trims(face, face.room, s, ceilingHeight(s, face.room), view.ceiling)) {
-            this.#mesh(group, geometry, ["glow", "dark", "opal"].includes(slot) ? library.slot(light, slot) : library.part(light, slot, face.room[`${slot}Material`] ?? "enamelmatt.white"), { cast: false, tag });
+            this.#mesh(group, geometry, ["glow", "dark", "opal"].includes(slot) ? library.slot(light, slot) : library.part(light, slot, face.room[`${slot}Material`] ?? "enamelmatt.white"), {
+              sight: faceStrip(wall, side, s), cast: false, tag });
           }
       }
       this.#mesh(group, g.body, view.ceiling && !cut ? library.surface(inner, "paintmatt.white", { color: COLORS.wall }) : cap, { cast: !view.closed, tag });
@@ -252,6 +252,8 @@ export class Stage {
         open: o.kind === "door" ? 1 : 0,
         cast: true,
       });
+      const landing = view.closed && o.kind === "door" && !(beside.a && beside.b) && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
+      if (landing) group.add(landing);
     }
   }
 
@@ -340,15 +342,7 @@ export class Stage {
   }
   /** Оставляет в кадре видимые предметы. @param sees проверка из services/sight.js; null — видны все. @returns {boolean} изменился ли набор */
   show(sees) {
-    let changed = false;
-    for (const entry of this.items.values()) {
-      const layer = !sees || sees({ ...entry.item, w: entry.item.w ?? 0.1, d: entry.item.d ?? 0.1 }) ? 0 : HIDDEN_LAYER;
-      if ((entry.layer ?? 0) === layer) continue;
-      entry.layer = layer;
-      entry.holder.traverse((node) => node.layers.set(layer));
-      changed = true;
-    }
-    return changed;
+    return applySight(this, sees);
   }
   /** Собирает отложенные модели до истечения времени. @returns сколько осталось */
   work(milliseconds) {
@@ -406,6 +400,7 @@ export class Stage {
       }
       put(inner, tint(g.body, COLORS.wall));
     }
+    for (const { userData } of this.groups.openings?.children ?? []) if (userData.plug) put(this.outside, tint(userData.plug(), "#3a3833", 0.4));
     for (const { item, spec, room } of this.items.values()) {
       if (item.h === undefined || AIRY.has(spec.model[0]) || LIGHTS.has(spec.model[0])) continue;
       const main = spec.mats[spec.main ?? "main"];

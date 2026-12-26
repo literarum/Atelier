@@ -18,7 +18,7 @@ const NEW_CELL = { h: null, fill: "shelves", n: 1, front: "none" };
 const PROBLEM = "Из таких размеров шкаф не собрать";
 
 /**
- * @param o {{dialog, title, action, build, size: {w, d, h}, mats: {slot: {id, color}}, fresh, furnish(state), pickMaterial(slot, label, purpose, current, done), onSave(state, keep)}}
+ * @param o {{dialog, title, action, build, size: {w, d, h}, mats: {slot: {id, color}}, fresh, furnish(state), editTop(state, done), pickMaterial(slot, label, purpose, current, done), onSave(state, keep)}}
  * fresh — новый предмет: предлагаются заготовки и сохранение в каталог
  */
 export function openCabinet(o) {
@@ -28,7 +28,7 @@ export function openCabinet(o) {
 class CabinetWorkshop {
   constructor(o) {
     Object.assign(this, { name: "" }, o, { tab: "body", at: [0, 0], keep: true });
-    this.steps = new Steps(structuredClone({ build: o.build, ...o.size, mats: o.mats }));
+    this.steps = new Steps(structuredClone({ build: o.build, ...o.size, mats: o.mats, worktop: o.worktop }));
     this.state = this.steps.value;
   }
   open() {
@@ -160,7 +160,9 @@ class CabinetWorkshop {
     else if (act === "material") {
       const [, label, purpose] = CABINET_SLOTS.find(([key]) => key === slot);
       this.pickMaterial(slot, label, purpose, this.state.mats[slot], (choice) => this.#commit({ mats: { ...this.state.mats, [slot]: choice } }));
-    } else if (act === "csv") downloadText("detalirovka.csv", cabinetCsv(build, this.state, this.title), "text/csv;charset=utf-8");
+    } else if (act === "worktop") this.editTop(this.state, (worktop, top) => this.#commit({ worktop: { ...worktop, fit: [this.state.w, this.state.d] }, mats: { ...this.state.mats, top } }));
+    else if (act === "plainTop") this.#commit({ worktop: undefined });
+    else if (act === "csv") downloadText("detalirovka.csv", cabinetCsv(build, this.state, this.title), "text/csv;charset=utf-8");
   }
 
   #set(key, value) {
@@ -217,7 +219,8 @@ class CabinetWorkshop {
       <section><h3 class="label">Основание</h3><div class="field-pair">${pickField("base", "Вид", BASES, build.base)}${build.base !== "none" && mmField("baseH", "Высота", build.baseH, { max: 600 })}</div></section>
       <section><h3 class="label">Верх</h3>${flagField("hasTop", "Отдельная столешница", build.top > 0)}
         ${build.top > 0 && html`<div class="field-pair">${mmField("top", "Толщина", build.top, { min: 6, max: 120 })}${mmField("over", "Свес", build.over, { max: 400 })}</div>
-          <p class="hint">Форму, вырезы и кромку столешницы настройте потом кнопкой «Настроить столешницу» у предмета.</p>`}
+          <div class="stack">${actButton("worktop", "vector", this.state.worktop ? "Изменить форму и вырезы" : "Форма, вырезы и кромка столешницы")}
+            ${this.state.worktop && actButton("plainTop", "undo", "Вернуть обычную", {}, "btn--ghost")}</div>`}
         ${flagField("rails", "Царги вместо крышки: под мойку и варочную панель", Boolean(build.rails))}</section>
       ${this.fresh && html`<section>${textSetting("name", "Название", this.name, "Например, шкаф в прихожую")}${flagField("keep", "Сохранить в каталоге, в разделе «Мои предметы»", this.keep)}</section>`}`;
   }

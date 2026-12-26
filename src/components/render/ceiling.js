@@ -3,6 +3,7 @@ import { ceilingHeight, innerBox, overOf } from "../../services/ceiling.js";
 import { outline } from "../../services/geometry.js";
 import { triangulate } from "../../services/polygon.js";
 import { Kit } from "./kit.js";
+import { glowUp } from "./trims.js";
 import { Quads } from "./quads.js";
 
 /** Отрезает от многоугольника часть за прямой: axis 0 — x, 1 — y; keep — какая сторона остаётся. */
@@ -72,7 +73,7 @@ function tier(k, { x, y: z, w, d }, y, { frame }) {
     frame.drop - (frame.lit ? 0.05 : 0), b], 0.0008);
   if (!frame.lit) return;
   for (const [cx, cz, a, b] of [[x + w / 2, z + f - 0.03, w - 2 * f, 0.012], [x + w / 2, z + d - f + 0.03, w - 2 * f, 0.012], [x + f - 0.03, z + d / 2, 0.012, d - 2 * f], [x + w - f + 0.03, z + d / 2, 0.012,
-    d - 2 * f]]) k.box("glow", [cx, y - 0.049, cz], [a, 0.006, b], 0.001);
+    d - 2 * f]]) glowUp(k, [cx, y - 0.044, cz], a, b);
 }
 function ribs(k, { x, y: z, w, d }, y, step) {
   for (let i = 0; i < Math.floor(w / step); i++) k.box("main", [x + (i + 0.5) * step, y - 0.012, z + d / 2], [step - 0.012, 0.012, d], 0.002, { grain: "z" });

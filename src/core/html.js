@@ -45,6 +45,7 @@ export function render(container, content) {
   syncChildren(container, drawing ? template.content.firstChild : template.content);
   // CSP запрещает атрибут style, а произвольный цвет помещения классом не выразить.
   for (const node of container.querySelectorAll("[data-color]")) node.style.setProperty("--swatch", node.dataset.color);
+  for (const node of container.querySelectorAll("[data-grow]")) node.style.setProperty("--grow", node.dataset.grow);
   for (const node of container.querySelectorAll("[data-thumb]")) {
     const [url, position] = node.dataset.thumb.split("|");
     node.style.setProperty("--thumb", `url("${url}")`);

@@ -24,7 +24,9 @@ import { GRAIN } from "./material-patch.js";
 import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
 import { Sky, skyState } from "./sky.js";
-import { HIDDEN_LAYER, Stage } from "./stage.js";
+import { dimLanding } from "./landing.js";
+import { HIDDEN_LAYER } from "./stage-parts.js";
+import { Stage } from "./stage.js";
 
 export const TIERS = Object.freeze({
   high: { texture: 1024, large: 2048, keep: 90, shadow: 4096, lamps: 4, lampShadow: 1024, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
@@ -289,7 +291,7 @@ export class Engine {
       this.#jitter(n);
       GRAIN.value = n % 64;
       if (n === 0 || (still && n % 4 === 0)) this.#mirrors();
-      pipeline.add(stage.scene, this.camera, (n * 0.618034) % 1);
+      pipeline.add(stage.scene, this.camera, (n * 0.618034) % 97);
       this.camera.clearViewOffset();
       this.camera.updateProjectionMatrix();
     }
@@ -300,6 +302,7 @@ export class Engine {
       this.hadMask = this.outlined;
     }
     const adapting = this.#adapt(seconds, n, exposure);
+    dimLanding(this.exposure);
     pipeline.show({
       exposure: this.exposure,
       back,

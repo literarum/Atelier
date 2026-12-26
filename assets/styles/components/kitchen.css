@@ -1,0 +1,36 @@
+/* Мастерская кухни: ряд модулей в пропорциях. */
+.kitchen-row {
+  display: flex;
+  gap: 3px;
+  height: 92px;
+}
+.kitchen-module {
+  display: grid;
+  flex: var(--grow, 1) 1 0;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.kitchen-module[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.studio--kitchen .segment--wide button {
+  flex: auto;
+  padding-inline: var(--space-2);
+}
+@media (min-width: 860px) {
+  .studio--kitchen .studio__main {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+}

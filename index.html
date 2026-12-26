@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="assets/styles/components/boot.css">
   <link rel="stylesheet" href="assets/styles/components/repair.css">
   <link rel="stylesheet" href="assets/styles/components/tour.css">
+  <link rel="stylesheet" href="assets/styles/components/kitchen.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -250,9 +251,10 @@
   <link rel="modulepreload" href="src/components/workshop/workshop-parts.js">
   <link rel="modulepreload" href="src/components/workshop/ceiling-workshop.js">
   <link rel="modulepreload" href="src/components/workshop/ceiling-canvas.js">
+  <link rel="modulepreload" href="src/components/workshop/kitchen-workshop.js">
+  <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/components/workshop/worktop-workshop.js">
   <link rel="modulepreload" href="src/components/workshop/worktop-canvas.js">
-  <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/pages/edits.js">
   <link rel="modulepreload" href="src/services/repair.js">
   <link rel="modulepreload" href="src/pages/finance.js">
@@ -294,9 +296,12 @@
   <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/landing.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/stage.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-walls.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/ceiling.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/trims.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/doors.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/frames.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/hardware.js" media="(min-width: 700px)">
@@ -304,8 +309,6 @@
   <link rel="modulepreload" href="src/components/render/models/windows.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/network.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/trims.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/fallback-view.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/lighting.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/math3d.js" media="(min-width: 700px)">
@@ -549,6 +552,14 @@
     <div id="dialogBody" class="dialog__body"></div>
     <p id="dialogError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="dialogCancel">Отмена</button><button type="submit" class="btn btn--primary" id="dialogConfirm">Понятно</button></footer>
+  </form>
+</dialog>
+<dialog id="bench" class="dialog" aria-labelledby="benchTitle">
+  <form id="benchForm" class="dialog__form" novalidate>
+    <div class="dialog__head"><h2 id="benchTitle" tabindex="-1"></h2><button type="button" class="btn btn--icon btn--ghost" id="benchClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
+    <div id="benchBody" class="dialog__body"></div>
+    <p id="benchError" class="dialog__error" role="alert"></p>
+    <footer class="dialog__actions"><button type="button" class="btn" id="benchCancel">Отмена</button><button type="submit" class="btn btn--primary" id="benchConfirm">Выбрать</button></footer>
   </form>
 </dialog>
 <dialog id="picker" class="dialog" aria-labelledby="pickerTitle">

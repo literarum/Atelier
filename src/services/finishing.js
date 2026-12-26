@@ -63,15 +63,16 @@ export function setZone(project, room, key, value) {
 }
 
 /** Собранный шкаф: новая конструкция, размеры и материалы. Задняя стенка остаётся на месте. */
-export function setCabinet(o, { build, size, mats }) {
+export function setCabinet(o, { build, size, mats, worktop }) {
   resizeFromBack(o, size);
   o.build = build;
+  setOptional(o, "worktop", worktop && build.top ? { ...worktop, fit: [o.w, o.d] } : null);
   delete o.params;
   setOptional(o, "mats", mats && Object.keys(mats).length ? mats : null);
   const front = mats?.front;
   if (front) o.color = front.color ?? SURFACE_MAP.get(front.id ?? front).color;
 }
-function resizeFromBack(o, { w, d, h }) {
+export function resizeFromBack(o, { w, d, h }) {
   const [x, y] = onPlan(o, [0, (d - o.d) / 2]);
   Object.assign(o, { x: round(x), y: round(y), w: round(w), d: round(d), h: round(h) });
 }

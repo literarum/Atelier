@@ -1,10 +1,11 @@
 /** Части сцены: настройки покрытий, точки сетей, мягкая тень под квартирой. */
 import { Mesh, PlaneGeometry, ShaderMaterial } from "../../../vendor/three.js";
+import { frame, middleOf, pointAt } from "../../services/lines.js";
+import { wallThickness } from "../../services/walls.js";
 import { pointModel } from "../../services/furnish.js";
 import { hasGenerator } from "./models/index.js";
 
 const DEGREE = Math.PI / 180;
-
 
 export function pointSpec(p, wallHeight) {
   const found = pointModel(p.kind);
@@ -18,6 +19,34 @@ export function pointSpec(p, wallHeight) {
     y: Math.max(0, Math.min(p.height, wallHeight) - h / 2),
     lean: [-Math.sin(a) * 0.08, Math.cos(a) * 0.08],
   };
+}
+
+/** Слой предметов, закрытых стенами: камера кадра его не рисует. */
+export const HIDDEN_LAYER = 1;
+/** Прячет предметы и погонаж, закрытые стенами. @returns изменилось ли что-нибудь */
+export function applySight(stage, sees) {
+  let changed = false;
+  for (const entry of stage.items.values()) {
+    const layer = !sees || sees({ ...entry.item, w: entry.item.w ?? 0.1, d: entry.item.d ?? 0.1 }) ? 0 : HIDDEN_LAYER;
+    if ((entry.layer ?? 0) === layer) continue;
+    entry.layer = layer;
+    entry.holder.traverse((node) => node.layers.set(layer));
+    changed = true;
+  }
+  for (const mesh of stage.groups.shell?.children ?? []) {
+    const { sight } = mesh.userData;
+    const layer = !sight || !sees || sees(sight) ? 0 : HIDDEN_LAYER;
+    if (mesh.layers.isEnabled(layer)) continue;
+    mesh.layers.set(layer);
+    changed = true;
+  }
+  return changed;
+}
+
+/** Полоса у грани стены на плане: по ней решается, видны ли с места зрителя плинтус и карниз этой стороны. */
+export function faceStrip(wall, side, settings) {
+  const [x, y] = pointAt(wall, middleOf(wall), side * (wallThickness(wall, settings) / 2 + 0.16));
+  return { x, y, w: Math.max(0.1, wall.end - wall.start - 0.4), d: 0.05, rotation: frame(wall).radians / DEGREE };
 }
 
 /** Мягкая тень под квартирой в студийном виде. */

@@ -196,6 +196,9 @@ export class Finance {
   quoteCabinet(spec) {
     return quote(this.data, cabinetLines(spec, PLAIN, "quote"));
   }
+  quoteLines(lines) {
+    return quote(this.data, lines);
+  }
   quoteWorktop(spec, material) {
     return quote(this.data, worktopLines([spec], material, PLAIN, "quote"));
   }

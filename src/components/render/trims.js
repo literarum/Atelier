@@ -30,6 +30,11 @@ const PLINTHS = {
   },
   shadow: (k, m, l, h, d, side) => k.box("dark", [m, 0, side * 0.0005], [l, h, 0.0014], 0.0003),
 };
+/**
+ * Лента, спрятанная за кромкой, светит вверх и рисуется одной гранью: снизу она не видна. Тонкая коробка с ребра занимала бы
+ * доли пикселя, и её яркие точки пробивались бы сквозь стену.
+ */
+export const glowUp = (k, at, w, d) => k.sheet("glow", at, (u, v) => [(v - 0.5) * w, 0, (0.5 - u) * d], 1, 1, [1, 1]);
 const CORNICES = {
   cove: (k, m, l, H, h, d, side) =>
     k.sheet("cornice", [m, H, 0], (u, v) => [(v - 0.5) * l, -h * (1 - Math.sin((u * Math.PI) / 2)), side * d * (1 - Math.cos((u * Math.PI) / 2))], 10, 1, [0.1, l]),
@@ -40,7 +45,7 @@ const CORNICES = {
   light(k, m, l, H, h, d, side) {
     k.box("cornice", [m, H - h, side * d * 0.5], [l, 0.02, d], 0.003);
     k.box("cornice", [m, H - h, side * (d - 0.006)], [l, h * 0.5, 0.012], 0.003);
-    k.box("glow", [m, H - h + 0.021, side * d * 0.7], [l, 0.006, 0.02], 0.001);
+    glowUp(k, [m, H - h + 0.026, side * d * 0.7], l, 0.02);
   },
 };
 

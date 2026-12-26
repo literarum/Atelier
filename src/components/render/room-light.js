@@ -45,6 +45,23 @@ function insideZone(parts, x, z) {
   return best;
 }
 
+/** Ламп больше, чем мест: соседние складываются в одну с общим центром. Свет комнаты при этом не теряется. */
+function gather(lamps) {
+  const list = lamps.map((l) => ({ ...l, weight: l.color.r + l.color.g + l.color.b + 1e-6 }));
+  while (list.length > ROOM_LAMPS) {
+    let [near, a, b] = [Infinity, 0, 1];
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const far = Math.hypot(...list[i].position.map((v, k) => v - list[j].position[k])) + (list[i].down === list[j].down ? 0 : 5);
+        if (far < near) [near, a, b] = [far, i, j];
+      }
+    const [p, q] = [list[a], list.splice(b, 1)[0]];
+    const weight = p.weight + q.weight;
+    list[a] = { ...p, weight, color: p.color.clone().add(q.color), position: p.position.map((v, k) => (v * p.weight + q.position[k] * q.weight) / weight) };
+  }
+  return list;
+}
+
 export class RoomLight {
   constructor(key, parts, height, wall) {
     this.id = key;
@@ -88,7 +105,8 @@ export class RoomLight {
     u.skyGain.value = 1;
   }
   /** Лампы, у которых нет собственной тени, светят через параметры материалов. */
-  setLamps(target, lamps) {
+  setLamps(target, all) {
+    const lamps = gather(all);
     for (let i = 0; i < ROOM_LAMPS; i++) {
       const lamp = lamps[i];
       target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.soft ? 3 : lamp.down ? 2 : 1] : [0, 0, 0, 0]));

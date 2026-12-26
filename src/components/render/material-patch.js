@@ -4,7 +4,7 @@
  */
 import { Color, Matrix3, ShaderChunk, Vector3, Vector4 } from "../../../vendor/three.js";
 
-export const ROOM_LAMPS = 6;
+export const ROOM_LAMPS = 8;
 /** Сдвиг узора выборки теней: меняется каждый кадр, поэтому при накоплении край тени становится гладким. */
 export const GRAIN = { value: 0 };
 const TAPS = 12;

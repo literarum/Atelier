@@ -4,6 +4,7 @@ import { solidSpans } from "./walls.js";
 
 /** Точек на сторону предмета: чем их больше, тем уже щель, через которую он ещё найдётся. */
 const GRID = 5;
+const STEP = 0.45;
 const MARGIN = 0.06;
 
 /** Пересекает ли отрезок (x, y) → (px, py) участок стены. */
@@ -22,9 +23,10 @@ export function sightFrom({ walls, openings }, x, y) {
     const angle = ((o.rotation ?? 0) * Math.PI) / 180;
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
     const [w, d] = [o.w + MARGIN * 2, o.d + MARGIN * 2];
-    for (let i = 0; i < GRID; i++)
+    const long = Math.max(GRID, Math.ceil(w / STEP));
+    for (let i = 0; i < long; i++)
       for (let j = 0; j < GRID; j++) {
-        const [u, v] = [(i / (GRID - 1) - 0.5) * w, (j / (GRID - 1) - 0.5) * d];
+        const [u, v] = [(i / (long - 1) - 0.5) * w, (j / (GRID - 1) - 0.5) * d];
         const [px, py] = [o.x + u * c - v * s, o.y + u * s + v * c];
         if (!solid.some((line) => crosses(x, y, px, py, line))) return true;
       }

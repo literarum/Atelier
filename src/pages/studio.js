@@ -44,6 +44,8 @@ export class Studio {
     this.store = new Store(this.storage.load());
     this.toast = new Toast($("toast"));
     this.dialog = new Dialog();
+    /** Мастерская столешницы открывается поверх мастерской мебели, а выбор материала — поверх обеих. */
+    this.bench = new Dialog("bench");
     this.picker = new Dialog("picker");
     this.surfaces = new Shelf(this.preferences.surfaces, (id) => SURFACE_MAP.has(id), (value) => this.savePreference("surfaces", value));
     this.panels = new Panels();

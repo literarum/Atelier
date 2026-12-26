@@ -3,9 +3,12 @@ import { fmt, uid } from "../core/utils.js";
 import { openMaterials } from "../components/dialogs/material-dialog.js";
 import { openCabinet } from "../components/workshop/cabinet-workshop.js";
 import { openCeiling } from "../components/workshop/ceiling-workshop.js";
+import { openKitchen } from "../components/workshop/kitchen-workshop.js";
 import { openWorktop } from "../components/workshop/worktop-workshop.js";
 import { CABINET_MATS, CABINET_PRESETS } from "../data/cabinet-options.js";
-import { itemName } from "../data/catalog.js";
+import { CATALOG, itemName } from "../data/catalog.js";
+import { objectLines } from "../services/quantities-items.js";
+import { newObject } from "../services/editing.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { innerBox } from "../services/ceiling.js";
 import { linesFor } from "../services/cost.js";
@@ -79,6 +82,7 @@ export class Workshops {
   /** Мастерская из каталога: создаёт новый предмет. */
   create(kind) {
     if (kind === "cabinet") this.#newCabinet();
+    else if (kind === "kitchen") this.#newKitchen();
     else this.#newWorktop();
   }
   /** @param keep сохранить ли в каталоге; картинка — снимок для карточки @returns {string | undefined} текст ошибки для окна */
@@ -98,8 +102,9 @@ export class Workshops {
     this.#cabinet({
       title: "Мастерская мебели", action: "Поставить на план", build: preset.build, size: { w: preset.w, d: preset.d, h: preset.h, z: 0 }, mats, name: "", fresh: true,
       item: { type: "custom", shape: "cabinet", color: "#b5afa3", x: 0, y: 0, rotation: 0 },
-      onSave: ({ build, w, d, h, z, mats: chosen, name }, keep) => this.#place({
-        type: "custom", shape: "cabinet", name: name || `Мебель ${fmt(w)} × ${fmt(h)} м`, w, d, h, ...(z && { z }), color: chosen.front.color || SURFACE_MAP.get(chosen.front.id).color, build, mats: compact(chosen),
+      onSave: ({ build, w, d, h, z, mats: chosen, name, worktop }, keep) => this.#place({
+        type: "custom", shape: "cabinet", name: name || `Мебель ${fmt(w)} × ${fmt(h)} м`, w, d, h, ...(z && { z }), ...(worktop && build.top && { worktop }),
+          color: chosen.front.color || SURFACE_MAP.get(chosen.front.id).color, build, mats: compact(chosen),
       }, keep),
     });
   }
@@ -109,16 +114,38 @@ export class Workshops {
     const { mats } = furnish(o);
     const all = Object.fromEntries(Object.keys(CABINET_MATS).map((slot) => [slot, choiceOf(mats[slot])]));
     this.#cabinet({
-      title: itemName(o), action: "Сохранить", build: buildOf(o), size: { w: o.w, d: o.d, h: o.h }, mats: all, item: o,
-      onSave: ({ build, w, d, h, mats: chosen }) => edits.setCabinet(o.id, { build, size: { w, d, h }, mats: { ...o.mats, ...compact(chosen) } }),
+      title: itemName(o), action: "Сохранить", build: buildOf(o), size: { w: o.w, d: o.d, h: o.h }, mats: all, item: o, worktop: o.worktop,
+      onSave: ({ build, w, d, h, mats: chosen, worktop }) => edits.setCabinet(o.id, { build, size: { w, d, h }, mats: { ...o.mats, ...compact(chosen) }, worktop }),
     });
   }
   #cabinet({ item, ...options }) {
     openCabinet({
       dialog: this.studio.dialog, ...options,
-      furnish: ({ build, w, d, h, mats }) => furnish({ ...item, params: undefined, build, w, d, h, mats }),
-      quote: ({ build, w, d, h, mats }) => this.studio.finance.quoteCabinet(furnish({ ...item, params: undefined, build, w, d, h, mats })),
+      furnish: (state) => furnish({ ...item, ...plain(state) }),
+      quote: (state) => this.studio.finance.quoteCabinet(furnish({ ...item, ...plain(state) })),
+      editTop: (state, done) => this.#benchTop({ ...item, ...plain(state) }, done),
       pickMaterial: (slot, label, purpose, value, done) => this.#pickFor(label, purpose, value, done),
+    });
+  }
+
+  // --- кухня ----------------------------------------------------------------------
+
+  #newKitchen() {
+    const { type } = CATALOG.find((c) => c.kitchen);
+    this.#kitchen({ title: "Мастерская кухни", action: "Поставить на план", item: newObject(type), fresh: true, onSave: ({ id: _id, x: _x, y: _y, ...item }, keep, name) => this.#place({ ...item, ...(name && {
+      name }) }, keep) });
+  }
+  editKitchen() {
+    const { edits, store } = this.studio;
+    const o = store.selected;
+    this.#kitchen({ title: itemName(o), action: "Сохранить", item: o, onSave: (item) => edits.setKitchen(o.id, item) });
+  }
+  #kitchen(options) {
+    openKitchen({
+      dialog: this.studio.dialog, furnish, ...options,
+      quote: (item) => this.studio.finance.quoteLines(objectLines(item, "", null)),
+      editTop: (item, done) => this.#benchTop(item, done),
+      pickMaterial: (label, purpose, value, done) => this.#pickFor(label, purpose, value, done),
     });
   }
 
@@ -156,6 +183,16 @@ export class Workshops {
       onReset: o.worktop && !(free && o.type === "custom") ? () => edits.setWorktop(o.id, null) : null,
     });
   }
+  /** Столешница внутри мастерской мебели: результат возвращается туда, а не в проект. */
+  #benchTop(o, done) {
+    const spec = furnish(o);
+    this.#worktop({
+      dialog: this.studio.bench, title: `Столешница: ${itemName(o)}`, action: "Готово", spec: topOf(o) ?? usualTop(o, spec), material: choiceOf(spec.mats.top), free: false, body: { w: o.w, d: o.d, marks: marksOf(o) },
+      furnish: (top, material) => furnish({ ...o, worktop: { ...top, fit: undefined }, mats: { ...o.mats, top: material } }),
+      onSave: (top, material) => void done(top, material), onReset: null,
+    });
+  }
+
   // --- потолок ------------------------------------------------------------------
 
   editCeiling() {
@@ -204,6 +241,8 @@ function shrink(ring, by) {
   const size = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
   return ring.map((p) => p.map((v, i) => middle[i] + (v - middle[i]) * (1 - (2 * by) / size[i])));
 }
+/** Состояние мастерской шкафа в поля предмета. */
+const plain = ({ build, w, d, h, mats, worktop }) => ({ params: undefined, build, w, d, h, mats, worktop: build.top ? worktop : undefined });
 /** Границы модулей кухни: по ним удобно ставить вырезы. */
 function marksOf(o) {
   let x = -o.w / 2;

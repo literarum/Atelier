@@ -27,6 +27,7 @@ const HEAD = "precision highp float; precision highp sampler2D; in vec2 uv; out 
 const OCCLUSION = `${HEAD}
 uniform sampler2D depthMap; uniform mat4 unproject, project; uniform vec2 texel; uniform float seed, radius;
 const int COUNT = 12;
+vec3 noise(vec2 c) { vec3 p = fract(c.xyx * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yzz) * p.zyx); }
 vec3 at(vec2 p) { vec4 v = unproject * vec4(vec3(p, texture(depthMap, p).r) * 2. - 1., 1.); return v.xyz / v.w; }
 void main() {
   float d = texture(depthMap, uv).r;
@@ -34,18 +35,21 @@ void main() {
   vec3 p = at(uv);
   vec3 r = at(uv + vec2(texel.x, 0.)) - p, l = p - at(uv - vec2(texel.x, 0.)), t = at(uv + vec2(0., texel.y)) - p, b = p - at(uv - vec2(0., texel.y));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
-  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + seed) * 6.2831853;
-  float reach = min(radius, -p.z * .35), sum = 0.;
+  // Угол, наклон и дальность берутся из независимых случайных чисел, новых в каждом кадре: накопление стирает зерно, а не закрепляет его узором.
+  vec3 rnd = fract(noise(gl_FragCoord.xy) + seed * vec3(1., 7.7551, 13.2471));
+  float turn = rnd.x * 6.2831853, reach = min(radius, -p.z * .35), sum = 0.;
+  // Точка на стене под острым углом занимает в пикселе несколько миллиметров глубины: такой запас не даёт стене затенять саму себя.
+  float lean = -p.z * length(texel) * .9 / max(abs(dot(n, normalize(p))), .08);
   for (int i = 0; i < COUNT; i++) {
-    float k = (float(i) + fract(turn * 3.7 + seed)) / float(COUNT), a = turn + float(i) * 2.399963;
+    float k = (float(i) + rnd.y) / float(COUNT), a = turn + float(i) * 2.399963;
     vec3 dir = normalize(vec3(cos(a) * sqrt(1. - k * k), sin(a) * sqrt(1. - k * k), k));
     vec3 up = abs(n.z) < .99 ? vec3(0., 0., 1.) : vec3(1., 0., 0.), x = normalize(cross(up, n)), y = cross(n, x);
-    float far = mix(.06, 1., fract(k * 7.13 + turn)) ;
-    vec3 s = p + n * .004 * (-p.z) * .25 + (x * dir.x + y * dir.y + n * dir.z) * reach * far * far;
+    float far = mix(.06, 1., fract(rnd.z + float(i) * .618034));
+    vec3 s = p + n * (lean + .001 * -p.z) + (x * dir.x + y * dir.y + n * dir.z) * reach * far * far;
     vec4 q = project * vec4(s, 1.); q.xyz = q.xyz / q.w * .5 + .5;
     if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) continue;
     float z = at(q.xy).z;
-    sum += step(s.z + .002 * -p.z * .5, z) * smoothstep(1., .25, abs(p.z - z) / (reach * 2.));
+    sum += step(s.z + .001 * -p.z + lean * .5, z) * smoothstep(1., .25, abs(p.z - z) / (reach * 2.));
   }
   color = vec4(clamp(1. - sum / float(COUNT) * 1.25, 0., 1.));
 }`;

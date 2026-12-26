@@ -79,8 +79,9 @@ export function objectPanel(o, data) {
 
 /** Мастерские: конструкция шкафа и форма столешницы. */
 function workshopSection(o, { model }) {
-  const [cabinet, top] = [model[0] === "cabinet", takesWorktop(o, model)];
+  const [cabinet, top, kitchen] = [model[0] === "cabinet", takesWorktop(o, model), Boolean(o.modules)];
   return (cabinet || top) && html`<section><div class="stack">
+    ${kitchen && actionButton("kitchen", "kitchen", "Открыть в мастерской кухни")}
     ${cabinet && actionButton("cabinet", "drill", "Открыть в мастерской мебели")}
     ${top && actionButton("worktop", "vector", o.worktop ? "Изменить столешницу" : "Настроить столешницу")}</div>
     ${o.build && html`<p class="hint">Собрано в мастерской: секции, ящики и двери заданы вами.</p>`}</section>`;
