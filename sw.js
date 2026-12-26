@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "371055467b38";
+const VERSION = "05236980c05e";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -339,7 +339,7 @@ const FILES = {
   "src/services/pdf.js": "86a2d6f559b4",
   "src/pages/offline.js": "db85c7973b30",
   "src/components/dialogs/update-dialog.js": "2bad2d6b762a",
-  "src/data/release.js": "08206e053144",
+  "src/data/release.js": "0228aa47689e",
   "src/services/updates.js": "d588d18a1d87",
   "src/pages/project-files.js": "a06b1f20273d",
   "src/data/templates.js": "debc60b4cad6",

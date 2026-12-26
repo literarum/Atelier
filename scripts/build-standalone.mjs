@@ -60,7 +60,8 @@ export async function buildStandalone() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const target = new URL("dist/atelier8-standalone.html", ROOT);
+  // С --release файл ложится рядом с сайтом: оттуда его скачивает окно «Обновления и установка».
+  const target = new URL(`${process.argv.includes("--release") ? "download" : "dist"}/atelier8-standalone.html`, ROOT);
   await mkdir(new URL(".", target), { recursive: true });
   const content = await buildStandalone();
   await writeFile(target, content);

@@ -258,11 +258,15 @@ scenario("сбой шейдера включает запасной рендер
 });
 
 scenario("телефон не загружает 3D, пока оно не открыто", { width: 390, height: 844, touch: true }, async (page) => {
-  const loaded = () => page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("render/engine.js")));
+  // Браузер помнит только 250 последних загрузок, а файлов больше, поэтому запросы считает сам тест.
+  const engine = (request) => request.url().includes("render/engine.js");
+  let early = false;
+  page.on("request", (request) => (early ||= engine(request)));
+  await page.reload();
+  await ready(page);
   await page.waitForTimeout(300);
-  assert.equal(await loaded(), false);
-  await page.getByRole("button", { name: "3D", exact: true }).tap();
-  await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.includes("render/engine.js")));
+  assert.equal(early, false);
+  await Promise.all([page.waitForRequest(engine), inStudio(page, (studio) => studio.loader.finish({ skipped: true })).then(() => page.getByRole("button", { name: "3D", exact: true }).tap())]);
 });
 
 scenario("редактор открывается без сети, адрес страницы любой", { skip: BROWSER === "webkit" && "Playwright не управляет сервис-воркерами в WebKit" }, async (page) => {

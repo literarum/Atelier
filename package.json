@@ -16,7 +16,8 @@
     "thumbs": "node scripts/build-thumbs.mjs",
     "slots": "node scripts/build-slots.mjs",
     "vendor": "node scripts/build-vendor.mjs",
-    "build": "node scripts/build-standalone.mjs"
+    "build": "node scripts/build-standalone.mjs",
+    "release": "npm run preload && node scripts/build-standalone.mjs --release"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

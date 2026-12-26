@@ -89,3 +89,8 @@ test("список частей моделей соответствует кат
   const { execFile } = await import("node:child_process");
   await promisify(execFile)(process.execPath, [new URL("../../scripts/build-slots.mjs", import.meta.url).pathname, "--check"]);
 });
+
+test("автономный файл для скачивания собран из этой версии (npm run release)", async () => {
+  const [{ VERSION }, file] = await Promise.all([import("../../src/data/release.js"), read("download/atelier8-standalone.html")]);
+  assert.ok(file.includes(`"${VERSION}"`), "в download/ лежит прежняя версия");
+});

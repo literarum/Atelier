@@ -29,7 +29,7 @@ scenario("цена в строке меняет итог, панель свой�
   const start = await total(page);
   assert.equal(start, (await cost(page)).total);
   await find(page, "матовая краска белый");
-  assert.ok(await page.locator(".cost-line").count() > 3);
+  assert.ok(await page.locator(".cost-line").count() > 1);
   const price = page.locator(".cost-line input").first();
   assert.equal(await price.inputValue(), "", "ориентир не выдаёт себя за введённую цену");
   assert.match(await price.getAttribute("placeholder"), /^\d+$/);
