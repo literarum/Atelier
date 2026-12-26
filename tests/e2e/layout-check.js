@@ -24,6 +24,8 @@ async function limited(where, work) {
 export const inspect = (env, sizes, states) =>
   pool(everyState(sizes, (width, height, name, prepare) => limited(`${width}×${height}, ${name}`, async (at) => {
     const page = await openStudio(env, { width, height, touch: width < 900 });
+    // В мастерских всегда настоящий 3D-предпросмотр: без видеокарты он занимает процессор дольше обычного предела.
+    page.setDefaultTimeout(LIMIT);
     at("подготовка");
     await prepare(page);
     at("анимации");

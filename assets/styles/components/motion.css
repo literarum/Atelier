@@ -45,6 +45,7 @@
     transition: opacity 180ms var(--ease-out-view), transform 180ms var(--ease-out-view), overlay 180ms allow-discrete, display 180ms allow-discrete;
   }
   .dialog:not([open]) {
+    pointer-events: none;
     opacity: 0;
     transform: scale(0.98);
   }
@@ -52,6 +53,7 @@
     transition: opacity 180ms linear, overlay 180ms allow-discrete, display 180ms allow-discrete;
   }
   .dialog:not([open])::backdrop {
+    pointer-events: none;
     opacity: 0;
   }
 }
