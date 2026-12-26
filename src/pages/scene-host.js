@@ -1,5 +1,11 @@
 /** Загружает 3D, когда оно впервые понадобилось: на телефоне это экономит трафик и время запуска. */
 import { $ } from "../core/dom.js";
+import { downloadBlob } from "../services/download.js";
+
+/** Если свет считается дольше, вид показывается как есть и уточняется на глазах. */
+const REVEAL_MS = 14000;
+const HINT_MS = 6500;
+const STEPS = [[0.3, "Собираю мебель"], [0.62, "Готовлю материалы"], [0.97, "Рассчитываю свет"], [1, "Почти готово"]];
 
 export class SceneHost {
   constructor(studio) {
@@ -7,34 +13,87 @@ export class SceneHost {
     this.view = null;
     this.dark = false;
     this.loading = null;
+    this.shown = false;
     document.querySelector(".scene-bar").addEventListener("click", ({ target }) => {
       const { angle } = target.closest("[data-angle]")?.dataset ?? {};
       if (!angle || !this.view) return;
       this.view.show(this.view.walking && angle === "walk" ? "corner" : angle);
       this.view.canvas.focus({ preventScroll: true });
     });
+    const quality = $("qualitySelect");
+    quality.value = studio.preferences.quality ?? "auto";
+    quality.addEventListener("change", () => {
+      studio.savePreference("quality", quality.value);
+      this.shown = false;
+      this.started = performance.now();
+      this.view?.setQuality(quality.value);
+    });
   }
   load() {
     this.loading ??= this.#create().catch((error) => {
       // Обрыв сети не должен навсегда оставить вид пустым: следующее открытие попробует снова.
       this.loading = null;
+      this.#progress(1);
       this.#status(`3D не загрузилось: ${error.message}. План работает`);
     });
     return this.loading;
   }
   async #create() {
-    this.#status("Загружается 3D…");
+    this.#status("");
+    this.started = performance.now();
+    this.#progress(0);
     const { LightPanel, SceneView } = await import("../components/scene/scene-module.js");
     const { studio } = this;
-    this.#status("");
     this.view = new SceneView($("sceneCanvas"), studio.store, {
       select: (selection) => studio.select(selection),
+      toggle: (id) => studio.toggleSelected(id),
+      commit: (change, options) => studio.edits.commit(change, options),
+      notify: (text) => studio.notify(text),
+      announce: (text) => ($("liveRegion").textContent = text),
       onStatus: (text) => this.#status(text),
-      onWalk: (walking) => document.querySelector('[data-angle="walk"]').setAttribute("aria-pressed", walking),
-    });
+      onProgress: (value) => this.#progress(value),
+      onWalk: (walking) => this.#onWalk(walking),
+      photo: () => this.photo(),
+      saveWalk: (options) => studio.savePreference("walk", options),
+      toggleLamps: () => studio.setSetting("lamps", !studio.store.data.settings.lamps),
+    }, { quality: studio.preferences.quality, walk: studio.preferences.walk });
     this.light = new LightPanel(studio.store, (key, value, final) => this.#changeLight(key, value, final));
     this.view.setDark(this.dark);
     this.view.resize();
+  }
+  #progress(value) {
+    if (value === this.value) return;
+    this.value = value;
+    if (value >= 1 || performance.now() - this.started > REVEAL_MS) this.shown = true;
+    const loader = $("sceneLoader").dataset;
+    const state = value >= 1 ? (["busy", "done"].includes(loader.state) ? "done" : "ready") : this.shown ? "busy" : "loading";
+    loader.state = state;
+    $("sceneProgress").value = value;
+    if (state === "loading") $("sceneLoaderText").textContent = value ? STEPS.find(([limit]) => value <= limit)[1] : "Загружаю 3D";
+  }
+  #onWalk(walking) {
+    document.querySelector('[data-angle="walk"]').setAttribute("aria-pressed", walking);
+    clearTimeout(this.hint);
+    this.#status("");
+    if (!walking || this.studio.preferences.walked) return;
+    const touch = matchMedia("(pointer: coarse)").matches;
+    this.#status(touch ? "Джойстик — идти, протягивание — осматриваться" : "W A S D — идти, протягивание — осматриваться, E — открыть");
+    this.hint = setTimeout(() => this.#status(""), HINT_MS);
+    this.studio.savePreference("walked", true);
+  }
+  /** Чистовой снимок с того места, где стоит человек. */
+  async photo() {
+    if (this.shooting || !this.view) return;
+    this.shooting = true;
+    this.studio.notify("Готовлю снимок…");
+    try {
+      downloadBlob("atelier8-photo.png", await this.view.snapshot({ large: true }));
+      this.studio.notify("Снимок скачан");
+    } catch (error) {
+      this.studio.notify(`Снимок не получился: ${error.message}`);
+    } finally {
+      this.shooting = false;
+    }
   }
   #changeLight(key, value, final) {
     const { store } = this.studio;

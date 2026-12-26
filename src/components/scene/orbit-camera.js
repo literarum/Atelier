@@ -7,7 +7,7 @@ const FOV = 0.85;
 /** Доля кадра, которую занимает квартира после «Показать всё». */
 const FILL = 0.9;
 const [NEAR, FAR] = [0.05, 1800];
-const [MIN_DISTANCE, MAX_DISTANCE] = [3, 650];
+const [MIN_DISTANCE, MAX_DISTANCE] = [0.8, 650];
 const [MIN_PITCH, MAX_PITCH] = [0.12, 1.53];
 const HOME = { yaw: 0.62, pitch: 0.86 };
 /** Готовые ракурсы. */
@@ -63,6 +63,28 @@ export class OrbitCamera {
     const forward = vnorm(vsub(target, eye));
     const right = vnorm(vcross(forward, [0, 1, 0]));
     return { eye, forward, right, up: vcross(right, forward) };
+  }
+  pose() {
+    // Издалека ближняя плоскость отодвигается: иначе не хватает точности глубины и соседние поверхности мерцают.
+    return { eye: this.eye, target: this.target, fov: FOV, near: clamp(this.distance * 0.03, 0.05, 2) };
+  }
+  /** Снимок положения — для плавного перелёта между ракурсами. */
+  get state() {
+    return { yaw: this.yaw, pitch: this.pitch, distance: this.distance, target: [...this.target] };
+  }
+  /** Положение между двумя снимками; поворот идёт короткой дугой. */
+  blend(from, to, t) {
+    const turn = ((((to.yaw - from.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    this.yaw = t === 1 ? to.yaw : from.yaw + turn * t;
+    this.pitch = from.pitch + (to.pitch - from.pitch) * t;
+    this.distance = from.distance * (to.distance / from.distance) ** t;
+    this.target = from.target.map((v, i) => v + (to.target[i] - v) * t);
+  }
+  /** Приближается к точке, сохраняя сторону взгляда. */
+  focus(point, reach) {
+    this.target = [...point];
+    this.distance = clamp((reach * 1.25) / Math.tan(FOV / 2), 1.6, MAX_DISTANCE);
+    this.pitch = clamp(this.pitch, 0.35, 1.1);
   }
   matrix(aspect) {
     return matMul(perspective(FOV, aspect, NEAR, FAR), lookAt(this.basis().eye, this.target));

@@ -1,0 +1,274 @@
+/* Прогулка и ожидание 3D: всё лежит поверх холста и не мешает протягиванию. */
+.walk-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.walk-hud > *:not(.walk-aim) {
+  pointer-events: auto;
+}
+.walk-aim {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0006;
+  transition: transform var(--normal) var(--ease-in-view);
+}
+.is-aimed .walk-aim {
+  transform: scale(2);
+}
+.walk-prompt {
+  position: absolute;
+  top: calc(50% + 22px);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  transform: translateX(-50%);
+}
+.walk-prompt button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.walk-prompt button + button:not([hidden]) {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.walk-pad,
+.walk-tools,
+.walk-settings,
+.walk-map {
+  position: absolute;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.walk-pad {
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--control));
+}
+.walk-tools {
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+}
+.walk-pad button,
+.walk-tools button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink-2);
+}
+.walk-pad button {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.walk-pad button:active,
+.walk-tools button:active {
+  background: var(--surface-3);
+}
+.walk-pad button:focus-visible,
+.walk-tools button:focus-visible,
+.walk-prompt button:focus-visible {
+  outline-offset: -3px;
+}
+.walk-tools [aria-pressed="true"],
+.walk-tools [aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.walk-stick {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: none;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+  background: #14252c40;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.walk-stick span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #ffffffe6;
+  box-shadow: 0 2px 10px #0004;
+  pointer-events: none;
+}
+.walk-map {
+  right: 10px;
+  bottom: calc(18px + var(--control));
+  display: none;
+  max-width: 148px;
+  cursor: pointer;
+}
+.walk-settings {
+  right: 10px;
+  bottom: calc(18px + var(--control));
+  width: min(288px, 100% - 20px);
+  max-height: calc(100% - 28px - var(--control) - 64px);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.walk-settings > .btn {
+  width: 100%;
+}
+.light-panel__line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-s);
+}
+.light-panel__line output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.walk-keys {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.walk-keys div {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+.walk-keys dt {
+  display: flex;
+  gap: 3px;
+}
+.is-clean > *,
+.walk-hud:not([hidden]) ~ .zoom {
+  display: none;
+}
+.is-locked .walk-pad {
+  opacity: 0.35;
+}
+
+@container viewport (min-width: 420px) and (min-height: 400px) {
+  .walk-hud:not(.is-clean) > .walk-map:not([hidden]) {
+    display: block;
+  }
+}
+@container viewport (max-height: 320px) {
+  .walk-settings {
+    bottom: 10px;
+    max-height: calc(100% - 20px);
+  }
+}
+/* Пальцем удобнее джойстик, клавиши и захват мыши телефону ни к чему. */
+@media (pointer: coarse) {
+  .walk-pad,
+  #walkLock,
+  .walk-keys,
+  .walk-prompt kbd {
+    display: none;
+  }
+  .walk-hud:not(.is-clean) > .walk-stick {
+    display: grid;
+  }
+}
+@media (hover: hover) {
+  .walk-pad button:hover,
+  .walk-prompt button:hover,
+  .walk-tools button:hover:not([aria-pressed="true"], [aria-expanded="true"]) {
+    background: var(--surface-2);
+  }
+}
+
+/* Первый показ: спокойный экран с ходом подготовки. Дальше — только тонкая полоска. */
+.scene-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  background: var(--scene);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 550;
+  transition: opacity var(--normal) linear, visibility 0s var(--normal);
+}
+.scene-loader progress {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 168px;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: var(--line);
+  color: var(--accent);
+}
+.scene-loader progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.scene-loader progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width var(--normal) linear;
+}
+.scene-loader progress::-moz-progress-bar {
+  border-radius: 2px;
+  background: var(--accent);
+}
+.scene-loader:not([data-state="loading"]) {
+  pointer-events: none;
+}
+.scene-loader:is([data-state="ready"], [data-state="done"], [data-state="idle"]) {
+  opacity: 0;
+  visibility: hidden;
+}
+.scene-loader:is([data-state="busy"], [data-state="done"]) {
+  inset: auto 0 0;
+  display: block;
+  background: none;
+  transition: none;
+}
+.scene-loader:is([data-state="busy"], [data-state="done"]) p {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.scene-loader:is([data-state="busy"], [data-state="done"]) progress {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 0;
+}
+#sceneCanvas[data-over="object"] {
+  cursor: move;
+}

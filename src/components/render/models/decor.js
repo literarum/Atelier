@@ -1,0 +1,323 @@
+/** Зеркала, картины, книги и мелочи. */
+import { ellipse, roundedRect } from "../geometry.js";
+import { spray } from "./plants.js";
+
+const TAU = Math.PI * 2;
+/** Повторяемая псевдослучайность: растение при каждом открытии одно и то же. */
+const dice = (seed) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 374761393) >>> 0) / 4294967296;
+
+export function mirror(k, o, p) {
+  const { w, d, h } = o;
+  const r = Math.min(0.016, d * 0.6);
+  const outline =
+    {
+      round: () => ellipse(w / 2, h / 2, 112),
+      arch: () => {
+        const q = w / 2;
+        return [
+          [-q, -h / 2],
+          ...Array.from({ length: 49 }, (_, i) => {
+            const a = Math.PI - (i / 48) * Math.PI;
+            return [Math.cos(a) * q, h / 2 - q + Math.sin(a) * q];
+          }),
+          [q, -h / 2],
+        ];
+      },
+      soft: () => roundedRect(w, h, 0.08, 14),
+      blob: () =>
+        Array.from({ length: 128 }, (_, i) => {
+          const a = (i / 128) * TAU;
+          const q = 0.9 + 0.07 * Math.sin(a * 2 + 0.6) + 0.04 * Math.sin(a * 3);
+          return [(Math.cos(a) * q * w) / 2, (Math.sin(a) * q * h) / 2];
+        }),
+    }[p.shape] ?? (() => roundedRect(w, h, 0.003, 2));
+  const shape = outline();
+  const lean = p.floor ? -5 : 0;
+  k.at(
+    [0, h / 2, -d / 2 + 0.004],
+    () => {
+      k.slab("mirror", [0, 0, 0.012], shape.map(([x, y]) => [x * 0.995, -y * 0.995]), 0.005, { r: 0.001, turn: [90, 0, 0] });
+      if (p.frame !== false)
+        k.tube("metal", shape.map(([x, y]) => [x, y, r * 0.9]), r * (p.thick ?? 0.55), { closed: true, sides: 14 });
+      if (p.light) {
+        k.tube("glow", shape.map(([x, y]) => [x * 0.94, y * 0.96, 0.0185]), 0.0036, { closed: true, sides: 8, flat: 0.4 });
+      }
+    },
+    { rx: lean },
+  );
+  if (p.light) k.light([0, h / 2, 0.12], { power: 700, kelvin: 4000 });
+}
+
+/** Картина, постер или галерея рам. */
+export function picture(k, o, p) {
+  const frame = (x, y, w, h, n) => {
+    const t = p.frame === "wide" ? 0.045 : 0.018;
+    if (p.frame !== "none")
+      for (const s of [-1, 1]) {
+        k.box("frame", [x + s * (w / 2 - t / 2), y, 0], [t, h, 0.026], 0.002, { grain: "y" });
+        k.box("frame", [x, y + (s > 0 ? h - t : 0), 0], [w - 2 * t, t, 0.026], 0.002, { grain: "x" });
+      }
+    const e = p.frame === "none" ? 0 : t;
+    if (p.mat !== false && p.frame !== "none") k.box("paper", [x, y + e, -0.004], [w - 2 * e, h - 2 * e, 0.004], 0.0005);
+    const m = p.mat === false || p.frame === "none" ? 0 : Math.min(w, h) * 0.12;
+    const [iw, ih] = [w - 2 * e - 2 * m, h - 2 * e - 2 * m];
+    art(k, x, y + e + m, iw, ih, p.art ?? n, p.frame === "none" ? 0.012 : 0.0012);
+  };
+  if (!p.gallery) return frame(0, 0, o.w, o.h, 0);
+  const plan = [[0, 0.52, 0.36, 0.48], [0, 0, 0.36, 0.48], [0.4, 0.34, 0.32, 0.66], [0.4, 0, 0.32, 0.3], [0.76, 0.6, 0.24, 0.4], [0.76, 0.0, 0.24, 0.56]];
+  return plan.forEach(([x, y, w, h], i) => frame((x + w / 2 - 0.5) * o.w, y * o.h, w * o.w, h * o.h, i));
+}
+
+/** Абстрактные композиции из цветных форм: собственные, без чужих изображений. */
+function art(k, x, y, w, h, n, z) {
+  k.box("canvas", [x, y, z - 0.002], [w, h, 0.004], 0.0004);
+  const disc = (slot, cx, cy, r, lift) => k.cyl(slot, [x + (cx - 0.5) * w, y + cy * h, z + lift], r * Math.min(w, h), 0.0006, { turn: [90, 0, 0], sides: 72, bevel: 0.0001 });
+  const block = (slot, x0, y0, a, b, lift) => k.box(slot, [x + (x0 + a / 2 - 0.5) * w, y + y0 * h, z + lift], [a * w, b * h, 0.0006], 0.0001);
+  const wave = (slot, base, amp, f, lift) => k.sheet(slot, [x, y, z + lift + 0.0004], (u, v) => [(v - 0.5) * w, u * h * (base + amp * Math.sin(v * f + n)), 0], 2, 40, [1, 1]);
+  const styles = [
+    () => {
+      disc("accent", 0.62, 0.66, 0.2, 0);
+      wave("accent2", 0.42, 0.08, 5, 0.001);
+      wave("ink", 0.22, 0.05, 7, 0.002);
+    },
+    () => {
+      block("accent2", 0.1, 0.12, 0.42, 0.52, 0);
+      block("accent", 0.4, 0.36, 0.46, 0.5, 0.001);
+      disc("ink", 0.34, 0.7, 0.1, 0.002);
+    },
+    () => {
+      for (let i = 0; i < 6; i++) block(i % 2 ? "accent" : "ink", 0.12 + i * 0.13, 0.14, 0.05 + 0.02 * (i % 3), 0.3 + 0.09 * ((i * 5) % 6), i * 0.0001);
+    },
+    () => {
+      disc("accent", 0.4, 0.52, 0.32, 0);
+      disc("canvas", 0.47, 0.57, 0.26, 0.0012);
+      disc("ink", 0.68, 0.32, 0.07, 0.002);
+    },
+    () => {
+      wave("accent2", 0.68, 0.06, 4, 0);
+      wave("accent", 0.5, 0.07, 6, 0.0009);
+      wave("ink", 0.28, 0.05, 5, 0.0018);
+    },
+    () => {
+      for (let i = 0; i < 4; i++) disc(i % 2 ? "accent2" : "accent", 0.5, 0.5, 0.42 - i * 0.1, i * 0.0008);
+    },
+  ];
+  styles[n % styles.length]();
+}
+
+const book = (k, x, y, z, t, h, d, n, turn = 0) =>
+  k.at(
+    [x, y, z],
+    () => {
+      const slot = ["accent", "accent2", "ink", "main", "paper"][n % 5];
+      for (const s of [-1, 1]) k.box(slot, [s * (t / 2 - 0.0012), 0, 0], [0.0024, h, d], 0.0006);
+      k.box(slot, [0, 0, d / 2 - 0.0012], [t, h, 0.0024], 0.0008);
+      k.box("paper", [0, 0.003, -0.002], [t - 0.0052, h - 0.006, d - 0.006], 0.0004);
+    },
+    { rz: turn },
+  );
+
+/** Мелочи для полок и столов. */
+export function decor(k, o, p) {
+  const { w, d, h } = o;
+  const rnd = dice(17);
+  switch (p.kind) {
+    case "books": {
+      let x = -w / 2;
+      let n = 0;
+      while (x < w / 2 - 0.05) {
+        const t = 0.016 + rnd() * 0.026;
+        book(k, x + t / 2, 0, 0, t, h * (0.76 + 0.24 * rnd()), d * (0.8 + 0.2 * rnd()), n++);
+        x += t + 0.0006;
+      }
+      break;
+    }
+    case "stack": {
+      let y = 0;
+      for (let i = 0; i < 4; i++) {
+        const t = h / 4 - 0.001;
+        k.at([0, y + t / 2, 0], () => book(k, 0, -d * (0.44 - i * 0.02), 0, t, d * (0.88 - i * 0.04), w * (0.98 - i * 0.05), i + 1), { rz: -90, ry: 90 + i * 5 });
+        y += t;
+      }
+      break;
+    }
+    case "vase": {
+      const r = w / 2;
+      const forms = {
+        tall: [
+          [0, 0],
+          [r * 0.6, 0],
+          [r * 0.62, 0.004],
+          [r * 0.95, h * 0.4],
+          [r, h * 0.55],
+          [r * 0.5, h * 0.84],
+          [r * 0.42, h * 0.9],
+          [r * 0.56, h],
+          [r * 0.5, h],
+          [r * 0.36, h * 0.9],
+        ],
+        round: [[0, 0], [r * 0.42, 0], [r * 0.46, 0.004], [r, h * 0.42], [r * 0.95, h * 0.6], [r * 0.36, h * 0.86], [r * 0.38, h], [r * 0.32, h], [r * 0.3, h * 0.88]],
+        bottle: [[0, 0], [r * 0.9, 0], [r, 0.01], [r, h * 0.42], [r * 0.24, h * 0.66], [r * 0.2, h * 0.96], [r * 0.26, h], [r * 0.18, h]],
+        ring: null,
+      };
+      if (p.form === "ring") {
+        k.tube("main", ellipse(r * 0.78, h * 0.39, 64).map(([x, y]) => [x, y + h * 0.44, 0]), r * 0.2, { closed: true, sides: 28 });
+        k.cyl("main", [0, h * 0.82, 0], r * 0.16, h * 0.18, { sides: 32 });
+      } else k.lathe("main", [0, 0, 0], forms[p.form ?? "tall"], { sides: 72, smooth: 6 });
+      if (p.branch)
+        spray(k, 7, 71, (i, q) => {
+          const a = i * 2.4;
+          const path = [
+            [0, h * 0.5, 0],
+            [Math.cos(a) * 0.02, h * 1.1, Math.sin(a) * 0.02],
+            [Math.cos(a) * (0.1 + q() * 0.08), h * (1.6 + q() * 0.6), Math.sin(a) * (0.1 + q() * 0.08)],
+          ];
+          k.curve("grass", path, 0.0014, { steps: 7, sides: 5 });
+          for (let j = 0; j < 16; j++) {
+            const t = 0.55 + (j / 16) * 0.45;
+            const f = (t - 0.5) * 2;
+            k.ball("grass", path[1].map((v, m) => v + (path[2][m] - v) * f + (q() - 0.5) * 0.016), [0.0045, 0.008, 0.0045], { sides: 8, rows: 6 });
+          }
+        });
+      break;
+    }
+    case "candles":
+      for (const [x, z, a] of [[-0.3, 0, 1], [0.05, 0.2, 0.7], [0.32, -0.12, 0.5]]) {
+        k.cyl("wax", [x * w, 0, z * d], w * 0.15, h * a - 0.02, { bevel: 0.004 });
+        k.tube("dark", [[x * w, h * a - 0.022, z * d], [x * w + 0.001, h * a - 0.006, z * d]], 0.001, { sides: 6 });
+        k.lathe("flame", [x * w, h * a - 0.01, z * d], [[0, 0], [0.0045, 0.006], [0.0035, 0.016], [0, 0.028]], { sides: 16 });
+      }
+      break;
+    case "bowl":
+      k.lathe(
+        "main",
+        [0, 0, 0],
+        [[0, 0], [w * 0.2, 0], [w * 0.21, 0.006], [w * 0.4, h * 0.5], [w * 0.5, h * 0.98], [w * 0.49, h], [w * 0.38, h * 0.52], [w * 0.16, 0.014], [0, 0.012]],
+        { sides: 72 },
+      );
+      if (p.fruit)
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.257;
+          k.ball(i % 2 ? "accent" : "bloom", [Math.cos(a) * w * (i ? 0.21 : 0), h * (i ? 0.72 : 1.05), Math.sin(a) * w * (i ? 0.21 : 0)], [0.037, 0.034, 0.037]);
+        }
+      break;
+    case "clock":
+      k.cyl("main", [0, h / 2, -d / 2], w / 2, d * 0.7, { turn: [90, 0, 0], sides: 96, bevel: 0.003 });
+      k.cyl("paper", [0, h / 2, d * 0.2 - 0.0005], w * 0.46, 0.002, { turn: [90, 0, 0], sides: 96 });
+      k.at([0, h / 2, d * 0.2 + 0.002], () => {
+        for (let i = 0; i < 12; i++) k.at([0, 0, 0], () => k.box("ink", [0, w * 0.38, 0], [i % 3 ? 0.003 : 0.006, w * 0.055, 0.0015], 0.0003), { rz: i * 30 });
+        k.at([0, 0, 0.002], () => k.box("ink", [0, -0.015, 0], [0.0075, w * 0.27, 0.002], 0.0006), { rz: 55 });
+        k.at([0, 0, 0.0045], () => k.box("ink", [0, -0.02, 0], [0.0048, w * 0.4, 0.002], 0.0006), { rz: -60 });
+        k.cyl("metal", [0, 0, 0], 0.008, 0.009, { turn: [90, 0, 0] });
+      });
+      break;
+    case "sculpture":
+      k.box("base", [0, 0, 0], [w * 0.6, h * 0.1, d * 0.6], 0.003);
+      k.curve(
+        "main",
+        [
+          [0, h * 0.1, 0],
+          [w * 0.36, h * 0.3, d * 0.1],
+          [w * 0.3, h * 0.62, -d * 0.1],
+          [-w * 0.22, h * 0.66, d * 0.12],
+          [-w * 0.34, h * 0.36, -d * 0.1],
+          [0, h * 0.28, 0],
+          [w * 0.12, h * 0.6, 0],
+          [0, h * 0.94, 0],
+        ],
+        (t) => Math.min(w, d) * 0.12 * (0.75 + 0.4 * Math.sin(t * Math.PI)),
+        { steps: 14, sides: 28 },
+      );
+      break;
+    case "tray":
+      k.slab("main", [0, 0, 0], roundedRect(w, d, 0.04), 0.012, { r: 0.004 });
+      k.tube("main", roundedRect(w - 0.01, d - 0.01, 0.036).map(([x, z]) => [x, h * 0.7, z]), 0.006, { closed: true });
+      k.sheet(
+        "main",
+        [0, 0, 0],
+        (u, v) => {
+          const q = roundedRect(w - 0.01, d - 0.01, 0.036);
+          const m = q[Math.round(v * q.length) % q.length];
+          return [m[0], 0.006 + u * (h * 0.7 - 0.006), m[1]];
+        },
+        1,
+        44,
+        [0.03, 1.4],
+      );
+      break;
+    case "basket": {
+      const r = w / 2;
+      for (let j = 0; j < 14; j++) {
+        const y = 0.008 + (j / 13) * (h - 0.016);
+        const q = r * (0.82 + 0.18 * Math.sin((j / 13) * Math.PI * 0.75));
+        k.tube(
+          "main",
+          Array.from({ length: 72 }, (_, i) => {
+            const a = (i / 72) * TAU;
+            const c = q + 0.0035 * Math.sin(a * 18 + (j % 2) * Math.PI);
+            return [Math.cos(a) * c, y, Math.sin(a) * c * (d / w)];
+          }),
+          h / 25,
+          { closed: true, sides: 8 },
+        );
+      }
+      k.cyl("main", [0, 0, 0], r * 0.8, 0.012, { sides: 48 });
+      for (const s of [-1, 1])
+        k.curve("main", [[s * r * 0.96, h * 0.9, -0.05], [s * r * 1.04, h * 1.02, -0.03], [s * r * 1.04, h * 1.02, 0.03], [s * r * 0.96, h * 0.9, 0.05]], 0.007);
+      if (p.blanket) k.cushion("accent", [0, h * 0.5, 0], [w * 0.7, h * 0.66, d * 0.7], { r: 0.08, puff: [0.02, 0.03, 0.02], wrinkle: 0.009 });
+      break;
+    }
+    case "pillow":
+      k.at([0, 0, 0], () => k.cushion("main", [0, 0, 0], [w, h, d], { r: Math.min(d * 0.42, 0.055), puff: [0.004, 0.004, d * 0.36], wrinkle: 0.003, cells: 26 }), { rx: -12 });
+      break;
+    case "plaid":
+      k.sheet(
+        "main",
+        [0, 0, 0],
+        (u, v) => [(v - 0.5) * w + 0.012 * Math.sin(u * 12), 0.016 + h * 0.5 * Math.sin(u * Math.PI) * (0.6 + 0.4 * Math.sin(v * 9 + u * 5)) + 0.006 * Math.sin(v * 26), (u - 0.5) * d + 0.01 * Math.sin(v * 14)],
+        40,
+        48,
+        [d * 1.2, w * 1.2],
+      );
+      break;
+    case "partition": {
+      const n = p.n ?? 3;
+      const pw = w / n;
+      for (let i = 0; i < n; i++)
+        k.at(
+          [-w / 2 + pw * (i + 0.5), 0, 0],
+          () => {
+            for (const s of [-1, 1]) k.box("legs", [s * (pw / 2 - 0.018), 0, 0], [0.036, h, 0.026], 0.004, { grain: "y" });
+            for (const y of [0.08, h * 0.5, h - 0.05]) k.box("legs", [0, y, 0], [pw - 0.07, 0.04, 0.026], 0.004, { grain: "x" });
+            if (p.cane) k.box("cane", [0, 0.12, 0], [pw - 0.068, h - 0.17, 0.006], 0.001);
+            else for (let j = 0; j < 9; j++) k.box("legs", [-pw / 2 + 0.06 + (j * (pw - 0.12)) / 8, 0.12, 0], [0.012, h - 0.17, 0.014], 0.003, { grain: "y" });
+          },
+          { ry: i % 2 ? 16 : -16 },
+        );
+      break;
+    }
+    case "slats": {
+      const n = Math.max(2, Math.round(w / 0.04));
+      for (let i = 0; i < n; i++) k.box("main", [-w / 2 + (w * (i + 0.5)) / n, 0, 0], [0.021, h, d], 0.002, { grain: "y" });
+      if (p.back !== false) k.box("dark", [0, 0, -d / 2 + 0.003], [w, h, 0.006], 0.001);
+      break;
+    }
+    case "shelfledge":
+      k.box("main", [0, 0, 0], [w, h, d], 0.0025, { grain: "x" });
+      if (p.lip) k.box("main", [0, h * 0.6, d / 2 - 0.006], [w, h * 0.9, 0.012], 0.002, { grain: "x" });
+      break;
+    case "bracketshelf":
+      k.box("main", [0, h - 0.03, 0], [w, 0.03, d], 0.004, { grain: "x" });
+      for (const s of [-1, 1])
+        k.pipe("metal", [[s * w * 0.36, 0, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, d / 2 - 0.02]], 0.0062, 0.012);
+      break;
+    case "moss":
+      k.box("base", [0, 0, -d * 0.3], [w, h, d * 0.3], 0.002);
+      spray(k, Math.min(420, Math.round(w * h * 420)), 83, (i, q) =>
+        k.ball("leaf", [(q() - 0.5) * (w - 0.04), 0.02 + q() * (h - 0.04), -d * 0.1], [0.026 + q() * 0.026, 0.024 + q() * 0.024, d * (0.24 + q() * 0.3)], { sides: 14, rows: 9 }),
+      );
+      break;
+    default:
+      k.box("main", [0, 0, 0], [w, h, d], 0.006);
+  }
+}

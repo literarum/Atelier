@@ -98,5 +98,14 @@
 <symbol id="spread-x" viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M10 8h4v8h-4z"/></symbol>
 <symbol id="spread-y" viewBox="0 0 24 24"><path d="M4 4h16M4 20h16M8 10h8v4H8z"/></symbol>
 <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M15.5 5a3.5 3.5 0 0 1 0 6.5M18 20a6 6 0 0 0-3-5.2"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M4 8h3.5l1.6-2.5h5.8L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 7v3.5"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6C19.5 15 12 19.5 12 19.5z"/></symbol>
+<symbol id="palette" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-.9 1.6-2-.5-1.5.4-2.6 1.9-2.6H18c1.3 0 2-.9 2-2.4C20 8 16.4 4 12 4z"/><path d="M8.2 11v.1M11 8v.1M14.8 8.6v.1M8.6 14.8v.1"/></symbol>
+<symbol id="tiles" viewBox="0 0 24 24"><path d="M4.5 4.5h6.5v6.5H4.5zM13 4.5h6.5V11H13zM4.5 13H11v6.5H4.5zM13 13h6.5v6.5H13z"/></symbol>
+<symbol id="drill" viewBox="0 0 24 24"><path d="M4 7h11v5H4zM15 8.5h2.5v2H15zM17.5 9.5H21M7 12l-1 7.5h4L10.5 12"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M6 11h12v8.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M6 12v.1M12 12v.1M18 12v.1"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 6h16l-6.2 7v5.5l-3.6-1.8V13z"/></symbol>
 </defs>
 </svg>

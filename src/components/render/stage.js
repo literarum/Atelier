@@ -1,0 +1,463 @@
+/** Сцена квартиры: держит модели, стены и лампы в согласии с проектом и меняет только то, что изменилось. */
+import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Scene } from "../../../vendor/three.js";
+import { COLORS } from "../../core/constants.js";
+import { SURFACE_MAP } from "../../data/surfaces.js";
+import { bounds, contains } from "../../services/geometry.js";
+import { frame, middleOf, pointAt } from "../../services/lines.js";
+import { activeOpenings, activeWalls, allWalls, onWall, placeOn, roomsBeside, wallThickness } from "../../services/walls.js";
+import { zoneKey, zoneParts } from "../../services/zones.js";
+import { isCut } from "../scene/scene-walls.js";
+import { furnish } from "./furnish.js";
+import { buildModel } from "./models/index.js";
+import { buildDoor, buildRailing, buildWindow } from "./models/openings.js";
+import { RoomLight, boxProxy, tint } from "./room-light.js";
+import { CUT_HEIGHT, cornerPosts, flat, trims, wallFaces, wallGeometry } from "./shell.js";
+import { PLAIN_FLOOR, finishOf, groundShadow, placeGround, pointSpec } from "./stage-parts.js";
+import { roomUniforms } from "./material-patch.js";
+
+const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
+const AIRY = new Set(["rug", "garland", "electric", "device", "picture", "shower", "curtain", "pendant", "chair", "stool", "plant", "coatrack", "faucet", "towelrail", "bike", "gym"]);
+const LIGHTS = new Set(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"]);
+const DEGREE = Math.PI / 180;
+const casterMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
+
+function release(group) {
+  group.traverse((node) => node.userData.own && node.geometry?.dispose());
+  group.removeFromParent();
+}
+
+export class Stage {
+  constructor(library, sky) {
+    Object.assign(this, { library, sky, scene: new Scene(), models: new Map(), items: new Map(), rooms: new Map(), motions: new Map(), pending: [], keys: {}, lampsOn: false, tick: 0 });
+    this.outside = { id: "outside", outside: true, uniforms: roomUniforms(), env: null, lamps: [], update() {}, setLamps: RoomLight.prototype.setLamps };
+    this.outside.uniforms.skyGain.value = 1;
+    this.groups = Object.fromEntries(["shell", "openings", "items", "casters", "ghosts"].map((name) => [name, new Group()]));
+    this.scene.add(...Object.values(this.groups));
+    this.dome = sky.mesh(true);
+    this.ground = groundShadow();
+    this.scene.add(this.dome, this.ground);
+  }
+
+  /** Приводит сцену к проекту. @returns {{light: boolean}} нужно ли пересчитать свет */
+  sync(data, view) {
+    this.data = data;
+    this.view = view;
+    this.walls = activeWalls(data);
+    this.openings = activeOpenings(data);
+    this.area = { ...bounds(data.rooms.filter((r) => r.kind !== "balcony").length ? data.rooms.filter((r) => r.kind !== "balcony") : data.rooms), h: data.settings.wallHeight };
+    this.#rooms(data);
+    const { settings: s } = data;
+    const frameKey = JSON.stringify([data.rooms, data.walls, this.openings, s.wallHeight, s.wallThickness, s.phase, s.materials, s.walls, s.openings]);
+    const look = JSON.stringify([frameKey, view.cutSides, [...view.hidden], view.closed, view.ceiling]);
+    if (this.keys.look !== look) {
+      this.#shell(data, view);
+      this.#openings(data, view);
+      this.keys.look = look;
+    }
+    this.#items(data);
+    const lightKey = [frameKey, view.closed, ...data.objects.map((o) => `${o.type}${o.x},${o.y},${o.z ?? 0},${o.w},${o.d},${o.h},${o.rotation},${o.color}`), s.furniture].join("|");
+    const changed = this.keys.light !== lightKey;
+    this.keys.light = lightKey;
+    this.dome.visible = view.sky;
+    this.ground.visible = !view.sky;
+    if (!view.sky) placeGround(this.ground, bounds(data.rooms));
+    return { light: changed };
+  }
+
+  #rooms(data) {
+    const seen = new Set();
+    this.roomOf = new Map();
+    for (const r of data.rooms) {
+      const key = zoneKey(r);
+      if (r.kind === "balcony") {
+        this.roomOf.set(r.id, this.outside);
+        continue;
+      }
+      if (!seen.has(key)) {
+        seen.add(key);
+        const parts = zoneParts(data.rooms, r);
+        const wall = data.settings.wallThickness / 2;
+        if (!this.rooms.has(key)) this.rooms.set(key, new RoomLight(key, parts, data.settings.wallHeight, wall));
+        this.rooms.get(key).update(parts, data.settings.wallHeight, wall);
+      }
+      this.roomOf.set(r.id, this.rooms.get(key));
+    }
+    for (const [key, room] of this.rooms) {
+      if (seen.has(key)) continue;
+      room.dispose();
+      this.rooms.delete(key);
+    }
+  }
+  roomAt(x, z) {
+    const room = this.data.rooms.find((r) => contains(r, x, z));
+    return (room && this.roomOf.get(room.id)) ?? this.outside;
+  }
+
+  #mesh(group, geometry, material, { cast = true, receive = true, tag = null } = {}) {
+    const mesh = new Mesh(geometry, material);
+    Object.assign(mesh, { castShadow: cast, receiveShadow: receive });
+    Object.assign(mesh.userData, { own: true, tag });
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+    return mesh;
+  }
+  #reset(name) {
+    release(this.groups[name]);
+    this.groups[name] = new Group();
+    this.scene.add(this.groups[name]);
+    return this.groups[name];
+  }
+
+  #shell(data, view) {
+    const { settings: s } = data;
+    const group = this.#reset("shell");
+    const casters = this.#reset("casters");
+    const ghosts = this.#reset("ghosts");
+    const { library } = this;
+    const mains = new Map();
+    for (const r of data.rooms) if (!mains.has(zoneKey(r)) || r.label !== false) mains.set(zoneKey(r), r);
+    for (const [key, room] of mains) {
+      const parts = zoneParts(data.rooms, room);
+      const light = this.roomOf.get(room.id);
+      const box = bounds(parts);
+      const balcony = room.kind === "balcony";
+      const origin = [box.x + s.wallThickness / 2, box.y + s.wallThickness / 2];
+      const [id, options] = finishOf(room.floor ?? "plain", s.materials ? room.color : room.color, s.materials ? room.lay : null);
+      const floor = s.materials ? library.surface(light, id, { ...options, large: true }) : library.surface(light, PLAIN_FLOOR, { color: room.color });
+      const tag = { kind: "room", ids: parts.map((p) => p.id), zone: key };
+      this.#mesh(group, flat(parts, balcony ? -0.05 : 0, true, origin), floor, { cast: false, tag });
+      if (balcony) continue;
+      this.#slab(group, parts);
+      if (view.closed) this.#mesh(casters, flat(parts, s.wallHeight + 0.02, true, origin), casterMaterial, { receive: false });
+      if (view.ceiling) {
+        const c = room.ceiling ?? {};
+        const [cid, copt] = finishOf(c.type ?? "paintmatt.white", c.color, c.lay);
+        this.#mesh(group, flat(parts, s.wallHeight, false, origin), library.surface(light, cid, { ...copt, large: true }), { cast: false, tag });
+      }
+    }
+    if (!s.walls) return;
+    const cap = library.surface(this.outside, "paintmatt.white", { color: COLORS.wall });
+    const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
+    const heights = new Map();
+    for (const wall of this.walls) {
+      if (wall.balconyExterior) {
+        const model = this.#model(["rail", wall.end - wall.start], () => buildRailing(wall.end - wall.start));
+        const [x, z] = pointAt(wall, middleOf(wall));
+        this.#place(group, model, { room: this.outside, matrix: this.#wallMatrix(wall, x, z), mats: { railing: "coated.graphite", plinth: "enamelmatt.white" }, tag: { kind: "wall", id: wall.id } });
+        continue;
+      }
+      const cut = isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id);
+      const height = cut ? CUT_HEIGHT : s.wallHeight;
+      heights.set(wall, height);
+      const beside = roomsBeside(wall, data);
+      const inner = this.roomOf.get((beside.a?.kind !== "balcony" && beside.a?.id) || beside.b?.id) ?? this.outside;
+      const origins = Object.fromEntries([-1, 1].map((side) => [side, faces.get(`${wall.id}:${side}`)?.spans[0][0]]));
+      const g = wallGeometry(wall, this.openings, s, height, origins);
+      const tag = { kind: "wall", id: wall.id };
+      for (const side of [-1, 1]) {
+        const face = faces.get(`${wall.id}:${side}`);
+        const light = (face && this.roomOf.get(face.room.id)) ?? this.outside;
+        const finish = face?.finish ?? { type: "paint", color: COLORS.wall };
+        const [id, options] = face ? finishOf(finish.type, finish.color, finish.lay) : ["paintmatt.white", { color: COLORS.wall }];
+        this.#mesh(group, g.faces[side], library.surface(light, id, options), { cast: !view.closed, tag });
+        if (face && !cut && light !== this.outside)
+          for (const [slot, geometry] of trims(face, face.room, s)) {
+            this.#mesh(group, geometry, slot === "glow" || slot === "dark" ? library.slot(light, slot) : library.part(light, slot, face.room[`${slot}Material`] ?? "enamelmatt.white"), { cast: false, tag });
+          }
+      }
+      this.#mesh(group, g.body, view.ceiling && !cut ? library.surface(inner, "paintmatt.white", { color: COLORS.wall }) : cap, { cast: !view.closed, tag });
+      if (view.closed) {
+        const full = wallGeometry(wall, this.openings, { ...s }, s.wallHeight + 0.03);
+        for (const geometry of [full.faces[-1], full.faces[1], full.body]) this.#mesh(casters, geometry, casterMaterial, { receive: false });
+      }
+    }
+    const posts = cornerPosts([...heights.keys()], s, (w) => heights.get(w));
+    if (posts) this.#mesh(group, posts, cap, { cast: !view.closed });
+    if (view.closed) {
+      const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03);
+      if (full) this.#mesh(casters, full, casterMaterial, { receive: false });
+    }
+    if (s.phase === "plan") this.#ghosts(data, ghosts);
+  }
+  /** Перекрытие снизу: без него квартира, если смотреть вровень с полом, просвечивает. */
+  #slab(group, parts) {
+    const material = this.library.surface(this.outside, "paintmatt.white", { color: "#cfcdc6" });
+    this.#mesh(group, flat(parts, -0.02, false, [0, 0]), material, { cast: false });
+  }
+  /** Снесённые стены видны прозрачными, новые — с зелёной кромкой. */
+  #ghosts(data, group) {
+    const ghost = (color) => new MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false });
+    for (const wall of allWalls(data)) {
+      if (wall.balconyExterior || !wall.status) continue;
+      const gone = wall.status === "demolish";
+      const g = wallGeometry(wall, data.openings, { ...data.settings, wallThickness: data.settings.wallThickness + (gone ? 0 : 0.006) }, gone ? data.settings.wallHeight : data.settings.wallHeight + 0.004);
+      const material = ghost(gone ? "#d05050" : "#37a37c");
+      for (const geometry of [g.faces[-1], g.faces[1], g.body]) this.#mesh(group, geometry, material, { cast: false, receive: false, tag: { kind: "wall", id: wall.id } });
+    }
+  }
+
+  #wallMatrix(wall, x, z) {
+    return new Matrix4().makeRotationY(-frame(wall).radians).setPosition(x, 0, z);
+  }
+  #openings(data, view) {
+    const group = this.#reset("openings");
+    this.motions.forEach((m, key) => key.startsWith("opening:") && this.motions.delete(key));
+    if (!data.settings.openings || !data.settings.walls) return;
+    for (const o of this.openings) {
+      const wall = this.walls.find((w) => !w.balconyExterior && onWall(o, w));
+      if (!wall || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) continue;
+      const t = wallThickness(wall, data.settings);
+      const beside = roomsBeside(wall, data);
+      const indoor = (r) => r && r.kind !== "balcony";
+      const inside = indoor(beside.b) ? 1 : -1;
+      const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
+      const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : buildWindow(o, t, inside)));
+      const [x, z] = pointAt(wall, placeOn(wall, o));
+      const room = this.roomOf.get((inside > 0 ? beside.b : beside.a)?.id) ?? this.outside;
+      const both = o.kind === "door" ? (this.roomOf.get((o.flip ? beside.b : beside.a)?.id) ?? room) : room;
+      const mats =
+        o.kind === "door"
+          ? { main: "enamelmatt.white", frame: "enamelmatt.white", handle: "metal.steel", ...o.mats }
+          : { main: "enamelmatt.white", sill: "quartz.white", handle: "metal.steel", railing: "coated.graphite", drip: "coated.white", ...o.mats };
+      if (o.kind === "door" && !o.mats?.frame) mats.frame = mats.main;
+      this.#place(group, model, {
+        room: both === this.outside ? room : both,
+        matrix: this.#wallMatrix(wall, x, z),
+        mats,
+        tag: { kind: "opening", id: o.id },
+        key: `opening:${o.id}`,
+        open: o.kind === "door" ? 1 : 0,
+        cast: true,
+      });
+    }
+  }
+
+  /** Модель из кэша; build вызывается, когда такой ещё не было. */
+  #model(key, build) {
+    const id = JSON.stringify(key);
+    let entry = this.models.get(id);
+    if (!entry) this.models.set(id, (entry = { model: build() }));
+    entry.used = ++this.tick;
+    return entry.model;
+  }
+  #place(group, model, { room, matrix, mats, tag, key, open = 0, cast = true }) {
+    const holder = new Group();
+    holder.matrixAutoUpdate = false;
+    holder.matrix.copy(matrix);
+    holder.userData.tag = tag;
+    const add = (parent, parts) => {
+      for (const [slot, geometry] of parts) {
+        const material = this.library.part(room, slot, mats[slot]);
+        const mesh = new Mesh(geometry, slot === "mirror" ? this.#mirror(material) : material);
+        const see = material.transparent || material.userData.glow;
+        mesh.castShadow = cast && !see;
+        mesh.receiveShadow = !material.userData.glow;
+        mesh.renderOrder = material.transparent ? 2 : 0;
+        Object.assign(mesh.userData, { tag, slot });
+        mesh.matrixAutoUpdate = false;
+        parent.add(mesh);
+      }
+    };
+    add(holder, model.still);
+    const saved = key && this.motions.get(key);
+    const moving = model.moving.map((part, i) => {
+      const node = new Group();
+      node.matrixAutoUpdate = false;
+      node.userData.part = i;
+      add(node, part.parts);
+      holder.add(node);
+      const state = saved?.[i]?.state ?? (part.motion.closed ? 0 : open);
+      const entry = { node, part, state, goal: saved?.[i]?.goal ?? state };
+      pose(entry);
+      return entry;
+    });
+    if (key && moving.length) this.motions.set(key, moving);
+    group.add(holder);
+    return holder;
+  }
+  /** Каждому зеркалу — свой материал: отражение у каждого своё. */
+  #mirror(material) {
+    const own = material.clone();
+    own.onBeforeCompile = material.onBeforeCompile;
+    own.customProgramCacheKey = material.customProgramCacheKey;
+    own.envMap = material.envMap;
+    own.userData = { ...material.userData, clone: material };
+    return own;
+  }
+
+  #items(data) {
+    const { settings: s } = data;
+    const wanted = new Map();
+    if (s.furniture) for (const o of data.objects) wanted.set(`object:${o.id}`, { item: o, kind: "object" });
+    if (s.utilities) for (const p of data.points) wanted.set(`point:${p.id}`, { item: p, kind: "point" });
+    for (const [key, entry] of this.items) {
+      if (wanted.has(key)) continue;
+      release(entry.holder);
+      this.items.delete(key);
+      this.motions.delete(key);
+    }
+    this.pending = [];
+    for (const [key, { item, kind }] of wanted) {
+      const spec = kind === "object" ? furnish(item) : pointSpec(item, s.wallHeight);
+      if (!spec) continue;
+      const matrix = new Matrix4().makeRotationY(-item.rotation * DEGREE).setPosition(item.x, spec.y ?? item.z ?? 0, item.y);
+      const room = this.roomAt(item.x + (spec.lean?.[0] ?? 0), item.y + (spec.lean?.[1] ?? 0));
+      const id = JSON.stringify([spec.model, spec.size]);
+      const look = JSON.stringify([id, spec.mats, room.id]);
+      const old = this.items.get(key);
+      if (old?.look === look) {
+        old.holder.matrix.copy(matrix);
+        old.item = item;
+        continue;
+      }
+      const job = { key, id, look, spec, matrix, room, kind, item };
+      if (this.models.has(id)) this.#put(job);
+      else this.pending.push(job);
+    }
+  }
+  #put({ key, id, look, spec, matrix, room, kind, item }) {
+    const old = this.items.get(key);
+    if (old) release(old.holder);
+    const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
+    const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, cast: !LIGHTS.has(spec.model[0]) });
+    this.items.set(key, { holder, look, lights: model.lights, item, spec, room });
+  }
+  /** Собирает отложенные модели до истечения времени. @returns сколько осталось */
+  work(milliseconds) {
+    const end = performance.now() + milliseconds;
+    while (this.pending.length && performance.now() < end) this.#put(this.pending.shift());
+    return this.pending.length;
+  }
+
+  /** Источники света мебели в координатах квартиры: один на предмет. */
+  lamps() {
+    const list = [];
+    for (const { holder, lights, item, room } of this.items.values()) {
+      if (!lights.length || item.off) continue;
+      const n = lights.length;
+      const center = [0, 1, 2].map((i) => lights.reduce((sum, l) => sum + l.position[i], 0) / n);
+      const m = holder.matrix.elements;
+      const position = [0, 1, 2].map((r) => m[r] * center[0] + m[4 + r] * center[1] + m[8 + r] * center[2] + m[12 + r]);
+      list.push({ id: item.id, room, position, power: lights.reduce((sum, l) => sum + l.power, 0), kelvin: lights[0].kelvin, down: lights.every((l) => l.down) });
+    }
+    return list;
+  }
+
+  /** Упрощённая квартира для расчёта света: комната → раскрашенные плоскости и блоки. */
+  proxies(closed) {
+    const { data } = this;
+    const { settings: s } = data;
+    const shells = new Map([[this.outside, []]]);
+    const put = (room, geometry) => {
+      if (!shells.has(room)) shells.set(room, []);
+      shells.get(room).push(geometry);
+    };
+    for (const r of data.rooms) {
+      const room = this.roomOf.get(r.id);
+      put(room, tint(flat([r], r.kind === "balcony" ? -0.05 : 0, true, [0, 0]), r.color, 0.9));
+      if (closed && room !== this.outside) put(room, tint(flat([r], s.wallHeight, false, [0, 0]), r.ceiling?.color ?? "#f4f3ef"));
+    }
+    const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
+    for (const wall of s.walls ? this.walls : []) {
+      if (wall.balconyExterior) continue;
+      const g = wallGeometry(wall, this.openings, s, s.wallHeight);
+      let inner = this.outside;
+      for (const side of [-1, 1]) {
+        const face = faces.get(`${wall.id}:${side}`);
+        const room = (face && this.roomOf.get(face.room.id)) ?? this.outside;
+        if (room !== this.outside) inner = room;
+        put(room, tint(g.faces[side], face?.finish.color ?? COLORS.wall, 0.95));
+      }
+      put(inner, tint(g.body, COLORS.wall));
+    }
+    for (const { item, spec, room } of this.items.values()) {
+      if (item.h === undefined || AIRY.has(spec.model[0]) || LIGHTS.has(spec.model[0])) continue;
+      const main = spec.mats[spec.main ?? "main"];
+      const color = main?.color ?? SURFACE_MAP.get(main?.id ?? main)?.color ?? item.color;
+      put(room, boxProxy(item, color, TABLES.has(spec.model[0]) ? "top" : "solid"));
+    }
+    return shells;
+  }
+
+  /** Сетки выбранного элемента для контура. */
+  meshesOf(selection) {
+    if (!selection) return [];
+    const ids = new Set(selection.ids ?? [selection.id]);
+    const kind = selection.kind === "group" ? "object" : selection.kind;
+    const found = [];
+    const visit = (node) => {
+      const { tag } = node.userData;
+      if (node.isMesh && tag && tag.kind === kind && (tag.ids ? tag.ids.some((id) => ids.has(id)) : ids.has(tag.id))) found.push(node);
+      node.children.forEach(visit);
+    };
+    visit(this.scene);
+    return found;
+  }
+
+  // --- створки ------------------------------------------------------------
+
+  /** Открывает или закрывает часть предмета. @returns {boolean | null} открыта ли она теперь */
+  toggle(key, part = null) {
+    const list = this.motions.get(key);
+    if (!list) return null;
+    const chosen = part === null ? list : [list[part]];
+    const goal = chosen.every((m) => m.goal < 0.5) ? 1 : 0;
+    chosen.forEach((m) => (m.goal = goal));
+    return goal === 1;
+  }
+  /** Двигает створки. @returns {boolean} ещё движутся */
+  animate(seconds) {
+    let busy = false;
+    for (const list of this.motions.values()) {
+      for (const m of list) {
+        const rest = m.goal - m.state;
+        if (!rest) continue;
+        m.state = Math.abs(rest) < 0.004 ? m.goal : m.state + rest * (1 - Math.exp(-seconds * 6));
+        pose(m);
+        busy ||= m.state !== m.goal;
+      }
+    }
+    return busy;
+  }
+  isOpen(key) {
+    return this.motions.get(key)?.some((m) => m.goal > 0.5) ?? true;
+  }
+
+  /** Включает свечение плафонов и экранов. */
+  setGlow(lamps, screens) {
+    for (const material of this.library.materials.values()) if (material.userData.glow) material.emissiveIntensity = material.userData.glow * (material.userData.lamp ? lamps : screens);
+  }
+  /** Освобождает модели и материалы, которых больше нет в сцене. */
+  sweep() {
+    const materials = new Set();
+    const geometries = new Set();
+    this.scene.traverse((node) => {
+      if (!node.isMesh) return;
+      materials.add(node.material.userData.clone ?? node.material);
+      geometries.add(node.geometry);
+    });
+    this.library.sweep(materials);
+    const idle = [...this.models].filter(([, { model }]) => ![...model.still.values(), ...model.moving.flatMap((m) => [...m.parts.values()])].some((g) => geometries.has(g)));
+    for (const [key, { model }] of idle.sort((a, b) => a[1].used - b[1].used).slice(0, Math.max(0, idle.length - 24))) {
+      model.still.forEach((g) => g.dispose());
+      model.moving.forEach((m) => m.parts.forEach((g) => g.dispose()));
+      this.models.delete(key);
+    }
+  }
+  dispose() {
+    Object.values(this.groups).forEach(release);
+    this.models.forEach(({ model }) => [...model.still.values(), ...model.moving.flatMap((m) => [...m.parts.values()])].forEach((g) => g.dispose()));
+    this.rooms.forEach((r) => r.dispose());
+    this.ground.geometry.dispose();
+    this.ground.material.dispose();
+  }
+}
+
+function pose({ node, part, state }) {
+  const { motion } = part;
+  const local = new Matrix4();
+  if (motion.kind === "slide") local.makeTranslation(...motion.shift.map((v) => v * state));
+  else local[{ x: "makeRotationX", y: "makeRotationY", z: "makeRotationZ" }[motion.axis]](motion.angle * DEGREE * state);
+  node.matrix.copy(part.matrix).multiply(local);
+  node.matrixWorldNeedsUpdate = true;
+}

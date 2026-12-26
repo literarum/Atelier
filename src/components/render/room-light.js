@@ -1,0 +1,247 @@
+/** Свет помещений: сетка отражённого света, карта отражений и лампы каждой зоны. Считается по упрощённой копии квартиры, порциями между кадрами. */
+import {
+  BoxGeometry,
+  BufferAttribute,
+  Color,
+  CubeCamera,
+  DirectionalLight,
+  HalfFloatType,
+  LightProbeGridWebGL,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  PMREMGenerator,
+  Scene,
+  Vector3,
+  WebGLCubeRenderTarget,
+  mergeGeometries,
+} from "../../../vendor/three.js";
+import { clamp } from "../../core/utils.js";
+import { bounds, contains } from "../../services/geometry.js";
+import { ROOM_LAMPS, patchMaterial, roomUniforms } from "./material-patch.js";
+
+const PASSES = 3;
+const INSET = 0.16;
+
+/** Ближайшая к точке позиция внутри помещений зоны: иначе датчик окажется в стене или у соседей. */
+function insideZone(parts, x, z) {
+  if (parts.some((r) => contains({ ...r, x: r.x, y: r.y }, x, z) && x > r.x + INSET && x < r.x + r.w - INSET && z > r.y + INSET && z < r.y + r.d - INSET)) return [x, z];
+  let best = [x, z];
+  let near = Infinity;
+  for (const r of parts) {
+    const p = [clamp(x, r.x + Math.min(INSET, r.w / 2), r.x + r.w - Math.min(INSET, r.w / 2)), clamp(z, r.y + Math.min(INSET, r.d / 2), r.y + r.d - Math.min(INSET, r.d / 2))];
+    // У комнат сложной формы ближайшая точка габарита может быть снаружи: тянем её к вершинам контура внутрь.
+    if (r.points && !contains(r, ...p)) {
+      const n = r.points.length;
+      const [cx, cz] = r.points.reduce(([a, b], [u, v]) => [a + u / n, b + v / n], [0, 0]);
+      for (let i = 1; i <= 10 && !contains(r, ...p); i++) {
+        p[0] += (cx - p[0]) * 0.2;
+        p[1] += (cz - p[1]) * 0.2;
+      }
+    }
+    const far = Math.hypot(p[0] - x, p[1] - z);
+    if (far < near) [near, best] = [far, p];
+  }
+  return best;
+}
+
+export class RoomLight {
+  constructor(key, parts, height, wall) {
+    this.id = key;
+    this.uniforms = roomUniforms();
+    this.env = null;
+    this.lamps = [];
+    this.update(parts, height, wall);
+  }
+  update(parts, height, wall) {
+    const box = bounds(parts);
+    const shape = JSON.stringify([parts.map((p) => p.points ?? [p.x, p.y, p.w, p.d]), height]);
+    if (shape === this.shape) return;
+    Object.assign(this, { shape, parts, height, box });
+    const u = this.uniforms;
+    u.boxMin.value.set(box.x + wall, 0, box.y + wall);
+    u.boxMax.value.set(box.x + box.w - wall, height, box.y + box.d - wall);
+    const [x, z] = insideZone(parts, box.x + box.w / 2, box.y + box.d / 2);
+    u.boxPos.value.set(x, Math.min(1.35, height * 0.55), z);
+    u.boxOn.value = 1;
+    this.grid?.dispose();
+    const [w, h, d] = [box.w, height, box.d];
+    const n = (side, step) => clamp(Math.round(side / step), 2, 16);
+    this.grid = new LightProbeGridWebGL(w, h, d, n(w, 0.75), 4, n(d, 0.75));
+    this.grid.position.set(box.x + w / 2, h / 2, box.y + d / 2);
+    const place = this.grid.getProbePosition.bind(this.grid);
+    this.grid.getProbePosition = (ix, iy, iz, target) => {
+      place(ix, iy, iz, target);
+      const [px, pz] = insideZone(parts, target.x, target.z);
+      return target.set(px, target.y, pz);
+    };
+    this.grid.updateBoundingBox();
+    const r = this.grid.resolution;
+    this.count = r.x * r.y * r.z;
+    u.probeMin.value.copy(this.grid.boundingBox.min);
+    u.probeMax.value.copy(this.grid.boundingBox.max);
+    u.probeRes.value.copy(r);
+    this.ready = false;
+  }
+  /** Лампы, у которых нет собственной тени, светят через параметры материалов. */
+  setLamps(target, lamps) {
+    for (let i = 0; i < ROOM_LAMPS; i++) {
+      const lamp = lamps[i];
+      target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.down ? 2 : 1] : [0, 0, 0, 0]));
+      target.lampColor.value[i].copy(lamp?.color ?? new Color(0, 0, 0));
+    }
+  }
+  dispose() {
+    this.grid.dispose();
+    this.target?.dispose();
+  }
+}
+
+function tinted(geometry, color, power = 1) {
+  const c = new Color(color).multiplyScalar(power);
+  const n = geometry.attributes.position.count;
+  const values = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) values.set([c.r, c.g, c.b], i * 3);
+  geometry.setAttribute("color", new BufferAttribute(values, 3));
+  return geometry;
+}
+/** Упрощённый предмет: сплошной блок либо крышка стола. */
+export function boxProxy(o, color, kind) {
+  if (kind === "none") return null;
+  const thin = kind === "top" ? 0.05 : o.h;
+  const g = new BoxGeometry(o.w * 0.98, thin, o.d * 0.98);
+  g.applyMatrix4(new Matrix4().makeRotationY((-o.rotation * Math.PI) / 180).setPosition(o.x, (o.z ?? 0) + o.h - thin / 2 + 0.002, o.y));
+  return tinted(g, color, 0.85);
+}
+
+/** Очередь расчёта: сначала прямой свет, затем отражения от стен, затем карты отражений. */
+export class Baker {
+  constructor(renderer, sky, { size = 8, budget = 24, reflect = 128 } = {}) {
+    Object.assign(this, { renderer, sky, size, budget, scene: new Scene(), queue: [], meshes: [], jobs: 0, done: 0 });
+    this.sun = new DirectionalLight(0xffffff, 0);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.normalBias = 0.03;
+    this.dome = sky.mesh();
+    this.scene.add(this.sun, this.sun.target, this.dome);
+    this.cube = new WebGLCubeRenderTarget(reflect, { type: HalfFloatType });
+    this.camera = new CubeCamera(0.05, 200, this.cube);
+    this.pmrem = new PMREMGenerator(renderer);
+    this.reflect = reflect;
+  }
+  get busy() {
+    return this.queue.length > 0;
+  }
+  get progress() {
+    return this.jobs ? this.done / this.jobs : 1;
+  }
+  /** @param shells Map: свет комнаты → список раскрашенных геометрий */
+  start(shells, { sun, passes = PASSES, area }) {
+    this.clear();
+    for (const [room, list] of shells) {
+      const clean = list.filter(Boolean).map((g) => {
+        const flat = g.index ? g.toNonIndexed() : g;
+        for (const name of Object.keys(flat.attributes)) if (!["position", "normal", "color"].includes(name)) flat.deleteAttribute(name);
+        return flat;
+      });
+      if (!clean.length) continue;
+      const uniforms = { ...roomUniforms(), probeMin: room.uniforms.probeMin, probeMax: room.uniforms.probeMax, probeRes: room.uniforms.probeRes, skyGain: { value: room.outside ? 1 : 0 } };
+      room.setLamps?.(uniforms, room.lamps);
+      const mesh = new Mesh(mergeGeometries(clean), patchMaterial(new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), uniforms));
+      clean.forEach((g) => g.dispose());
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.scene.add(mesh);
+      this.meshes.push({ room, mesh, uniforms });
+    }
+    this.scene.environment = this.sky.env;
+    this.sun.intensity = sun?.intensity ?? 0;
+    if (sun) {
+      this.sun.color.copy(sun.color);
+      aim(this.sun, sun.direction, area);
+    }
+    const rooms = this.meshes.filter((m) => m.room.grid);
+    for (const m of rooms) {
+      m.room.grid._ensureTextures();
+      m.room.grid._bounceTarget ??= m.room.grid._renderTarget.clone();
+    }
+    for (let pass = 0; pass < passes; pass++)
+      for (const m of rooms) for (let start = 0; start < m.room.count; start += this.budget) this.queue.push({ m, pass, start, count: Math.min(this.budget, m.room.count - start) });
+    this.rooms = rooms;
+    this.jobs = this.queue.length + rooms.length;
+    this.done = 0;
+  }
+  /** Одна порция расчёта. @returns {"probes" | "ready" | null} */
+  step() {
+    const job = this.queue.shift();
+    if (!job) return null;
+    this.done++;
+    const { m, pass, start, count } = job;
+    for (const other of this.rooms) {
+      other.uniforms.probeGain.value = pass ? 1 : 0;
+      const { grid } = other.room;
+      other.uniforms.probeMap.value = (other === m ? grid._bounceTarget : grid._renderTarget).texture;
+    }
+    m.room.grid.bake(this.renderer, this.scene, { cubemapSize: this.size, near: 0.03, far: 300, start, count, pass });
+    if (this.queue.length) return "probes";
+    for (const { room } of this.rooms) {
+      room.uniforms.probeMap.value = room.grid._renderTarget.texture;
+      room.uniforms.probeGain.value = 1;
+      room.uniforms.skyGain.value = 0;
+      room.ready = true;
+    }
+    return "ready";
+  }
+  /** Снимок настоящей комнаты для отражений. */
+  capture(room, scene) {
+    this.done++;
+    this.camera.position.copy(room.uniforms.boxPos.value);
+    this.camera.updateMatrixWorld();
+    this.camera.update(this.renderer, scene);
+    const old = room.target;
+    room.target = this.pmrem.fromCubemap(this.cube.texture);
+    room.env = room.target.texture;
+    old?.dispose();
+  }
+  clear() {
+    this.queue = [];
+    for (const { mesh } of this.meshes) {
+      this.scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    this.meshes = [];
+  }
+  dispose() {
+    this.clear();
+    this.cube.dispose();
+    this.pmrem.dispose();
+    this.sun.dispose();
+  }
+}
+export const tint = tinted;
+
+/** Солнечная камера теней охватывает квартиру целиком и не больше, чем нужно: так тени остаются резкими. */
+export function aim(light, direction, { x, y, w, d, h }) {
+  const center = new Vector3(x + w / 2, h / 2, y + d / 2);
+  const dir = new Vector3(...direction).normalize();
+  light.target.position.copy(center);
+  light.position.copy(center).addScaledVector(dir, 60);
+  light.target.updateMatrixWorld();
+  light.updateMatrixWorld();
+  const view = new Matrix4()
+    .lookAt(light.position, center, new Vector3(0, 1, 0))
+    .setPosition(light.position)
+    .invert();
+  const size = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+  for (const cx of [x - 0.4, x + w + 0.4])
+    for (const cy of [-0.1, h + 0.1])
+      for (const cz of [y - 0.4, y + d + 0.4]) {
+        const p = new Vector3(cx, cy, cz).applyMatrix4(view);
+        [p.x, p.y, -p.z].forEach((v, i) => {
+          size[i * 2] = Math.min(size[i * 2], v);
+          size[i * 2 + 1] = Math.max(size[i * 2 + 1], v);
+        });
+      }
+  Object.assign(light.shadow.camera, { left: size[0], right: size[1], bottom: size[2], top: size[3], near: Math.max(0.1, size[4] - 1), far: size[5] + 1 });
+  light.shadow.camera.updateProjectionMatrix();
+}

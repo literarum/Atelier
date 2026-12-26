@@ -1,0 +1,205 @@
+/** Кровати, матрасы и постель. Изголовье — со стороны −z. */
+import { roundedRect } from "../geometry.js";
+
+/** Матрас, подушки и одеяло со складками. */
+export function bedding(k, w, d, y, { pillows = w >= 1.2 ? 2 : 1, blanket = 0.62, z = 0, thick = 0.22, plaid = true } = {}) {
+  k.cushion("sheet", [0, y, z], [w, thick, d], { r: 0.045, puff: [0.003, 0.012, 0.003], wrinkle: 0.0014, cells: 26 });
+  const pw = Math.min(0.68, (w - 0.08) / pillows);
+  for (let i = 0; i < pillows; i++) {
+    const x = (i - (pillows - 1) / 2) * (pw + 0.02);
+    k.at([x, y + thick - 0.01, z - d / 2 + 0.2], () => k.cushion("sheet", [0, 0, 0], [pw - 0.03, 0.12, 0.46], { r: 0.055, puff: [0, 0.045, 0], wrinkle: 0.004, cells: 24 }), { rx: 22 });
+    if (w > 1.3)
+      k.at([x * 0.92, y + thick + 0.03, z - d / 2 + 0.34], () => k.cushion("accent2", [0, 0, 0], [Math.min(0.5, pw - 0.06), 0.42, 0.11], { r: 0.05, puff: [0, 0, 0.05], wrinkle: 0.0035, cells: 20 }), { rx: -52 });
+  }
+  const length = d * blanket;
+  const top = y + thick;
+  // Одеяло лежит на матрасе и свисает по бокам, подворачиваясь у подушек.
+  const drop = Math.min(0.24, thick + 0.03);
+  const cover = (slot, from, to, lift, hang, foot) => {
+    const half = w / 2 + 0.022 + lift;
+    const end = d / 2 + 0.02 + lift;
+    k.sheet(
+      slot,
+      [0, 0, z],
+      (u, v) => {
+        const s = (u - 0.5) * 2 * (half + hang);
+        const t = from + (to + foot - from) * v;
+        const [over, below] = [Math.max(0, Math.abs(s) - half), foot ? Math.max(0, t - end) : 0];
+        const zz = Math.min(t, foot ? end : to);
+        const down = Math.max(over, below);
+        const fold = 0.008 * Math.sin((over > below ? zz : s) * 19 + Math.sign(s) * 1.7) * Math.min(1, down * 9);
+        const soft = 0.026 * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
+        const wave = down ? 0 : 0.0052 * (Math.sin(s * 11 + zz * 5) + Math.sin(zz * 13 - s * 6));
+        const hem = v < 0.03 ? (0.03 - v) * 0.8 : !foot && v > 0.965 ? (v - 0.965) * 0.6 : 0;
+        return [Math.sign(s) * (Math.min(Math.abs(s), half) + (over ? fold + 0.02 * over : 0)), top + lift + 0.012 + soft + wave - down - hem, zz + (below ? fold + 0.02 * below : 0)];
+      },
+      96,
+      72,
+      [2 * (half + hang), Math.abs(to - from)],
+    );
+  };
+  cover("main2", d / 2 - length, d / 2, 0.012, drop, drop);
+  k.sheet(
+    "sheet",
+    [0, 0, z],
+    (u, v) => {
+      const s = (u - 0.5) * (w + 0.06);
+      const a = v * Math.PI;
+      return [s, top + 0.04 + 0.018 * Math.sin(a) + 0.003 * Math.sin(s * 14), d / 2 - length + 0.13 * (v - 0.35) + 0.001];
+    },
+    60,
+    14,
+    [w, 0.2],
+  );
+  if (plaid) cover("accent", d / 2 - Math.min(0.62, d * 0.3), d / 2 - 0.16, 0.026, drop * 0.86, 0);
+}
+
+const HEADBOARDS = {
+  panel: (k, w, h) => k.box("legs", [0, 0.02, 0], [w, h - 0.02, 0.035], 0.005, { grain: "x" }),
+  soft(k, w, h) {
+    k.cushion("main", [0, 0.02, 0], [w, h - 0.02, 0.09], { r: 0.035, puff: [0.002, 0.004, 0.012], cells: 24 });
+  },
+  channels(k, w, h) {
+    const n = Math.max(4, Math.round(w / 0.16));
+    for (let i = 0; i < n; i++) k.cushion("main", [-w / 2 + (w * (i + 0.5)) / n, 0.02, 0], [w / n + 0.002, h - 0.02, 0.1], { r: 0.034, puff: [0, 0.004, 0.014] });
+  },
+  tiles(k, w, h) {
+    const [nx, ny] = [Math.max(2, Math.round(w / 0.4)), Math.max(1, Math.round((h - 0.3) / 0.3))];
+    k.box("main", [0, 0.02, -0.02], [w, h - 0.02, 0.04], 0.004);
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) k.cushion("main", [-w / 2 + (w * (i + 0.5)) / nx, 0.3 + ((h - 0.3) * j) / ny, 0.02], [w / nx - 0.002, (h - 0.3) / ny - 0.002, 0.06], { r: 0.022, puff: [0, 0, 0.012] });
+  },
+  tufted(k, w, h) {
+    k.cushion("main", [0, 0.02, 0], [w, h - 0.02, 0.1], { r: 0.036, puff: [0.002, 0.004, 0.018], cells: 26 });
+    const n = Math.round(w / 0.17);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < n - (j % 2); i++) k.ball("main", [-w / 2 + (w * (i + 0.5 + (j % 2) / 2)) / n, h - 0.13 - j * 0.125, 0.062], [0.013, 0.013, 0.006], { sides: 16, rows: 8 });
+  },
+  wings(k, w, h) {
+    HEADBOARDS.channels(k, w, h);
+    for (const s of [-1, 1]) k.cushion("main", [s * (w / 2 + 0.03), 0.02, 0.13], [0.07, h - 0.02, 0.34], { r: 0.03, puff: [0.006, 0.004, 0.004] });
+  },
+  slats(k, w, h) {
+    k.box("legs", [0, h - 0.09, 0], [w, 0.09, 0.035], 0.008, { steps: 3, grain: "x" });
+    for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.03), 0, 0], [0.06, h - 0.05, 0.035], 0.005, { grain: "y" });
+    const n = Math.round(w / 0.13);
+    for (let i = 1; i < n; i++) k.box("legs", [-w / 2 + (w * i) / n, 0.3, 0], [0.036, h - 0.37, 0.016], 0.004, { grain: "y" });
+  },
+  cane(k, w, h) {
+    k.box("legs", [0, h - 0.06, 0], [w, 0.06, 0.035], 0.006, { grain: "x" });
+    k.box("legs", [0, 0.28, 0], [w, 0.06, 0.035], 0.006, { grain: "x" });
+    for (const x of [-1, 0, 1]) k.box("legs", [x * (w / 2 - 0.03), 0, 0], [0.06, h - 0.03, 0.035], 0.005, { grain: "y" });
+    k.box("cane", [0, 0.32, 0], [w - 0.1, h - 0.36, 0.008], 0.001);
+  },
+  metal(k, w, h) {
+    k.pipe("metal", [[-w / 2 + 0.015, 0, 0], [-w / 2 + 0.015, h - 0.015, 0], [w / 2 - 0.015, h - 0.015, 0], [w / 2 - 0.015, 0, 0]], 0.015, 0.14);
+    const n = Math.round(w / 0.15);
+    for (let i = 1; i < n; i++) k.cyl("metal", [-w / 2 + (w * i) / n, 0.32, 0], 0.0065, h - 0.36, { sides: 16 });
+    k.tube("metal", [[-w / 2 + 0.015, 0.32, 0], [w / 2 - 0.015, 0.32, 0]], 0.009);
+  },
+  none() {},
+};
+
+export function bed(k, o, p) {
+  const { w, d, h } = o;
+  const kind = p.head ?? "soft";
+  const soft = ["soft", "channels", "tiles", "tufted", "wings"].includes(kind);
+  const thick = kind === "none" ? 0 : soft ? 0.09 : 0.035;
+  const rail = p.podium ? 0.24 : 0.3;
+  const from = p.podium ? 0.05 : 0.11;
+  const slot = soft && !p.woodRail ? "main" : kind === "metal" ? "metal" : "legs";
+  k.at([0, 0, -d / 2 + thick / 2], () => HEADBOARDS[kind](k, w - (kind === "wings" ? 0.13 : 0), h));
+  const length = d - thick;
+  const zc = thick / 2;
+  if (slot === "main") {
+    k.cushion("main", [0, from, zc], [w, rail - from, length], { r: 0.026, puff: [0.003, 0, 0.003], cells: 20 });
+  } else if (slot === "metal") {
+    for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.015), 0.25, zc], [0.03, 0.045, length], 0.004);
+    k.box("metal", [0, 0.25, d / 2 - 0.015], [w, 0.045, 0.03], 0.004);
+  } else {
+    for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.014), rail - 0.17, zc], [0.028, 0.17, length], 0.004, { grain: "z" });
+    k.box("legs", [0, rail - 0.17, d / 2 - 0.014], [w, 0.17, 0.028], 0.004, { grain: "x" });
+  }
+  if (p.podium) k.box("dark", [0, 0, 0.0], [w - 0.24, 0.05, d - 0.24], 0.004);
+  else k.legs(w, d, (x, z) => (slot === "metal" ? k.cyl("metal", [0, 0, 0], 0.014, 0.26) : k.box("legs", [0, 0, 0], [0.05, from + 0.05, 0.05], 0.005)), 0.05);
+  if (p.storage)
+    k.moves({ kind: "slide", shift: [0, 0, 0.5] }, [0, 0.08, d / 2 - 0.004], () => {
+      k.box(slot, [0, 0, 0], [w - 0.12, 0.2, 0.016], 0.003, { grain: "x" });
+    });
+  if (p.canopy) {
+    const y = p.canopy;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), 0, z * (d / 2 - 0.025)], [0.05, y, 0.05], 0.004, { grain: "y" });
+    for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), y - 0.05, 0], [0.05, 0.05, d - 0.1], 0.004);
+    for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
+  }
+  bedding(k, w - (slot === "main" ? 0.08 : 0.07), length - 0.08, rail - 0.05, { z: zc, thick: p.mattress ?? 0.22 });
+}
+
+export function bunk(k, o) {
+  const { w, d, h } = o;
+  for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.03), 0, z * (d / 2 - 0.03)], [0.06, h, 0.06], 0.006, { steps: 3, grain: "y" });
+  for (const y of [0.24, h * 0.62]) {
+    for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.03), y, 0], [0.025, 0.13, d - 0.12], 0.004, { grain: "z" });
+    for (const z of [-1, 1]) k.box("legs", [0, y, z * (d / 2 - 0.03)], [w - 0.12, 0.13, 0.025], 0.004, { grain: "x" });
+    bedding(k, w - 0.1, d - 0.1, y + 0.05, { thick: 0.14, plaid: false, pillows: 1 });
+  }
+  for (const y of [h - 0.08, h - 0.22]) {
+    k.box("legs", [w / 2 - 0.03, y, 0.18], [0.022, 0.07, d - 0.48], 0.004, { grain: "z" });
+    k.box("legs", [-w / 2 + 0.03, y, 0], [0.022, 0.07, d - 0.12], 0.004, { grain: "z" });
+  }
+  for (const z of [-0.18, 0.18]) k.box("legs", [w / 2 + 0.015, 0, -d / 2 + 0.24 + z], [0.028, h - 0.1, 0.05], 0.004, { grain: "y" });
+  for (let i = 1; i < 6; i++) k.cyl("legs", [w / 2 + 0.015, (h - 0.2) * (i / 6), -d / 2 + 0.06], 0.015, 0.36, { turn: [90, 0, 0] });
+}
+
+export function crib(k, o) {
+  const { w, d, h } = o;
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.02), 0, z * (d / 2 - 0.02)], [0.04, h, 0.04], 0.008, { steps: 3, grain: "y" });
+    for (const y of [0.24, h - 0.045]) k.box("legs", [x * (w / 2 - 0.02), y, 0], [0.022, 0.045, d - 0.08], 0.008, { steps: 3, grain: "z" });
+    const n = Math.round(d / 0.075);
+    for (let i = 1; i < n; i++) k.cyl("legs", [x * (w / 2 - 0.02), 0.26, -d / 2 + (d * i) / n], 0.0068, h - 0.29, { sides: 16 });
+  }
+  for (const z of [-1, 1]) {
+    for (const y of [0.24, h - 0.045]) k.box("legs", [0, y, z * (d / 2 - 0.02)], [w - 0.08, 0.045, 0.022], 0.008, { steps: 3, grain: "x" });
+    const n = Math.round(w / 0.075);
+    for (let i = 1; i < n; i++) k.cyl("legs", [-w / 2 + (w * i) / n, 0.26, z * (d / 2 - 0.02)], 0.0068, h - 0.29, { sides: 16 });
+  }
+  k.cushion("sheet", [0, 0.3, 0], [w - 0.07, 0.11, d - 0.07], { r: 0.03, puff: [0, 0.008, 0] });
+  k.cushion("accent", [0, 0.41, d * 0.12], [w - 0.12, 0.035, d * 0.56], { r: 0.016, puff: [0, 0.014, 0], wrinkle: 0.004 });
+  k.cushion("accent2", [0, 0.4, -d * 0.34], [w * 0.6, 0.06, 0.24], { r: 0.028, puff: [0, 0.02, 0] });
+}
+
+/** Диван-кушетка с одеялом, низкая тахта. */
+export function daybed(k, o) {
+  const { w, d, h } = o;
+  k.box("legs", [0, 0.2, 0], [w, 0.07, d], 0.006, { grain: "x" });
+  k.legs(
+    w,
+    d,
+    (x, z) =>
+      k.at(
+        [0, 0, 0],
+        () =>
+          k.lathe("legs", [0, 0, 0], [[0, 0], [0.013, 0], [0.024, 0.21], [0, 0.21]], { sides: 28 }),
+        { rx: -z * 7, rz: x * 7 },
+      ),
+    0.12,
+  );
+  k.cushion("main", [0, 0.27, 0], [w - 0.02, 0.17, d - 0.02], { r: 0.045, puff: [0.003, 0.02, 0.003], cells: 28 });
+  for (const s of [-1, 1]) k.cyl("main", [s * (w / 2 - 0.11), 0.53, -d / 2 + 0.06], 0.095, d - 0.12, { turn: [90, 0, 0], bevel: 0.02 });
+  k.at(
+    [0, 0.44, -d / 2 + 0.1],
+    () => {
+      for (const x of [-0.5, 0, 0.5]) k.cushion("main", [x * w * 0.56, 0, 0], [w * 0.27, h - 0.46, 0.15], { r: 0.055, puff: [0.006, 0.01, 0.045] });
+    },
+    { rx: -12 },
+  );
+}
+
+export function changing(k, o) {
+  k.box("main", [0, 0.86, 0], [o.w, 0.018, o.d], 0.002);
+  for (const x of [-1, 1]) k.box("main", [x * (o.w / 2 - 0.009), 0, 0], [0.018, o.h, o.d], 0.004);
+  k.box("main", [0, 0.87, -o.d / 2 + 0.009], [o.w - 0.036, o.h - 0.87, 0.018], 0.003);
+  for (const y of [0.1, 0.45]) k.box("main", [0, y, 0], [o.w - 0.036, 0.018, o.d - 0.01], 0.001);
+  k.slab("accent", [0, 0.878, 0.01], roundedRect(o.w - 0.08, o.d - 0.08, 0.06), 0.05, { r: 0.022, steps: 6 });
+  for (const s of [-1, 1]) k.cushion("sheet", [s * o.w * 0.2, 0.468, 0], [o.w * 0.34, 0.16, o.d * 0.6], { r: 0.04, puff: [0.004, 0.01, 0.004] });
+}

@@ -193,8 +193,7 @@
   box-shadow: var(--shadow-2);
   pointer-events: auto;
 }
-.scene-bar button,
-.walk-pad button {
+.scene-bar button {
   display: grid;
   place-items: center;
   width: var(--control);
@@ -204,8 +203,7 @@
   background: none;
   color: var(--ink-2);
 }
-.scene-bar button:active,
-.walk-pad button:active {
+.scene-bar button:active {
   background: var(--surface-3);
 }
 .scene-bar [aria-pressed="true"],
@@ -226,21 +224,6 @@
 .light-panel__range label {
   color: var(--ink-2);
   font-size: var(--text-s);
-}
-.walk-pad {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  display: grid;
-  grid-template-columns: repeat(3, var(--control));
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-}
-.walk-pad button {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
 }
 .hint-chip {
   width: max-content;
@@ -268,7 +251,6 @@
 
 @media (hover: hover) {
   .zoom button:hover,
-  .walk-pad button:hover,
   .scene-bar button:hover:not([aria-pressed="true"], [aria-expanded="true"]) {
     background: var(--surface-2);
   }

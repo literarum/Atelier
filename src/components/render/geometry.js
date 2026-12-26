@@ -1,0 +1,365 @@
+/** Детали мебели: у каждой настоящие скругления и развёртка в метрах, поэтому текстуры ложатся в натуральную величину. */
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from "../../../vendor/three.js";
+
+const TAU = Math.PI * 2;
+const AXES = { x: 0, y: 1, z: 2 };
+
+/** Собирает геометрию из сетки точек; одинаковые точки сливаются, чтобы нормали были гладкими. */
+class Surface {
+  constructor() {
+    Object.assign(this, { points: [], normals: [], uvs: [], index: [] });
+  }
+  vertex(p, n, uv) {
+    this.points.push(p[0], p[1], p[2]);
+    this.normals.push(n[0], n[1], n[2]);
+    this.uvs.push(uv[0], uv[1]);
+    return this.points.length / 3 - 1;
+  }
+  grid(rows, cols, at, flip = false) {
+    const first = this.points.length / 3;
+    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) this.vertex(...at(i / rows, j / cols));
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const a = first + i * (cols + 1) + j;
+        const [b, c, d] = [a + 1, a + cols + 1, a + cols + 2];
+        this.index.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+      }
+    }
+  }
+  build() {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(this.points, 3));
+    g.setAttribute("normal", new Float32BufferAttribute(this.normals, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(this.uvs, 2));
+    g.setIndex(this.index);
+    return g;
+  }
+}
+
+/** Гладкие нормали по совпадающим точкам: нужны формам, для которых нет точной формулы. */
+function smoothNormals(g) {
+  const p = g.attributes.position;
+  const sums = new Map();
+  const keys = Array.from({ length: p.count }, (_, i) => `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`);
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  for (let i = 0; i < g.index.count; i += 3) {
+    const ids = [0, 1, 2].map((k) => g.index.getX(i + k));
+    [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ids[k]));
+    c.sub(a);
+    b.sub(a).cross(c);
+    for (const id of ids) {
+      const sum = sums.get(keys[id]) ?? new Vector3();
+      sums.set(keys[id], sum.add(b));
+    }
+  }
+  const n = g.attributes.normal;
+  keys.forEach((key, i) => {
+    a.copy(sums.get(key) ?? c.set(0, 1, 0)).normalize();
+    n.setXYZ(i, a.x, a.y, a.z);
+  });
+  return g;
+}
+
+/** Шесть граней: ось нормали, знак, оси развёртки. */
+const FACES = [["x", 1], ["x", -1], ["y", 1], ["y", -1], ["z", 1], ["z", -1]].map(([axis, sign]) => {
+  const n = AXES[axis];
+  return { n, sign, a: (n + 1) % 3, b: (n + 2) % 3 };
+});
+
+/** Развёртка грани: u идёт вдоль волокон, если они лежат в плоскости грани. */
+function faceUv(p, n, grain) {
+  const others = [0, 1, 2].filter((k) => k !== n);
+  const along = others.includes(grain) ? grain : others[0];
+  return [p[along], p[others.find((k) => k !== along)]];
+}
+const longest = (size) => size.indexOf(Math.max(...size));
+
+/** Брусок с фаской радиуса r: середина грани остаётся плоской, дополнительные точки только на скруглениях. */
+export function roundedBox(w, h, d, r = 0.003, { steps = 2, grain } = {}) {
+  const size = [w, h, d];
+  const radius = Math.max(0.0002, Math.min(r, w / 2, h / 2, d / 2));
+  const g = grain === undefined ? longest(size) : AXES[grain];
+  const s = new Surface();
+  const line = (length) => {
+    const inner = length / 2 - radius;
+    const arc = Array.from({ length: steps + 1 }, (_, i) => (i * Math.PI) / 4 / steps);
+    return [...arc.toReversed().map((t) => [-inner, -t]), ...arc.map((t) => [inner, t])];
+  };
+  for (const { n, sign, a, b } of FACES) {
+    const [la, lb] = [line(size[a]), line(size[b])];
+    s.grid(la.length - 1, lb.length - 1, (i, j) => {
+      const [ca, ta] = la[Math.round(i * (la.length - 1))];
+      const [cb, tb] = lb[Math.round(j * (lb.length - 1))];
+      const normal = [0, 0, 0];
+      normal[a] = Math.tan(ta);
+      normal[b] = Math.tan(tb);
+      normal[n] = sign;
+      const k = 1 / Math.hypot(...normal);
+      const p = [0, 0, 0];
+      p[n] = sign * (size[n] / 2 - radius);
+      p[a] = ca;
+      p[b] = cb;
+      const unit = normal.map((v) => v * k);
+      const at = p.map((v, q) => v + unit[q] * radius);
+      return [at, unit, faceUv(at, n, g)];
+    }, sign > 0);
+  }
+  return s.build();
+}
+
+const noise = (x, y, z) => Math.sin(x * 21 + z * 9) * Math.cos(y * 17 - z * 13) * 0.5 + Math.sin(x * 9 - y * 11 + z * 23) * 0.5;
+/** Мягкая подушка: набивка выгибает грани, ткань слегка морщит. puff — выпуклость каждой пары граней. */
+export function cushion(w, h, d, { r = 0.05, puff = [0.015, 0.035, 0.015], wrinkle = 0.0016, cells = 16 } = {}) {
+  const size = [w, h, d];
+  const radius = Math.min(r, w / 2.05, h / 2.05, d / 2.05);
+  const s = new Surface();
+  for (const { n, sign, a, b } of FACES) {
+    const count = (k) => Math.max(6, Math.min(cells, Math.round(size[k] / 0.035)));
+    // Точки сгущаются к краям, где кривизна больше.
+    const spread = (t) => Math.sin((t - 0.5) * Math.PI * 0.94) / Math.sin(Math.PI * 0.47) / 2;
+    s.grid(count(a), count(b), (i, j) => {
+      const p = [0, 0, 0];
+      p[n] = (sign * size[n]) / 2;
+      p[a] = spread(i) * size[a];
+      p[b] = spread(j) * size[b];
+      const core = p.map((v, k) => Math.max(-size[k] / 2 + radius, Math.min(size[k] / 2 - radius, v)));
+      const out = p.map((v, k) => v - core[k]);
+      const k = radius / Math.hypot(...out);
+      const at = core.map((v, q) => v + out[q] * k);
+      const swell = [0, 1, 2].map((q) => {
+        const others = [0, 1, 2].filter((o) => o !== q);
+        return others.reduce((m, o) => m * Math.max(0, 1 - (Math.abs(at[o]) / (size[o] / 2)) ** 2.4), 1) * puff[q] * Math.sign(at[q]);
+      });
+      const wave = wrinkle * noise(at[0], at[1], at[2]);
+      const done = at.map((v, q) => v + swell[q] + (q === n ? sign * wave : 0));
+      return [done, [0, 0, 1], faceUv(done, n, 0)];
+    }, sign > 0);
+  }
+  return smoothNormals(s.build());
+}
+
+/** Тело вращения. points — точки [радиус, высота] снизу вверх; smooth — на сколько частей сгладить каждое звено. */
+export function lathe(points, { sides = 40, sx = 1, sz = 1, smooth = 0 } = {}) {
+  const profile = smooth ? curve(points, smooth) : points;
+  const s = new Surface();
+  let run = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const [r0, y0] = profile[i - 1];
+    const [r1, y1] = profile[i];
+    const length = Math.hypot(r1 - r0, y1 - y0);
+    if (length < 1e-6) continue;
+    const slope = [(y1 - y0) / length, (r0 - r1) / length];
+    // Соседние звенья под малым углом сглаживаются: профиль ножки выглядит точёным, а кромка — острой.
+    const blend = (k) => {
+      const [a, b, c] = [profile[k - 1], profile[k], profile[k + 1]];
+      if (!a || !c) return slope;
+      const [n1, n2] = [[a, b], [b, c]].map(([p, q]) => {
+        const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        return [(q[1] - p[1]) / l, (p[0] - q[0]) / l];
+      });
+      const dot = n1[0] * n2[0] + n1[1] * n2[1];
+      if (dot < 0.72) return slope;
+      const l = Math.hypot(n1[0] + n2[0], n1[1] + n2[1]);
+      return [(n1[0] + n2[0]) / l, (n1[1] + n2[1]) / l];
+    };
+    const [low, high] = [blend(i - 1), blend(i)];
+    const width = Math.max(r0, r1, 0.004);
+    // Плоские участки — донца и крышки — получают прямую развёртку, иначе рисунок сходится лучами в центре.
+    const flat = Math.abs(r1 - r0) > Math.abs(y1 - y0) * 1.6;
+    s.grid(1, sides, (t, u) => {
+      const angle = u * TAU;
+      const [c, z] = [Math.cos(angle), Math.sin(angle)];
+      const r = t ? r1 : r0;
+      const n = t ? high : low;
+      const l = Math.hypot((n[0] * c) / sx, n[1], (n[0] * z) / sz) || 1;
+      return [[r * c * sx, t ? y1 : y0, r * z * sz], [(n[0] * c) / sx / l, n[1] / l, (n[0] * z) / sz / l], flat ? [r * c * sx, r * z * sz] : [run + t * length, angle * width]];
+    }, true);
+    run += length;
+  }
+  return s.build();
+}
+export const cylinder = (r, h, { top = r, bevel = 0.002, sides = 40, ...rest } = {}) => {
+  const b = Math.min(bevel, h / 2, Math.max(r, top) * 0.9);
+  return lathe([[0, 0], [Math.max(0, r - b), 0], [r - b * 0.29, b * 0.29], [r, b], [top, h - b], [top - b * 0.29, h - b * 0.29], [Math.max(0, top - b), h], [0, h]], { sides, ...rest });
+};
+export function sphere(rx, ry = rx, rz = rx, { from = 0, to = 1, sides = 40, rows = 24 } = {}) {
+  const s = new Surface();
+  s.grid(rows, sides, (t, u) => {
+    const polar = Math.PI * (1 - (from + (to - from) * t));
+    const angle = u * TAU;
+    const n = [Math.sin(polar) * Math.cos(angle), Math.cos(polar), Math.sin(polar) * Math.sin(angle)];
+    const e = [n[0] / rx, n[1] / ry, n[2] / rz];
+    const l = Math.hypot(...e);
+    return [[n[0] * rx, n[1] * ry, n[2] * rz], e.map((v) => v / l), [polar * ry, angle * rx]];
+  }, true);
+  return s.build();
+}
+
+/** Кривая Катмулла — Рома через заданные точки. */
+export function curve(points, steps = 10, closed = false) {
+  const n = points.length;
+  const at = (i) => (closed ? points[(i + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
+  const out = [];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      out.push(p1.map((_, q) => 0.5 * (2 * p1[q] + (p2[q] - p0[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t * t + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * t ** 3)));
+    }
+  }
+  if (!closed) out.push(points.at(-1));
+  return out;
+}
+/** Труба вдоль ломаной. radius — число или функция доли длины; flat — сплющивание сечения. */
+export function tube(path, radius, { sides = 14, closed = false, flat = 1, caps = true } = {}) {
+  const points = path.map((p) => new Vector3(...p));
+  const n = points.length;
+  const size = typeof radius === "function" ? radius : () => radius;
+  const tangents = points.map((p, i) => {
+    const before = closed ? points[(i - 1 + n) % n] : points[Math.max(0, i - 1)];
+    const after = closed ? points[(i + 1) % n] : points[Math.min(n - 1, i + 1)];
+    return after.clone().sub(before).normalize();
+  });
+  const up = Math.abs(tangents[0].y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+  let normal = up.sub(tangents[0].clone().multiplyScalar(up.dot(tangents[0]))).normalize();
+  const rings = points.map((p, i) => {
+    normal = normal.clone().sub(tangents[i].clone().multiplyScalar(normal.dot(tangents[i]))).normalize();
+    return { p, normal, side: tangents[i].clone().cross(normal) };
+  });
+  const s = new Surface();
+  let run = 0;
+  const lengths = rings.map((ring, i) => (run += i ? ring.p.distanceTo(rings[i - 1].p) : 0));
+  if (closed) lengths.push(run + rings[0].p.distanceTo(rings.at(-1).p));
+  const total = closed ? n : n - 1;
+  const point = (t, u) => {
+    const i = Math.round(t * total);
+    const ring = rings[i % n];
+    const angle = u * TAU;
+    const [c, z] = [Math.cos(angle), Math.sin(angle)];
+    const r = size(i / total);
+    const dir = ring.normal.clone().multiplyScalar(c).add(ring.side.clone().multiplyScalar(z));
+    const at = ring.p.clone().add(ring.normal.clone().multiplyScalar(c * r * flat)).add(ring.side.clone().multiplyScalar(z * r));
+    return [at.toArray(), dir.toArray(), [lengths[i], angle * r]];
+  };
+  s.grid(total, sides, point);
+  if (caps && !closed) {
+    for (const end of [0, 1]) {
+      const n0 = tangents[end ? n - 1 : 0].clone().multiplyScalar(end ? 1 : -1).toArray();
+      const middle = points[end ? n - 1 : 0].toArray();
+      const centre = s.vertex(middle, n0, [0, 0]);
+      const first = s.points.length / 3;
+      for (let k = 0; k <= sides; k++) s.vertex(point(end, k / sides)[0], n0, [0, 0]);
+      for (let k = 0; k < sides; k++) s.index.push(...(end ? [centre, first + k, first + k + 1] : [centre, first + k + 1, first + k]));
+    }
+  }
+  return s.build();
+}
+/** Скруглённая ломаная: прямые участки с дугами в углах — так гнут металлическую трубу. */
+export function bentPath(points, r = 0.04, steps = 7) {
+  const out = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]].map((p) => new Vector3(...p));
+    const [u, v] = [a.sub(b), c.sub(b)];
+    const k = Math.min(r, u.length() * 0.49, v.length() * 0.49);
+    const [p, q] = [b.clone().add(u.normalize().multiplyScalar(k)), b.clone().add(v.normalize().multiplyScalar(k))];
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      out.push(p.clone().multiplyScalar((1 - t) ** 2).add(b.clone().multiplyScalar(2 * t * (1 - t))).add(q.clone().multiplyScalar(t * t)).toArray());
+    }
+  }
+  return [...out, points.at(-1)];
+}
+
+/** Плита произвольного выпуклого или звёздчатого контура (план x, z) со скруглённой кромкой. */
+export function slab(outline, h, { r = 0.003, steps = 3, centre } = {}) {
+  const n = outline.length;
+  const mid = centre ?? outline.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n], [0, 0]);
+  const area = outline.reduce((sum, [x, z], i) => sum + x * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * z, 0);
+  const ring = area > 0 ? outline : outline.toReversed();
+  const normals = ring.map((_, i) => {
+    const [a, b, c] = [ring[(i - 1 + n) % n], ring[i], ring[(i + 1) % n]];
+    const [n1, n2] = [[b[1] - a[1], a[0] - b[0]], [c[1] - b[1], b[0] - c[0]]].map((v) => {
+      const l = Math.hypot(...v) || 1;
+      return [v[0] / l, v[1] / l];
+    });
+    const l = Math.hypot(n1[0] + n2[0], n1[1] + n2[1]) || 1;
+    return [(n1[0] + n2[0]) / l, (n1[1] + n2[1]) / l];
+  });
+  const edge = Math.min(r, h / 2);
+  const levels = [];
+  for (let i = 0; i <= steps; i++) levels.push([edge * (1 - Math.sin((i / steps) * Math.PI / 2)), edge * (1 - Math.cos((i / steps) * Math.PI / 2)), -Math.cos((i / steps) * Math.PI / 2)]);
+  for (let i = 0; i <= steps; i++) levels.push([edge * (1 - Math.cos((i / steps) * Math.PI / 2)), h - edge + edge * Math.sin((i / steps) * Math.PI / 2), Math.sin((i / steps) * Math.PI / 2)]);
+  const s = new Surface();
+  const lengths = [0];
+  for (let i = 1; i <= n; i++) lengths.push(lengths[i - 1] + Math.hypot(ring[i % n][0] - ring[i - 1][0], ring[i % n][1] - ring[i - 1][1]));
+  s.grid(levels.length - 1, n, (t, u) => {
+    const [inset, y, tilt] = levels[Math.round(t * (levels.length - 1))];
+    const i = Math.round(u * n) % n;
+    const flat = Math.sqrt(Math.max(0, 1 - tilt * tilt));
+    return [[ring[i][0] - normals[i][0] * inset, y, ring[i][1] - normals[i][1] * inset], [normals[i][0] * flat, tilt, normals[i][1] * flat], [lengths[Math.round(u * n)], y]];
+  }, true);
+  for (const top of [0, 1]) {
+    const normal = [0, top ? 1 : -1, 0];
+    const c = s.vertex([mid[0], top ? h : 0, mid[1]], normal, [mid[0], mid[1]]);
+    const first = s.points.length / 3;
+    ring.forEach(([x, z], i) => {
+      const p = [x - normals[i][0] * edge, z - normals[i][1] * edge];
+      s.vertex([p[0], top ? h : 0, p[1]], normal, p);
+    });
+    for (let i = 0; i < n; i++) s.index.push(...(top ? [c, first + ((i + 1) % n), first + i] : [c, first + i, first + ((i + 1) % n)]));
+  }
+  return s.build();
+}
+export const ellipse = (rx, rz = rx, sides = 72, power = 2) => Array.from({ length: sides }, (_, i) => {
+  const a = (i / sides) * TAU;
+  const f = (v) => Math.sign(v) * Math.abs(v) ** (2 / power);
+  return [rx * f(Math.cos(a)), rz * f(Math.sin(a))];
+});
+export function roundedRect(w, d, r, steps = 10) {
+  const k = Math.min(r, w / 2, d / 2);
+  return [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([x, z, q]) => Array.from({ length: steps + 1 }, (_, i) => {
+    const a = ((q + i / steps) * Math.PI) / 2;
+    return [x * (w / 2 - k) + k * Math.cos(a), z * (d / 2 - k) + k * Math.sin(a)];
+  }));
+}
+/** Произвольная гладкая поверхность: f(u, v) → точка. Обе стороны видны благодаря двусторонней ткани. */
+export function sheet(f, rows = 24, cols = 24, scale = [1, 1]) {
+  const s = new Surface();
+  s.grid(rows, cols, (u, v) => [f(u, v), [0, 1, 0], [u * scale[0], v * scale[1]]]);
+  return smoothNormals(s.build());
+}
+
+/** Все детали приводятся к одному набору данных и сливаются: один материал — один вызов отрисовки. */
+export function merge(parts) {
+  const count = parts.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0);
+  const total = parts.reduce((sum, { geometry }) => sum + geometry.index.count, 0);
+  const [position, normal, uv] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 2)];
+  const index = count > 65535 ? new Uint32Array(total) : new Uint16Array(total);
+  const v = new Vector3();
+  const turn = new Matrix4();
+  let [base, at] = [0, 0];
+  for (const { geometry, matrix, shift } of parts) {
+    const { position: p, normal: n, uv: t } = geometry.attributes;
+    turn.copy(matrix).setPosition(0, 0, 0);
+    const mirrored = matrix.determinant() < 0;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(matrix).toArray(position, (base + i) * 3);
+      v.fromBufferAttribute(n, i).applyMatrix4(turn).normalize().toArray(normal, (base + i) * 3);
+      uv[(base + i) * 2] = t.getX(i) + shift[0];
+      uv[(base + i) * 2 + 1] = t.getY(i) + shift[1];
+    }
+    for (let i = 0; i < geometry.index.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => base + geometry.index.getX(i + k));
+      index.set(mirrored ? [a, c, b] : [a, b, c], at + i);
+    }
+    base += p.count;
+    at += geometry.index.count;
+    geometry.dispose();
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(position, 3));
+  g.setAttribute("normal", new Float32BufferAttribute(normal, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.setIndex(new BufferAttribute(index, 1));
+  return g;
+}

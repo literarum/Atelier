@@ -4,7 +4,7 @@ export const round = (x, digits = 3) => Math.round(x * 10 ** digits) / 10 ** dig
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const deep = (value) => structuredClone(value);
 export const finite = (x) => typeof x === "number" && Number.isFinite(x);
-export const sum = (items, pick) => items.reduce((total, item) => total + pick(item), 0);
+export const sum = (items, pick = (value) => value) => items.reduce((total, item) => total + pick(item), 0);
 export const isHexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
 /** randomUUID доступен только в secure context, поэтому нужен запасной вариант. */
@@ -48,4 +48,9 @@ export const shade = (hex, mult = 1) =>
 export function mixColor(from, to, share) {
   const [a, b] = [hexToRgb(from), hexToRgb(to)];
   return "#" + a.map((c, i) => Math.round((c + (b[i] - c) * share) * 255).toString(16).padStart(2, "0")).join("");
+}
+/** Воспринимаемая светлота цвета от 0 до 1. */
+export function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

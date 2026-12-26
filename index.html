@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="assets/styles/components/controls.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
+  <link rel="stylesheet" href="assets/styles/components/walk.css">
   <link rel="stylesheet" href="assets/styles/components/overlays.css">
   <link rel="stylesheet" href="assets/styles/components/dialogs.css">
   <!-- modulepreload:start (список обновляет npm run preload) -->
@@ -145,20 +146,57 @@
   <link rel="modulepreload" href="src/components/scene/light-panel.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-view.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/engine.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="vendor/three.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/material-library.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/surfaces.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/surfaces/soft.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/surfaces/tones.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/surfaces/stone.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/surfaces/wood.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/material-patch.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/texture-baker.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/surface-shader.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/stage.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/scene-walls.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/furnish.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/cabinet-options.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/data/point-models.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/services/cabinet-auto.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/appliances.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/bath.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/beds.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/cabinet.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/services/cabinet.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/decor.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/home.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/kitchen.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/lights.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/tables.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/tech.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/openings.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/fallback-view.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/lighting.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/math3d.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/orbit-camera.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-mesh.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/furniture-models.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/furniture-models-more.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/mesh-builder.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/scene-walls.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/scene-picking.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/software-renderer.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/orbit-camera.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/scene-picking.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/walk-mode.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-camera.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-controls.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/webgl-renderer.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/shaders.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/walk-hud.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/pages/shortcuts.js">
   <link rel="modulepreload" href="src/pages/underlay-controller.js">
   <!-- modulepreload:end -->
@@ -229,7 +267,7 @@
       </section>
       <section class="viewport viewport--scene" aria-label="Трёхмерный вид">
         <canvas id="sceneCanvas" class="viewport__canvas" tabindex="0" role="application" aria-label="Трёхмерная модель квартиры" aria-describedby="sceneHelp"></canvas>
-        <p id="sceneHelp" class="visually-hidden">Стрелки вращают камеру, со Shift — сдвигают, плюс и минус меняют масштаб, ноль возвращает исходный вид. На прогулке стрелки вверх и вниз ведут вперёд и назад, влево и вправо поворачивают.</p>
+        <p id="sceneHelp" class="visually-hidden">Стрелки вращают камеру, со Shift — сдвигают, плюс и минус меняют масштаб, ноль возвращает исходный вид. Выбранный предмет можно перетащить. На прогулке стрелки вверх и вниз ведут вперёд и назад, влево и вправо поворачивают, E открывает двери и включает светильники, Enter показывает свойства, цифры переносят в помещения.</p>
         <div class="scene-top">
           <div class="scene-bar" role="group" aria-label="Ракурсы и свет">
           <button type="button" data-angle="corner" aria-label="Общий вид" title="Общий вид"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#view-corner"></use></svg></button>
@@ -241,18 +279,37 @@
           <div class="light-panel" id="lightPanel" hidden></div>
           <p class="hint-chip" id="sceneStatus" role="status" hidden></p>
         </div>
-        <div class="walk-pad" id="walkPad" role="group" aria-label="Движение на прогулке" hidden>
-          <button type="button" data-move="turnLeft" aria-label="Повернуться налево"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#turn-left"></use></svg></button>
-          <button type="button" data-move="forward" aria-label="Вперёд"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-up"></use></svg></button>
-          <button type="button" data-move="turnRight" aria-label="Повернуться направо"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#turn-right"></use></svg></button>
-          <button type="button" data-move="left" aria-label="Шаг влево"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-left"></use></svg></button>
-          <button type="button" data-move="back" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-down"></use></svg></button>
-          <button type="button" data-move="right" aria-label="Шаг вправо"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-right"></use></svg></button>
+        <div class="walk-hud" id="walkHud" hidden>
+          <span class="walk-aim" aria-hidden="true"></span>
+          <div class="walk-prompt" id="walkPrompt" hidden>
+            <button type="button" id="walkUse"><kbd>E</kbd><span></span></button>
+            <button type="button" id="walkPick"><kbd>Enter</kbd><span>Свойства</span></button>
+          </div>
+          <div class="walk-pad" id="walkPad" role="group" aria-label="Движение на прогулке">
+            <button type="button" data-move="turnLeft" aria-label="Повернуться налево"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#turn-left"></use></svg></button>
+            <button type="button" data-move="forward" aria-label="Вперёд"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-up"></use></svg></button>
+            <button type="button" data-move="turnRight" aria-label="Повернуться направо"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#turn-right"></use></svg></button>
+            <button type="button" data-move="left" aria-label="Шаг влево"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-left"></use></svg></button>
+            <button type="button" data-move="back" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-down"></use></svg></button>
+            <button type="button" data-move="right" aria-label="Шаг вправо"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#arrow-right"></use></svg></button>
+          </div>
+          <div class="walk-stick" id="walkStick" role="img" aria-label="Джойстик: ведите пальцем, чтобы идти"><span></span></div>
+          <canvas class="walk-map" id="walkMap" role="img" aria-label="Мини-карта"></canvas>
+          <div class="walk-tools" role="group" aria-label="Прогулка">
+            <button type="button" id="walkLock" aria-pressed="false" aria-label="Осматриваться мышью без нажатия (F)" title="Осматриваться мышью без нажатия (F)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#mouse"></use></svg></button>
+            <button type="button" id="walkPhoto" aria-label="Снимок в высоком качестве (P)" title="Снимок в высоком качестве (P)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#camera"></use></svg></button>
+            <button type="button" id="walkSettingsToggle" aria-expanded="false" aria-controls="walkSettings" aria-label="Настройки прогулки и клавиши" title="Настройки прогулки и клавиши"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#sliders"></use></svg></button>
+          </div>
+          <div class="walk-settings" id="walkSettings" role="region" aria-label="Настройки прогулки" hidden></div>
         </div>
-        <div class="zoom" role="group" aria-label="Масштаб 3D">
+        <div class="zoom" id="sceneZoom" role="group" aria-label="Масштаб 3D">
           <button type="button" data-command="sceneZoomIn" aria-label="Приблизить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg></button>
           <button type="button" data-command="sceneZoomOut" aria-label="Отдалить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#minus"></use></svg></button>
           <button type="button" data-command="sceneFit" aria-label="Вернуть камеру"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#fit"></use></svg></button>
+        </div>
+        <div class="scene-loader" id="sceneLoader" data-state="idle" role="status">
+          <p id="sceneLoaderText">Готовлю 3D</p>
+          <progress id="sceneProgress" max="1" value="0" aria-labelledby="sceneLoaderText"></progress>
         </div>
       </section>
     </div>
@@ -313,6 +370,7 @@
         </div>
         <h3 class="label">Оформление</h3>
         <div class="field"><label for="themeSelect">Тема</label><select id="themeSelect"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+        <div class="field"><label for="qualitySelect">Качество 3D</label><select id="qualitySelect"><option value="auto">Подобрать по устройству</option><option value="high">Высокое</option><option value="mid">Среднее</option><option value="low">Быстрое</option></select></div>
         <button type="button" class="btn" data-command="help"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Как работать с планом</span></button>
         <button type="button" class="btn" data-command="onboarding"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg><span>Показать знакомство</span></button>
       </div>

@@ -1,0 +1,394 @@
+/** Движок 3D: собирает сцену, свет и кадр. Рисует только когда есть что показать, а в покое доводит картинку до фотографической. */
+import {
+  Color,
+  DirectionalLight,
+  HalfFloatType,
+  NoToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Plane,
+  PointLight,
+  Raycaster,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGLRenderTarget,
+  WebGLRenderer,
+} from "../../../vendor/three.js";
+import { clamp } from "../../core/utils.js";
+import { sunPosition } from "../../services/sun.js";
+import { MaterialLibrary } from "./material-library.js";
+import { Pipeline } from "./pipeline.js";
+import { Baker, aim } from "./room-light.js";
+import { Sky, skyState } from "./sky.js";
+import { Stage } from "./stage.js";
+
+export const TIERS = Object.freeze({
+  high: { texture: 1024, large: 2048, keep: 90, shadow: 4096, lamps: 4, lampShadow: 512, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
+  mid: { texture: 512, large: 1024, keep: 60, shadow: 2048, lamps: 2, lampShadow: 256, samples: 4, occlusion: true, bloom: true, still: 20, pixels: 1.8e6, ratio: 1.75, reflect: 128, mirror: 0.6, budget: 12 },
+  low: { texture: 256, large: 512, keep: 40, shadow: 1024, lamps: 0, lampShadow: 0, samples: 0, occlusion: false, bloom: false, still: 0, pixels: 7e5, ratio: 1, reflect: 64, mirror: 0, budget: 40 },
+});
+const SUN = 24;
+/** Лампы в сцене ярче, чем по отношению к солнцу в жизни: глаз привыкает к полумраку, а экран — нет. */
+const LAMP = 1 / (4 * Math.PI * 42);
+const STUDIO = [-0.55, 1, 0.42];
+
+/** Уровень качества по видеокарте: программная отрисовка и слабые телефоны получают лёгкий режим. */
+export function detectTier(gl) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return "low";
+  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 || /mali-[gt]?[3-6]\d\b|adreno \(tm\) [3-5]\d\d|powervr|intel.*(hd|uhd) graphics/i.test(name)) return "mid";
+  return matchMedia("(pointer: coarse)").matches ? "mid" : "high";
+}
+/** Цвет лампы по температуре: приближение Таннера Хелланда. */
+export function kelvinColor(k) {
+  const t = k / 100;
+  const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
+  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755;
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
+  const c = new Color().setRGB(...[r, g, b].map((v) => clamp(v / 255, 0, 1)), "srgb");
+  // Баланс белого камеры наполовину компенсирует желтизну ламп.
+  const peak = Math.max(c.r, c.g, c.b);
+  return c.multiplyScalar(1 / peak).lerp(new Color(1, 1, 1), 0.66);
+}
+
+export class Engine {
+  constructor(canvas, { tier = "auto" } = {}) {
+    this.canvas = canvas;
+    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance", stencil: false, depth: false });
+    this.tierName = tier === "auto" ? detectTier(this.renderer.getContext()) : tier;
+    this.tier = TIERS[this.tierName];
+    const { renderer } = this;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.toneMapping = NoToneMapping;
+    renderer.autoClear = false;
+    renderer.debug.checkShaderErrors = false;
+    this.library = new MaterialLibrary(renderer, this.tier);
+    this.sky = new Sky(renderer);
+    this.sky.set(skyState(90, { studio: true }), null);
+    this.stage = new Stage(this.library, this.sky);
+    this.baker = new Baker(renderer, this.sky, { budget: this.tier.budget, reflect: this.tier.reflect });
+    this.pipeline = new Pipeline(renderer, this.tier);
+    this.camera = new PerspectiveCamera(50, 1, 0.03, 400);
+    this.ray = new Raycaster();
+    this.sun = new DirectionalLight(0xffffff, 0);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(this.tier.shadow, this.tier.shadow);
+    Object.assign(this.sun.shadow, { normalBias: 0.012, bias: -0.0002, radius: 2.2 });
+    this.stage.scene.add(this.sun, this.sun.target);
+    this.points = Array.from({ length: this.tier.lamps }, () => {
+      const light = new PointLight(0xffffff, 0, 0, 2);
+      light.castShadow = true;
+      light.shadow.mapSize.set(this.tier.lampShadow, this.tier.lampShadow);
+      Object.assign(light.shadow, { normalBias: 0.02, bias: -0.004, radius: 3 });
+      light.shadow.camera.near = 0.04;
+      light.shadow.camera.far = 14;
+      light.visible = false;
+      this.stage.scene.add(light);
+      return light;
+    });
+    Object.assign(this, { exposure: 1, goal: 1, mode: "", captures: [], lampKey: "", evening: 0, frames: 0 });
+  }
+
+  /** @param view {{cutSides, hidden, ceiling, walking}} */
+  sync(data, view) {
+    const { settings } = data;
+    const real = settings.sun || settings.lamps || view.walking;
+    const look = { ...view, closed: real, sky: view.walking };
+    const { light } = this.stage.sync(data, look);
+    this.data = data;
+    this.view = look;
+    this.#sky(settings, real);
+    this.needsLight ||= light || this.lightKey !== this.currentLight;
+    this.shadowDirty = true;
+    this.pipeline.restart();
+  }
+  #sky(settings, real) {
+    const position = sunPosition(settings);
+    // На прогулке без солнца и ламп за окном спокойный день, а в комнатах включён общий свет.
+    const calm = real && !settings.sun && !settings.lamps;
+    const altitude = settings.sun ? position.altitude : calm ? 34 : settings.lamps ? -12 : 90;
+    const state = skyState(altitude, { studio: !real });
+    const shines = settings.sun && position.altitude > -1;
+    const strength = shines ? clamp((position.altitude + 1) / 14, 0, 1) : 0;
+    const low = 1 - clamp((position.altitude - 3) / 32, 0, 1);
+    this.sky.set(state, settings.sun ? position.direction : [0.3, 0.6, 0.7]);
+    this.stage.scene.environment = this.sky.env;
+    this.stage.scene.environmentIntensity = 1;
+    const direction = real ? position.direction : STUDIO;
+    this.sunState = { direction, color: real ? new Color(1, 0.96 - 0.3 * low, 0.88 - 0.55 * low) : new Color(1, 0.985, 0.96), intensity: real ? SUN * strength ** 1.2 : 1.5 };
+    this.calm = calm;
+    this.dayLight = state.day;
+    this.currentLight = JSON.stringify([real, Math.round(altitude * 4), direction.map((v) => Math.round(v * 200)), settings.lamps, calm]);
+  }
+
+  /** Расставляет лампы: ближайшие к камере — с тенями, остальные светят только в своей комнате. */
+  #lamps() {
+    const { settings } = this.data;
+    const list = settings.lamps ? this.stage.lamps().map((l) => ({ ...l, color: kelvinColor(l.kelvin).multiplyScalar(l.power * LAMP) })) : [];
+    if (this.calm) {
+      for (const room of this.stage.rooms.values()) {
+        const [min, max] = [room.uniforms.boxMin.value, room.uniforms.boxMax.value];
+        const area = (max.x - min.x) * (max.z - min.z);
+        const at = room.uniforms.boxPos.value;
+        list.push({ id: `fill-${room.id}`, fill: true, room, position: [at.x, room.height - 0.12, at.z], down: true, color: new Color(1, 0.985, 0.955).multiplyScalar(1.1 + area * 0.16) });
+      }
+    }
+    this.lampList = list;
+    const eye = this.camera.position;
+    const near = list
+      .filter((l) => !l.fill)
+      .map((l) => ({ l, far: eye.distanceTo(new Vector3(...l.position)) }))
+      .sort((a, b) => a.far - b.far)
+      .slice(0, this.points.length)
+      .map(({ l }) => l);
+    const key = near.map((l) => l.id).join();
+    const chosen = new Set(near);
+    this.points.forEach((light, i) => {
+      const lamp = near[i];
+      light.visible = settings.lamps && list.length > 0;
+      light.intensity = lamp ? 1 : 0;
+      if (!lamp) return;
+      light.position.set(...lamp.position);
+      light.color.copy(lamp.color);
+    });
+    for (const room of [...this.stage.rooms.values(), this.stage.outside]) {
+      room.lamps = list.filter((l) => l.room === room).sort((a, b) => b.power - a.power);
+      room.setLamps(room.uniforms, room.lamps.filter((l) => !chosen.has(l)));
+    }
+    if (key !== this.lampKey) this.shadowDirty = true;
+    this.lampKey = key;
+    this.stage.setGlow(settings.lamps ? 7 : 0, this.view.closed ? 0.9 : 0.5);
+  }
+
+  /** @param pixels предел площади кадра; для снимка он больше обычного */
+  resize(width, height, pixelRatio, pixels = this.tier.pixels) {
+    const limit = pixels > this.tier.pixels ? 4 : this.tier.ratio;
+    const ratio = Math.min(pixelRatio, limit, Math.sqrt(pixels / Math.max(1, width * height)));
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+    const size = this.renderer.getDrawingBufferSize(new Vector2());
+    this.pipeline.resize(size.x, size.y);
+    this.camera.aspect = width / Math.max(1, height);
+  }
+  /** @param pose {{eye, target, fov}} */
+  look({ eye, target, fov, near = 0.05 }) {
+    const { camera } = this;
+    camera.fov = (fov * 180) / Math.PI;
+    camera.near = near;
+    camera.position.set(...eye);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(...target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.pipeline.restart();
+  }
+
+  /** Что ещё не готово, доля 0…1 для индикатора загрузки. */
+  get progress() {
+    const { pending, items } = this.stage;
+    const models = items.size + pending.length ? items.size / (items.size + pending.length) : 1;
+    return models * 0.6 + (this.baker.busy || this.needsLight ? this.baker.progress * 0.35 : 0.35) + (this.captures.length ? 0 : 0.05);
+  }
+  get ready() {
+    return !this.stage.pending.length && !this.needsLight && !this.baker.busy && !this.captures.length;
+  }
+  /** Одна порция работы и один кадр. @returns {boolean} нужен ли следующий кадр */
+  frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0 } = {}) {
+    const { stage, baker, pipeline, tier } = this;
+    const waiting = stage.pending.length;
+    if (waiting) {
+      stage.work(moving ? 6 : 24);
+      this.shadowDirty = true;
+      pipeline.restart();
+      if (!stage.pending.length) this.needsLight = true;
+    }
+    this.#lamps();
+    this.#light(moving);
+    const swinging = stage.animate(seconds);
+    if (swinging || this.wasSwinging) {
+      this.shadowDirty = true;
+      pipeline.restart();
+    }
+    this.wasSwinging = swinging;
+    stage.scene.updateMatrixWorld();
+    const n = pipeline.count;
+    const still = tier.still && !moving && this.ready && !swinging;
+    if (n === 0 || (still && n < tier.still)) {
+      this.#aimSun(n);
+      this.#jitter(n);
+      if (n === 0 || (still && n % 4 === 0)) this.#mirrors();
+      pipeline.add(stage.scene, this.camera, (n * 0.618034) % 1);
+      this.camera.clearViewOffset();
+      this.camera.updateProjectionMatrix();
+    }
+    if (n === 0) {
+      const meshes = stage.meshesOf(selection);
+      this.outlined = meshes.length > 0;
+      if (this.outlined || this.hadMask) pipeline.mark(meshes, this.camera);
+      this.hadMask = this.outlined;
+    }
+    const adapting = this.#adapt(seconds, n, exposure);
+    pipeline.show({
+      exposure: this.exposure,
+      back,
+      accent,
+      outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
+      bloom: this.view.closed,
+      balance: this.view.closed && this.dayLight > 0.3 ? [1.07, 1, 0.9] : [1.01, 1, 0.985],
+    });
+    this.frames++;
+    return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);
+  }
+  #light(moving) {
+    const { baker, stage } = this;
+    if (this.needsLight && !stage.pending.length && !moving) {
+      this.needsLight = false;
+      this.lightKey = this.currentLight;
+      this.metered = false;
+      const shells = stage.proxies(this.view.closed);
+      baker.start(shells, { sun: this.sunState.intensity ? this.sunState : null, passes: this.tierName === "low" ? 2 : 3, area: stage.area });
+      this.captures = [];
+      this.pipeline.restart();
+    }
+    if (baker.busy) {
+      const end = performance.now() + (moving ? 5 : 16);
+      let state;
+      do state = baker.step();
+      while (baker.busy && performance.now() < end);
+      if (state === "ready") {
+        this.captures = [...stage.rooms.values()];
+        this.shadowDirty = true;
+        this.pipeline.restart();
+      }
+      return;
+    }
+    if (this.captures.length && !moving) {
+      const room = this.captures.shift();
+      this.#aimSun(0);
+      baker.capture(room, stage.scene);
+      this.library.refreshRoom(room);
+      this.pipeline.restart();
+      if (!this.captures.length) stage.sweep();
+    }
+  }
+  /** Солнце — не точка: между кадрами оно чуть смещается, и тени получают мягкий край. */
+  #aimSun(n) {
+    const { sun, sunState: s, stage } = this;
+    sun.intensity = s.intensity;
+    sun.color.copy(s.color);
+    const spread = this.view.closed ? 0.011 : 0.075;
+    const a = n * 2.399963;
+    const r = n ? Math.sqrt((n * 0.7548777) % 1) * spread : 0;
+    const d = new Vector3(...s.direction).normalize();
+    const side = new Vector3(0, 1, 0).cross(d).normalize();
+    d.addScaledVector(side, Math.cos(a) * r).addScaledVector(new Vector3().crossVectors(d, side), Math.sin(a) * r);
+    aim(sun, d.toArray(), stage.area);
+    this.points.forEach((light, i) => {
+      const lamp = this.lampList?.filter((l) => !l.fill).find((l) => l.id === this.lampKey.split(",")[i]);
+      if (lamp) light.position.set(...lamp.position).add(new Vector3(Math.cos(a), Math.sin(a * 1.7), Math.sin(a)).multiplyScalar(n ? 0.035 * Math.sqrt((n * 0.5698403) % 1) : 0));
+    });
+    if (n || this.shadowDirty) this.renderer.shadowMap.needsUpdate = true;
+    this.shadowDirty = false;
+  }
+  #jitter(n) {
+    if (!n) return;
+    const { x, y } = this.pipeline.size;
+    this.camera.setViewOffset(x, y, ((n * 0.7548777) % 1) - 0.5, ((n * 0.5698403) % 1) - 0.5, x, y);
+  }
+  #adapt(seconds, n, bias) {
+    const base = this.view.closed ? 0 : 1.24;
+    if (base) this.goal = base;
+    else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
+      this.goal = clamp(0.42 / this.pipeline.luminance() ** 0.86, 0.12, 5);
+      // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
+      if (!this.metered) this.snap = true;
+      this.metered = this.ready;
+    }
+    this.goalNow = this.goal * 2 ** bias;
+    const gap = Math.log(this.goalNow / this.exposure);
+    if (this.snap || Math.abs(gap) < 0.01) {
+      this.exposure = this.goalNow;
+      this.snap = false;
+      return false;
+    }
+    this.exposure *= Math.exp(gap * (1 - Math.exp(-seconds * 5)));
+    return true;
+  }
+
+  /** Настоящее отражение в ближайшем зеркале. */
+  #mirrors() {
+    const { tier, stage, camera, renderer } = this;
+    if (!tier.mirror) return;
+    const list = [];
+    stage.groups.items.traverse((node) => node.isMesh && node.material.userData.mirror && list.push(node));
+    const seen = list
+      .map((mesh) => {
+        mesh.geometry.computeBoundingSphere();
+        const at = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld);
+        const normal = new Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
+        return { mesh, at, normal, front: normal.dot(camera.position.clone().sub(at)), far: camera.position.distanceTo(at) };
+      })
+      .sort((a, b) => a.far - b.far);
+    const nearest = seen.find((m) => m.front > 0.02 && m.far < 9);
+    for (const { mesh } of seen) mesh.material.userData.mirror.mirrorOn.value = mesh === nearest?.mesh ? 1 : 0;
+    if (!nearest) return;
+    const { x, y } = this.pipeline.size;
+    const [w, h] = [Math.round(x * tier.mirror), Math.round(y * tier.mirror)];
+    if (this.mirrorTarget?.width !== w || this.mirrorTarget.height !== h) {
+      this.mirrorTarget?.dispose();
+      this.mirrorTarget = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: tier.samples });
+    }
+    const view = new PerspectiveCamera();
+    const { at, normal, mesh } = nearest;
+    const flip = (p) => p.clone().addScaledVector(normal, -2 * normal.dot(p.clone().sub(at)));
+    const eye = flip(camera.position);
+    const ahead = flip(camera.position.clone().add(camera.getWorldDirection(new Vector3())));
+    view.position.copy(eye);
+    view.up.set(0, 1, 0).applyQuaternion(camera.quaternion).reflect(normal);
+    view.lookAt(ahead);
+    view.updateMatrixWorld();
+    view.projectionMatrix.copy(camera.projectionMatrix);
+    // Ближняя плоскость совпадает с зеркалом: то, что за ним, в отражение не попадает.
+    const plane = new Plane().setFromNormalAndCoplanarPoint(normal, at.clone().addScaledVector(normal, 0.004)).applyMatrix4(view.matrixWorldInverse);
+    const clip = new Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const e = view.projectionMatrix.elements;
+    const q = new Vector4((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    clip.multiplyScalar(2 / clip.dot(q));
+    [e[2], e[6], e[10], e[14]] = [clip.x, clip.y, clip.z + 1, clip.w];
+    view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+    mesh.visible = false;
+    renderer.setRenderTarget(this.mirrorTarget);
+    renderer.setClearColor(0x9aa0a0, 1);
+    renderer.clear();
+    renderer.render(stage.scene, view);
+    mesh.visible = true;
+    const own = mesh.material.userData.mirror;
+    own.mirrorMap.value = this.mirrorTarget.texture;
+    own.mirrorSize.value.set(x, y);
+  }
+
+  /** Часть предмета под точкой экрана: какой предмет и какая створка. */
+  pickPart(x, y, reach = 3) {
+    this.ray.setFromCamera(new Vector2(x, y), this.camera);
+    this.ray.far = reach;
+    const [hit] = this.ray.intersectObjects([this.stage.groups.items, this.stage.groups.openings, this.stage.groups.shell], true);
+    if (!hit) return null;
+    let part = null;
+    for (let node = hit.object; node; node = node.parent) if (node.userData.part !== undefined) part = node.userData.part;
+    return { tag: hit.object.userData.tag, part, slot: hit.object.userData.slot, distance: hit.distance, point: hit.point.toArray() };
+  }
+
+  dispose() {
+    this.mirrorTarget?.dispose();
+    this.baker.dispose();
+    this.stage.dispose();
+    this.library.dispose();
+    this.sky.dispose();
+    this.pipeline.dispose();
+    this.renderer.dispose();
+  }
+}

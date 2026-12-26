@@ -23,9 +23,35 @@ export const FINISH_MAP = new Map(WALL_FINISHES.map((m) => [m.id, m]));
 export const DEFAULT_FINISH = Object.freeze({ type: "paint", color: "#e0ded7" });
 
 export const WALL_MATERIALS = Object.freeze([
-  ["", "Не указан"], ["concrete", "Бетонная панель"], ["brick", "Кирпич"], ["block", "Пеноблок или газоблок"], ["plaster", "Гипсовые плиты"], ["drywall", "Гипсокартон"], ["wood", "Дерево"],
+  ["", "Не указан"],
+  ["concrete", "Бетонная панель"],
+  ["brick", "Кирпич"],
+  ["block", "Пеноблок или газоблок"],
+  ["plaster", "Гипсовые плиты"],
+  ["drywall", "Гипсокартон"],
+  ["wood", "Дерево"],
 ]);
-export const BEARING = Object.freeze([["", "Не определена"], ["yes", "Несущая"], ["no", "Ненесущая"]]);
+export const BEARING = Object.freeze([
+  ["", "Не определена"],
+  ["yes", "Несущая"],
+  ["no", "Ненесущая"],
+]);
 
 /** Расход краски, л/м² на слой: середина диапазона 7–10 м²/л из памятки производителя. */
 export const ESTIMATE_DEFAULTS = Object.freeze({ paintLayers: 2, paintRate: 0.12, rollWidth: 1.06, rollLength: 10.05, plinthLength: 2.5 });
+
+/** Обозначения из прежних версий проекта → поверхность из базы. Цвет в проекте хранится отдельно и сохраняется. */
+export const LEGACY_SURFACES = Object.freeze({
+  plain: { id: "screed.light" },
+  concrete: { id: "screed.light" },
+  laminate: { id: "laminateboard.oak" },
+  parquet: { id: "english.oak" },
+  tile: { id: "square30.white" },
+  largetile: { id: "beton60.light" },
+  carpet: { id: "loop.ecru" },
+  paint: { id: "paintmatt.white" },
+  wallpaper: { id: "paperlinen.ivory" },
+  walltile: { id: "metroflat.white", options: { tile: [0.3, 0.2], lay: "grid" } },
+  brick: { id: "clinker.red" },
+  panel: { id: "slat.oak" },
+});

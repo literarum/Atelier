@@ -1,0 +1,36 @@
+/** Перечень генераторов: [имя, параметры] в каталоге → функция, которая строит модель. */
+import { Kit } from "../kit.js";
+import * as appliances from "./appliances.js";
+import * as bath from "./bath.js";
+import * as beds from "./beds.js";
+import { cabinet } from "./cabinet.js";
+import * as chairs from "./chairs.js";
+import * as climate from "./climate.js";
+import * as decor from "./decor.js";
+import * as electric from "./electric.js";
+import * as home from "./home.js";
+import * as household from "./household.js";
+import { kitchenrun } from "./kitchen.js";
+import * as lamps from "./lamps.js";
+import * as lights from "./lights.js";
+import * as plants from "./plants.js";
+import * as seating from "./seating.js";
+import * as shower from "./shower.js";
+import * as sport from "./sport.js";
+import * as tables from "./tables.js";
+import * as tech from "./tech.js";
+import * as textile from "./textile.js";
+import { worktop } from "./worktop.js";
+
+const GENERATORS = new Map(Object.entries({
+  ...appliances, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
+  ...lamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, cabinet, kitchenrun, worktop,
+}));
+export const hasGenerator = (name) => GENERATORS.has(name);
+
+/** @param o {{w, d, h, build}} @param model [имя, параметры] */
+export function buildModel(o, [name, options = {}]) {
+  const kit = new Kit();
+  (GENERATORS.get(name) ?? ((k) => k.box("main", [0, 0, 0], [o.w, o.h, o.d], 0.008, { steps: 3 })))(kit, o, options);
+  return kit.finish();
+}

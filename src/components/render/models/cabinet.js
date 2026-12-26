@@ -1,0 +1,221 @@
+/** Корпусная мебель по расчёту services/cabinet.js: каждая деталь стоит там же, где в деталировке. */
+import { buildWorktop } from "./worktop.js";
+import { cabinetParts } from "../../../services/cabinet.js";
+import { microwaveFace, ovenFace } from "./appliances.js";
+
+const SOFT_EDGE = 0.0009;
+
+/** Фасад выбранного стиля; начало координат — середина полотна, лицо смотрит на +z. */
+export function facade(k, w, h, t, style, { slot = "front", glass = false, grain = "y" } = {}) {
+  const rail = Math.min(0.07, w * 0.2, h * 0.3);
+  const frame = (depth, r) => {
+    for (const s of [-1, 1]) {
+      k.box(slot, [s * (w / 2 - rail / 2), -h / 2, 0], [rail, h, depth], r, { grain: "y" });
+      k.box(slot, [0, s * (h / 2 - rail / 2) - rail / 2, 0], [w - 2 * rail, rail, depth], r, { grain: "x" });
+    }
+  };
+  if (glass) {
+    frame(t, 0.0015);
+    return k.box("glass", [0, -h / 2 + rail - 0.004, 0], [w - 2 * rail + 0.008, h - 2 * rail + 0.008, 0.005], 0.0005);
+  }
+  if (style === "flat" || h < 0.1) return k.box(slot, [0, -h / 2, 0], [w, h, t], SOFT_EDGE, { grain });
+  if (style === "shaker" || style === "cane" || style === "classic") {
+    frame(t, style === "classic" ? 0.004 : 0.0015);
+    const panel = style === "cane" ? "cane" : slot;
+    k.box(panel, [0, -h / 2 + rail - 0.004, -t * 0.22], [w - 2 * rail + 0.008, h - 2 * rail + 0.008, t * 0.5], 0.001, { grain });
+    if (style === "classic") {
+      const [iw, ih] = [w - 2 * rail - 0.03, h - 2 * rail - 0.03];
+      if (iw > 0.04 && ih > 0.04) k.box(slot, [0, -ih / 2, 0.001], [iw, ih, t * 0.9], 0.006, { steps: 3, grain });
+    }
+    return k;
+  }
+  k.box(slot, [0, -h / 2, -t * 0.2], [w, h, t * 0.6], SOFT_EDGE, { grain: "y" });
+  const pitch = style === "slat" ? 0.03 : 0.022;
+  const n = Math.max(2, Math.round(w / pitch));
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + (w * (i + 0.5)) / n;
+    if (style === "slat") k.box(slot, [x, -h / 2, t * 0.28], [(w / n) * 0.68, h, t * 0.45], 0.0015, { grain: "y" });
+    else k.cyl(slot, [x, -h / 2, t * 0.02], (w / n) * 0.48, h, { sides: 12, bevel: 0.001 });
+  }
+  return k;
+}
+
+/** Ручка в точке (0, 0) на лице фасада. vertical — вдоль двери. */
+export function handle(k, kind, vertical, length = 0.16) {
+  const turn = vertical ? 0 : 90;
+  k.at(
+    [0, 0, 0],
+    () => {
+      switch (kind) {
+        case "bar":
+          k.pipe("metal", [[0, -length / 2, 0], [0, -length / 2, 0.032], [0, length / 2, 0.032], [0, length / 2, 0]], 0.005, 0.012);
+          break;
+        case "slim":
+          k.box("metal", [0, -length / 2, 0.026], [0.009, length, 0.009], 0.002);
+          for (const y of [-1, 1]) k.box("metal", [0, y * length * 0.36 - 0.005, 0.012], [0.009, 0.01, 0.024], 0.001);
+          break;
+        case "knob":
+          k.lathe(
+            "metal",
+            [0, 0, 0],
+            [[0, 0], [0.009, 0], [0.006, 0.006], [0.0055, 0.014], [0.013, 0.019], [0.0155, 0.024], [0.013, 0.029], [0, 0.031]],
+            { sides: 32, turn: [90, 0, 0] },
+          );
+          break;
+        case "ring":
+          k.lathe("metal", [0, 0, 0], [[0, 0], [0.011, 0], [0.011, 0.003], [0.006, 0.01], [0, 0.011]], { turn: [90, 0, 0] });
+          k.curve(
+            "metal",
+            Array.from({ length: 16 }, (_, i) => [Math.sin((i / 16) * Math.PI * 2) * 0.02, -0.02 + Math.cos((i / 16) * Math.PI * 2) * 0.02, 0.011]),
+            0.0024,
+            { closed: true, steps: 3, sides: 10 },
+          );
+          break;
+        case "leather":
+          k.curve("leather", [[-0.006, 0.014, 0.002], [-0.004, 0.0, 0.018], [0, -0.03, 0.022], [0.004, 0.0, 0.016], [0.006, 0.014, 0.002]], 0.009, { flat: 0.2, sides: 12 });
+          break;
+        default:
+      }
+    },
+    { rz: turn },
+  );
+  if (kind === "cup") k.at([0, 0, 0.002], () => k.ball("metal", [0, 0, 0], [0.045, 0.022, 0.024], { from: 0.42, to: 1, sides: 32 }));
+  if (kind === "edge") k.box("metal", [0, -0.004, 0.004], vertical ? [0.004, length * 1.6, 0.03] : [length * 1.6, 0.004, 0.03], 0.001);
+}
+
+function door(k, p, b) {
+  const [w, h, t] = p.size;
+  const { kind } = p.door ?? {};
+  const [x, y, z] = p.at;
+  const face = () => {
+    facade(k, w, h, t, b.style, { glass: p.glass, grain: p.grain });
+    if (p.handle === "drawer") {
+      const top = h > 0.24 ? h / 2 - 0.05 : 0;
+      k.at([0, b.handle === "edge" ? h / 2 : top, t / 2], () => handle(k, b.handle, false, Math.min(0.32, Math.max(0.1, w * 0.34))));
+    } else if (kind === "up" || kind === "down") k.at([0, (kind === "up" ? -1 : 1) * (h / 2 - 0.04), t / 2], () => handle(k, b.handle, false, Math.min(0.32, w * 0.34)));
+    else if (kind !== "slide") {
+      const side = kind === "left" ? 1 : -1;
+      // Ручку нижнего шкафа ставят у верха двери, верхнего — у низа, у высокого — на уровне пояса.
+      const reach = h > 1.3 ? Math.max(-h / 2 + 0.2, Math.min(h / 2 - 0.2, 1 - y)) : y > 1.2 ? -h / 2 + 0.12 : h / 2 - 0.12;
+      k.at([side * (w / 2 - (b.handle === "edge" ? 0 : 0.035)), reach, t / 2], () => handle(k, b.handle, true, Math.min(0.2, h * 0.4)));
+    }
+  };
+  if (p.drawer) return face;
+  const motions = {
+    left: [{ kind: "turn", axis: "y", angle: -100 }, [-w / 2, 0, t / 2]],
+    right: [{ kind: "turn", axis: "y", angle: 100 }, [w / 2, 0, t / 2]],
+    up: [{ kind: "turn", axis: "x", angle: -85 }, [0, h / 2, t / 2]],
+    down: [{ kind: "turn", axis: "x", angle: 85 }, [0, -h / 2, t / 2]],
+  };
+  const [motion, pivot] = motions[kind];
+  k.moves(motion, [x + pivot[0], y + pivot[1], z + pivot[2]], () =>
+    k.at(pivot.map((v) => -v), face),
+  );
+  return null;
+}
+
+function slidingDoor(k, p, count) {
+  const [w, h, t] = p.size;
+  const { index } = p.door;
+  k.moves({ kind: "slide", shift: [(index === count - 1 ? -1 : 1) * (w - 0.03), 0, 0] }, p.at, () => {
+    k.box("front", [0, -h / 2 + 0.03, 0], [w - 0.03, h - 0.06, 0.01], 0.001, { grain: "y" });
+    for (const s of [-1, 1]) {
+      k.box("metal", [s * (w / 2 - 0.012), -h / 2, 0], [0.024, h, t + 0.012], 0.004);
+      k.box("metal", [0, s * (h / 2 - 0.018) - 0.018, 0], [w - 0.04, 0.036, t + 0.004], 0.002);
+    }
+  });
+}
+
+/** @param o {{w, d, h, build}} */
+export function cabinet(k, o) {
+  const b = o.build;
+  const { panels, cells } = cabinetParts(b, o);
+  const drawers = new Map();
+  if (o.worktop) buildWorktop(k, o.worktop, { y: o.h - o.worktop.t, drop: o.h - o.worktop.t });
+  for (const p of panels) {
+    if (o.worktop && p.name === "Столешница") continue;
+    if (p.drawer) {
+      const list = drawers.get(p.drawer) ?? [];
+      drawers.set(p.drawer, [...list, p]);
+    } else if (p.door?.kind === "slide") slidingDoor(k, p, b.sliding);
+    else if (p.facade) door(k, p, b);
+    else {
+      const [x, y, z] = p.at;
+      const turn = p.tilt ? [p.tilt, 0, 0] : undefined;
+      k.box(p.slot, [x, y - p.size[1] / 2, z], p.size, p.name === "Столешница" ? 0.003 : SOFT_EDGE, { grain: p.grain, turn });
+    }
+  }
+  for (const list of drawers.values()) {
+    const front = list.find((p) => p.facade);
+    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)] }, [0, 0, 0], () => {
+      for (const p of list) {
+        if (p.facade) k.at(p.at, door(k, p, b));
+        else k.box(p.slot, [p.at[0], p.at[1] - p.size[1] / 2, p.at[2]], p.size, SOFT_EDGE, { grain: p.grain });
+      }
+    });
+  }
+  if (b.sliding > 1) {
+    const span = o.w - 2 * (b.top ? b.over : 0) - 2 * b.t;
+    const z = o.d / 2 - (b.top ? b.over : 0) - 0.046;
+    const low = b.base === "none" ? 0 : b.baseH;
+    k.box("metal", [0, low + b.t, z], [span, 0.006, 0.08], 0.001);
+    k.box("metal", [0, o.h - b.top - b.t - 0.04, z], [span, 0.04, 0.084], 0.002);
+  }
+  for (const c of cells) furnish(k, c, b);
+  feet(k, o, b);
+}
+
+function furnish(k, c, b) {
+  const [left, right, bottom, top] = [c.x - c.w / 2, c.x + c.w / 2, c.y - c.h / 2, c.y + c.h / 2];
+  if (c.fill === "rod") {
+    const y = top - 0.06;
+    k.tube("metal", [[left, y, c.z], [right, y, c.z]], 0.0125, { sides: 20 });
+    for (const [x, s] of [[left, 1], [right, -1]])
+      k.cyl("metal", [x, y, c.z], 0.024, 0.008, { turn: [0, 0, -90 * s] });
+  } else if (c.fill === "basket") {
+    const n = Math.max(1, b.columns[c.column].cells[c.index].n);
+    for (let i = 0; i < n; i++) {
+      const y = bottom + 0.04 + ((c.h - 0.06) * i) / n;
+      const [w, d, h] = [c.w - 0.03, c.d - 0.05, Math.min(0.16, (c.h / n) * 0.6)];
+      k.moves({ kind: "slide", shift: [0, 0, 0.36] }, [c.x, y, c.z], () => {
+        for (const level of [0, h])
+          k.pipe("metal", [[-w / 2, level, -d / 2], [w / 2, level, -d / 2], [w / 2, level, d / 2], [-w / 2, level, d / 2], [-w / 2, level, -d / 2]], 0.003, 0.02, { sides: 8 });
+        for (let j = 0; j <= 10; j++)
+          k.pipe(
+            "metal",
+            [[-w / 2 + (w * j) / 10, h, -d / 2], [-w / 2 + (w * j) / 10, 0, -d / 2], [-w / 2 + (w * j) / 10, 0, d / 2], [-w / 2 + (w * j) / 10, h, d / 2]],
+            0.0016,
+            0.015,
+            { sides: 6 },
+          );
+      });
+    }
+  } else if (c.fill === "wine") {
+    const [nx, ny] = [Math.max(1, Math.round(c.w / 0.11)), Math.max(1, Math.round(c.h / 0.11))];
+    for (let i = 1; i < nx; i++) k.box("inner", [left + (c.w * i) / nx, bottom, c.z], [0.008, c.h, c.d - 0.02], 0.0006);
+    for (let i = 1; i < ny; i++) k.box("inner", [c.x, bottom + (c.h * i) / ny - 0.004, c.z], [c.w, 0.008, c.d - 0.02], 0.0006);
+  } else if (c.fill === "oven" || c.fill === "microwave") {
+    const { left: l, right: r, top: t, bottom: b0 } = c.front;
+    k.at([(l + r) / 2, (t + b0) / 2, c.zFront], () => (c.fill === "oven" ? ovenFace : microwaveFace)(k, r - l, t - b0));
+  }
+}
+
+function feet(k, o, b) {
+  if (b.base === "none" || b.base === "plinth" || !b.baseH) return;
+  const n = o.w > 1.3 ? 3 : 2;
+  const [w, d, h] = [o.w - 0.16, o.d - 0.14, b.baseH];
+  for (let i = 0; i < n; i++) {
+    for (const z of [-1, 1]) {
+      const x = -w / 2 + (w * i) / (n - 1);
+      if (b.base === "legs")
+        k.at(
+          [x, 0, (z * d) / 2],
+          () =>
+            k.lathe("legs", [0, 0, 0], [[0, 0], [0.012, 0], [0.013, 0.003], [0.02, h - 0.004], [0.02, h], [0, h]], { sides: 28 }),
+          { rx: -z * 5, rz: i === 0 ? 5 : i === n - 1 ? -5 : 0 },
+        );
+      else k.box("metal", [x, 0, (z * d) / 2], [0.025, h, 0.025], 0.002);
+    }
+  }
+  if (b.base === "metal") for (const z of [-1, 1]) k.box("metal", [0, h - 0.02, (z * d) / 2], [w, 0.02, 0.025], 0.002);
+}
