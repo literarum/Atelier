@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "05236980c05e";
+const VERSION = "20eec5e7a846";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -17,7 +17,7 @@ const FILES = {
   "assets/styles/components/controls.css": "81beb943febe",
   "assets/styles/components/forms.css": "57efd3751cbd",
   "assets/styles/components/boot.css": "e2f100143a13",
-  "assets/styles/components/repair.css": "43b037fd6fef",
+  "assets/styles/components/repair.css": "2c7f5dbe00b9",
   "assets/styles/components/tour.css": "fefa09cce921",
   "assets/styles/components/ar.css": "0cb940968d39",
   "assets/styles/components/motion.css": "a7c99e4f8ccd",
@@ -138,7 +138,7 @@ const FILES = {
   "src/services/finish.js": "c189836539fe",
   "src/services/tiles.js": "0745d292ed51",
   "src/services/stages.js": "45a0376bbfc0",
-  "src/data/repair-options.js": "68b165dc2a0b",
+  "src/data/repair-options.js": "dce46d30849f",
   "src/services/wiring.js": "8aade30784d1",
   "src/data/electric-options.js": "daa813685a88",
   "src/services/scan-dxf.js": "23bc1cc9a59e",

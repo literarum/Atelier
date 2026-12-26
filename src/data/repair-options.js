@@ -20,7 +20,7 @@ export const STYLES = Object.freeze([
     plinth: "none", door: "flat" },
   { id: "light", name: "Светлая", note: "Дуб, тёплый белый, белый плинтус", floor: "laminateboard.oakwhite", wall: "paintmatt.milk", ceiling: "stretchmatt.white", wet: wet("beton60.light", "square30.white"),
     plinth: "mid" },
-  { id: "nordic", name: "Скандинавская", note: "Ёлочка из дуба и серо-бежевые стены", floor: "herring.oak", wall: "paintmatt.linen", ceiling: "paintmatt.white", wet: wet("hex.grey", "metro.white"), plinth: "high" },
+  { id: "nordic", name: "Сканди", note: "Ёлочка из дуба и серо-бежевые стены", floor: "herring.oak", wall: "paintmatt.linen", ceiling: "paintmatt.white", wet: wet("hex.grey", "metro.white"), plinth: "high" },
   { id: "warm", name: "Тёплый минимализм", note: "Микроцемент, известь, теневой зазор", floor: "microcement.warm", wall: "limewash.sand", ceiling: "stretchmatt.milk",
     wet: wet("microcement.warm", "microcement.ivory"), plinth: "none", cornice: "shadow" },
   { id: "loft", name: "Лофт", note: "Тёмный дуб, бетон, чёрный плинтус", floor: "laminateboard.oaksmoke", wall: "rawconcrete.light", ceiling: "paintmatt.white", wet: wet("beton60.dark", "metro.black"),

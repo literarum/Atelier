@@ -65,8 +65,11 @@ scenario("ремонт: снос стены, отделка кистью, эта
   await page.locator('[data-act="setTool"][data-id="demolish"]').click();
   const target = await inStudio(page, async (studio) => {
     const { allWalls } = await import(new URL("src/services/walls.js", document.baseURI));
-    const wall = allWalls(studio.store.data).filter((w) => !w.exterior && !w.balcony && !studio.store.data.openings.some((o) => o.axis === w.axis && Math.abs(o.wall - w.at) < 0.2))[0];
-    return wall.axis === "v" ? [wall.at, (wall.from + wall.to) / 2] : [(wall.from + wall.to) / 2, wall.at];
+    const middle = (w) => (w.start + w.end) / 2;
+    const { openings } = studio.store.data;
+    const wall = allWalls(studio.store.data).find((w) => !w.exterior && !w.balconyExterior && w.end - w.start > 1
+      && !openings.some((o) => o.axis === w.axis && Math.abs(o.coord - w.coord) < 0.2 && Math.abs(o.at - middle(w)) < o.width));
+    return wall.axis === "v" ? [wall.coord, middle(wall)] : [middle(wall), wall.coord];
   });
   const at = await planPoint(page, ...target);
   await page.mouse.click(at.x, at.y);
