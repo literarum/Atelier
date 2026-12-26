@@ -135,11 +135,11 @@ const STEPS = [
   ["sofa", "Расставьте мебель", "Перетаскивайте предметы из каталога на план. Редактор покажет расстояния до стен и предупредит, если предмет мешает двери."],
   ["walk", "Пройдитесь по квартире", "Справа та же модель в 3D. Включите прогулку, солнце или лампы. Проект сохраняется сам, но только в этом браузере, — важное скачивайте в JSON."],
 ];
-/** @param onAct вызывается с "new", если выбрана новая планировка */
-export const onboardingDialog = (onNew) => ({
+/** @param actions {{demo(), create()}} */
+export const onboardingDialog = (actions) => ({
   title: "Как всё устроено",
   action: "Начать",
-  onAct: onNew,
+  onAct: ({ act: name }) => actions[name](),
   body: html`<ol class="onboarding">${STEPS.map(([name, heading, note]) => html`<li><span class="row__icon">${icon(name)}</span><div><h3>${heading}</h3><p>${note}</p></div></li>`)}</ol>
-    ${act("new", "plus", "Выбрать планировку или начать с пустой")}`,
+    <div class="button-row">${act("demo", "sofa", "Открыть обставленный пример")}${act("create", "plus", "Выбрать планировку")}</div>`,
 });

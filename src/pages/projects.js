@@ -3,8 +3,10 @@ import { SITE, STORAGE_KEYS } from "../core/constants.js";
 import { html } from "../core/html.js";
 import { deep, uid } from "../core/utils.js";
 import { compareDialog, projectsDialog, shareDialog, templatesDialog, versionsDialog } from "../components/dialogs/project-dialogs.js";
+import { demoProject } from "../data/demo-project.js";
 import { Backup } from "../services/backup.js";
 import { database } from "../services/database.js";
+import { newObject } from "../services/editing.js";
 import { hasSharedProject, LONG_LINK, projectLink, readSharedProject } from "../services/share.js";
 import { itemValid, normalizeProject, parseProject } from "../services/validation.js";
 import { Versions } from "../services/versions.js";
@@ -120,6 +122,10 @@ export class Projects {
       this.openCopy(project);
       this.#opened(project.rooms.length ? "Планировка открыта" : "Пустой проект. Начните с обмера или инструмента «Комната»");
     }));
+  }
+  demo() {
+    this.openCopy(demoProject(newObject));
+    this.#opened("Обставленный пример открыт. Прежний проект — в списке «Мои проекты»");
   }
   /** Открывает проект рядом с нынешним, не заменяя его. */
   openCopy(project, { keepId = false, ...options } = {}) {

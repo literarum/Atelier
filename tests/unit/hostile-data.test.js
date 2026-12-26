@@ -9,9 +9,13 @@ import { sceneLight } from "../../src/components/scene/lighting.js";
 import { TEMPLATES } from "../../src/data/templates.js";
 import { diagnose } from "../../src/services/diagnostics.js";
 import { dxfFile, svgFile } from "../../src/services/drawing.js";
+import { autoCabinet } from "../../src/services/cabinet-auto.js";
 import { placeFromCatalog } from "../../src/services/editing.js";
 import { checkComfort } from "../../src/services/ergonomics.js";
 import { estimate } from "../../src/services/estimate.js";
+import { setCabinet, setWorktop } from "../../src/services/finishing.js";
+import { furnish } from "../../src/services/furnish.js";
+import { presetWorktop } from "../../src/services/worktop.js";
 import { renovationReport } from "../../src/services/renovation.js";
 import { scheduleCsv } from "../../src/services/schedule.js";
 import { applySurvey, clearSize, contourByDiagonals } from "../../src/services/survey.js";
@@ -23,14 +27,26 @@ import { allWalls } from "../../src/services/walls.js";
 globalThis.document ??= { documentElement: { dataset: {} } };
 const HOSTILE = [undefined, null, "", "<img src=x onerror=alert(1)>", -1, 1e300, true, [], {}, [null], "__proto__"];
 
+function placed(data, type) {
+  const { object } = placeFromCatalog(data, type);
+  data.objects.push(object);
+  return object;
+}
 function richProject() {
   let data = parseProject(JSON.stringify(TEMPLATES.find((t) => t.id === "two").create()));
   const room = data.rooms[0];
   data.objects.push(placeFromCatalog(data, "kitchenrun").object);
   data.points.push({ ...newPoint(pointCandidate("socket", room.x + 0.1, room.y + 1, data).point), note: "у окна" });
+  setWorktop(placed(data, "top_sinkhob"), presetWorktop("sinkhob"));
+  const size = { w: 0.8, d: 0.4, h: 0.9 };
+  setCabinet(placed(data, "dresser"), { build: autoCabinet({ auto: "dresser" }, size), size, mats: { front: { id: "enamelmatt.sage", color: "#8fa58c" } } });
   const free = allWalls(data)[0];
   data.walls.push({ ...free, note: "стык", material: "brick", bearing: "yes", thickness: 0.2 });
-  Object.assign(room, { floor: "laminate", finish: { type: "paint", color: "#ffffff" } });
+  Object.assign(room, {
+    floor: "beton60.warm", lay: { layout: "brick2", angle: 45, joint: 0.002, grout: "#cccccc", shift: [0.1, 0.1] }, finish: { type: "paint", color: "#ffffff" },
+    ceiling: { type: "stretchmatt.white", color: "#ffffff" }, plinth: "high", cornice: "cove", plinthMaterial: "chipwood.oak",
+  });
+  data.openings[0].mats = { main: "chipwood.oak" };
   Object.assign(data.settings, { sun: true, lamps: true });
   const { w, d } = clearSize(room, data);
   data = applySurvey(data, room.id, contourByDiagonals([w, d, w, d], [Math.hypot(w, d)]));
@@ -50,6 +66,7 @@ function useEverything(data) {
   renovationReport(data);
   scheduleCsv(data);
   dxfFile(data);
+  data.objects.map(furnish);
   const markup = [svgFile(data), overviewPanel(data), ...data.rooms.map((r) => roomPanel(r, data)),
     ...allWalls(data).map((w) => wallPanel(w, data)), ...data.openings.map((o) => openingPanel(o, data)), ...data.objects.map((o) => objectPanel(o, data)), ...data.points.map((p) => pointPanel(p, data))].join("");
   assert.ok(!markup.includes("<img src=x"), "разметка из данных попала на страницу");

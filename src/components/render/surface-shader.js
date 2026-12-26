@@ -119,7 +119,7 @@ void surface(vec2 p, vec2 z, vec3 q){
   vec2 d = vec2(fbm(p, vec2(1.7), 4), fbm(p + .81, vec2(1.7), 4)) - .5;
   float cloud = fbm(p + d * .35, vec2(1.9), 5); float stroke = fbm(p + d * .6, vec2(3., 11.), 4); float stroke2 = fbm(p + d.yx * .6 + .4, vec2(12., 3.), 4);
   float grain = vn(p, vec2(420.)); float m = (cloud - .5) * 1.5 + trowel * ((max(stroke, stroke2) - .55) * 1.1);
-  C = mix(A, B, clamp(.35 + m * mix(1., .75, soft), 0., 1.)); C *= mix(.965, 1.03, grain) * mix(.97, 1.03, q.z);
+  C = mix(A, B, clamp(.35 + m * mix(.62, .42, soft), 0., 1.)); C *= mix(.965, 1.03, grain) * mix(.97, 1.03, q.z);
   vec4 c = cells(p, vec2(46.), 1.); float pit = pits * step(.9, c.z) * smoothstep(.2, .1, c.x);
   C *= 1. - .35 * pit; H = -.0011 * pit + .00018 * trowel * stroke + .00006 * grain; R = trowel * .2 * (stroke2 - .5) + .1 * (cloud - .5) + .06 * (grain - .5);
   if (holes > 0.) { vec2 k = abs(p) - z * vec2(.36, .3); float a = length(k); C *= mix(.35, 1., smoothstep(.0105, .013, a)); H -= .008 * smoothstep(.0135, .011, a); }

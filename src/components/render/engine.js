@@ -238,7 +238,7 @@ export class Engine {
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
       bloom: this.view.closed,
-      balance: this.view.closed && this.dayLight > 0.3 ? [1.07, 1, 0.9] : [1.01, 1, 0.985],
+      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1.03, 1, 0.955] : [1.07, 1, 0.9]) : [1.01, 1, 0.985],
     });
     this.frames++;
     return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);
@@ -303,7 +303,7 @@ export class Engine {
     const base = this.view.closed ? 0 : 1.24;
     if (base) this.goal = base;
     else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
-      this.goal = clamp(0.42 / this.pipeline.luminance() ** 0.86, 0.12, 5);
+      this.goal = clamp(0.54 / this.pipeline.luminance() ** 0.86, 0.12, 6);
       // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
       if (!this.metered) this.snap = true;
       this.metered = this.ready;

@@ -3,6 +3,7 @@ import { $ } from "../../core/dom.js";
 import { html } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
 import { TEMPLATES } from "../../data/templates.js";
+import { newObject } from "../../services/editing.js";
 import { checkComfort } from "../../services/ergonomics.js";
 import { clearFloor } from "../../services/walls.js";
 import { indoorArea } from "../../services/zones.js";
@@ -47,7 +48,7 @@ export function projectsDialog(current, shelf, palette, actions) {
 }
 
 export const templatesDialog = (palette, onCreate) => {
-  const projects = new Map(TEMPLATES.map((t) => [t.id, t.create()]));
+  const projects = new Map(TEMPLATES.map((t) => [t.id, t.create(newObject)]));
   return {
     title: "Новый проект",
     action: "Отмена",

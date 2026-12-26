@@ -1,4 +1,6 @@
 /** Состав корпусной мебели по назначению и размерам: так один вид шкафа подходит под любую ширину. */
+import { CABINET_LIMITS } from "../data/cabinet-options.js";
+
 const cell = (fill, front = "none", n = 1, h = null, extra = {}) => ({ h, fill, n, front, ...extra });
 const column = (cells, w = null) => ({ w, cells });
 const repeat = (n, build) => Array.from({ length: n }, (_, i) => build(i));
@@ -83,5 +85,8 @@ export const AUTO_KINDS = Object.freeze(Object.keys(KINDS));
 /** @param options {{auto, style, handle, base, baseH, t}} */
 export function autoCabinet({ auto = "wardrobe", ...options }, size) {
   const known = Object.fromEntries(Object.entries(options).filter(([key]) => key in base));
-  return { ...base, ...(KINDS[auto] ?? KINDS.wardrobe)(size), ...known };
+  const build = { ...base, ...(KINDS[auto] ?? KINDS.wardrobe)(size), ...known };
+  // Очень высокий комод не получает ящиков больше, чем принимает мастерская.
+  const columns = build.columns.map((c) => ({ ...c, cells: c.cells.map((q) => ({ ...q, n: Math.min(CABINET_LIMITS.items, q.n) })) }));
+  return { ...build, columns };
 }

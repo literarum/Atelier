@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "1994c9536877";
+const VERSION = "48116a9d6a4a";
 const FILES = [
   "./",
   "index.html",
@@ -229,6 +229,7 @@ const FILES = [
   "src/pages/projects.js",
   "src/components/dialogs/project-dialogs.js",
   "src/data/templates.js",
+  "src/data/demo-project.js",
   "src/components/plan/thumbnail.js",
   "src/services/backup.js",
   "src/services/versions.js",

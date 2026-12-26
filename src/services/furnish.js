@@ -93,7 +93,7 @@ export function paramsValid(o) {
 /** Материалы частей: { часть: код } либо { часть: { id, color } }. */
 export const matValid = (m) => (typeof m === "string" ? SURFACE_MAP.has(m) : Boolean(m && typeof m === "object" && SURFACE_MAP.has(m.id) && (m.color === undefined || isHexColor(m.color))));
 export const matsValid = (mats) => mats === undefined || Boolean(mats && typeof mats === "object" && !Array.isArray(mats) &&
-  Object.entries(mats).length <= 16 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}$/i.test(slot) && matValid(value)));
+  Object.entries(mats).length <= 16 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}\d?$/i.test(slot) && matValid(value)));
 
 /** @returns {{model: [string, object], mats: object, size: {w, d, h, build, modules, upper}}} */
 export function furnish(o) {

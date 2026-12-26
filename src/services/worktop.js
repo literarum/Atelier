@@ -280,6 +280,12 @@ export function worktopReport(spec, materialId, drop = 0.86) {
   };
 }
 
+/** Пересекаются ли стороны двух контуров: вершины при этом могут лежать снаружи. */
+function crosses(a, b) {
+  const turn = ([ax, ay], [bx, by], [cx, cy]) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const second = edgesOf(b);
+  return edgesOf(a).some(([p, q]) => second.some(([r, s]) => turn(p, q, r) * turn(p, q, s) < -1e-12 && turn(r, s, p) * turn(r, s, q) < -1e-12));
+}
 /** Что может не получиться. Пороги — ориентиры из инструкций производителей камня, окончательно решает изготовитель. */
 export function worktopWarnings(spec, materialId) {
   const notes = [];
@@ -289,11 +295,11 @@ export function worktopWarnings(spec, materialId) {
   const title = (i) => `«${CUT_MAP.get(spec.cuts[i].kind).name}»`;
   holes.forEach((h, i) => {
     const small = Math.max(spec.cuts[i].w, spec.cuts[i].d) < 0.08;
-    if (!h.every(([x, y]) => pointInside(ring, x, y))) notes.push(`Вырез ${title(i)} выходит за край столешницы`);
+    if (!h.every(([x, y]) => pointInside(ring, x, y)) || crosses(h, ring)) notes.push(`Вырез ${title(i)} выходит за край столешницы`);
     else if (gap(h, ring) < (small ? 0.02 : 0.05)) notes.push(`От выреза ${title(i)} до края ${Math.round(gap(h, ring) * 1000)} мм: узкая полоса может треснуть, обычно оставляют от ${small ? 20 : 50} мм`);
     holes.slice(i + 1).forEach((other, j) => {
       const k = i + 1 + j;
-      const inside = pointInside(h, ...other[0]) || pointInside(other, ...h[0]);
+      const inside = pointInside(h, ...other[0]) || pointInside(other, ...h[0]) || crosses(h, other);
       if (inside || gap(h, other) < 0.004) notes.push(`Вырезы ${title(i)} и ${title(k)} пересекаются`);
       else if (!small && Math.max(spec.cuts[k].w, spec.cuts[k].d) >= 0.08 && gap(h, other) < 0.05) notes.push(`Между вырезами ${title(i)} и ${title(k)} меньше 50 мм`);
     });

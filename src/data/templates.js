@@ -1,5 +1,6 @@
 /** Готовые планировки: условные примеры, не проекты конкретных серий домов. */
 import { DEFAULT_SETTINGS } from "../core/constants.js";
+import { demoProject } from "./demo-project.js";
 
 const room = (id, name, x, y, w, d, color = "#f1efe9", extra = {}) => ({ id, name, x, y, w, d, color, ...extra });
 const door = (id, axis, coord, at, width, hinge = "start", flip = false) => ({
@@ -12,7 +13,9 @@ const project = (title, rooms = [], openings = []) => ({
 });
 const [WET, HALL, KITCHEN] = ["#e6eff0", "#f2eee5", "#edf3ec"];
 
+/** create(make): make создаёт предмет каталога, нужен только обставленному примеру. */
 export const TEMPLATES = Object.freeze([
+  { id: "demo", name: "Обставленный пример", note: "45 м², отделка, мебель и свет", create: demoProject },
   { id: "blank", name: "Пустой проект", note: "Начать с обмера или своего чертежа", create: () => project("Новый проект") },
   {
     id: "studio", name: "Студия", note: "24 м², кухня в общей комнате",

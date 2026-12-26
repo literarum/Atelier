@@ -1,0 +1,50 @@
+/** Обставленная квартира № 8: пример отделки, мебели, мастерских и света на той же условной планировке. */
+import { INITIAL } from "./initial-project.js";
+import { SURFACE_MAP } from "./surfaces.js";
+
+const tone = (type) => ({ type, color: SURFACE_MAP.get(type).color });
+const floor = (id, lay) => ({ floor: id, color: SURFACE_MAP.get(id).color, ...(lay && { lay }) });
+const OAK = floor("board.oaksand");
+const STONE = floor("beton60.warm");
+const ROOMS = {
+  "r-bedroom": { ...OAK, finish: tone("limewash.greige"), cornice: "shadow", plinth: "high" },
+  "r-closet": { ...OAK, finish: tone("paintmatt.linen") },
+  "r-living": { ...floor("herring.oaksand"), finish: tone("paintmatt.milk"), cornice: "light", plinth: "high" },
+  "r-kitchen": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
+  "r-kitchen-alcove": { ...STONE, finish: tone("paintmatt.linen"), cornice: "shadow" },
+  "r-bath": { ...floor("hexmarble.carrara"), finish: tone("marble60.calacatta"), ceiling: tone("stretchmatt.white"), plinth: "none" },
+  "r-hall": { ...STONE, finish: tone("limewash.sand") },
+  "r-hall-alcove": { ...STONE, finish: tone("limewash.sand") },
+  "r-balcony": floor("deck.teak"),
+};
+/** [тип, x, y, поворот, отличия от каталога] */
+const ITEMS = [
+  ["bed_panel", 1.15, 1.75, 270, { mats: { accent: "velvet.emerald" } }],
+  ["night_flute", 0.36, 0.63, 270], ["night_flute", 0.36, 2.87, 270], ["table_mushroom", 0.36, 0.63, 0, { z: 0.52 }], ["table_mushroom", 0.36, 2.87, 0, { z: 0.52 }],
+  ["rug_plush", 1.6, 1.75, 90], ["chand_drum", 1.5, 1.7, 0], ["curtain_ceiling", 1.48, 0.2, 0, { w: 2 }], ["picture_wide", 0.13, 1.75, 270],
+  ["openwardrobe", 1.51, 4.56, 180, { w: 2.7 }], ["ceil_panel", 1.51, 3.95, 0],
+  ["sofa_slim", 5.42, 2.42, 90, { w: 2.2, mats: { main: "velvet.emerald" } }], ["rug_large", 4.4, 2.42, 90, { w: 2.6, d: 1.7 }],
+  ["tv_flute", 3.27, 2.42, 270, { w: 1.8, d: 0.32 }], ["tv_frame", 3.12, 2.42, 270], ["soundbar", 3.3, 2.42, 270], ["vase", 3.27, 3.17, 0, { z: 0.48 }],
+  ["arm_shell", 3.96, 4.42, 180], ["plant_sansevieria", 3.3, 4.62, 0], ["picture_gallery", 5.88, 2.42, 90], ["blind_white", 4.7, 0.14, 0, { w: 1.02 }], ["chand_rings", 4.4, 2.6, 0],
+  ["run_shaker", 7.95, 1.58, 180, {
+    w: 2.2, upper: true, modules: [{ kind: "drawers", w: 0.4 }, { kind: "sink", w: 0.6 }, { kind: "base", w: 0.6 }, { kind: "hob", w: 0.6 }],
+    mats: { front: "enamelmatt.sage", top: "marbleslab.calacatta", metal: "metal.brass" },
+  }],
+  ["dine_white", 7.75, 0.29, 0, { w: 1, d: 0.36 }], ["stool", 7.05, 0.29, 0], ["stool", 8.45, 0.29, 0],
+  ["pend_globe", 7.75, 0.3, 0], ["blind_roman", 7.49, 0.14, 0], ["fridge_retro", 6.34, 2.02, 180],
+  ["bathtub", 8.3, 2.33, 0, { w: 1.5, d: 0.6 }], ["vanity_slat", 7.6, 3.42, 180, { w: 0.5, d: 0.36 }], ["mirror_round_light", 7.6, 3.58, 180, { w: 0.55, h: 0.55 }], ["toilet_wall", 8.78, 3.21, 90],
+  ["washer", 7.24, 2.32, 0, { d: 0.5 }], ["showerset_brass", 8.81, 2.33, 90], ["ceil_disc", 7.9, 2.8, 0], ["towelrail_black", 8.35, 3.58, 180],
+  ["hanger_slat", 6.75, 4.77, 180], ["shoe_tall", 7.6, 4.74, 180], ["mirror_arch", 8.1, 3.8, 0], ["ceil_track", 7.6, 4.3, 0], ["rug_runner", 7.7, 4.32, 0, { w: 1.8, d: 0.6 }],
+  ["folding_set", 5.5, -0.34, 0, { w: 0.5, d: 0.5 }], ["planter", 4.7, -0.55, 0],
+];
+
+/** @param create создаёт предмет каталога: сборка данных не должна зависеть от верхних слоёв */
+export function demoProject(create) {
+  const project = structuredClone(INITIAL);
+  Object.assign(project.meta, { title: "Квартира № 8 с обстановкой", source: "Пример: отделка и мебель придуманы, размеры условные" });
+  project.rooms = project.rooms.map((r) => ({ ...r, ...structuredClone(ROOMS[r.id]) }));
+  // Двери рядом с балконной и у спальни сдвигаются вдоль стены: полотна не мешают друг другу.
+  project.openings.find((o) => o.id === "p-living-bedroom").style = "sliding";
+  project.objects = ITEMS.map(([type, x, y, rotation, extra]) => ({ ...create(type, x, y), rotation, ...structuredClone(extra) }));
+  return project;
+}

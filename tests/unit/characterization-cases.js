@@ -47,7 +47,7 @@ export function cases(api, project = api.INITIAL) {
       corners: api.corners(o),
       footprint: api.footprint(o),
       inside: api.insideUnion(o, project.rooms),
-      walls: walls.filter((wall) => api.wallCollision(o, wall, project)).length,
+      walls: walls.filter((wall) => api.hitsWall(o, wall, project)).length,
       doors: api.conflictsDoor(o, project).map((p) => p.id),
       overlap: furniture.filter((p) => p !== o && api.obbOverlap(o, p, 0.015)).map((p) => p.id),
     })),

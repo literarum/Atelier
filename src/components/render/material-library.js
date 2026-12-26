@@ -139,14 +139,16 @@ export class MaterialLibrary {
       if (name === "shade") (Object.assign(material, { emissive: new Color("#ffd9a8"), emissiveIntensity: 0 }), Object.assign(material.userData, { glow: 0.1, lamp: true }));
       return this.#keep(key, room, patchMaterial(material, room.uniforms));
     }
-    if (name === "mirror") {
-      const mirror = { mirrorMap: { value: null }, mirrorOn: { value: 0 }, mirrorSize: { value: new Vector2(1, 1) } };
-      const material = new MeshStandardMaterial({ color: "#e9eeee", roughness: 0.02, metalness: 1 });
-      material.userData.mirror = mirror;
-      return this.#keep(key, room, patchMaterial(material, room.uniforms, { mirror }));
-    }
+    if (name === "mirror") return this.mirror(room, key);
     const [tint, rough, metal] = PLAIN[name] ?? PLAIN.plate;
     return this.#keep(key, room, patchMaterial(new MeshStandardMaterial({ color: color ?? tint, roughness: rough, metalness: metal, side: DoubleSide }), room.uniforms));
+  }
+  /** Каждому зеркалу — свой материал: отражение у каждого своё. */
+  mirror(room, key = `${room.id}|#mirror|${++this.tick}`) {
+    const mirror = { mirrorMap: { value: null }, mirrorOn: { value: 0 }, mirrorSize: { value: new Vector2(1, 1) } };
+    const material = new MeshStandardMaterial({ color: "#e9eeee", roughness: 0.02, metalness: 1 });
+    material.userData.mirror = mirror;
+    return this.#keep(key, room, patchMaterial(material, room.uniforms, { mirror }));
   }
   /** Материал части предмета: выбранный пользователем, назначенный каталогом или служебный. */
   part(room, slot, choice) {

@@ -3,12 +3,12 @@
  * перед унитазом 0,5 м, от его оси до стены 0,38 м, у кровати 0,6 м, проход 0,6–0,8 м.
  */
 import { round } from "../core/utils.js";
-import { itemName, shapeOf } from "../data/catalog.js";
+import { CATALOG_MAP, isFlat, itemName, shapeOf } from "../data/catalog.js";
 import { contains, corners, distanceToBox, insideUnion, obbOverlap, polysOverlap } from "./geometry.js";
 import { doorSweeps, openingName } from "./openings.js";
 import { openingCenter, pointAt } from "./lines.js";
 import { boxOf, pointInside } from "./polygon.js";
-import { blocksDoor, gapTo, partsOf } from "./occupancy.js";
+import { gapTo, partsOf } from "./occupancy.js";
 import { activeOpenings, activeWalls, wallBlocks } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
 
@@ -19,6 +19,9 @@ const FRONT = {
 };
 const AXIS_GAP = { toilet: 0.38, bidet: 0.38 };
 const BED_SIDE = 0.6;
+/** Под люстрой и полкой выше этой отметки проходят, не нагибаясь. */
+const HEAD_ROOM = 1.8;
+const standsInWay = (o) => !isFlat(o) && (o.z ?? 0) < HEAD_ROOM;
 const CELL = 0.05;
 
 /** Зоны, которые нужны для пользования предметом, в формате предмета. */
@@ -33,13 +36,18 @@ export function useZones(o) {
   return depth && (o.z ?? 0) < 1.2 ? [zone(0, (o.d + depth) / 2, o.w, depth)] : [];
 }
 
+/** Соседи, которые не мешают: стулья отодвигают, тумба с лампой стоит у изголовья, душевая стойка висит над ванной. */
+const goesWith = (p, o) => ["chair", "barstool"].includes(shapeOf(p))
+  || (shapeOf(o) === "bed" && (CATALOG_MAP.get(p.type).sub === "Прикроватные тумбы" || ((p.z ?? 0) > 0.3 && Math.max(p.w, p.d) < 0.6)))
+  || (shapeOf(o) === "shower" && shapeOf(p) === "bathtub");
+
 /** Состояние каждой зоны: свободна или чем занята. */
 export function checkZones(data) {
   const walls = activeWalls(data).flatMap((w) => wallBlocks(w, data, 1));
-  const solid = data.objects.filter(blocksDoor);
+  const solid = data.objects.filter(standsInWay);
   return data.objects.flatMap((o) => useZones(o).map((zone) => {
     const inset = { ...zone, w: zone.w - 0.04, d: zone.d - 0.04 };
-    const other = solid.find((p) => p.id !== o.id && obbOverlap(p, inset, 0.01) && partsOf(p).some((part) => polysOverlap(part, corners(inset), 0.01)) && !(shapeOf(p) === "chair" || shapeOf(p) === "barstool"));
+    const other = solid.find((p) => p.id !== o.id && !goesWith(p, o) && obbOverlap(p, inset, 0.01) && partsOf(p).some((part) => polysOverlap(part, corners(inset), 0.01)));
     const blockedBy = other ? itemName(other) : walls.some((b) => obbOverlap(b, inset, 0.01)) || !insideUnion(inset, data.rooms) ? "стена" : "";
     return { object: o, zone, blockedBy };
   }));
@@ -111,7 +119,7 @@ function walkGrid(data, radius) {
   const doors = activeOpenings(data).filter((o) => o.sill <= 0.15).map((o) => ({ o, box: boxAround(openingCenter(o), o.width / 2 + 0.35) }));
   const obstacles = [
     ...activeWalls(data).flatMap((w) => wallBlocks(w, data, 1.5)).map((b) => ({ block: b, wall: true })),
-    ...data.objects.filter(blocksDoor).map((block) => ({ block, object: true })),
+    ...data.objects.filter(standsInWay).map((block) => ({ block, object: true })),
   ];
   for (const { block, wall, object } of obstacles) {
     const box = boxOf(corners({ ...block, w: block.w + 2 * radius, d: block.d + 2 * radius }));

@@ -250,7 +250,7 @@ export class Stage {
     const add = (parent, parts) => {
       for (const [slot, geometry] of parts) {
         const material = this.library.part(room, slot, mats[slot]);
-        const mesh = new Mesh(geometry, slot === "mirror" ? this.#mirror(material) : material);
+        const mesh = new Mesh(geometry, material.userData.mirror ? this.library.mirror(room) : material);
         const see = material.transparent || material.userData.glow;
         mesh.castShadow = cast && !see;
         mesh.receiveShadow = !material.userData.glow;
@@ -276,15 +276,6 @@ export class Stage {
     if (key && moving.length) this.motions.set(key, moving);
     group.add(holder);
     return holder;
-  }
-  /** Каждому зеркалу — свой материал: отражение у каждого своё. */
-  #mirror(material) {
-    const own = material.clone();
-    own.onBeforeCompile = material.onBeforeCompile;
-    own.customProgramCacheKey = material.customProgramCacheKey;
-    own.envMap = material.envMap;
-    own.userData = { ...material.userData, clone: material };
-    return own;
   }
 
   #items(data) {
@@ -435,7 +426,7 @@ export class Stage {
     const geometries = new Set();
     this.scene.traverse((node) => {
       if (!node.isMesh) return;
-      materials.add(node.material.userData.clone ?? node.material);
+      materials.add(node.material);
       geometries.add(node.geometry);
     });
     this.library.sweep(materials);

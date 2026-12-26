@@ -39,12 +39,12 @@ const pair = () => parseProject(JSON.stringify({
 
 test("заготовки проходят проверку и не содержат замечаний", () => {
   for (const template of TEMPLATES) {
-    const data = parseProject(JSON.stringify(template.create()));
+    const data = parseProject(JSON.stringify(template.create(newObject)));
     const expected = data.rooms.length ? 0 : 1;
     assert.equal(diagnose(data).length, expected, `${template.name}: ${JSON.stringify(diagnose(data))}`);
     if (expected) continue;
     assert.deepEqual(checkPassages(data), [], template.name);
-    const area = data.rooms.reduce((total, r) => total + r.w * r.d, 0);
+    const area = data.rooms.filter((r) => r.kind !== "balcony").reduce((total, r) => total + r.w * r.d, 0);
     near(area, Number(template.note.match(/\d+/)[0]), 1.5);
   }
 });
@@ -176,7 +176,7 @@ test("расчёт материалов совпадает с ручным", () 
   near(rooms[0].perimeter, 2 * (w + d), 0.01);
   near(rooms[0].plinth, 2 * (w + d) - 0.9, 0.01);
   near(rooms[0].wallArea, 2 * (w + d) * 2.5 - 1.8, 0.02);
-  const laminate = totals.find((t) => t.name === "Ламинат");
+  const laminate = totals.find((t) => t.name === "Ламинат, пол");
   near(laminate.gross, laminate.net * 1.07, 1e-9);
   assert.match(totals.find((t) => /Обои/.test(t.name)).pieces, /^4 рул/);
 });
