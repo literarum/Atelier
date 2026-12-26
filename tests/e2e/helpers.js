@@ -11,8 +11,8 @@ export const BROWSER = process.env.BROWSER || "chromium";
 export const NO_TOUCH = BROWSER !== "chromium" && "касания подаются только в Chromium";
 export const KEY = "atelier8_project_reference_v4";
 
-/** Советы видеодрайвера и Firefox о скорости и точности — не ошибки страницы. */
-const GPU_NOTES = /GL Driver|drawArraysInstanced: (Tex image TEXTURE_2D level 0 is incurring lazy init|Depth texture comparison requests)/;
+/** Советы видеодрайвера и Firefox о скорости и точности и сообщение о контексте, который освобождён намеренно, — не ошибки страницы. */
+const GPU_NOTES = /GL Driver|incurring lazy init|Depth texture comparison requests|no further warnings will be reported|WebGL context was lost/;
 
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {

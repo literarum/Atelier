@@ -36,8 +36,9 @@ const STUDIO = [-0.55, 1, 0.42];
 
 /** Уровень качества по видеокарте: программная отрисовка и слабые телефоны получают лёгкий режим. */
 export function detectTier(gl) {
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  // Firefox называет видеокарту сразу, остальные — через расширение.
+  let name = String(gl.getParameter(gl.RENDERER));
+  if (/^webkit webgl$/i.test(name)) name = String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
   if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return "low";
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 || /mali-[gt]?[3-6]\d\b|adreno \(tm\) [3-5]\d\d|powervr|intel.*(hd|uhd) graphics/i.test(name)) return "mid";
   return matchMedia("(pointer: coarse)").matches ? "mid" : "high";
