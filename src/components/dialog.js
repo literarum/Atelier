@@ -19,6 +19,8 @@ export class Dialog {
       this.#leave();
     });
     this.element.addEventListener("close", () => {
+      // Событие приходит с задержкой: за это время могло открыться следующее окно, и его настройки трогать нельзя.
+      if (this.isOpen) return;
       this.options?.onClose?.();
       this.options = null;
     });

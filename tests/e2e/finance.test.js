@@ -197,5 +197,5 @@ scenario("файлы сметы, ссылка и сравнение вариан
   await act(page, "variant").click();
   await run(page, "projects");
   await act(page, "compare").first().click();
-  assert.match(await page.locator("#dialogBody").textContent(), /Смета с резервом/);
+  await page.locator("#dialogBody", { hasText: "Смета с резервом" }).waitFor();
 });

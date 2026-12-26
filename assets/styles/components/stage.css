@@ -348,7 +348,7 @@
     display: inline;
   }
 }
-@container workspace (min-width: 1180px) {
+@container workspace (min-width: 1320px) {
   .tools .tool {
     min-height: var(--control);
     flex-direction: row;
