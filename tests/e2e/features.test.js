@@ -1,7 +1,7 @@
 /** Проекты, варианты, версии, каталог, группы, вывод на печать, тема и запасные режимы. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { NO_TOUCH, BROWSER, act, clickPlan, download, emptyProject, inStudio, launch, loadScene, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
+import { act, addItem, BROWSER, clickPlan, download, emptyProject, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -12,7 +12,7 @@ scenario("вариант создаётся, сравнивается с исх�
   await page.locator(".project__title").click();
   await act(page, "variant").click();
   assert.match(await page.locator("#projectTitle").textContent(), /вариант 2/);
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   const count = (await project(page)).objects.length;
   await page.locator(".project__title").click();
   await act(page, "compare").click();
@@ -55,7 +55,7 @@ scenario("версия сохраняется и возвращается, пр�
   await act(page, "restore").first().waitFor();
   await page.locator("#dialogConfirm").click();
   const before = await project(page);
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   await run(page, "versions");
   await act(page, "restore").last().click();
   await page.locator("#dialog").waitFor({ state: "hidden" });
@@ -95,7 +95,8 @@ scenario("повреждённая ссылка не мешает запуску
 
 scenario("предмет перетаскивается из каталога на план", {}, async (page) => {
   const start = (await project(page)).objects.length;
-  const row = await page.getByRole("button", { name: /^Кресло/ }).boundingBox();
+  await page.locator("#catalogSearch").fill("кресло");
+  const row = await page.locator('.card__main[data-type="armchair"]').boundingBox();
   const to = await planPoint(page, 1.5, 1.5);
   await page.mouse.move(row.x + 60, row.y + 20);
   await page.mouse.down();
@@ -118,7 +119,8 @@ scenario("телефон: предмет переносится пальцем �
   const start = (await project(page)).objects.length;
   await page.locator("#libraryToggle").tap();
   await page.waitForTimeout(400);
-  const row = await page.getByRole("button", { name: /^Кресло/ }).boundingBox();
+  await page.locator("#catalogSearch").fill("кресло");
+  const row = await page.locator('.card__main[data-type="armchair"]').boundingBox();
   const to = await planPoint(page, 1.5, 1.5);
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, ...points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
@@ -179,7 +181,7 @@ scenario("кухня из модулей: состав, ширина, поряд
     const kitchen = studio.store.data.rooms.find((r) => r.name === "Гостиная");
     studio.select({ kind: "room", id: kitchen.id });
   });
-  await page.locator('[data-type="kitchenrun"]').click();
+  await addItem(page, "kitchenrun");
   const run1 = (await project(page)).objects.at(-1);
   assert.equal(run1.type, "kitchenrun", await toast(page));
   await page.getByRole("button", { name: "Удалить модуль 1" }).click();
@@ -245,6 +247,7 @@ scenario("напоминание скачать файл появляется п
 });
 
 scenario("сбой шейдера включает запасной рендер", {
+  quality: "low",
   expected: /программный рендер/,
   init: { script: () => { WebGL2RenderingContext.prototype.linkProgram = () => {}; } },
 }, async (page) => {
@@ -255,11 +258,11 @@ scenario("сбой шейдера включает запасной рендер
 });
 
 scenario("телефон не загружает 3D, пока оно не открыто", { width: 390, height: 844, touch: true }, async (page) => {
-  const loaded = () => page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("webgl-renderer")));
+  const loaded = () => page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("render/engine.js")));
   await page.waitForTimeout(300);
   assert.equal(await loaded(), false);
   await page.getByRole("button", { name: "3D", exact: true }).tap();
-  await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.includes("webgl-renderer")));
+  await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.includes("render/engine.js")));
 });
 
 scenario("редактор открывается без сети, адрес страницы любой", { skip: BROWSER === "webkit" && "Playwright не управляет сервис-воркерами в WebKit" }, async (page) => {
@@ -272,7 +275,7 @@ scenario("редактор открывается без сети, адрес с
     await ready(page);
     await loadScene(page);
     assert.ok(await inStudio(page, ({ scene }) => Boolean(scene)));
-    await page.getByRole("button", { name: /^Диван/ }).click();
+    await addItem(page, "sofa");
   } finally {
     env.server.offline = false;
   }

@@ -53,12 +53,33 @@ export function kelvinColor(k) {
   return c.multiplyScalar(1 / peak).lerp(new Color(1, 1, 1), 0.66);
 }
 
+/** Драйвер, который не собирает и простейшую программу, не соберёт и остальные. */
+function checkCompiler(gl) {
+  const program = gl.createProgram();
+  const stages = [
+    [gl.VERTEX_SHADER, "#version 300 es\nvoid main() { gl_Position = vec4(0.); }"],
+    [gl.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float; out vec4 c; void main() { c = vec4(1.); }"],
+  ];
+  for (const [type, source] of stages) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  const works = gl.getProgramParameter(program, gl.LINK_STATUS) || gl.isContextLost();
+  gl.deleteProgram(program);
+  if (!works) throw new Error("видеодрайвер не собирает шейдеры");
+}
+
 export class Engine {
   constructor(canvas, { tier = "auto" } = {}) {
     this.canvas = canvas;
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance", stencil: false, depth: false });
     this.tierName = tier === "auto" ? detectTier(this.renderer.getContext()) : tier;
     this.tier = TIERS[this.tierName];
+    checkCompiler(this.renderer.getContext());
     const { renderer } = this;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
@@ -102,7 +123,12 @@ export class Engine {
     this.data = data;
     this.view = look;
     this.#sky(settings, real);
-    this.needsLight ||= light || this.lightKey !== this.currentLight;
+    if (light || this.lightKey !== this.currentLight) {
+      // Комнаты изменились: начатый расчёт относится к прежним сеткам света и больше не нужен.
+      this.baker.clear();
+      this.captures = [];
+      this.needsLight = true;
+    }
     this.shadowDirty = true;
     this.pipeline.restart();
   }
@@ -369,6 +395,13 @@ export class Engine {
     const own = mesh.material.userData.mirror;
     own.mirrorMap.value = this.mirrorTarget.texture;
     own.mirrorSize.value.set(x, y);
+  }
+
+  /** Проверка после первого готового кадра: до неё ожидание сборки шейдеров задержало бы показ. */
+  verify() {
+    const gl = this.renderer.getContext();
+    const failed = this.renderer.info.programs.find((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS));
+    if (failed && !gl.isContextLost()) throw new Error("видеодрайвер не собрал материалы");
   }
 
   /** Часть предмета под точкой экрана: какой предмет и какая створка. */

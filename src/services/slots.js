@@ -14,6 +14,11 @@ const row = (slot, [label, purpose], choice, usual) => {
   const color = choice?.color && choice.color !== surface.color ? choice.color : "";
   return { slot, label, purpose, id, color, name: color ? `${surface.name}, свой цвет` : surface.name };
 };
+/** Части собранной мебели, которые есть, только если их добавили. */
+const PRESENT = {
+  top: (build) => build.top > 0, legs: (build) => build.base === "legs", cane: (build) => build.style === "cane",
+  glass: (build) => build.columns.some((c) => c.cells.some((q) => q.glass)),
+};
 const words = (text) => (text ? text.split(" ") : []);
 
 /** @param spec {{model: [string, object], mats: object, size: object}} результат furnish(o) */
@@ -23,8 +28,7 @@ export function objectSlots(o, { model: [name], mats, size }) {
   const { build } = size;
   const names = SLOT_NAMES[name] ?? {};
   return words(own ? TYPE_SLOTS[o.type] : MODEL_SLOTS[name])
-    // В собранном шкафу столешница и стекло есть, только если их добавили.
-    .filter((slot) => !build || (slot !== "top" || build.top > 0) && (slot !== "glass" || build.columns.some((c) => c.cells.some((q) => q.glass))))
+    .filter((slot) => !build || (PRESENT[slot]?.(build) ?? true))
     .map((slot) => row(slot, names[slot] ?? SLOTS[slot], mats[slot], FALLBACK[slot]));
 }
 

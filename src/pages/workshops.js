@@ -71,6 +71,7 @@ export class Workshops {
     if (keep) library.renderCatalog();
     const placed = edits.addObject(item);
     if (keep && !saved) return "Браузер не дал сохранить предмет в каталоге";
+    if (!placed && !keep && !this.data.rooms.length) return "Сначала создайте помещение: предмету негде стоять. Или включите сохранение в каталоге";
     // Сохранённый в каталоге предмет не пропадёт, даже если на плане для него нет места.
     return placed || keep ? undefined : "На плане нет свободного места под такой размер. Сохраните предмет в каталоге или уменьшите его";
   }

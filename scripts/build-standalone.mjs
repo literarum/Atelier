@@ -3,7 +3,7 @@
  * Для GitHub Pages сборка не нужна: сайт работает прямо из исходников.
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -38,6 +38,8 @@ export async function buildStandalone() {
     css = css.replace(match, `url("${await dataUrl(`assets/fonts/${name}`, "font/woff2")}")`);
   }
   const sprite = (await text("assets/images/icons.svg")).replace(/<svg\b/, "<svg hidden");
+  const sheets = (await readdir(new URL("assets/thumbs/", ROOT))).filter((name) => name.endsWith(".webp"));
+  const thumbs = Object.fromEntries(await Promise.all(sheets.map(async (name) => [name.slice(0, -5), await dataUrl(`assets/thumbs/${name}`, "image/webp")])));
   const early = await text("src/theme-early.js");
   const policy = `default-src 'none'; script-src ${hash(early)} ${hash(script)}; style-src ${hash(css)}; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`;
 
@@ -54,7 +56,7 @@ export async function buildStandalone() {
     .replace('<html lang="ru">', '<html lang="ru" data-sprite="">')
     .replace("assets/images/favicon.svg", await dataUrl("assets/images/favicon.svg", "image/svg+xml"))
     .replace("</head>", () => `<style>${css}</style>\n</head>`)
-    .replace("</body>", () => `${sprite}\n<script>${script}</script>\n</body>`);
+    .replace("</body>", () => `${sprite}\n<script id="thumbSheets" type="application/json">${JSON.stringify(thumbs)}</script>\n<script>${script}</script>\n</body>`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

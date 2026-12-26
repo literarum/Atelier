@@ -82,6 +82,10 @@ export class RoomLight {
     u.probeMax.value.copy(this.grid.boundingBox.max);
     u.probeRes.value.copy(r);
     this.ready = false;
+    // Пока новая сетка не посчитана, комнату освещает небо: прежние данные уже освобождены.
+    Object.assign(u.probeMap, { value: null });
+    u.probeGain.value = 0;
+    u.skyGain.value = 1;
   }
   /** Лампы, у которых нет собственной тени, светят через параметры материалов. */
   setLamps(target, lamps) {

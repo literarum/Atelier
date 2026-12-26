@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
-import { KEY, download, inStudio, launch, loadScene, openStudio, project, ready, scenarios, selection } from "./helpers.js";
+import { addItem, download, inStudio, KEY, launch, loadScene, openStudio, project, ready, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -14,7 +14,7 @@ const upload = (page, content, name = "p.json") =>
 const stored = (value, key = KEY) => ({ script: ([k, v]) => localStorage.setItem(k, v), arg: [key, typeof value === "string" ? value : JSON.stringify(value)] });
 
 scenario("проект переживает перезагрузку", {}, async (page) => {
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   const before = await project(page);
   await page.waitForFunction(() => /Сохранено/i.test(document.querySelector("#saveStatus").textContent));
   await page.reload();
@@ -23,7 +23,7 @@ scenario("проект переживает перезагрузку", {}, async
 });
 
 scenario("закрытие сразу после правки не теряет её", {}, async (page) => {
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   const count = (await project(page)).objects.length;
   await page.reload();
   await ready(page);
@@ -31,7 +31,7 @@ scenario("закрытие сразу после правки не теряет 
 });
 
 scenario("экспортированный JSON импортируется обратно", {}, async (page) => {
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   const { name, body } = await download(page, () => page.locator(".topbar").getByRole("button", { name: "Скачать JSON" }).click());
   assert.equal(name, "atelier8-project.json");
   const saved = JSON.parse(body);
@@ -122,14 +122,14 @@ scenario("запрет localStorage не мешает работать", {
   init: { script: () => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("denied", "SecurityError"); } }) },
 }, async (page) => {
   await page.getByRole("button", { name: "Начать", exact: true }).click();
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   await page.waitForFunction(() => document.querySelector("#saveStatus").dataset.status === "failed");
 });
 
 scenario("правка в другой вкладке предлагается к загрузке", {}, async (page) => {
   const other = await page.context().newPage();
   await other.goto(env.url);
-  await other.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(other, "chair");
   await other.waitForFunction(() => document.querySelector("#saveStatus").dataset.status === "saved");
   await page.bringToFront();
   await page.evaluate(() => dispatchEvent(new Event("focus")));
@@ -152,7 +152,8 @@ scenario("очистка сбрасывает и название, отмена 
 });
 
 scenario("без WebGL работает программная отрисовка", {
-  expected: /включён программный рендер/,
+  quality: "low",
+  expected: /программный рендер|Error creating WebGL context/,
   init: { script: () => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...rest) {

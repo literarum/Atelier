@@ -1,6 +1,7 @@
 /** Прогулка целиком: камера, устройства ввода, экранные элементы и действия с тем, на что смотрит человек. */
 import { cssToken } from "../../core/dom.js";
 import { contains } from "../../services/geometry.js";
+import { project as onLine } from "../../services/lines.js";
 import { WalkCamera } from "./walk-camera.js";
 import { WalkControls } from "./walk-controls.js";
 import { WalkHud } from "./walk-hud.js";
@@ -94,7 +95,10 @@ export class WalkMode {
     const { input } = this.controls;
     this.polling = Boolean(input.pad);
     if (input.use) this.interact();
-    const moving = this.camera.glide(seconds, input) || Boolean(input.looking);
+    // Длинный кадр делится на короткие шаги: на медленном устройстве скорость прежняя, а стены не проскочить.
+    const steps = Math.ceil(seconds / 0.04);
+    let moving = Boolean(input.looking);
+    for (let i = 0; i < steps; i++) moving = this.camera.glide(seconds / steps, input) || moving;
     if (now - this.checked > PROMPT_MS) {
       this.checked = now;
       this.#lookAhead();
@@ -116,8 +120,29 @@ export class WalkMode {
 
   #lookAhead() {
     this.target = this.view.engine.pickPart(0, 0, REACH);
-    const action = this.#actionFor(this.target);
+    let action = this.#actionFor(this.target);
+    // Полотно распахнутой двери стоит в стороне, поэтому закрыть её можно и глядя в проём.
+    const doorway = action ? null : this.#doorway(this.target?.distance ?? REACH);
+    if (doorway) {
+      this.target = doorway;
+      action = this.#actionFor(doorway);
+    }
     this.hud.showPrompt(action?.text ?? "", Boolean(this.target) && ["object", "opening", "point", "wall"].includes(this.target.tag?.kind));
+  }
+  /** Дверной проём, через который смотрит человек. */
+  #doorway(limit) {
+    const { camera, view } = this;
+    if (!view.engine.stage) return null;
+    let best = null;
+    for (const o of view.store.data.openings) {
+      if (o.kind !== "door" || !view.engine.stage.motions.has(`opening:${o.id}`)) continue;
+      const [from, ahead] = [onLine(o, camera.x, camera.z), onLine(o, camera.x + Math.sin(camera.yaw), camera.z - Math.cos(camera.yaw))];
+      const distance = from.across / (from.across - ahead.across);
+      if (!(distance > 0 && distance < limit)) continue;
+      const along = from.along + (ahead.along - from.along) * distance;
+      if (Math.abs(along - o.at) < o.width / 2 && (!best || distance < best.distance)) best = { tag: { kind: "opening", id: o.id }, part: null, distance };
+    }
+    return best;
   }
   /** Что можно сделать с частью предмета: открыть, закрыть, включить. */
   #actionFor(hit) {

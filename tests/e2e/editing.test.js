@@ -1,7 +1,7 @@
 /** Работа с планом мышью, касаниями и клавиатурой. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { NO_TOUCH, clickPlan, dragPlan, inStudio, launch, loadScene, planPoint, project, scenarios, selection } from "./helpers.js";
+import { addItem, clickPlan, dragPlan, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -11,7 +11,7 @@ const scenario = scenarios(() => env);
 
 scenario("мебель добавляется, перетаскивается и возвращается отменой", {}, async (page) => {
   const before = (await project(page)).objects.length;
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   let objects = (await project(page)).objects;
   assert.equal(objects.length, before + 1);
   const sofa = objects.at(-1);
@@ -27,7 +27,7 @@ scenario("мебель добавляется, перетаскивается и
 });
 
 scenario("ковёр, растение и лампа попадают в гостиную", {}, async (page) => {
-  for (const name of [/^Ковёр/, /^Комнатное растение/]) await page.getByRole("button", { name }).click();
+  for (const type of ["rug", "plant"]) await addItem(page, type);
   assert.match(await page.locator("#toast").textContent(), /Гостиная/);
 });
 
@@ -82,7 +82,7 @@ scenario("горячие клавиши работают в русской ра�
   await press("м", "KeyV");
   assert.equal(await active(), "select");
   const start = (await project(page)).objects.length;
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   await press("я", "KeyZ", { ctrlKey: true });
   assert.equal((await project(page)).objects.length, start);
   await press("Я", "KeyZ", { ctrlKey: true, shiftKey: true });
@@ -90,7 +90,7 @@ scenario("горячие клавиши работают в русской ра�
 });
 
 scenario("план доступен с клавиатуры: стрелки двигают предмет, серия — одна отмена", {}, async (page) => {
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   const chair = (await project(page)).objects.at(-1);
   await page.locator("#planCanvas").focus();
   await page.keyboard.press("ArrowDown");
@@ -184,7 +184,7 @@ scenario("масштаб не сбрасывается при изменении
   assert.ok((await scale()) > zoomed);
 });
 
-scenario("в 3D камера вращается, а нажатие выделяет предмет", {}, async (page) => {
+scenario("в 3D камера вращается, а нажатие выделяет предмет", { quality: "low" }, async (page) => {
   await loadScene(page);
   const yaw = () => inStudio(page, ({ scene }) => scene.camera.yaw);
   const start = await yaw();

@@ -29,8 +29,9 @@ export class Dialog {
     $(`${id}Cancel`).addEventListener("click", () => this.#leave());
     $(`${id}Close`).addEventListener("click", () => this.#leave());
     $(`${id}Body`).addEventListener("click", ({ target }) => {
-      const button = target.closest("button[data-act]");
-      if (button) this.#run(() => this.options?.onAct?.(button.dataset, button));
+      const button = target.closest("button[data-act], button[data-action]");
+      // Строка материала общая с панелью свойств, там действие записано в data-action.
+      if (button) this.#run(() => this.options?.onAct?.({ act: button.dataset.action, ...button.dataset }, button));
     });
     $(`${id}Body`).addEventListener("change", ({ target }) => this.#run(() => this.options?.onChange?.(target)));
     // В мастерской Enter подтверждает поле, а не закрывает окно с сохранением.

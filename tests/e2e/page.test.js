@@ -6,7 +6,7 @@ import { buildStandalone } from "../../scripts/build-standalone.mjs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { launch, openStudio, ready } from "./helpers.js";
+import { addItem, launch, openStudio, ready } from "./helpers.js";
 import { settle } from "./states.js";
 
 let env;
@@ -100,7 +100,7 @@ test("автономный файл работает по file://, а исход
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(pathToFileURL(path).href);
   await page.getByRole("button", { name: "Начать", exact: true }).click();
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   assert.match(await page.locator("#toast").textContent(), /Диван: добавлено/);
   await page.getByRole("tab", { name: "Проект" }).click();
   await page.getByRole("button", { name: "Исходный чертёж" }).click();

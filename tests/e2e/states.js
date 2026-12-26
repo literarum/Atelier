@@ -54,6 +54,12 @@ export const DIALOGS = {
     studio.edits.addObject("kitchenrun");
     studio.toast.hide();
   }),
+  "мастерская мебели": (page) => inStudio(page, (studio) => void studio.commands.workshops.create("cabinet")),
+  "мастерская столешниц": (page) => inStudio(page, (studio) => void studio.commands.workshops.create("worktop")),
+  "выбор материала": async (page) => {
+    await select(page, "room");
+    await page.locator('#inspectorBody [data-action="material"]').first().click();
+  },
   "несколько предметов": inspector((studio) => studio.select({ kind: "group", ids: studio.store.data.objects.slice(0, 3).map((o) => o.id) })),
   "инструмент стены": (page) => page.locator('.tool[data-tool="wall"]').click(),
   "свет в 3D": async (page) => {

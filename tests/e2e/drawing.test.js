@@ -1,7 +1,7 @@
 /** Черчение и обмер: форма комнат, стены, проёмы, подложка, сети, материалы. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { act, clickPlan, dragPlan, emptyProject, inStudio, launch, loadScene, planPoint, project, run, scenarios, selection, toast } from "./helpers.js";
+import { act, addItem, clickPlan, dragPlan, emptyProject, inStudio, launch, loadScene, pickMaterial, planPoint, project, run, scenarios, selection, toast } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -136,19 +136,21 @@ scenario("объединение комнат и разделение зоны",
 
 scenario("материалы пола и стен меняют проект и смету", {}, async (page) => {
   await page.locator("#inspectorBody").getByRole("button", { name: /Гостиная/ }).click();
-  await page.getByLabel("Покрытие пола").selectOption("laminate");
-  await page.getByLabel("Отделка всех стен", { exact: true }).selectOption("wallpaper");
+  const row = (target) => page.locator(`#inspectorBody [data-action="material"][data-target="${target}"]`);
+  await pickMaterial(page, row("floor"), "ламинат дуб", "laminateboard.oak");
+  await pickMaterial(page, row("finish"), "обои", "paperplain.linen");
+  await pickMaterial(page, row("ceiling"), "матовая краска", "paintmatt.milk");
   await clickPlan(page, 1, 1);
   const [wall] = await inStudio(page, async ({ store }) => {
     const { allWalls } = await import(new URL("src/services/walls.js", document.baseURI));
     return allWalls(store.data).filter((w) => !w.exterior).slice(0, 1);
   });
   await inStudio(page, (studio, id) => studio.select({ kind: "wall", id }), wall.id);
-  await page.getByLabel("Отделка: Гостиная", { exact: true }).selectOption("brick");
-  assert.ok((await project(page)).walls.some((w) => [w.finishA?.type, w.finishB?.type].includes("brick")));
+  await pickMaterial(page, row("finishA"), "ригельный", "brickstretch.cream");
+  assert.ok((await project(page)).walls.some((w) => w.finishA?.type === "brickstretch.cream"));
   await run(page, "estimate");
   const body = page.locator("#dialogBody");
-  for (const name of [/Ламинат/, /Обои/, /Кирпич/]) await body.getByText(name).first().waitFor();
+  for (const name of [/Ламинат/, /Обои/, /кирпич/i]) await body.getByText(name).first().waitFor();
   await page.locator("#paintLayers").fill("3");
   await page.keyboard.press("Tab");
   await body.getByText(/слоёв: 3/).waitFor();
@@ -183,7 +185,7 @@ scenario("свой чертёж: загрузка, масштаб по двум 
   assert.ok(await inStudio(page, ({ plan }) => Boolean(plan.underlaySrc)));
 });
 
-scenario("прогулка: ходьба, стены не пропускают, камера возвращается", {}, async (page) => {
+scenario("прогулка: ходьба, стены не пропускают, камера возвращается", { quality: "low" }, async (page) => {
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await loadScene(page);
   await page.locator('[data-angle="walk"]').click();
@@ -204,7 +206,7 @@ scenario("прогулка: ходьба, стены не пропускают, 
   assert.ok(await page.locator("#walkPad").isHidden());
 });
 
-scenario("солнце и лампы управляются из панели света", {}, async (page) => {
+scenario("солнце и лампы управляются из панели света", { quality: "low" }, async (page) => {
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await loadScene(page);
   await page.locator("#lightToggle").click();
@@ -215,7 +217,7 @@ scenario("солнце и лампы управляются из панели с
 });
 
 scenario("поворот на плане ручкой и клавишами", {}, async (page) => {
-  await page.getByRole("button", { name: /^Диван/ }).click();
+  await addItem(page, "sofa");
   const id = (await selection(page)).id;
   const sofa = async () => (await project(page)).objects.find((o) => o.id === id);
   const start = (await sofa()).rotation;
@@ -240,7 +242,7 @@ scenario("поворот на плане ручкой и клавишами", {}
 });
 
 scenario("подсказка расстояний видна при перетаскивании, Esc возвращает предмет", {}, async (page) => {
-  await page.getByRole("button", { name: /^Стул/ }).click();
+  await addItem(page, "chair");
   const chair = (await project(page)).objects.at(-1);
   const p = await planPoint(page, chair.x, chair.y);
   await page.mouse.move(p.x, p.y);

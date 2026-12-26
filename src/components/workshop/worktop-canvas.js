@@ -8,6 +8,7 @@ const GRID = 0.1;
 const STEP = 0.01;
 const SNAP_PX = 7;
 const MIN_LABEL_PX = 46;
+const DOUBLE_MS = 450;
 
 export class WorktopCanvas {
   /**
@@ -19,10 +20,6 @@ export class WorktopCanvas {
     svg.addEventListener("pointerdown", (event) => this.#down(event));
     svg.addEventListener("pointermove", (event) => this.#move(event));
     for (const name of ["pointerup", "pointercancel"]) svg.addEventListener(name, () => this.#up());
-    svg.addEventListener("dblclick", (event) => {
-      const side = event.target.closest("[data-side]");
-      if (side) handlers.split(Number(side.dataset.side));
-    });
     this.observer = new ResizeObserver(() => this.fit());
     this.observer.observe(svg);
   }
@@ -123,6 +120,14 @@ export class WorktopCanvas {
     const { point, side, cut, cutpoint } = event.target.dataset;
     const { handlers } = this;
     this.svg.setPointerCapture(event.pointerId);
+    // Событие dblclick после захвата указателя приходит самому рисунку, поэтому второе нажатие узнаётся здесь.
+    const { last } = this;
+    this.last = { side, time: event.timeStamp, x: event.clientX, y: event.clientY };
+    if (side !== undefined && last?.side === side && event.timeStamp - last.time < DOUBLE_MS && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 12) {
+      this.last = null;
+      handlers.split(Number(side));
+      return;
+    }
     const kind = cutpoint !== undefined ? "cutpoint" : point !== undefined ? "point" : cut !== undefined ? "cut" : side !== undefined ? "side" : "";
     if (kind !== "cutpoint") handlers.select(kind ? { kind, index: Number(point ?? cut ?? side) } : null);
     if (kind) this.drag = { kind, index: Number(cutpoint ?? point ?? cut ?? side), from: this.#point(event), spec: handlers.spec(), client: [event.clientX, event.clientY], active: false };

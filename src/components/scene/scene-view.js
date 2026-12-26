@@ -60,7 +60,14 @@ export class SceneView {
   // --- движок -------------------------------------------------------------
 
   #createEngine() {
+    if (this.quality === "simple") {
+      this.engine = new FallbackView(this.canvas);
+      this.actions.onStatus("");
+      this.stale = true;
+      return;
+    }
     try {
+      this.verified = false;
       this.engine = new Engine(this.canvas, { tier: this.quality });
       this.actions.onStatus("");
     } catch (error) {
@@ -76,6 +83,7 @@ export class SceneView {
     this.#connect();
   }
   #useSoftware(reason) {
+    this.verified = true;
     console.warn("WebGL2 недоступен, включён программный рендер:", reason);
     this.#freshCanvas();
     this.engine = null;
@@ -91,7 +99,7 @@ export class SceneView {
   setQuality(quality) {
     if (quality === this.quality) return;
     this.quality = quality;
-    if (this.simple) return;
+    clearTimeout(this.recovery);
     this.#dropEngine();
     this.#freshCanvas();
     this.#createEngine();
@@ -277,7 +285,7 @@ export class SceneView {
     this.frameId = 0;
     if (!this.engine || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     // После простоя первый кадр не должен перескакивать через накопившееся время.
-    const seconds = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000));
+    const seconds = Math.min(0.15, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
     let moving = now - this.touched < CALM_MS || this.dragging;
     if (this.flight) {
@@ -287,7 +295,20 @@ export class SceneView {
       moving = true;
     }
     if (this.walking && this.walk.frame(seconds, now)) moving = true;
-    const again = this.render({ seconds, moving });
+    let again = false;
+    try {
+      again = this.render({ seconds, moving });
+      if (this.engine.ready && !this.verified) {
+        this.verified = true;
+        this.engine.verify?.();
+      }
+    } catch (error) {
+      // Ошибка видеодрайвера не должна оставить пустой вид: рисует процессор.
+      this.#dropEngine();
+      this.#useSoftware(error.message);
+      if (this.walking) this.requestRender();
+      return;
+    }
     if (this.walking && (moving || !this.mapDrawn)) {
       this.walk.drawMap();
       this.mapDrawn = true;

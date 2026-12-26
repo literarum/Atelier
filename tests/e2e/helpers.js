@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as playwright from "playwright";
+import { CATALOG_MAP } from "../../src/data/catalog.js";
 import { serve } from "../../scripts/serve.mjs";
 
 /** BROWSER=firefox или webkit запускает те же сценарии в другом движке. */
@@ -48,7 +49,7 @@ export async function pool(checks, size = 4) {
 }
 
 /** Открывает редактор и собирает ошибки страницы: любой тест вправе потребовать, чтобы их не было. */
-export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, ...context } = {}) {
+export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, quality = "simple", ...context } = {}) {
   const page = await (await browser.newContext({
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
@@ -61,11 +62,12 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   });
   page.on("requestfailed", (request) => page.problems.push(`не загружен ${request.url()}`));
   // Знакомство показывается один раз; в остальных тестах оно закрывало бы экран.
-  if (welcomed) await page.addInitScript(() => {
+  // Без видеокарты настоящий 3D-кадр занимает процессор целиком, поэтому он включён только там, где проверяется.
+  if (welcomed) await page.addInitScript((value) => {
     try {
-      localStorage.atelier8_preferences_v1 ??= JSON.stringify({ welcomed: true });
+      localStorage.atelier8_preferences_v1 ??= JSON.stringify({ welcomed: true, quality: value });
     } catch { /* сценарий без хранилища */ }
-  });
+  }, quality);
   if (init) await page.addInitScript(init.script, init.arg);
   await page.goto(url);
   await ready(page);
@@ -86,7 +88,9 @@ export const planPoint = (page, x, y) =>
   }, [x, y]);
 
 /** 3D загружается отложенно, поэтому тесты дожидаются его явно. */
-export const loadScene = (page) => inStudio(page, async (studio) => { await studio.sceneHost.load(); });
+export const loadScene = (page) => inStudio(page, async (studio) => { await studio.sceneHost.load();
+  while (studio.scene.stale) await new Promise((done) => requestAnimationFrame(done));
+});
 
 export const project = (page) => inStudio(page, ({ store }) => store.committed);
 export const selection = (page) => inStudio(page, ({ store }) => store.selection);
@@ -95,9 +99,12 @@ export const selection = (page) => inStudio(page, ({ store }) => store.selection
 export const scenarios = (env) => (name, { expected, skip = false, ...options }, run) =>
   test(name, { skip }, async () => {
     const page = await openStudio(env(), options);
-    await run(page);
-    assert.deepEqual(page.problems.filter((text) => !expected?.test(text)), [], "в консоли не должно быть ошибок");
-    await page.context().close();
+    try {
+      await run(page);
+      assert.deepEqual(page.problems.filter((text) => !expected?.test(text)), [], "в консоли не должно быть ошибок");
+    } finally {
+      await page.context().close();
+    }
   });
 export const clickPlan = async (page, x, y, options) => {
   const p = await planPoint(page, x, y);
@@ -117,6 +124,21 @@ export const download = async (page, action) => {
   const [file] = await Promise.all([page.waitForEvent("download"), action()]);
   return { name: file.suggestedFilename(), body: await readFile(await file.path()) };
 };
+/** Добавляет предмет так же, как человек: находит его в каталоге поиском и нажимает карточку. */
+export async function addItem(page, type) {
+  const search = page.locator("#catalogSearch");
+  await search.fill(CATALOG_MAP.get(type).name);
+  await page.locator(`.card__main[data-type="${type}"]`).click();
+  await search.fill("");
+}
+/** Выбирает материал в открытой строке: раздел находится поиском, поверхность — по id. */
+export async function pickMaterial(page, row, query, id) {
+  await row.click();
+  await page.locator("#picker [data-pick=search]").fill(query);
+  await page.locator(`#picker .surface[data-id="${id}"]`).click();
+  await page.locator("#pickerConfirm").click();
+  await page.locator("#picker").waitFor({ state: "hidden" });
+}
 export const toast = (page) => page.locator("#toastText").textContent();
 /** Пустой проект — чистое поле для сценариев черчения. */
 export const emptyProject = async (page) => {
