@@ -89,7 +89,7 @@ export const planPoint = (page, x, y) =>
 
 /** 3D загружается отложенно, поэтому тесты дожидаются его явно. */
 export const loadScene = (page) => inStudio(page, async (studio) => { await studio.sceneHost.load();
-  while (studio.scene.stale) await new Promise((done) => requestAnimationFrame(done));
+  while (studio.scene.stale || document.querySelector("#sceneLoader").dataset.state === "loading") await new Promise((done) => requestAnimationFrame(done));
 });
 
 export const project = (page) => inStudio(page, ({ store }) => store.committed);

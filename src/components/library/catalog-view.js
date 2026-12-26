@@ -119,7 +119,7 @@ export class CatalogView {
     const sorted = [...items.filter((item) => matches(item.name)), ...items.filter((item) => !matches(item.name))];
     const total = custom.length + items.length;
     if (!total) return html`<p class="empty">По запросу «${query}» ничего не найдено. Можно собрать предмет в мастерской или добавить свой.</p>`;
-    return html`<section><h3 class="label" role="status">${plural(total, ["Найден", "Найдено", "Найдено"])} ${total}</h3>
+    return html`<section><h3 class="label" role="status">${plural(total, ["Найден", "Найдено", "Найдено"])} ${total} ${plural(total, ["предмет", "предмета", "предметов"])}</h3>
       <ul class="cards">${this.#customCards(custom)}${sorted.slice(0, this.limit).map((item) => card(item, { liked: this.shelf.has(item.type) }))}</ul>
       ${sorted.length > this.limit && html`<button type="button" class="btn cards__more" data-more="1">Показать ещё ${Math.min(PAGE, sorted.length - this.limit)}</button>`}</section>`;
   }

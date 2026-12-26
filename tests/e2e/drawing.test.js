@@ -146,8 +146,8 @@ scenario("материалы пола и стен меняют проект и �
     return allWalls(store.data).filter((w) => !w.exterior).slice(0, 1);
   });
   await inStudio(page, (studio, id) => studio.select({ kind: "wall", id }), wall.id);
-  await pickMaterial(page, row("finishA"), "ригельный", "brickstretch.cream");
-  assert.ok((await project(page)).walls.some((w) => w.finishA?.type === "brickstretch.cream"));
+  await pickMaterial(page, row("finishB"), "ригельный", "brickstretch.cream");
+  assert.ok((await project(page)).walls.some((w) => w.finishB?.type === "brickstretch.cream"));
   await run(page, "estimate");
   const body = page.locator("#dialogBody");
   for (const name of [/Ламинат/, /Обои/, /кирпич/i]) await body.getByText(name).first().waitFor();

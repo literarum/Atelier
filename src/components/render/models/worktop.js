@@ -4,7 +4,7 @@ import { CUT_MAP } from "../../../data/worktop-options.js";
 import { hob } from "./appliances.js";
 import { faucet } from "./bath.js";
 import { sink } from "./home.js";
-import { face, skin } from "../plate.js";
+import { face, plate, skin } from "../plate.js";
 import { Quads } from "../quads.js";
 
 const bow = (from, to, n, at) => Array.from({ length: n + 1 }, (_, i) => at(from + ((to - from) * i) / n));
@@ -70,22 +70,33 @@ function lowered(q, ring, open, height) {
   }
 }
 
-/** Бортики у стены и боковины до пола. */
+/** Бортики у стены и боковины до пола: цельные полосы вдоль контура, на углах сходятся под 45°, по дуге идут гладко. */
 function borders(k, spec, { ring, sides, y, drop, slot }) {
   const { t } = spec;
-  for (let i = 0; i < ring.length; i++) {
-    const { side } = spec.points[sides[i]];
-    if (side !== "splash" && side !== "fall") continue;
-    const [a, b] = [ring[i], ring[(i + 1) % ring.length]];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (l < 0.002) continue;
-    const thick = side === "splash" ? Math.min(t, 0.02) : t;
-    const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    // Плита стоит внутри контура, заподлицо с его краем.
-    const inside = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l].map((v) => (v * thick) / 2);
-    const yaw = (-Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
-    const [low, high] = side === "splash" ? [y + t, spec.splash] : [y - drop, drop];
-    if (high > 0.002) k.at([middle[0] + inside[0], low, middle[1] + inside[1]], () => k.box(slot, [0, 0, 0], [l, high, thick], 0.0012), { ry: yaw });
+  const n = ring.length;
+  const kind = (i) => spec.points[sides[((i % n) + n) % n]].side;
+  for (const [side, thick, low, high] of [["splash", Math.min(t, 0.02), y + t, spec.splash], ["fall", t, y - drop, drop]]) {
+    if (high <= 0.002 || !ring.some((_, i) => kind(i) === side)) continue;
+    const mitred = skin(new Quads(), ring, [[0, 0], [thick, 1]])(thick);
+    const closed = ring.every((_, i) => kind(i) === side);
+    for (let i = 0; i < n; i++) {
+      if (kind(i) !== side || (closed ? i > 0 : kind(i - 1) === side)) continue;
+      let count = 1;
+      while (count < n && kind(i + count) === side) count++;
+      const at = Array.from({ length: count + 1 }, (_, c) => (i + c) % n);
+      // У свободного конца полоса срезана поперёк, а не под углом соседней стороны.
+      const square = (from, to, end) => {
+        const [a, b] = [ring[from], ring[to]];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        return [ring[end][0] - ((b[1] - a[1]) / l) * thick, ring[end][1] + ((b[0] - a[0]) / l) * thick];
+      };
+      const inner = at.map((v) => mitred[v]);
+      if (!closed) {
+        inner[0] = square(at[0], at[1], at[0]);
+        inner[count] = square(at[count - 1], at[count], at[count]);
+      }
+      k.add(slot, plate([...at.map((v) => ring[v]), ...inner.toReversed()], [], high, 0.0012), [0, low, 0]);
+    }
   }
 }
 

@@ -78,7 +78,8 @@ export class Dialog {
     content.scrollTop = 0;
     const firstInput = content.querySelector("input:not([type=file]), select, textarea");
     this.#makeScrollable();
-    (firstInput ?? (danger ? $(`${this.id}Cancel`) : $(`${this.id}Confirm`))).focus({ preventScroll: true });
+    // В больших окнах первое поле не важнее остальных: кольцо фокуса на нём отвлекало бы, а телефон открыл бы клавиатуру.
+    (options.studio ? $(`${this.id}Title`) : firstInput ?? (danger ? $(`${this.id}Cancel`) : $(`${this.id}Confirm`))).focus({ preventScroll: true });
     onReady?.();
   }
   /** Перерисовывает содержимое открытого окна, сохраняя фокус и введённое. */

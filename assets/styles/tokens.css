@@ -23,7 +23,7 @@
   --brand-ink: #d7eee5;
   --scene: #ecf0ef;
   --scrim: #14252c8c;
-  /* Подложка снимков каталога и предпросмотра одинакова в обеих темах. */
+  /* Подложка снимков каталога и предпросмотра: в тёмной теме приглушена, но остаётся светлой, чтобы цвет материала читался верно. */
   --plate: #f1f3f2;
   --plate-ink: #5c6d73;
   --like: #c2334d;
@@ -91,6 +91,8 @@
   --shadow-1: 0 1px 2px #0006;
   --shadow-2: 0 4px 16px #0008, 0 0 0 1px #ffffff0f;
   --shadow-3: 0 16px 56px #000b, 0 0 0 1px #ffffff14;
+  --plate: #cdd5d4;
+  --plate-ink: #42535a;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -117,6 +119,8 @@
     --shadow-1: 0 1px 2px #0006;
     --shadow-2: 0 4px 16px #0008, 0 0 0 1px #ffffff0f;
     --shadow-3: 0 16px 56px #000b, 0 0 0 1px #ffffff14;
+    --plate: #cdd5d4;
+    --plate-ink: #42535a;
     color-scheme: dark;
   }
 }

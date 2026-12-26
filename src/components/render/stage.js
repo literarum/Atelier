@@ -21,6 +21,8 @@ const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
 const AIRY = new Set(["rug", "garland", "electric", "device", "picture", "shower", "curtain", "pendant", "chair", "stool", "plant", "coatrack", "faucet", "towelrail", "bike", "gym"]);
 const LIGHTS = new Set(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"]);
 const DEGREE = Math.PI / 180;
+/** Слой предметов, закрытых стенами: камера кадра его не рисует. */
+export const HIDDEN_LAYER = 1;
 const casterMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
 
 function release(group) {
@@ -314,6 +316,18 @@ export class Stage {
     const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
     const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, cast: !LIGHTS.has(spec.model[0]) });
     this.items.set(key, { holder, look, lights: model.lights, item, spec, room });
+  }
+  /** Оставляет в кадре видимые предметы. @param sees проверка из services/sight.js; null — видны все. @returns {boolean} изменился ли набор */
+  show(sees) {
+    let changed = false;
+    for (const entry of this.items.values()) {
+      const layer = !sees || sees({ ...entry.item, w: entry.item.w ?? 0.1, d: entry.item.d ?? 0.1 }) ? 0 : HIDDEN_LAYER;
+      if ((entry.layer ?? 0) === layer) continue;
+      entry.layer = layer;
+      entry.holder.traverse((node) => node.layers.set(layer));
+      changed = true;
+    }
+    return changed;
   }
   /** Собирает отложенные модели до истечения времени. @returns сколько осталось */
   work(milliseconds) {

@@ -16,17 +16,18 @@ import {
   WebGLRenderer,
 } from "../../../vendor/three.js";
 import { clamp } from "../../core/utils.js";
+import { sightFrom } from "../../services/sight.js";
 import { sunPosition } from "../../services/sun.js";
 import { MaterialLibrary } from "./material-library.js";
 import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
 import { Sky, skyState } from "./sky.js";
-import { Stage } from "./stage.js";
+import { HIDDEN_LAYER, Stage } from "./stage.js";
 
 export const TIERS = Object.freeze({
   high: { texture: 1024, large: 2048, keep: 90, shadow: 4096, lamps: 4, lampShadow: 512, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
   mid: { texture: 512, large: 1024, keep: 60, shadow: 2048, lamps: 2, lampShadow: 256, samples: 4, occlusion: true, bloom: true, still: 20, pixels: 1.8e6, ratio: 1.75, reflect: 128, mirror: 0.6, budget: 12 },
-  low: { texture: 256, large: 512, keep: 40, shadow: 1024, lamps: 0, lampShadow: 0, samples: 0, occlusion: false, bloom: false, still: 0, pixels: 7e5, ratio: 1, reflect: 64, mirror: 0, budget: 40 },
+  low: { texture: 256, large: 512, keep: 40, shadow: 1024, lamps: 0, lampShadow: 0, samples: 4, occlusion: false, bloom: false, still: 0, pixels: 7e5, ratio: 1.5, reflect: 64, mirror: 0, budget: 40 },
 });
 const SUN = 24;
 /** Лампы в сцене ярче, чем по отношению к солнцу в жизни: глаз привыкает к полумраку, а экран — нет. */
@@ -120,6 +121,7 @@ export class Engine {
     const real = settings.sun || settings.lamps || view.walking;
     const look = { ...view, closed: real, sky: view.walking };
     const { light } = this.stage.sync(data, look);
+    this.cullKey = null;
     this.data = data;
     this.view = look;
     this.#sky(settings, real);
@@ -240,6 +242,7 @@ export class Engine {
       pipeline.restart();
     }
     this.wasSwinging = swinging;
+    this.#cull();
     stage.scene.updateMatrixWorld();
     const n = pipeline.count;
     const still = tier.still && !moving && this.ready && !swinging;
@@ -268,6 +271,17 @@ export class Engine {
     });
     this.frames++;
     return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);
+  }
+  /** В прогулке не рисуется мебель, закрытая стенами. Пока считается свет, нужны все. */
+  #cull() {
+    const { stage, camera, view } = this;
+    const { x, z } = camera.position;
+    const key = view.walking && this.ready ? `${x.toFixed(2)},${z.toFixed(2)}` : "";
+    if (key === this.cullKey && stage.items.size === this.cullSize) return;
+    Object.assign(this, { cullKey: key, cullSize: stage.items.size });
+    if (!stage.show(key ? sightFrom(stage, x, z) : null)) return;
+    this.shadowDirty = true;
+    this.pipeline.restart();
   }
   #light(moving) {
     const { baker, stage } = this;
@@ -376,6 +390,8 @@ export class Engine {
     view.position.copy(eye);
     view.up.set(0, 1, 0).applyQuaternion(camera.quaternion).reflect(normal);
     view.lookAt(ahead);
+    // В отражении видно и то, что из самой точки закрыто стеной.
+    view.layers.enable(HIDDEN_LAYER);
     view.updateMatrixWorld();
     view.projectionMatrix.copy(camera.projectionMatrix);
     // Ближняя плоскость совпадает с зеркалом: то, что за ним, в отражение не попадает.

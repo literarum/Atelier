@@ -12,6 +12,8 @@ import { newObject, placeFromCatalog } from "../../src/services/editing.js";
 import { mergeProjects } from "../../src/services/merge.js";
 import { parseProject } from "../../src/services/validation.js";
 import { Backup } from "../../src/services/backup.js";
+import { sightFrom } from "../../src/services/sight.js";
+import { activeWalls } from "../../src/services/walls.js";
 import { Store } from "../../src/state/store.js";
 
 const flat = () => parseProject(JSON.stringify(INITIAL));
@@ -126,4 +128,19 @@ test("напоминание о копии: после многих правок
   assert.equal(backup.edited("a"), false, "после скачивания отсчёт начинается заново");
   for (let i = 0; i < 58; i++) backup.edited("a");
   assert.equal(backup.edited("a"), true);
+});
+
+test("из комнаты видно то, что не закрыто стеной", () => {
+  const data = flat();
+  const middle = (name) => {
+    const r = data.rooms.find((q) => q.name === name);
+    return { x: r.x + r.w / 2, y: r.y + r.d / 2, w: r.w - 0.4, d: r.d - 0.4, rotation: 0 };
+  };
+  const seen = (from, to) => {
+    const { x, y } = middle(from);
+    return sightFrom({ walls: activeWalls(data), openings: data.openings }, x, y)(middle(to));
+  };
+  for (const name of ["Гостиная", "Спальня", "Кухня", "Балкон"]) assert.ok(seen("Гостиная", name), name);
+  assert.ok(seen("Кладовая", "Спальня"));
+  for (const name of ["Кухня", "С/У"]) assert.ok(!seen("Кладовая", name), name);
 });

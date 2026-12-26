@@ -10,6 +10,15 @@ const SNAP_PX = 7;
 const MIN_LABEL_PX = 46;
 const DOUBLE_MS = 450;
 
+/** Где контур пересекает горизонталь (axis 0) или вертикаль (axis 1) с координатой at. */
+function crossings(ring, at, axis) {
+  return ring.flatMap((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    const [a, b] = [p[1 - axis], q[1 - axis]];
+    return a > at === b > at ? [] : [p[axis] + ((at - a) / (b - a)) * (q[axis] - p[axis])];
+  });
+}
+
 export class WorktopCanvas {
   /**
    * @param svg элемент рисунка
@@ -97,14 +106,18 @@ export class WorktopCanvas {
     const steep = Math.abs(nx) > 0.7;
     return html`<text class="wt-label ${active && "is-active"}" x="${round(x + nx * (off + (steep ? 8 : 0)), 1)}" y="${round(y + ny * off + 4, 1)}">${millimetres(length)}</text>`;
   }
-  /** Расстояния от выбранного выреза до краёв габарита. */
+  /** Расстояния от выбранного выреза до краёв столешницы. */
   #cutLabels(spec, c) {
-    const box = worktopBox(spec);
+    const { ring: outline } = contour(spec.points);
     const ring = cutRing(c);
     const [xs, ys] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
     const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const lines = [[[box.x, c.y], [l, c.y]], [[r, c.y], [box.x + box.w, c.y]], [[c.x, box.y], [c.x, t]], [[c.x, b], [c.x, box.y + box.d]]];
+    const before = (list, v) => Math.max(...list.filter((u) => u <= v));
+    const after = (list, v) => Math.min(...list.filter((u) => u >= v));
+    const [across, down] = [crossings(outline, c.y, 0), crossings(outline, c.x, 1)];
+    const lines = [[[before(across, l), c.y], [l, c.y]], [[r, c.y], [after(across, r), c.y]], [[c.x, before(down, t)], [c.x, t]], [[c.x, b], [c.x, after(down, b)]]];
     return lines.map(([p, q], i) => {
+      if (![...p, ...q].every(Number.isFinite)) return "";
       const [p1, p2] = [this.#at(p), this.#at(q)];
       const length = i < 2 ? q[0] - p[0] : q[1] - p[1];
       if (length < 0.001) return "";

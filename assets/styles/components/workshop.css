@@ -46,6 +46,15 @@
   flex: 1;
   margin: 0 0 0 var(--space-2);
 }
+.studio__side .lay__angle .chip {
+  flex: 1 0 44px;
+  padding-inline: 0;
+}
+@media (pointer: coarse) {
+  .keyboard-only {
+    display: none;
+  }
+}
 .studio--shop .studio__main {
   display: grid;
   gap: var(--space-3);
@@ -433,7 +442,30 @@
   .studio--materials .chip {
     flex: none;
   }
+  .dialog--studio .dialog__head {
+    padding-inline: var(--space-4) var(--space-1);
+  }
+  .dialog--studio .dialog__actions {
+    padding-inline: var(--space-4);
+  }
   .preview__canvas {
-    height: 220px;
+    height: 200px;
+    min-height: 0;
+  }
+  .studio--shop .studio__main {
+    padding-block: var(--space-2) 0;
+  }
+  .studio--shop .preview__canvas {
+    height: 170px;
+  }
+  .shop-canvas {
+    height: 240px;
+  }
+  /* Разделы остаются под рукой, пока прокручиваются настройки. */
+  .studio--shop .segment--wide {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    box-shadow: 0 0 0 var(--space-2) var(--surface);
   }
 }

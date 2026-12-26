@@ -44,7 +44,10 @@ class MaterialBrowser {
       onReady: () => {
         this.pane = new PreviewPane(this.dialog.element);
         this.#preview();
-        this.dialog.element.querySelector(".picker__results [aria-pressed=true]")?.scrollIntoView({ block: "center" });
+        // На узком экране список прокручивается вместе с окном: там важнее оставить на виду образец.
+        const list = this.dialog.element.querySelector(".picker__results");
+        const chosen = list.querySelector("[aria-pressed=true]");
+        if (chosen && list.scrollHeight > list.clientHeight + 1) list.scrollTop += chosen.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
       },
       onClose: () => this.pane?.close(),
       onAct: (data) => this.#act(data),

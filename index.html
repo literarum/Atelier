@@ -227,6 +227,7 @@
   <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/scene-view.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/engine.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/services/sight.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
@@ -442,7 +443,7 @@
 <div id="liveRegion" class="visually-hidden" role="status" aria-live="polite"></div>
 <dialog id="dialog" class="dialog" aria-labelledby="dialogTitle">
   <form id="dialogForm" class="dialog__form" novalidate>
-    <div class="dialog__head"><h2 id="dialogTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="dialogClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
+    <div class="dialog__head"><h2 id="dialogTitle" tabindex="-1"></h2><button type="button" class="btn btn--icon btn--ghost" id="dialogClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
     <div id="dialogBody" class="dialog__body"></div>
     <p id="dialogError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="dialogCancel">Отмена</button><button type="submit" class="btn btn--primary" id="dialogConfirm">Понятно</button></footer>
@@ -450,7 +451,7 @@
 </dialog>
 <dialog id="picker" class="dialog" aria-labelledby="pickerTitle">
   <form id="pickerForm" class="dialog__form" novalidate>
-    <div class="dialog__head"><h2 id="pickerTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="pickerClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
+    <div class="dialog__head"><h2 id="pickerTitle" tabindex="-1"></h2><button type="button" class="btn btn--icon btn--ghost" id="pickerClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
     <div id="pickerBody" class="dialog__body"></div>
     <p id="pickerError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="pickerCancel">Отмена</button><button type="submit" class="btn btn--primary" id="pickerConfirm">Выбрать</button></footer>

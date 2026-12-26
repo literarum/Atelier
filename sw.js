@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "ad931456b846";
+const VERSION = "4d1fcdaf9cb4";
 const FILES = [
   "./",
   "index.html",
@@ -239,6 +239,7 @@ const FILES = [
   "src/services/sun.js",
   "src/components/scene/scene-view.js",
   "src/components/render/engine.js",
+  "src/services/sight.js",
   "src/components/render/pipeline.js",
   "src/components/render/room-light.js",
   "src/components/render/sky.js",

@@ -75,7 +75,6 @@ scenario("столешница: угол тянется мышью, отмена
 
 scenario("кухня: своя столешница, вырезы и возврат к обычной", {}, async (page) => {
   await addItem(page, "kitchenrun");
-  assert.ok(door);
   const open = () => page.locator('#inspectorBody [data-action="worktop"]').click();
   await open();
   await button(page, "tab", "cuts").click();
@@ -158,6 +157,7 @@ scenario("прогулка: дверь открывается клавишей, 
     }
     return null;
   });
+  assert.ok(door);
   const open = () => inStudio(page, ({ scene }, id) => scene.engine.stage.isOpen(`opening:${id}`), door);
   const start = await open();
   await page.locator("#sceneCanvas").focus();

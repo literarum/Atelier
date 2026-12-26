@@ -7,8 +7,8 @@ import { boxOf, distanceToSegment, edgesOf, isSimple, perimeter, pointInside, si
 const known = (options, value) => options.some(([key]) => key === value);
 const within = (v, min, max) => finite(v) && v >= min && v <= max;
 const near = (v) => within(v, -L.reach, L.reach);
-/** Дуга и скругление делятся так, чтобы грань была короче 5 мм на кухонных радиусах. */
-const arcSteps = (angle) => Math.max(3, Math.ceil(Math.abs(angle) / 0.13));
+/** Дуга делится так, чтобы ломаная отходила от неё не больше чем на 0,3 мм, а грани не были заметны и на малых радиусах. */
+const arcSteps = (angle, r) => Math.max(3, Math.min(160, Math.ceil(Math.abs(angle) / Math.min(0.13, 2 * Math.acos(Math.max(0, 1 - 0.0003 / r))))));
 /** Вершины без повторов: дуги могут прийти в одну точку. */
 const EPS = 1e-6;
 
@@ -24,7 +24,7 @@ function arc(a, b, bulge) {
   const [cx, cy] = [(a[0] + b[0]) / 2 + nx * k, (a[1] + b[1]) / 2 + ny * k];
   const from = Math.atan2(a[1] - cy, a[0] - cx);
   const sweep = Math.sign(s) * 2 * Math.asin(Math.min(1, chord / 2 / r));
-  const n = arcSteps(sweep);
+  const n = arcSteps(sweep, r);
   return Array.from({ length: n }, (_, i) => [cx + r * Math.cos(from + (sweep * i) / n), cy + r * Math.sin(from + (sweep * i) / n)]);
 }
 
@@ -47,7 +47,7 @@ function fillet(a, b, c, r) {
   let sweep = Math.atan2(q[1] - cy, q[0] - cx) - from;
   while (sweep > Math.PI) sweep -= 2 * Math.PI;
   while (sweep < -Math.PI) sweep += 2 * Math.PI;
-  const n = arcSteps(sweep);
+  const n = arcSteps(sweep, radius);
   return Array.from({ length: n + 1 }, (_, i) => [cx + radius * Math.cos(from + (sweep * i) / n), cy + radius * Math.sin(from + (sweep * i) / n)]);
 }
 

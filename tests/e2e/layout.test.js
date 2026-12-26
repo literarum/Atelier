@@ -25,7 +25,8 @@ const inspect = (sizes, states) =>
         sideways: [...document.querySelectorAll(".panel__scroll, .dialog__body, .topbar, .view-options, .tools")].filter(visible).filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
         small: targets.filter((el) => el.offsetWidth < 43.5 || el.offsetHeight < 43.5).map(label),
         clipped: [...scope.querySelectorAll("button, label, h2, h3")].filter(visible).filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth && getComputedStyle(el).display !== "inline").map(label),
-        outside: targets.filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(label),
+        // Ряд разделов в базе материалов листается пальцем вбок, поэтому его кнопки могут быть за краем.
+        outside: targets.filter((el) => !el.closest(".studio--materials .chips")).filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(label),
       };
     });
     assert.deepEqual(report, { overflow: 0, sideways: [], small: [], clipped: [], outside: [] }, `${width}×${height}, ${name}`);

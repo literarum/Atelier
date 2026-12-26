@@ -235,7 +235,7 @@ class WorktopWorkshop {
     return html`<div class="studio studio--shop">
       <div class="studio__main">
         <div class="studio__bar">${stepButtons(this.steps)}${actIcon("mirror", "flip", "Отразить слева направо")}
-          <p class="hint">Тяните углы и стороны. Двойное нажатие на сторону добавляет угол, стрелки двигают выбранное, Alt отключает шаг 10 мм.</p></div>
+          <p class="hint">Тяните углы и стороны. Двойное нажатие на сторону добавляет угол<span class="keyboard-only">, стрелки двигают выбранное, Alt отключает шаг 10 мм</span>.</p></div>
         <svg id="worktopSvg" class="shop-canvas" tabindex="0" role="application" aria-label="Чертёж столешницы, вид сверху. Дальняя сторона вверху" data-live></svg>
         ${previewPane("Столешница в объёме")}
       </div>
