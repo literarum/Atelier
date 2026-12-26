@@ -6,6 +6,7 @@ import { describeSelection } from "../components/inspector/panels.js";
 import { CATALOG_MAP, itemName, KITCHEN_MODULES } from "../data/catalog.js";
 import { OPTIONS } from "../data/options.js";
 import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
+import { renameArticle, setLine } from "../services/budget-edit.js";
 import {
   applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
   removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
@@ -14,6 +15,7 @@ import { freeWorktop, setCabinet, setMaterial, setOptional, setParam, setWorktop
 import { modelOf } from "../services/furnish.js";
 import { contains } from "../services/geometry.js";
 import { applyDoorPreset, checkOpening, markEstimated, withId } from "../services/openings.js";
+import { customArticle as articleOf } from "../services/quantities-items.js";
 import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
 import { newPoint } from "../services/utilities.js";
 import { allWalls } from "../services/walls.js";
@@ -111,7 +113,14 @@ export class Edits {
 
   changeField(field, value) {
     const { selection } = this.store;
-    const { error } = this.store.commit((project) => applyField(project, selection, field, value));
+    const { error } = this.store.commit((project) => {
+      const before = selection && itemOf(project, selection);
+      const name = before?.type === "custom" && articleOf(before);
+      const result = applyField(project, selection, field, value);
+      // Цена своего предмета записана под его названием и переходит вместе с ним.
+      if (name && field === "name") renameArticle(project, name, articleOf(before));
+      return result;
+    });
     if (!error) return;
     const isRoomGeometry = selection?.kind === "room" && ROOM_CONFLICTS.has(error);
     this.studio.notify(isRoomGeometry ? "Помещение задело бы соседнее или потеряло проём. Подвиньте общую стену на плане или используйте «Сдвинуть общую границу»." : error);
@@ -306,6 +315,10 @@ const CONTROLS = {
     const { w, d, h, variants } = CATALOG_MAP.get(item.type);
     const [, width, depth, height] = [["", w, d, h], ...variants][Number(value)] ?? [];
     if (width) Object.assign(item, { w: width, d: depth, h: height });
+  },
+  costMode(item, value, project) {
+    const usual = item.build ? "parts" : "whole";
+    setLine(project, { key: `object:${item.id}` }, { mode: value === usual ? undefined : value });
   },
   upper: (item, value) => (item.upper = value),
   link: (item, value) => setOptional(item, "link", value),

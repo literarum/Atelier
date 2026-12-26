@@ -9,6 +9,7 @@ import { openingName } from "../../services/openings.js";
 import { surveyConflicts } from "../../services/survey.js";
 import { clearFloor } from "../../services/walls.js";
 import { balconyArea, indoorArea, zoneArea } from "../../services/zones.js";
+import { costOverview } from "./cost-section.js";
 import { actionButton, fieldPair, numberField, selectRow, statList, textField } from "./fields.js";
 
 const size = (item) => `${fmt(item.w)} × ${fmt(item.d)} м`;
@@ -41,6 +42,7 @@ export function overviewPanel(data) {
       ])}
       ${scaleNotice(data)}
     </section>
+    ${costOverview(data)}
     <section><h3 class="label">Помещения</h3>
       <ul class="list">${data.rooms.filter((r) => r.label !== false).map((r) => selectRow({
         kind: "room", id: r.id, title: r.name, color: r.color,

@@ -5,6 +5,16 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const deep = (value) => structuredClone(value);
 export const finite = (x) => typeof x === "number" && Number.isFinite(x);
 export const sum = (items, pick = (value) => value) => items.reduce((total, item) => total + pick(item), 0);
+/** Map.groupBy есть не во всех браузерах, которые поддерживает приложение. */
+export function groupBy(items, pick) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = pick(item);
+    if (groups.has(key)) groups.get(key).push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
 export const isHexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
 /** randomUUID доступен только в secure context, поэтому нужен запасной вариант. */

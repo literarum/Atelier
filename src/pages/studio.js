@@ -22,6 +22,7 @@ import { Store } from "../state/store.js";
 import { Collaboration } from "./collaboration.js";
 import { Commands } from "./commands.js";
 import { Edits } from "./edits.js";
+import { Finance } from "./finance.js";
 import { registerOffline } from "./offline.js";
 import { ProjectFiles } from "./project-files.js";
 import { Projects } from "./projects.js";
@@ -45,6 +46,7 @@ export class Studio {
     this.edits = new Edits(this);
     this.files = new ProjectFiles(this);
     this.projects = new Projects(this);
+    this.finance = new Finance(this);
     this.commands = new Commands(this);
     this.#createViews();
     this.underlay = new UnderlayController(this);
@@ -160,6 +162,7 @@ export class Studio {
     this.sceneHost.update();
     if (reason === "preview") return;
     this.inspector.update();
+    this.finance.update();
     if (reason === "commit") this.#syncPage();
   }
 
@@ -221,7 +224,7 @@ export class Studio {
   setTool(tool) {
     this.tool = tool;
     this.plan.setTool(tool);
-    if (this.view === "scene" && tool !== "select") this.setView(COMPACT.matches ? "plan" : "split");
+    if (["scene", "budget"].includes(this.view) && tool !== "select") this.showPlan();
     const shown = tool === "polygon" ? "room" : tool;
     for (const button of document.querySelectorAll(".tool")) button.setAttribute("aria-pressed", button.dataset.tool === shown);
     const { hint } = TOOLS[tool] ?? HIDDEN_TOOLS[tool];
@@ -236,7 +239,14 @@ export class Studio {
     this.view = view;
     $("stage").dataset.layout = view;
     for (const button of document.querySelectorAll(".segment [data-view]")) button.setAttribute("aria-pressed", button.dataset.view === view);
-    if (view !== "plan") this.sceneHost.load();
+    if (view === "split" || view === "scene") this.sceneHost.load();
+    this.inspector.costFirst = view === "budget";
+    this.inspector.update();
+    this.finance.update();
+  }
+  /** Вид, в котором есть план: на телефоне — только он. */
+  showPlan() {
+    this.setView(COMPACT.matches ? "plan" : "split");
   }
   fitViews() {
     this.plan.fit();
@@ -273,7 +283,7 @@ export class Studio {
   }
   escape() {
     if (this.plan.cancelDraft()) return;
-    if (this.scene?.walking && this.view !== "plan") {
+    if (this.scene?.walking && ["split", "scene"].includes(this.view)) {
       this.scene.show("corner");
       return;
     }

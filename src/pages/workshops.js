@@ -6,6 +6,7 @@ import { openWorktop } from "../components/workshop/worktop-workshop.js";
 import { CABINET_MATS, CABINET_PRESETS } from "../data/cabinet-options.js";
 import { itemName } from "../data/catalog.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
+import { linesFor } from "../services/cost.js";
 import { floorShape } from "../services/finish.js";
 import { materialAt } from "../services/finishing.js";
 import { buildOf, furnish, topOf } from "../services/furnish.js";
@@ -39,6 +40,7 @@ export class Workshops {
     const place = selection.kind === "object" ? itemName(selected) : (selected.name ?? "");
     this.#pick({
       title: place ? `${row.label}: ${place}` : row.label, purpose: row.purpose, value: row, laid, lay: LAID[target]?.(selected),
+      price: this.#priceFor(selection, laid, row),
       shape: target === "floor" ? floorShape(this.data, selected) : null,
       reset: selection.kind === "wall" ? "Как во всём помещении" : "Вернуть обычный материал",
       onReset: () => edits.setMaterial(selection, target, slot, null),
@@ -50,12 +52,19 @@ export class Workshops {
     const { a, b } = roomsBeside(selected, this.data);
     return wallSlot(selected, target, target === "finishA" ? a : b);
   }
+  /** Своя цена есть у отделки и у столешницы на заказ; остальное продают целым изделием. */
+  #priceFor(selection, laid, row) {
+    const { finance } = this.studio;
+    if (laid) return finance.materialPrice("m");
+    const custom = selection.kind === "object" && row.purpose === "top" && linesFor(this.data, selection).some((l) => l.article === `t:${row.id}`);
+    return custom ? finance.materialPrice("t") : null;
+  }
   #pick(options) {
     const { picker, surfaces } = this.studio;
     openMaterials({ dialog: picker, shelf: surfaces, ...options });
   }
   /** Выбор материала из мастерской: она сама хранит результат до сохранения. */
-  #pickFor = (label, purpose, value, done) => this.#pick({ title: label, purpose, value, laid: false, onApply: ({ id, color }) => done({ id, color }) });
+  #pickFor = (label, purpose, value, done, price = null) => this.#pick({ title: label, purpose, value, price, laid: false, onApply: ({ id, color }) => done({ id, color }) });
 
   // --- мебель -------------------------------------------------------------------
 
@@ -100,6 +109,7 @@ export class Workshops {
     openCabinet({
       dialog: this.studio.dialog, ...options,
       furnish: ({ build, w, d, h, mats }) => furnish({ ...item, params: undefined, build, w, d, h, mats }),
+      quote: ({ build, w, d, h, mats }) => this.studio.finance.quoteCabinet(furnish({ ...item, params: undefined, build, w, d, h, mats })),
       pickMaterial: (slot, label, purpose, value, done) => this.#pickFor(label, purpose, value, done),
     });
   }
@@ -139,7 +149,10 @@ export class Workshops {
     });
   }
   #worktop(options) {
-    openWorktop({ dialog: this.studio.dialog, ...options, pickMaterial: (value, done) => this.#pickFor("Столешница", "top", value, done) });
+    openWorktop({
+      dialog: this.studio.dialog, ...options, quote: (spec, material) => this.studio.finance.quoteWorktop(spec, material), 
+      pickMaterial: (value, done) => this.#pickFor("Столешница", "top", value, done, this.studio.finance.materialPrice("t")),
+    });
   }
 }
 

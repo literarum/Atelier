@@ -5,6 +5,7 @@ import { CATALOG_MAP, CUSTOM_SHAPES, KITCHEN_MODULES } from "../data/catalog.js"
 import { BEARING, CORNICES, PLINTHS, WALL_MATERIALS } from "../data/materials.js";
 import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { POINT_MAP } from "../data/utilities.js";
+import { budgetValid } from "./budget-edit.js";
 import { cabinetValid } from "./cabinet.js";
 import { knownFinish, layValid } from "./finish.js";
 import { matValid, matsValid, paramsValid } from "./furnish.js";
@@ -43,6 +44,7 @@ export function projectValid(v) {
   checkSettings(v.settings);
   checkCalibration(v.meta?.calibration);
   checkUnderlay(v.underlay);
+  if (!budgetValid(v.budget)) fail("Некорректные данные сметы");
   if (v.openings.some((o) => o.sill + o.height > v.settings.wallHeight + 0.0001)) fail("Проём выше высоты стен");
   return v;
 }

@@ -35,16 +35,17 @@ export async function unpackText(code) {
   return new TextDecoder().decode(await collect(pipe(bytes, new DecompressionStream("deflate-raw")), MAX_UNPACKED));
 }
 
-/** Личное и тяжёлое в ссылку не попадает: адрес, заметки обмера, загруженный чертёж. */
-export function shareable(project) {
+/** Личное и тяжёлое в ссылку не попадает: адрес, заметки обмера, загруженный чертёж. Цены и оплаты — только по явному согласию. */
+export function shareable(project, { budget = false } = {}) {
   const { underlay, ...rest } = structuredClone(project);
   const { title, scaleStatus, calibration } = rest.meta ?? {};
   rest.meta = { title, scaleStatus, calibration };
+  if (!budget) delete rest.budget;
   for (const list of [rest.walls, rest.points]) for (const item of list ?? []) delete item.note;
   return rest;
 }
-export async function projectLink(project, page = location.href) {
-  return page.split("#")[0] + PREFIX + (await packText(JSON.stringify(shareable(project))));
+export async function projectLink(project, page = location.href, options = {}) {
+  return page.split("#")[0] + PREFIX + (await packText(JSON.stringify(shareable(project, options))));
 }
 export const hasSharedProject = (hash) => hash.startsWith(PREFIX);
 export async function readSharedProject(hash) {

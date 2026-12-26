@@ -2,9 +2,10 @@
 import { $ } from "../../core/dom.js";
 import { html, icon, render } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
-import { ESTIMATE_DEFAULTS } from "../../data/materials.js";
+import { NORMS } from "../../data/budget-options.js";
 import { estimate } from "../../services/estimate.js";
 import { doorLeaf, hasLeaf, isSwinging, openingName } from "../../services/openings.js";
+import { normsOf } from "../../services/quantities.js";
 import { renovationReport } from "../../services/renovation.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { act, number, read, table } from "./form-parts.js";
@@ -58,8 +59,10 @@ const OPTIONS = [
   ["paintLayers", "Слоёв краски", 1], ["paintRate", "Расход краски, л/м²", 0.01], ["rollWidth", "Ширина рулона, м", 0.01],
   ["rollLength", "Длина рулона, м", 0.01], ["plinthLength", "Длина плинтуса, м", 0.1],
 ];
-export const estimateDialog = (data, onCsv) => {
-  let result = estimate(data);
+/** @param actions {{csv(result), setNorms(norms)}} нормы общие со сметой */
+export const estimateDialog = (data, actions) => {
+  const norms = normsOf(data.budget);
+  let result = estimate(data, norms);
   const show = () => render($("estimateResult"), estimateResult(result));
   return {
     title: "Расчёт материалов",
@@ -67,15 +70,19 @@ export const estimateDialog = (data, onCsv) => {
     wide: true,
     onChange: () => {
       const options = Object.fromEntries(OPTIONS.map(([key, label]) => [key, read(key, label)]));
-      if (Object.values(options).some((v) => v <= 0)) throw Error("Значения должны быть больше нуля");
+      for (const [key, label] of OPTIONS) {
+        const [, , , min, max] = NORMS[key];
+        if (options[key] < min || options[key] > max) throw Error(`«${label}» — от ${min} до ${max}`);
+      }
+      actions.setNorms(options);
       result = estimate(data, options);
       show();
     },
-    onAct: () => onCsv(result),
+    onAct: () => actions.csv(result),
     onReady: show,
     body: html`<div id="estimateResult"></div>
       <h3>Нормы расхода</h3>
-      <div class="field-pair">${OPTIONS.map(([key, label, step]) => number(key, label, ESTIMATE_DEFAULTS[key], { min: 0, step }))}</div>
+      <div class="field-pair">${OPTIONS.map(([key, label, step]) => number(key, label, norms[key], { min: 0, step }))}</div>
       ${act("csv", "download", "Скачать расчёт CSV")}
       <p class="hint">Площади считаются между стенами, проёмы вычтены, балкон не входит. Запас — обычный для материала: для диагональной укладки и крупного рисунка нужен больше. Точную норму берите с упаковки.</p>`,
   };

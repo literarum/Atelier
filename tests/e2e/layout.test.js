@@ -22,7 +22,7 @@ const inspect = (sizes, states) =>
       const scope = document.querySelector("dialog[open]") ?? document;
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
-        sideways: [...document.querySelectorAll(".panel__scroll, .dialog__body, .topbar, .view-options, .tools")].filter(visible).filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
+        sideways: [...document.querySelectorAll(".panel__scroll, .budget, .dialog__body, .topbar, .view-options, .tools")].filter(visible).filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
         small: targets.filter((el) => el.offsetWidth < 43.5 || el.offsetHeight < 43.5).map(label),
         clipped: [...scope.querySelectorAll("button, label, h2, h3")].filter(visible).filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth && getComputedStyle(el).display !== "inline").map(label),
         // Ряд разделов в базе материалов листается пальцем вбок, поэтому его кнопки могут быть за краем.

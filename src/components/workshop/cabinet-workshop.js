@@ -6,6 +6,7 @@ import { SURFACE_MAP } from "../../data/surfaces.js";
 import { cabinetParts, cabinetValid, cabinetWarnings, cutList } from "../../services/cabinet.js";
 import { downloadText } from "../../services/download.js";
 import { cabinetCsv, plateName } from "../../services/workshop-files.js";
+import { quoteSection } from "../budget/cost-parts.js";
 import { materialRow } from "../inspector/fields.js";
 import { CabinetCanvas } from "./cabinet-canvas.js";
 import { PreviewPane, previewPane } from "./preview-pane.js";
@@ -267,6 +268,7 @@ class CabinetWorkshop {
       `${fmt(weight, 0)} кг`]].map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>
         ${notes.length ? noticeList(notes) : html`<p class="notice notice--ok">${icon("check")}<span>Замечаний к конструкции нет.</span></p>`}
         <div class="stack">${actButton("csv", "download", "Деталировка CSV")}</div></section>
+      ${quoteSection("Стоимость деталей", this.quote(this.state))}
       <section><h3 class="label">Детали, мм</h3>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Список деталей"><table>
           <thead><tr><th scope="col">Деталь</th><th scope="col">Длина</th><th scope="col">Ширина</th><th scope="col">Шт.</th></tr></thead>

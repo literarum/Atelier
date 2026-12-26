@@ -16,7 +16,7 @@ const same = (a, b) => Math.abs(a - b) < 0.0002;
 
 /**
  * @param o {{dialog, shelf, title, purpose, value: {id, color}, lay, laid, shape, reset, onApply({id, color, lay})}}
- * laid — разрешена ли раскладка; shape — выпуклые части пола, по которым считаются плитки; reset — подпись кнопки «как было задумано»
+ * price — {read(id), write(id, value)}: цена материала из сметы; laid — разрешена ли раскладка; shape — выпуклые части пола, по которым считаются плитки; reset — подпись кнопки «как было задумано»
  */
 export function openMaterials(o) {
   const browser = new MaterialBrowser(o);
@@ -123,7 +123,15 @@ class MaterialBrowser {
       this.#refresh();
     }
   }
-  #change({ dataset: { pick }, value }) {
+  #change({ dataset: { pick }, value, validity }) {
+    if (pick === "price") {
+      const price = value === "" ? undefined : Number(value);
+      if (validity.badInput || price < 0) throw Error("Цена — неотрицательное число");
+      const error = this.price.write(this.id, price);
+      if (error) throw Error(error);
+      this.dialog.update(this.#body());
+      return;
+    }
     const number = Number(String(value).replace(",", "."));
     const { lay } = this;
     const info = this.#info;
@@ -156,6 +164,7 @@ class MaterialBrowser {
         ${previewPane(`Образец: ${surface.name}`)}
         <div class="picker__chosen"><div><strong>${surface.short}</strong><p>${surface.name.replace(` · ${surface.short}`, "")}</p><p class="hint">${collectionFacts(surface.collection)}</p></div>
           <button type="button" class="btn btn--icon btn--ghost btn--like" data-act="like" aria-pressed="${String(this.shelf.has(this.id))}" aria-label="В избранное">${icon("heart")}</button></div>
+        ${this.price && this.#priceField()}
         <div class="field-pair field-pair--tight"><div class="field"><label for="pick-color">Свой цвет</label><input id="pick-color" type="color" data-pick="color" value="${this.color || surface.color}"></div>
           <button type="button" class="btn" data-act="plain" ${!this.color && html`disabled`}>Как в базе</button></div>
         ${this.laid && this.#info.laid && this.#layEditor()}
@@ -166,6 +175,11 @@ class MaterialBrowser {
         ${this.#groups()}
         <div class="picker__results" tabindex="0" role="region" aria-label="Материалы">${this.#results()}</div>
       </div></div>`;
+  }
+  #priceField() {
+    const { price, source, unit } = this.price.read(this.id);
+    return html`<div class="field"><label for="pick-price">Цена, ₽ за ${unit}</label><input id="pick-price" type="number" inputmode="decimal" min="0" step="any" data-pick="price"
+      value="${source && source !== "guide" ? price : ""}" placeholder="${price === null ? "нет данных, впишите свою" : `ориентир ${price}`}"></div>`;
   }
   #groups() {
     const special = SPECIAL.filter(([key]) => this.shelf[key.slice(1)].length);

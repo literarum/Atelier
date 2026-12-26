@@ -1,4 +1,5 @@
 /** Подбор материалов: какие коллекции подходят части и что нашлось по запросу. */
+import { groupBy } from "../core/utils.js";
 import { PURPOSE_USES } from "../data/options.js";
 import { COLLECTIONS, COLLECTION_MAP, SURFACES, SURFACE_MAP } from "../data/surfaces.js";
 import { matcher } from "./search.js";
@@ -10,7 +11,7 @@ export function materialsFor(purpose, current) {
   const collections = COLLECTIONS.filter((c) => c.id === own || c.use.some((use) => uses.includes(use)));
   return { collections, groups: [...new Set(collections.map((c) => c.group))] };
 }
-const BY_COLLECTION = Map.groupBy ? Map.groupBy(SURFACES, (s) => s.collection) : SURFACES.reduce((map, s) => map.set(s.collection, [...(map.get(s.collection) ?? []), s]), new Map());
+const BY_COLLECTION = groupBy(SURFACES, (s) => s.collection);
 
 /** @returns {{collection, surfaces}[]} */
 export function browse({ collections }, { group = "", query = "", only = null }) {

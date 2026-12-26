@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="assets/styles/components/dialogs.css">
   <link rel="stylesheet" href="assets/styles/components/library.css">
   <link rel="stylesheet" href="assets/styles/components/workshop.css">
+  <link rel="stylesheet" href="assets/styles/components/budget.css">
   <!-- modulepreload:start (список обновляет npm run preload) -->
   <link rel="modulepreload" href="src/pages/studio.js">
   <link rel="modulepreload" href="src/core/constants.js">
@@ -61,7 +62,30 @@
   <link rel="modulepreload" href="src/components/dialog.js">
   <link rel="modulepreload" href="src/core/html.js">
   <link rel="modulepreload" href="src/components/inspector/inspector.js">
-  <link rel="modulepreload" href="src/components/inspector/item-panels.js">
+  <link rel="modulepreload" href="src/components/inspector/cost-section.js">
+  <link rel="modulepreload" href="src/data/budget-options.js">
+  <link rel="modulepreload" href="src/services/cost.js">
+  <link rel="modulepreload" href="src/data/prices.js">
+  <link rel="modulepreload" href="src/services/quantities.js">
+  <link rel="modulepreload" href="src/data/materials.js">
+  <link rel="modulepreload" href="src/data/opening-options.js">
+  <link rel="modulepreload" href="src/data/utilities.js">
+  <link rel="modulepreload" href="src/services/estimate.js">
+  <link rel="modulepreload" href="src/services/faces.js">
+  <link rel="modulepreload" href="src/services/geometry.js">
+  <link rel="modulepreload" href="src/services/polygon.js">
+  <link rel="modulepreload" href="src/services/lines.js">
+  <link rel="modulepreload" href="src/services/walls.js">
+  <link rel="modulepreload" href="src/services/zones.js">
+  <link rel="modulepreload" href="src/services/finish.js">
+  <link rel="modulepreload" href="src/data/surfaces.js">
+  <link rel="modulepreload" href="src/data/surfaces/soft.js">
+  <link rel="modulepreload" href="src/data/surfaces/tones.js">
+  <link rel="modulepreload" href="src/data/surfaces/stone.js">
+  <link rel="modulepreload" href="src/data/surfaces/wood.js">
+  <link rel="modulepreload" href="src/services/tiles.js">
+  <link rel="modulepreload" href="src/services/openings.js">
+  <link rel="modulepreload" href="src/services/quantities-items.js">
   <link rel="modulepreload" href="src/data/catalog.js">
   <link rel="modulepreload" href="src/data/catalog/bath.js">
   <link rel="modulepreload" href="src/data/catalog/bedroom.js">
@@ -71,40 +95,28 @@
   <link rel="modulepreload" href="src/data/catalog/living.js">
   <link rel="modulepreload" href="src/data/catalog/storage.js">
   <link rel="modulepreload" href="src/data/catalog/tech.js">
-  <link rel="modulepreload" href="src/data/surfaces.js">
-  <link rel="modulepreload" href="src/data/surfaces/soft.js">
-  <link rel="modulepreload" href="src/data/surfaces/tones.js">
-  <link rel="modulepreload" href="src/data/surfaces/stone.js">
-  <link rel="modulepreload" href="src/data/surfaces/wood.js">
-  <link rel="modulepreload" href="src/data/opening-options.js">
-  <link rel="modulepreload" href="src/data/options.js">
+  <link rel="modulepreload" href="src/services/cabinet.js">
   <link rel="modulepreload" href="src/data/cabinet-options.js">
-  <link rel="modulepreload" href="src/data/utilities.js">
-  <link rel="modulepreload" href="src/services/diagnostics.js">
-  <link rel="modulepreload" href="src/services/occupancy.js">
   <link rel="modulepreload" href="src/services/furnish.js">
+  <link rel="modulepreload" href="src/data/options.js">
   <link rel="modulepreload" href="src/data/point-models.js">
   <link rel="modulepreload" href="src/services/cabinet-auto.js">
   <link rel="modulepreload" href="src/services/worktop.js">
   <link rel="modulepreload" href="src/data/worktop-options.js">
-  <link rel="modulepreload" href="src/services/polygon.js">
-  <link rel="modulepreload" href="src/services/geometry.js">
-  <link rel="modulepreload" href="src/services/openings.js">
-  <link rel="modulepreload" href="src/services/lines.js">
-  <link rel="modulepreload" href="src/services/walls.js">
-  <link rel="modulepreload" href="src/services/zones.js">
-  <link rel="modulepreload" href="src/services/placement.js">
-  <link rel="modulepreload" href="src/services/validation.js">
-  <link rel="modulepreload" href="src/data/materials.js">
-  <link rel="modulepreload" href="src/services/cabinet.js">
-  <link rel="modulepreload" href="src/services/finish.js">
-  <link rel="modulepreload" href="src/services/tiles.js">
-  <link rel="modulepreload" href="src/services/slots.js">
-  <link rel="modulepreload" href="src/data/model-slots.js">
-  <link rel="modulepreload" href="src/services/arrange.js">
+  <link rel="modulepreload" href="src/services/renovation.js">
+  <link rel="modulepreload" href="src/components/budget/cost-parts.js">
   <link rel="modulepreload" href="src/components/inspector/fields.js">
   <link rel="modulepreload" href="src/components/thumbs.js">
   <link rel="modulepreload" href="src/data/thumbs.js">
+  <link rel="modulepreload" href="src/components/inspector/item-panels.js">
+  <link rel="modulepreload" href="src/services/diagnostics.js">
+  <link rel="modulepreload" href="src/services/occupancy.js">
+  <link rel="modulepreload" href="src/services/placement.js">
+  <link rel="modulepreload" href="src/services/validation.js">
+  <link rel="modulepreload" href="src/services/budget-edit.js">
+  <link rel="modulepreload" href="src/services/slots.js">
+  <link rel="modulepreload" href="src/data/model-slots.js">
+  <link rel="modulepreload" href="src/services/arrange.js">
   <link rel="modulepreload" href="src/components/inspector/panels.js">
   <link rel="modulepreload" href="src/services/survey.js">
   <link rel="modulepreload" href="src/services/reshape.js">
@@ -158,9 +170,6 @@
   <link rel="modulepreload" href="src/services/calibration.js">
   <link rel="modulepreload" href="src/components/dialogs/info-dialogs.js">
   <link rel="modulepreload" href="src/components/dialogs/report-dialogs.js">
-  <link rel="modulepreload" href="src/services/estimate.js">
-  <link rel="modulepreload" href="src/services/faces.js">
-  <link rel="modulepreload" href="src/services/renovation.js">
   <link rel="modulepreload" href="src/components/dialogs/survey-dialog.js">
   <link rel="modulepreload" href="src/pages/workshops.js">
   <link rel="modulepreload" href="src/components/dialogs/material-dialog.js">
@@ -209,10 +218,15 @@
   <link rel="modulepreload" href="src/components/workshop/worktop-canvas.js">
   <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/pages/edits.js">
+  <link rel="modulepreload" href="src/pages/finance.js">
+  <link rel="modulepreload" href="src/components/budget/budget-dialogs.js">
+  <link rel="modulepreload" href="src/components/budget/budget-sheet.js">
+  <link rel="modulepreload" href="src/components/budget/budget-view.js">
+  <link rel="modulepreload" href="src/services/budget-files.js">
+  <link rel="modulepreload" href="src/services/pdf.js">
   <link rel="modulepreload" href="src/pages/offline.js">
   <link rel="modulepreload" href="src/pages/project-files.js">
   <link rel="modulepreload" href="src/services/drawing.js">
-  <link rel="modulepreload" href="src/services/pdf.js">
   <link rel="modulepreload" href="src/pages/projects.js">
   <link rel="modulepreload" href="src/components/dialogs/project-dialogs.js">
   <link rel="modulepreload" href="src/data/templates.js">
@@ -300,6 +314,7 @@
         <button type="button" data-view="plan" aria-pressed="false">2D</button>
         <button type="button" data-view="split" aria-pressed="true"><span class="segment__long">2D + 3D</span><span class="segment__short">Оба</span></button>
         <button type="button" data-view="scene" aria-pressed="false">3D</button>
+        <button type="button" data-view="budget" aria-pressed="false">Смета</button>
       </div>
       <button type="button" class="btn btn--icon btn--ghost" data-command="help" aria-label="Помощь" title="Помощь"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg></button>
     </div>
@@ -319,6 +334,7 @@
           <button type="button" data-command="planFit" aria-label="Показать весь план"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#fit"></use></svg></button>
         </div>
       </section>
+      <section class="viewport viewport--budget budget" id="budgetView" aria-label="Смета" tabindex="-1"></section>
       <section class="viewport viewport--scene" aria-label="Трёхмерный вид">
         <canvas id="sceneCanvas" class="viewport__canvas" tabindex="0" role="application" aria-label="Трёхмерная модель квартиры" aria-describedby="sceneHelp"></canvas>
         <p id="sceneHelp" class="visually-hidden">Стрелки вращают камеру, со Shift — сдвигают, плюс и минус меняют масштаб, ноль возвращает исходный вид. Выбранный предмет можно перетащить. На прогулке стрелки вверх и вниз ведут вперёд и назад, влево и вправо поворачивают, E открывает двери и включает светильники, Enter показывает свойства, цифры переносят в помещения.</p>
@@ -406,6 +422,11 @@
           <button type="button" class="btn" data-command="import"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#upload"></use></svg><span>Импортировать JSON</span></button>
           <button type="button" class="btn" data-command="restoreLegacy" hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#file"></use></svg><span>Открыть прежний проект</span></button>
           <button type="button" class="btn" data-command="downloadRecovery" hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#warning"></use></svg><span>Скачать повреждённое сохранение</span></button>
+        </div>
+        <h3 class="label">Смета</h3>
+        <div class="stack">
+          <button type="button" class="btn" data-command="budget"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#calculator"></use></svg><span>Рассчитать всю квартиру</span></button>
+          <button type="button" class="btn" data-command="exportBudget"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#download"></use></svg><span>Смета CSV</span></button>
         </div>
         <h3 class="label">Печать и чертежи</h3>
         <div class="stack">

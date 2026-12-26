@@ -257,8 +257,14 @@
 }
 /* Восемь кнопок по 44 px не помещаются в строку, а прокрутка спрятала бы часть инструментов. */
 /* На самых узких экранах справка остаётся на вкладке «Проект». */
-@media (max-width: 279px) {
+@media (max-width: 359px) {
   .view-options [data-command="help"] {
+    display: none;
+  }
+}
+/* Чертёж и разрез включаются и на вкладке «Слои». */
+@media (max-width: 299px) {
+  .view-options [data-command="toggleReference"] {
     display: none;
   }
 }
@@ -314,10 +320,10 @@
     font-size: 0.75rem;
   }
 }
-@container workspace (min-width: 560px) and (max-width: 760px) {
+@container workspace (min-width: 560px) and (max-width: 830px) {
   .tools {
     gap: 0;
-    padding-inline: 6px 0;
+    padding-inline: 4px 0;
   }
   .tools .tool {
     flex: 1 0 auto;
@@ -327,10 +333,16 @@
   }
   .view-options {
     gap: 0;
-    padding-inline: 4px;
+    padding-inline: 2px;
   }
   .view-options .segment button {
-    padding-inline: 6px;
+    padding-inline: 4px;
+  }
+  .segment__long {
+    display: none;
+  }
+  .segment__short {
+    display: inline;
   }
 }
 @container workspace (min-width: 1180px) {

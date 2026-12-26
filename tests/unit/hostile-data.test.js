@@ -11,6 +11,8 @@ import { dxfFile, svgFile } from "../../src/services/drawing.js";
 import { autoCabinet } from "../../src/services/cabinet-auto.js";
 import { placeFromCatalog } from "../../src/services/editing.js";
 import { checkComfort } from "../../src/services/ergonomics.js";
+import { budgetCsv } from "../../src/services/budget-files.js";
+import { costOf } from "../../src/services/cost.js";
 import { estimate } from "../../src/services/estimate.js";
 import { setCabinet, setWorktop } from "../../src/services/finishing.js";
 import { furnish } from "../../src/services/furnish.js";
@@ -47,6 +49,11 @@ function richProject() {
   });
   data.openings[0].mats = { main: "chipwood.oak" };
   Object.assign(data.settings, { sun: true, lamps: true });
+  data.budget = {
+    limit: 900000, level: "high", reserve: 5, adjust: 3, prepare: ["walls", "screed", "strip"], off: ["decor"], norms: { paintLayers: 3 }, rates: { "m:beton60": { price: 1200, link: "https://example.com/", note: "партия", pack: 1.44 } },
+    lines: { "extra:e1": { price: 900 }, "object:gone": { paid: 500, name: "Старый стол", section: "furniture", kind: "goods" }, [`object:${data.objects[0].id}`]: { status: "ordered", paid: 100, qty: 2 } },
+    extra: [{ id: "e1", name: "Доставка", section: "other", room: "", kind: "work", qty: 1, unit: "шт." }],
+  };
   const { w, d } = clearSize(room, data);
   data = applySurvey(data, room.id, contourByDiagonals([w, d, w, d], [Math.hypot(w, d)]));
   return parseProject(JSON.stringify(data));
@@ -61,6 +68,7 @@ function useEverything(data) {
   diagnose(data);
   checkComfort(data);
   estimate(data, {});
+  budgetCsv(costOf(data), new Map());
   renovationReport(data);
   scheduleCsv(data);
   dxfFile(data);

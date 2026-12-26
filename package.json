@@ -1,6 +1,6 @@
 {
   "name": "atelier-8",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "Редактор планировки квартиры в 2D и 3D без сервера",
   "private": true,
   "type": "module",

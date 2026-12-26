@@ -15,6 +15,7 @@
 - **Мастерская столешниц.** Любой контур по точкам, дуги, скругления, бортики и боковины до пола, 12 видов вырезов, 8 профилей кромки; масса, раскрой по слэбам, чертёж SVG и DXF.
 - **Электрика и сантехника.** Розетки, выключатели, выводы и светильники с высотами и ведомостью.
 - **3D.** Физически рассчитанные материалы и свет, солнце по месяцу и часу, лампы, отражения. Прогулка от первого лица: клавиатура, мышь или джойстик, двери открываются, карта помещений, снимки.
+- **Смета.** Стоимость всей квартиры из одного расчёта: материалы, мебель, техника, сети, работы. По разделам, помещениям и списком закупки; свои цены, ссылки, оплаты, лимит и резерв; ориентиры из прайсов с источниками; PDF и CSV.
 - **Проверка и расчёты.** Проходы, место перед техникой, двери, задевающие друг друга; краска, обои, плитка, ламинат и плинтус с запасом.
 - **Проекты.** Несколько проектов и вариантов, сравнение, история версий, ссылка с проектом внутри, совместная правка.
 - **Выгрузка.** PDF в масштабе 1:50 или 1:100, SVG, DXF, PNG, CSV, JSON.
@@ -62,8 +63,10 @@ BROWSER=firefox npm run test:e2e   # то же в Firefox; webkit — движо
 ## Публикация на GitHub Pages
 
 1. Перенесите код в ветку `main`.
-2. В репозитории откройте **Settings → Pages** и в поле **Source** выберите **GitHub Actions**.
-3. На вкладке **Actions** откройте «Проверка и публикация» и нажмите **Run workflow**. Дальше сайт обновляется при каждом изменении `main`.
+2. В репозитории откройте **Settings → Pages**. В поле **Source** оставьте **Deploy from a branch**, выберите ветку `main` и папку `/ (root)`, нажмите **Save**.
+3. Через минуту-две сайт обновится и дальше будет обновляться при каждом изменении `main`.
+
+Вместо ветки можно выбрать источник **GitHub Actions**: тогда сайт публикует задача `publish`, и только после всех тестов. Если она остановится с сообщением «Branch "main" is not allowed to deploy», добавьте `main` в **Settings → Environments → github-pages → Deployment branches**.
 
 Адрес сайта — `https://literarum.github.io/Atelier/`. Если переименуете репозиторий, замените его в `index.html`, `404.html`, `sitemap.xml` и `scripts/serve.mjs`.
 
@@ -87,7 +90,7 @@ assets/
     base.css             шрифты и базовые элементы
     layout.css           каркас и точки перелома
     not-found.css        страница 404
-    components/          controls, panels, stage, overlays, dialogs, library, workshop, walk
+    components/          controls, panels, stage, overlays, dialogs, library, workshop, walk, budget
 src/
   main.js                точка входа
   file-guard.js          объяснение при открытии через file://
@@ -101,6 +104,7 @@ src/
     materials.js         материалы стен, нормы расхода
     templates.js  demo-project.js   готовые планировки и обставленная квартира
     utilities.js         виды розеток и выводов
+    prices.js  budget-options.js   ориентиры цен с источниками, разделы и нормы сметы
     initial-project.js   стартовый план
     reference-image.js   привязка исходного чертежа к метрам
   services/              расчёты и хранение, без интерфейса
@@ -110,6 +114,8 @@ src/
     editing.js  placement.js  arrange.js  snapping.js   правки, поиск места, группы, привязка
     validation.js  diagnostics.js  ergonomics.js        проверка данных, плана и удобства
     estimate.js  renovation.js  schedule.js  utilities.js   материалы, перепланировка, ведомости, сети
+    quantities.js  quantities-items.js  cost.js         что посчитать и сколько это стоит
+    budget-edit.js  budget-files.js                     правки сметы, проверка, CSV
     drawing.js  pdf.js  download.js  underlay.js        SVG и DXF, PDF, скачивание, подложка
     storage.js  database.js  versions.js  backup.js     localStorage, IndexedDB, версии, напоминание
     share.js  merge.js  sync-peer.js  sync-file.js      ссылка, слияние правок, WebRTC, общий файл
@@ -124,6 +130,7 @@ src/
     library/             каталог, перенос на план, слои
     inspector/           панель свойств
     dialogs/             все окна
+    budget/              экран сметы, её окна и печатный лист
     plan/                рисование и управление планом, лист для печати
     render/              движок 3D: материалы, свет, модели предметов (models/)
     scene/               камеры, прогулка, запасной рендер без видеокарты
@@ -135,6 +142,7 @@ src/
     projects.js          библиотека, варианты, версии, ссылка
     project-files.js     импорт и экспорт
     collaboration.js     совместная работа
+    finance.js           смета: цены, окна, выгрузка
     workshops.js         открытие мастерских и выбора материала
     underlay-controller.js  scene-host.js  offline.js  shortcuts.js
 scripts/

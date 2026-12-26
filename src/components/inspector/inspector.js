@@ -1,6 +1,7 @@
 /** Панель свойств: выбирает содержимое по выделению и переводит события формы в действия. */
 import { $ } from "../../core/dom.js";
-import { render } from "../../core/html.js";
+import { html, render } from "../../core/html.js";
+import { costSection } from "./cost-section.js";
 import { groupPanel, objectPanel, openingPanel, pointPanel } from "./item-panels.js";
 import { annotationPanel, describeSelection, overviewPanel } from "./panels.js";
 import { roomPanel, wallPanel } from "./space-panels.js";
@@ -14,6 +15,8 @@ export class Inspector {
   constructor(store, actions) {
     this.store = store;
     this.shownKey = "";
+    /** В режиме сметы стоимость стоит первой, при черчении она после свойств. */
+    this.costFirst = false;
     this.body = $("inspectorBody");
     this.body.addEventListener("change", ({ target }) => {
       const { field, control } = target.dataset;
@@ -40,7 +43,8 @@ export class Inspector {
     $("inspectorTitle").textContent = title;
     $("inspectorDescription").textContent = description;
     $("clearSelection").hidden = !selected;
-    render(this.body, selected ? PANELS[selection.kind](selected, data) : overviewPanel(data));
+    const parts = selected ? [PANELS[selection.kind](selected, data), costSection(selection, selected, data)] : [overviewPanel(data)];
+    render(this.body, html`${this.costFirst ? parts.reverse() : parts}`);
     const key = selected ? `${selection.kind}:${selection.id ?? "group"}` : "";
     if (key !== this.shownKey) $("inspectorScroll").scrollTop = 0;
     this.shownKey = key;

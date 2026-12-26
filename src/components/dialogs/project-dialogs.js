@@ -3,12 +3,14 @@ import { $ } from "../../core/dom.js";
 import { html } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
 import { TEMPLATES } from "../../data/templates.js";
+import { costOf } from "../../services/cost.js";
 import { newObject } from "../../services/editing.js";
 import { checkComfort } from "../../services/ergonomics.js";
 import { clearFloor } from "../../services/walls.js";
 import { indoorArea } from "../../services/zones.js";
+import { money } from "../budget/cost-parts.js";
 import { drawThumbnail } from "../plan/thumbnail.js";
-import { act, formatDate, table, text } from "./form-parts.js";
+import { act, check, formatDate, table, text } from "./form-parts.js";
 
 const thumbnail = (id) => html`<canvas class="thumbnail" data-project="${id}" aria-hidden="true"></canvas>`;
 const drawAll = (projects, palette) => {
@@ -67,7 +69,7 @@ export function compareDialog(a, b, palette) {
     ["Площадь помещений", (p) => `${fmt(indoorArea(p.rooms))} м²`], ["Между стенами", (p) => `${fmt(clearFloor(p))} м²`],
     ["Помещений", (p) => p.rooms.filter((r) => r.label !== false).length], ["Предметов", (p) => p.objects.length],
     ["Дверей и окон", (p) => p.openings.length], ["Перегородок", (p) => p.walls.filter((w) => w.free).length],
-    ["Замечаний по удобству", (p) => checkComfort(p).length],
+    ["Замечаний по удобству", (p) => checkComfort(p).length], ["Смета с резервом", (p) => money(costOf(p).total)], ["Строк без цены", (p) => costOf(p).missing],
   ];
   return {
     title: "Сравнение",
@@ -90,15 +92,18 @@ export const versionsDialog = (list, persistent, actions) => ({
     ${list.length ? html`<ul class="versions">${list.map((v) => html`<li><span>${formatDate(v.at)}</span>${act("restore", "", "Вернуть", { id: v.key })}</li>`)}</ul>` : html`<p class="empty">Версий пока нет.</p>`}`,
 });
 
-export const shareDialog = ({ link, long, hasUnderlay }, onCopy) => ({
+/** @param actions {{copy(), budget(include)}} */
+export const shareDialog = ({ link, long, hasUnderlay, hasBudget, budget }, actions) => ({
   title: "Ссылка на проект",
   action: "Закрыть",
-  onAct: onCopy,
+  onAct: () => actions.copy(),
+  onChange: (input) => input.id === "shareBudget" && actions.budget(input.checked),
   onReady: () => $("shareLink").select(),
   body: html`
     ${text("shareLink", "Ссылка", link, link.length)}
     ${act("copy", "copy", "Скопировать", { modifier: "btn--primary" })}
     <p>Проект целиком записан в саму ссылку, на сервер он не попадает. Кто откроет ссылку, получит свою копию: ваши дальнейшие правки в ней не появятся.</p>
+    ${hasBudget && check("shareBudget", "Вместе со сметой: ценами, ссылками и оплатами", budget)}
     <p>Адрес и заметки в ссылку не включены.${hasUnderlay ? " Загруженный чертёж тоже: он слишком велик, передайте файл JSON." : ""}</p>
     ${long && html`<p class="notice notice--warning">Ссылка длинная (${link.length} знаков). Некоторые мессенджеры её обрежут — надёжнее отправить файл JSON.</p>`}`,
 });

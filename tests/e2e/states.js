@@ -16,7 +16,9 @@ export const STATES = {
     await openLibrary(page);
     await page.getByRole("tab", { name: "Проект" }).click();
   },
-  справка: (page) => page.locator('.view-options [data-command="help"]').click(),
+  смета: (page) => page.locator('[data-view="budget"]').click(),
+  // На самых узких экранах кнопка справки есть только на вкладке «Проект».
+  справка: (page) => inStudio(page, (studio) => studio.commands.run("help")),
   форма: async (page) => {
     if (await page.locator("#inspectorToggle").isVisible()) await page.locator("#inspectorToggle").click();
     await page.getByRole("button", { name: "Помещение по размерам" }).click();
@@ -24,6 +26,7 @@ export const STATES = {
 };
 const command = (name) => (page) => inStudio(page, (studio, key) => studio.commands.run(key), name);
 
+const budget = (page) => page.locator('[data-view="budget"]').click();
 const inspector = (action) => async (page) => {
   await inStudio(page, action);
   if (await page.locator("#inspectorToggle").isVisible() && (await page.locator("#inspectorToggle").getAttribute("aria-expanded")) !== "true") {
@@ -38,6 +41,20 @@ export const DIALOGS = {
   обмер: command("survey"),
   "свой чертёж": command("underlay"),
   материалы: command("estimate"),
+  "смета по строкам": async (page) => {
+    await budget(page);
+    await page.locator('#budgetView [data-act="expand"]').click();
+  },
+  закупка: async (page) => {
+    await budget(page);
+    await page.locator('#budgetView [data-act="showMissing"]').click();
+  },
+  "строка сметы": (page) => inStudio(page, (studio) => studio.finance.openLine(studio.finance.cost.lines.find((l) => l.source === "guide" && l.ref?.kind === "object").key)),
+  "настройки сметы": (page) => inStudio(page, (studio) => studio.finance.openSettings()),
+  "своя строка": async (page) => {
+    await budget(page);
+    await page.locator('#budgetView [data-act="addExtra"]').click();
+  },
   проверка: command("diagnose"),
   перепланировка: command("renovation"),
   PDF: command("pdf"),

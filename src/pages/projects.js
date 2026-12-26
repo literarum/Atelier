@@ -156,15 +156,17 @@ export class Projects {
 
   // --- ссылка -------------------------------------------------------------
 
-  async share() {
+  async share({ budget = false } = {}) {
     if (typeof CompressionStream !== "function") {
       this.studio.notify("Этот браузер не умеет создавать ссылки. Скачайте JSON");
       return;
     }
     const { committed } = this.store;
     const page = location.protocol === "file:" ? SITE : location.href;
-    const link = await projectLink(committed, page);
-    this.studio.dialog.open(shareDialog({ link, long: link.length > LONG_LINK, hasUnderlay: Boolean(committed.underlay) }, () => this.studio.copyText(link)));
+    const link = await projectLink(committed, page, { budget });
+    this.studio.dialog.open(shareDialog({ link, long: link.length > LONG_LINK, hasUnderlay: Boolean(committed.underlay), hasBudget: Boolean(committed.budget), budget }, {
+      copy: () => this.studio.copyText(link), budget: (include) => this.share({ budget: include }),
+    }));
   }
   /** Ссылка с проектом открывается после согласия и отдельным проектом: чужие данные ничего не заменят. */
   async receiveLink() {

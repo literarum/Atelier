@@ -11,27 +11,35 @@ const decimal = (value) => String(value).replace(".", ",");
 
 /** @returns {{rooms: object[], totals: object[]}} ведомость по помещениям и сводная закупка */
 export function estimate(data, options = {}) {
-  const settings = { ...ESTIMATE_DEFAULTS, ...options };
+  const rooms = roomQuantities(data);
+  return { rooms, totals: totals(rooms, { ...ESTIMATE_DEFAULTS, ...options }) };
+}
+
+/** Площади и длины по помещениям. balcony добавляет балкон, но только с той отделкой, которую ему назначили явно. */
+export function roomQuantities(data, { balcony = false } = {}) {
   const { wallHeight } = data.settings;
   const faces = wallFaces(data);
-  const zones = [...new Map(data.rooms.filter((r) => r.kind !== "balcony").map((r) => [zoneKey(r), mainPart(data.rooms, r)])).values()];
-  const rooms = zones.map((room) => {
+  const zones = [...new Map(data.rooms.filter((r) => balcony || r.kind !== "balcony").map((r) => [zoneKey(r), mainPart(data.rooms, r)])).values()];
+  return zones.map((room) => {
+    const outdoor = room.kind === "balcony";
     const own = facesOf(faces, room);
     const doors = sum(own, (f) => sum(f.openings.filter((o) => o.sill < 0.05), (o) => o.width));
     const finishes = new Map();
     for (const face of own) {
+      if (outdoor && !face.wall[face.key] && !face.room.finish) continue;
       const area = Math.max(0, face.length * wallHeight - sum(face.openings, (o) => o.width * o.height));
       const { type, lay } = face.finish;
       const entry = finishes.get(type) ?? { area: 0, lay };
       finishes.set(type, { ...entry, area: entry.area + area });
     }
+    const perimeter = sum(own, (f) => f.length);
+    const skirting = room.plinth === "none" || (outdoor && !room.plinth) ? 0 : Math.max(0, perimeter - doors);
     return {
-      name: room.name, floor: room.floor ?? NO_FLOOR, lay: room.lay, floorArea: clearFloor(data, zoneParts(data.rooms, room)), tiles: floorTiles(data, room),
-      perimeter: sum(own, (f) => f.length), plinth: room.plinth === "none" ? 0 : Math.max(0, sum(own, (f) => f.length) - doors), finishes, wallArea: sum([...finishes.values()], (v) => v.area),
-      cornice: ["cove", "step", "light"].includes(room.cornice) ? sum(own, (f) => f.length) : 0, ceiling: room.ceiling?.type ?? "",
+      key: zoneKey(room), id: room.id, outdoor, name: room.name, floor: room.floor ?? NO_FLOOR, lay: room.lay, floorArea: clearFloor(data, zoneParts(data.rooms, room)), tiles: floorTiles(data, room),
+      perimeter, plinth: skirting, plinthKind: room.plinth ?? "mid", finishes, wallArea: sum([...finishes.values()], (v) => v.area),
+      cornice: ["cove", "step", "light"].includes(room.cornice) ? perimeter : 0, corniceKind: room.cornice ?? "none", ceiling: room.ceiling?.type ?? "",
     };
   });
-  return { rooms, totals: totals(rooms, settings) };
 }
 
 /** Складывает площади одинаковых покрытий; ключ учитывает раскладку: у ёлочки и прямой укладки разный запас. */
