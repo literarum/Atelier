@@ -25,6 +25,10 @@ export const STATES = {
     });
     await budget(page);
   },
+  ремонт: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("tab", { name: "Ремонт" }).click();
+  },
   // На самых узких экранах кнопка справки есть только на вкладке «Проект».
   справка: (page) => inStudio(page, (studio) => studio.commands.run("help")),
   форма: async (page) => {
@@ -47,6 +51,22 @@ export const DIALOGS = {
   "мои проекты": command("projects"),
   "новый проект": command("newProject"),
   обмер: command("survey"),
+  "сети и крепёж": command("networks"),
+  "список креплений": command("mountList"),
+  "AR и обмер": command("ar"),
+  автообзор: async (page) => {
+    await page.locator('[data-view="scene"]').click();
+    await loadScene(page);
+    await inStudio(page, (studio) => studio.commands.run("tour"));
+    await page.locator("#tour-pace, #dialogBody").first().waitFor();
+  },
+  прайс: (page) => inStudio(page, (studio) => studio.finance.openPrices()),
+  "мастерская кухни": (page) => inStudio(page, (studio) => void studio.commands.workshops.create("kitchen")),
+  "мастерская потолка": async (page) => {
+    await select(page, "room");
+    await inStudio(page, (studio) => void studio.commands.run("ceiling"));
+    await page.locator("#dialog[open]").waitFor();
+  },
   "свой чертёж": command("underlay"),
   материалы: command("estimate"),
   "смета по строкам": async (page) => {

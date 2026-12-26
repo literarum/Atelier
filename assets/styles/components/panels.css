@@ -5,7 +5,7 @@
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  width: min(340px, 100vw - 40px);
+  width: min(340px, max(100vw - 40px, 280px), 100vw);
   padding-top: var(--safe-top);
   background: var(--surface);
   box-shadow: var(--shadow-3);
@@ -39,6 +39,9 @@
   min-height: 64px;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line);
+}
+.panel__head > .btn {
+  flex: none;
 }
 .panel__title {
   flex: 1;
@@ -119,7 +122,17 @@
 .tabs {
   display: flex;
   flex: 1;
+  min-width: 0;
   margin-left: calc(-1 * var(--space-2));
+}
+@media (max-width: 359px) {
+  .tabs {
+    margin-left: calc(-1 * var(--space-3));
+  }
+  .tabs [role="tab"] {
+    padding: 0 5px;
+    font-size: var(--text-xs);
+  }
 }
 .tabs [role="tab"] {
   position: relative;
@@ -179,12 +192,14 @@
   border-bottom: 1px solid var(--line);
 }
 .stats dt {
+  flex: 1 1 0;
+  min-width: 84px;
   color: var(--ink-2);
 }
 .stats dd {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: right;
 }
 .notice {
   display: flex;

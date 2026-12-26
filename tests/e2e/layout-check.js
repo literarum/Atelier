@@ -28,7 +28,9 @@ export const inspect = (env, sizes, states) =>
     const report = await page.evaluate(() => {
       const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest(".visually-hidden");
       const label = (el) => `${el.tagName}#${el.id} ${el.textContent.trim().slice(0, 24)}`;
-      const targets = [...document.querySelectorAll("button, input, select, textarea, .switch, .choice label")].filter(visible).filter((el) => !el.closest(".switch, .swatch--custom, .choice") || el.matches(".switch, .choice label"));
+      const targets = [...document.querySelectorAll("button, input, select, textarea, .switch, .choice label")].filter(visible).filter((el) => !el.closest(".switch, .swatch--custom, .choice") || el.matches(".switch, .choice label"))
+        // Флажок внутри подписи нажимается вместе с ней: считается вся строка.
+        .map((el) => (/^(checkbox|radio)$/.test(el.type) && el.closest("label")) || el);
       const scope = document.querySelector("dialog[open]") ?? document;
       // Буквы под чужой кнопкой: содержимое ничего не обрезает, но прочитать его нельзя.
       const covered = [...scope.querySelectorAll(".budget, .panel__scroll, .dialog__body")].filter(visible).flatMap((area) => {

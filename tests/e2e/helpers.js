@@ -53,7 +53,7 @@ export async function pool(checks) {
 /** Открывает редактор и собирает ошибки страницы: любой тест вправе потребовать, чтобы их не было. */
 export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, quality = "simple", loading = false, ...context } = {}) {
   const page = await (await browser.newContext({
-    viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
+    viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", reducedMotion: "reduce", ...context,
   })).newPage();
   // Без видеокарты настоящее 3D рисует процессор, и страница отвечает заметно медленнее.
   page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" ? 30000 : 90000);

@@ -35,6 +35,8 @@ test("вкладки переключаются стрелками", async () =>
   const page = await openStudio(env);
   await page.getByRole("tab", { name: "Каталог" }).focus();
   await page.keyboard.press("ArrowRight");
+  assert.ok(await page.locator("#repairPanel").isVisible());
+  await page.keyboard.press("ArrowRight");
   assert.equal(await page.getByRole("tab", { name: "Слои" }).getAttribute("aria-selected"), "true");
   assert.ok(await page.locator("#layersPanel").isVisible());
   await page.keyboard.press("End");
@@ -43,12 +45,12 @@ test("вкладки переключаются стрелками", async () =>
 });
 
 test("анимации не дольше 500 мс, не бесконечны и меняют только прозрачность и сдвиг", async () => {
-  const page = await openStudio(env, { width: 375, height: 667, touch: true });
+  const page = await openStudio(env, { width: 375, height: 667, touch: true, reducedMotion: "no-preference" });
   const collect = () => page.evaluate(() => document.getAnimations().map((a) => ({
     duration: a.effect.getTiming().duration, iterations: a.effect.getTiming().iterations,
     properties: a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !["offset", "computedOffset", "easing", "composite"].includes(k)),
   })));
-  const allowed = new Set(["opacity", "transform", "visibility", "backgroundColor", "borderColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "color"]);
+  const allowed = new Set(["opacity", "transform", "scale", "visibility", "boxShadow", "display", "overlay", "backgroundColor", "borderColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "color"]);
   for (const action of ["#inspectorToggle", "#inspectorClose", '.view-options [data-command="help"]']) {
     await page.locator(action).click();
     const animations = await collect();

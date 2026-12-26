@@ -62,8 +62,10 @@
 
   /* 100 мс — отклик, 300 мс — переходы, 500 мс — крупные появления */
   --instant: 100ms;
+  --fast: 160ms;
   --normal: 300ms;
   --slow: 500ms;
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --ease-in-view: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-view: cubic-bezier(0.4, 0, 1, 1);
 

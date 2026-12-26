@@ -12,6 +12,7 @@ import { DARK, LIGHT } from "../components/plan/plan-palette.js";
 import { PlanView } from "../components/plan/plan-view.js";
 import { ToolOptions } from "../components/plan/tool-options.js";
 import { Loader } from "../components/loader.js";
+import { watchMotion } from "../components/motion.js";
 import { SelectMenu } from "../components/select.js";
 import { Theme } from "../components/theme.js";
 import { Toast } from "../components/toast.js";
@@ -71,6 +72,7 @@ export class Studio {
     this.#welcome();
     this.updates = new Updates(this);
     this.menu = new SelectMenu();
+    watchMotion();
     this.#showLoading();
   }
   /** На экране с 3D загрузка заканчивается готовым светом, без 3D — первым чертежом. */
@@ -274,7 +276,7 @@ export class Studio {
     this.setView(COMPACT.matches ? "plan" : "split");
   }
   fitViews() {
-    this.plan.fit();
+    this.plan.fit(true);
     this.scene?.fit();
   }
   setSetting(key, value) {

@@ -64,8 +64,11 @@
   padding: 0;
   list-style: none;
 }
+.segment--wide {
+  flex-wrap: wrap;
+}
 .segment--wide button {
-  flex: 1;
+  flex: 1 1 auto;
 }
 .field-pair--tight {
   align-items: end;

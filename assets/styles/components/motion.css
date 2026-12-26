@@ -1,0 +1,68 @@
+/* Движение интерфейса: короткое, от причины к следствию. При просьбе уменьшить движение остаётся только проявление. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .tool,
+  .segment button,
+  .card,
+  .zoom button {
+    transition: background-color var(--instant), border-color var(--instant), color var(--instant), opacity var(--instant), box-shadow var(--fast), scale 260ms var(--ease-spring);
+  }
+  .btn:active,
+  .tool:active,
+  .segment button:active,
+  .zoom button:active {
+    scale: 0.96;
+    transition-duration: 80ms;
+  }
+  .card:active {
+    scale: 0.98;
+  }
+  .tool .icon {
+    transition: scale 260ms var(--ease-spring);
+  }
+  @media (hover: hover) {
+    .tool:hover .icon {
+      scale: 1.1;
+    }
+  }
+  .tool[aria-pressed="true"] .icon {
+    animation: pop 320ms var(--ease-spring);
+  }
+
+  /* Содержимое вкладки поднимается на своё место. */
+  [role="tabpanel"]:not([hidden]) {
+    animation: settle var(--normal) var(--ease-in-view);
+  }
+  .viewport--budget {
+    animation: settle var(--normal) var(--ease-in-view);
+  }
+  details[open] > :not(summary) {
+    animation: settle 240ms var(--ease-in-view);
+  }
+
+  /* Окно закрывается так же, как открылось: тише и быстрее. */
+  .dialog {
+    transition: opacity 180ms var(--ease-out-view), transform 180ms var(--ease-out-view), overlay 180ms allow-discrete, display 180ms allow-discrete;
+  }
+  .dialog:not([open]) {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .dialog::backdrop {
+    transition: opacity 180ms linear, overlay 180ms allow-discrete, display 180ms allow-discrete;
+  }
+  .dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop {
+  40% {
+    scale: 0.86;
+  }
+}

@@ -48,7 +48,7 @@ export class Commands {
       toggleCutaway: setting("cutaway"),
       planZoomIn: () => studio.plan.zoom(1.25),
       planZoomOut: () => studio.plan.zoom(1 / 1.25),
-      planFit: () => studio.plan.fit(),
+      planFit: () => studio.plan.fit(true),
       sceneZoomIn: () => studio.scene?.zoom(1 / 1.2),
       sceneZoomOut: () => studio.scene?.zoom(1.2),
       sceneFit: () => studio.scene?.fit(),

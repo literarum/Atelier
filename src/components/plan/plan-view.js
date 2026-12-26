@@ -17,11 +17,10 @@ import { hitTest } from "./hit-test.js";
 import {
   marqueeDrag, objectDrag, openingDrag, panDrag, pointDrag, rotateDrag, straighten, underlayDrag, vertexDrag, wallDrag, wallEndDrag,
 } from "./plan-drags.js";
+import { between, moveCamera, MIN_SCALE } from "./plan-camera.js";
 import { handlesOf } from "./plan-overlays.js";
 import { PlanPainter } from "./plan-painter.js";
 
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 400;
 const FIT_MAX_SCALE = 180;
 const PAN_STEP = 48;
 const MAX_PIXEL_RATIO = 3;
@@ -29,6 +28,8 @@ const TWO_POINT_TOOLS = new Set(["room", "wall", "measure", "underlayScale"]);
 const OPENING_TOOLS = new Set(["door", "window"]);
 /** Действуют на то, что под указателем; протягивание двигает план. */
 const TAP_TOOLS = new Set(["demolish", "paint"]);
+const GLIDE_MS = 260;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export class PlanView {
@@ -85,7 +86,28 @@ export class PlanView {
     this.draw();
   }
 
-  fit() {
+  /** Камера плавно едет к новому месту; любое действие пользователя её перехватывает. */
+  #glide(target) {
+    cancelAnimationFrame(this.gliding);
+    this.gliding = 0;
+    if (calm.matches || !this.size) {
+      this.camera = target;
+      this.requestDraw();
+      return;
+    }
+    const { camera: from } = this;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / GLIDE_MS);
+      this.camera = between(from, target, t);
+      this.draw();
+      this.gliding = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.aim = target;
+    this.gliding = requestAnimationFrame(step);
+  }
+  /** @param smooth ехать к новому месту, а не вставать на него сразу */
+  fit(smooth = false) {
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
     if (!width || !height) return;
@@ -93,13 +115,14 @@ export class PlanView {
     const marginX = Math.min(72, width * 0.12);
     const marginY = Math.min(96, height * 0.24);
     const scale = clamp(Math.min((width - marginX) / area.w, (height - marginY) / area.d), MIN_SCALE, FIT_MAX_SCALE);
-    this.camera = {
+    const camera = {
       scale,
       ox: (width - area.w * scale) / 2 - area.x * scale,
       oy: (height - area.d * scale) / 2 - area.y * scale,
     };
     this.userMoved = false;
-    this.requestDraw();
+    if (smooth) this.#glide(camera);
+    else this.#transform({ camera });
   }
 
   /** Габарит плана вместе с дверями, которые открываются наружу. */
@@ -112,14 +135,16 @@ export class PlanView {
   }
 
   zoom(factor, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
-    this.#transform({ x: cx, y: cy, dx: 0, dy: 0, scale: factor });
+    // Повторное нажатие продолжает начатое движение, а не обрывает его.
+    this.#glide(moveCamera(this.gliding ? this.aim : this.camera, { x: cx, y: cy, dx: 0, dy: 0, scale: factor }));
+    this.userMoved = true;
   }
 
-  #transform({ x, y, dx, dy, scale }) {
-    const next = clamp(this.camera.scale * scale, MIN_SCALE, MAX_SCALE);
-    const ratio = next / this.camera.scale;
-    this.camera = { scale: next, ox: x + dx + (this.camera.ox - x) * ratio, oy: y + dy + (this.camera.oy - y) * ratio };
-    this.userMoved = true;
+  #transform({ camera, ...change }) {
+    cancelAnimationFrame(this.gliding);
+    this.gliding = 0;
+    this.camera = camera ?? moveCamera(this.camera, change);
+    if (!camera) this.userMoved = true;
     this.requestDraw();
   }
 
@@ -470,6 +495,6 @@ export class PlanView {
     } else if (event.key === "Enter" && this.closePolygon()) event.preventDefault();
     else if (event.key === "+" || event.key === "=") this.zoom(1.2);
     else if (event.key === "-") this.zoom(1 / 1.2);
-    else if (event.key === "0") this.fit();
+    else if (event.key === "0") this.fit(true);
   }
 }
