@@ -193,11 +193,8 @@ scenario("прогулка: ходьба, стены не пропускают, 
   const eye = () => inStudio(page, ({ scene }) => [...scene.camera.eye]);
   const start = await eye();
   await page.keyboard.down("w");
-  await page.waitForTimeout(1500);
-  await page.keyboard.up("w");
-  const end = await eye();
-  assert.ok(Math.hypot(end[0] - start[0], end[2] - start[2]) > 0.2, "человек идёт");
-  await page.keyboard.down("w");
+  // Без видеокарты кадры редкие, поэтому важен сам шаг, а не время.
+  for (let end = start; Math.hypot(end[0] - start[0], end[2] - start[2]) <= 0.2; end = await eye()) await page.waitForTimeout(100);
   await page.waitForTimeout(3000);
   await page.keyboard.up("w");
   const stopped = await eye();
