@@ -38,9 +38,9 @@ export class WalkMode {
     });
     this.tourHud = new TourHud({
       pause: () => this.#pauseTour(),
-      next: () => this.tour.next(),
-      back: () => this.tour.next(-1),
-      room: () => this.tour.room(),
+      next: () => this.#jump(() => this.tour.next()),
+      back: () => this.#jump(() => this.tour.next(-1)),
+      room: () => this.#jump(() => this.tour.room()),
       stop: () => this.stopTour(),
       rate: (value) => {
         this.tour.rate = value;
@@ -155,6 +155,11 @@ export class WalkMode {
   /** Человек взял управление на себя. */
   takeOver() {
     if (this.tour && !this.tour.paused) this.#pauseTour();
+  }
+  /** Переход к другой остановке снимает паузу: иначе нажатие выглядело бы как несработавшее. */
+  #jump(move) {
+    if (this.tour.paused) this.#pauseTour();
+    move();
   }
   #pauseTour() {
     this.tour.pause();
@@ -321,7 +326,8 @@ export class WalkMode {
   /** @returns {boolean} относится ли клавиша к прогулке */
   press(event, code) {
     if (this.tour) {
-      const act = { Space: () => this.#pauseTour(), ArrowRight: () => this.tour.next(), ArrowLeft: () => this.tour.next(-1), KeyR: () => this.tour.room() }[code];
+      const act = { Space: () => this.#pauseTour(), ArrowRight: () => this.#jump(() => this.tour.next()), ArrowLeft: () => this.#jump(() => this.tour.next(-1)),
+        KeyR: () => this.#jump(() => this.tour.room()) }[code];
       if (act) {
         event.preventDefault();
         if (!event.repeat) act();

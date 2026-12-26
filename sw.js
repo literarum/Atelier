@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "56026b8cc73d";
+const VERSION = "64b055d52fa6";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -230,7 +230,7 @@ const FILES = {
   "src/components/scene/orbit-camera.js": "f2b4f4218f38",
   "src/components/scene/pace.js": "e90fcae71551",
   "src/components/scene/scene-picking.js": "600e83433364",
-  "src/components/scene/walk-mode.js": "92fba6ca96b2",
+  "src/components/scene/walk-mode.js": "8bf6528722b5",
   "src/services/tour.js": "266ddf1947ca",
   "src/data/tour-options.js": "fbc810026b7d",
   "src/services/cost.js": "059065a6b897",
