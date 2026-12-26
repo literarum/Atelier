@@ -239,12 +239,45 @@ export class Pipeline {
   restart() {
     this.count = 0;
   }
-  /** Средняя яркость кадра: по ней подбирается экспозиция, как у глаза. */
-  luminance() {
+  /** Не даёт накопить больше n кадров: старые вытесняются новыми. */
+  hold(n) {
+    this.count = Math.min(this.count, n);
+  }
+  /** Заранее собирает шейдеры сцены для той цели, в которую она будет рисоваться. */
+  warm(scene, camera) {
+    this.renderer.setRenderTarget(this.targets.main);
+    this.renderer.compile(scene, camera);
+    this.renderer.setRenderTarget(null);
+  }
+  /**
+   * Средняя яркость кадра: по ней подбирается экспозиция, как у глаза.
+   * @param now ждать ответа видеокарты; на ходу берётся ответ на прошлый запрос, чтобы кадр не останавливался
+   */
+  luminance(now) {
+    if (now || this.level === undefined) return (this.level = this.#measure());
+    if (!this.asking) {
+      this.asking = true;
+      this.#meter();
+      const { meter } = this;
+      const data = new Float32Array(meter.width * meter.height * 4);
+      this.renderer.readRenderTargetPixelsAsync(meter, 0, 0, meter.width, meter.height, data)
+        .then(() => (this.level = this.#average(data)), () => (this.level = undefined))
+        .finally(() => (this.asking = false));
+    }
+    return this.level;
+  }
+  #meter() {
+    this.#run("meter", { map: this.targets.past.texture, texel: new Vector2(1 / 24, 1 / 16) }, this.meter);
+  }
+  #measure() {
+    this.#meter();
     const { renderer, meter } = this;
-    this.#run("meter", { map: this.targets.past.texture, texel: new Vector2(1 / 24, 1 / 16) }, meter);
     const data = new Float32Array(meter.width * meter.height * 4);
     renderer.readRenderTargetPixels(meter, 0, 0, meter.width, meter.height, data);
+    return this.#average(data);
+  }
+  #average(data) {
+    const { meter } = this;
     let [sum, n] = [0, 0];
     for (let i = 0; i < data.length; i += 4) {
       const l = data[i] * 0.21 + data[i + 1] * 0.72 + data[i + 2] * 0.07;

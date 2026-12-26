@@ -44,7 +44,7 @@ export class SceneHost {
   }
   /** Ждёт, пока вся квартира собрана на видеокарте. @returns движок или null, если 3D работает без него */
   async whole() {
-    this.studio.setView("3d");
+    if (!["split", "scene"].includes(this.studio.view)) this.studio.setView("scene");
     await this.load();
     const end = performance.now() + 60000;
     while (performance.now() < end) {
@@ -89,6 +89,8 @@ export class SceneHost {
   }
   #progress(value) {
     this.#boot(value);
+    // Под экраном загрузки кадры не рисуются: всё время уходит на сборку.
+    if (this.view) this.view.covered = this.studio.loader.active || (value < 1 && !this.shown);
     if (value === this.value) return;
     this.value = value;
     if (value >= 1 || performance.now() - this.started > REVEAL_MS) this.shown = true;

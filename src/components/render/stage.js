@@ -436,14 +436,14 @@ export class Stage {
     chosen.forEach((m) => (m.goal = goal));
     return goal === 1;
   }
-  /** Двигает створки. @returns {boolean} ещё движутся */
+  /** Двигает створки. @returns {number} 0 — всё стоит, 1 — только крутится, 2 — створки в ходу */
   animate(seconds) {
-    let busy = false;
+    let busy = 0;
     for (const list of this.motions.values()) {
       let moved = false;
       for (const m of list) {
         const { state } = m;
-        busy = advance(m, seconds) || busy;
+        busy = Math.max(busy, advance(m, seconds));
         if (m.state === state) continue;
         pose(m);
         moved = true;

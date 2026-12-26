@@ -18,6 +18,7 @@ import {
 import { clamp } from "../../core/utils.js";
 import { sightFrom } from "../../services/sight.js";
 import { sunPosition } from "../../services/sun.js";
+import { checkCompiler, detectTier } from "./device.js";
 import { FrameQueue } from "./frame-queue.js";
 import { MaterialLibrary } from "./material-library.js";
 import { GRAIN } from "./material-patch.js";
@@ -39,17 +40,11 @@ const LAMP = 1 / (4 * Math.PI * 42);
 const ADAPTED = 0.26;
 /** За столько секунд тень переходит от одной лампы к другой. */
 const FADE = 0.35;
+/** Порция работы под экраном загрузки: отклик не нужен, важна скорость. */
+const COVERED_MS = 60;
+const SPIN_FRAMES = 5;
 const STUDIO = [-0.55, 1, 0.42];
 
-/** Уровень качества по видеокарте: программная отрисовка и слабые телефоны получают лёгкий режим. */
-export function detectTier(gl) {
-  // Firefox называет видеокарту сразу, остальные — через расширение.
-  let name = String(gl.getParameter(gl.RENDERER));
-  if (/^webkit webgl$/i.test(name)) name = String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
-  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return "low";
-  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 || /mali-[gt]?[3-6]\d\b|adreno \(tm\) [3-5]\d\d|powervr|intel.*(hd|uhd) graphics/i.test(name)) return "mid";
-  return matchMedia("(pointer: coarse)").matches ? "mid" : "high";
-}
 /** Цвет лампы по температуре: приближение Таннера Хелланда. */
 export function kelvinColor(k) {
   const t = k / 100;
@@ -60,26 +55,6 @@ export function kelvinColor(k) {
   // Глаз привыкает к жёлтому свету ламп: каналы сближаются пропорционально, как при хроматической адаптации, а не разбавляются белым.
   const peak = Math.max(c.r, c.g, c.b);
   return c.setRGB(...[c.r, c.g, c.b].map((v) => Math.max(0.02, v / peak) ** ADAPTED));
-}
-
-/** Драйвер, который не собирает и простейшую программу, не соберёт и остальные. */
-function checkCompiler(gl) {
-  const program = gl.createProgram();
-  const stages = [
-    [gl.VERTEX_SHADER, "#version 300 es\nvoid main() { gl_Position = vec4(0.); }"],
-    [gl.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float; out vec4 c; void main() { c = vec4(1.); }"],
-  ];
-  for (const [type, source] of stages) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  const works = gl.getProgramParameter(program, gl.LINK_STATUS) || gl.isContextLost();
-  gl.deleteProgram(program);
-  if (!works) throw new Error("видеодрайвер не собирает шейдеры");
 }
 
 export class Engine {
@@ -264,19 +239,24 @@ export class Engine {
   get ready() {
     return !this.stage.pending.length && !this.needsLight && !this.baker.busy && !this.captures.length;
   }
-  /** Одна порция работы и один кадр. @returns {boolean} нужен ли следующий кадр */
-  frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0 } = {}) {
-    const { stage, baker, pipeline, tier } = this;
+  /** Одна порция работы и один кадр. @param covered вид закрыт экраном загрузки: рисовать ещё незачем. @returns {boolean} нужен ли следующий кадр */
+  frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0, covered = false } = {}) {
+    const { stage, pipeline, tier } = this;
     const waiting = stage.pending.length;
     if (waiting) {
-      stage.work(moving ? 6 : 24);
+      stage.work(covered ? COVERED_MS : moving ? 6 : 24);
       this.shadowDirty = true;
       pipeline.restart();
       if (!stage.pending.length) this.needsLight = true;
     }
     this.#lamps(seconds);
-    this.#light(moving);
-    const swinging = stage.animate(seconds);
+    // Шейдеры отдаются драйверу разом: пока считается свет, он собирает их параллельно.
+    if (waiting && !stage.pending.length) pipeline.warm(stage.scene, this.camera);
+    this.#light(moving, covered ? COVERED_MS : moving ? 5 : 16);
+    if (covered && !this.ready) return true;
+    const motion = stage.animate(seconds);
+    const swinging = motion > 1;
+    const spinning = motion === 1;
     if (swinging || this.wasSwinging) {
       this.shadowDirty = true;
       pipeline.restart();
@@ -284,14 +264,17 @@ export class Engine {
     this.wasSwinging = swinging;
     this.#cull();
     stage.scene.updateMatrixWorld();
+    // Вентилятор или барабан крутятся без конца: картинка усредняется по нескольким последним кадрам, а тени не пересчитываются.
+    if (spinning) pipeline.hold(SPIN_FRAMES);
     const n = pipeline.count;
     const still = tier.still && !moving && this.ready && !swinging;
+    const sample = spinning ? (this.frames % 32) + 1 : n;
     if (n === 0 || (still && n < tier.still)) {
-      this.#aimSun(n);
-      this.#jitter(n);
-      GRAIN.value = n % 64;
+      this.#aimSun(spinning ? 0 : n);
+      this.#jitter(n && sample);
+      GRAIN.value = sample % 64;
       if (n === 0 || (still && n % 4 === 0)) this.#mirrors();
-      pipeline.add(stage.scene, this.camera, (n * 0.618034) % 97);
+      pipeline.add(stage.scene, this.camera, (sample * 0.618034) % 97);
       this.camera.clearViewOffset();
       this.camera.updateProjectionMatrix();
     }
@@ -313,7 +296,7 @@ export class Engine {
     });
     this.frames++;
     this.queue.push();
-    return !this.ready || swinging || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+    return !this.ready || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
   }
   /** Видеокарта ещё занята прежними кадрами. */
   get busy() {
@@ -330,7 +313,7 @@ export class Engine {
     this.shadowDirty = true;
     this.pipeline.restart();
   }
-  #light(moving) {
+  #light(moving, budget) {
     const { baker, stage } = this;
     if (this.needsLight && !stage.pending.length && !moving) {
       this.needsLight = false;
@@ -342,7 +325,7 @@ export class Engine {
       this.pipeline.restart();
     }
     if (baker.busy) {
-      const end = performance.now() + (moving ? 5 : 16);
+      const end = performance.now() + budget;
       let state;
       do state = baker.step();
       while (baker.busy && performance.now() < end);
@@ -392,7 +375,7 @@ export class Engine {
     else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
       // Вечером глаз привыкает не до конца: углы остаются тёмными, а свет ламп — светом.
       const evening = this.data.settings.lamps && this.dayLight < 0.3;
-      this.goal = clamp((evening ? 0.4 : 0.54) / this.pipeline.luminance() ** (evening ? 0.8 : 0.86), 0.12, 6);
+      this.goal = clamp((evening ? 0.4 : 0.54) / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** (evening ? 0.8 : 0.86), 0.12, 6);
       // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
       if (!this.metered) this.snap = true;
       this.metered = this.ready;

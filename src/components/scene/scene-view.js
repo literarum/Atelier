@@ -201,6 +201,8 @@ export class SceneView {
 
   resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
+    // Размер запоминается: спрашивать его каждый кадр — значит каждый раз пересчитывать вёрстку.
+    this.size = [width, height];
     if (!this.engine || !width || !height) return;
     this.engine.resize(width, height, devicePixelRatio || 1);
     if (!this.userMoved && !this.walking) this.#frameAngle();
@@ -213,7 +215,6 @@ export class SceneView {
   }
 
   // --- камера -------------------------------------------------------------
-
   fit() {
     this.show("corner");
   }
@@ -239,7 +240,7 @@ export class SceneView {
     this.invalidate();
   }
   #frameAngle() {
-    if (!this.canvas.clientWidth || !this.canvas.clientHeight) return false;
+    if (!this.size[0] || !this.size[1]) return false;
     const { data, selection, selected } = this.store;
     const room = selection?.kind === "room" ? selected : null;
     const largest = data.rooms.toSorted((a, b) => b.w * b.d - a.w * a.d)[0];
@@ -262,7 +263,7 @@ export class SceneView {
     this.#userMove();
   }
   get #aspect() {
-    return this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+    return this.size[0] / Math.max(1, this.size[1]);
   }
   zoom(factor) {
     this.flight = null;
@@ -281,7 +282,6 @@ export class SceneView {
   }
 
   // --- отрисовка ----------------------------------------------------------
-
   requestRender() {
     this.frameId ||= requestAnimationFrame((now) => this.#tick(now));
   }
@@ -305,7 +305,7 @@ export class SceneView {
 
   #tick(now) {
     this.frameId = 0;
-    if (!this.engine || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
+    if (!this.engine || !this.size[0] || !this.size[1]) return;
     if (this.engine.busy) {
       this.requestRender();
       return;
@@ -374,7 +374,7 @@ export class SceneView {
     }
     this.stale = false;
     return engine.frame({
-      seconds, moving, dark: this.dark, selection: this.walking || this.clean ? null : selection,
+      seconds, moving, covered: this.covered, dark: this.dark, selection: this.walking || this.clean ? null : selection,
       accent: rgb(cssToken("--accent")), back: rgb(cssToken("--scene")), exposure: 0,
     });
   }

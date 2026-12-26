@@ -61,16 +61,16 @@ export function reveal(list) {
   const open = list.some((m) => opens(m) && m.state > 0.004);
   for (const { node, part, state } of list) node.visible = part.motion.inside ? open : !["show", "grow"].includes(part.motion.kind) || state > 0.02;
 }
-/** Двигает одну часть к её цели. @returns {boolean} движется ли она ещё */
+/** Двигает одну часть к её цели. @returns {number} 0 — стоит, 1 — крутится без конца, 2 — идёт к цели */
 export function advance(m, seconds) {
   if (m.part.motion.kind === "spin") {
     m.speed = (m.speed ?? 0) + (m.goal - (m.speed ?? 0)) * (1 - Math.exp(-seconds * 1.5));
     if (!m.goal && m.speed < 0.01) m.speed = 0;
     m.state = (m.state + m.speed * m.part.motion.speed * seconds) % (Math.PI * 2);
-    return m.speed > 0;
+    return m.speed > 0 ? 1 : 0;
   }
   const rest = m.goal - m.state;
-  if (!rest) return false;
+  if (!rest) return 0;
   m.state = Math.abs(rest) < 0.004 ? m.goal : m.state + rest * (1 - Math.exp(-seconds * 6));
-  return m.state !== m.goal;
+  return m.state === m.goal ? 0 : 2;
 }
