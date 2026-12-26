@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "1cb98cad67f9";
+const VERSION = "0a0da409ea22";
 const FILES = [
   "./",
   "index.html",
@@ -257,6 +257,7 @@ const FILES = [
   "src/components/scene/mesh-builder.js",
   "src/components/scene/software-renderer.js",
   "src/components/scene/orbit-camera.js",
+  "src/components/scene/pace.js",
   "src/components/scene/scene-picking.js",
   "src/components/scene/walk-mode.js",
   "src/components/scene/walk-camera.js",

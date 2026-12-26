@@ -53,8 +53,8 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
   const page = await (await browser.newContext({
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
-  // Firefox на сервере рисует 3D процессором и отвечает заметно медленнее.
-  page.setDefaultTimeout(BROWSER === "chromium" ? 8000 : 30000);
+  // Без видеокарты настоящее 3D рисует процессор, и страница отвечает заметно медленнее.
+  page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" && welcomed && !init ? 15000 : 45000);
   page.problems = [];
   page.on("pageerror", (error) => page.problems.push(error.stack));
   page.on("console", (message) => {

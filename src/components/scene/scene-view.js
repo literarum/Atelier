@@ -6,6 +6,7 @@ import { attachGestures } from "../pointer-gestures.js";
 import { Engine } from "../render/engine.js";
 import { FallbackView } from "./fallback-view.js";
 import { ANGLES, OrbitCamera } from "./orbit-camera.js";
+import { LOWER_TIER, Pace } from "./pace.js";
 import { pickItem } from "./scene-picking.js";
 import { obscuringWalls } from "./scene-walls.js";
 import { WalkMode } from "./walk-mode.js";
@@ -42,6 +43,7 @@ export class SceneView {
     /** Пока пользователь не трогал камеру, сцена сама вписывается в новый размер окна. */
     this.userMoved = false;
     Object.assign(this, { frameId: 0, last: 0, touched: 0, shownKey: "", flight: null, lastTap: null, dragging: false });
+    this.pace = new Pace();
     this.walk = new WalkMode(this, options.walk);
     this.#connect();
     this.#createEngine();
@@ -68,7 +70,7 @@ export class SceneView {
     }
     try {
       this.verified = false;
-      this.engine = new Engine(this.canvas, { tier: this.quality });
+      this.engine = new Engine(this.canvas, { tier: this.quality === "auto" ? (this.lowered ?? "auto") : this.quality });
       this.actions.onStatus("");
     } catch (error) {
       this.#useSoftware(error.message);
@@ -99,11 +101,28 @@ export class SceneView {
   setQuality(quality) {
     if (quality === this.quality) return;
     this.quality = quality;
+    this.lowered = null;
+    this.#rebuild();
+  }
+  #rebuild() {
     clearTimeout(this.recovery);
     this.#dropEngine();
     this.#freshCanvas();
     this.#createEngine();
     this.resize();
+  }
+  /** Устройство не успевает: при подборе качества берётся уровень ниже, а на последнем — подсказка, что можно сделать. */
+  #slowDown() {
+    if (this.quality !== "auto" || this.simple) return;
+    const lower = LOWER_TIER[this.engine.tierName];
+    if (lower) {
+      this.lowered = lower;
+      this.#rebuild();
+      this.actions.notify("Качество 3D снижено, чтобы движение было плавным");
+    } else if (!this.hinted) {
+      this.hinted = true;
+      this.actions.notify("3D идёт медленно. Вкладка «Проект» → «Качество 3D» → «Без видеокарты»");
+    }
   }
   #dropEngine() {
     try {
@@ -285,7 +304,8 @@ export class SceneView {
     this.frameId = 0;
     if (!this.engine || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     // После простоя первый кадр не должен перескакивать через накопившееся время.
-    const seconds = Math.min(0.15, Math.max(0.001, (now - this.last) / 1000));
+    const gap = now - this.last;
+    const seconds = Math.min(0.15, Math.max(0.001, gap / 1000));
     this.last = now;
     let moving = now - this.touched < CALM_MS || this.dragging;
     if (this.flight) {
@@ -314,6 +334,14 @@ export class SceneView {
       this.mapDrawn = true;
     }
     this.actions.onProgress(this.engine.ready ? 1 : this.engine.progress);
+    const slow = this.engine.ready && this.pace.note(moving && this.wasMoving ? gap : 0);
+    this.wasMoving = moving;
+    // Во время жеста холст не меняется: иначе жест оборвётся.
+    if (slow) this.tooSlow = true;
+    if (this.tooSlow && !moving) {
+      this.tooSlow = false;
+      this.#slowDown();
+    }
     if (again || moving || (this.walking && this.walk.polling)) this.requestRender();
   }
 

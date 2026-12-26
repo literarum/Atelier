@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FLOATS_PER_VERTEX } from "../../src/components/scene/mesh-builder.js";
 import { buildSceneMesh } from "../../src/components/scene/scene-mesh.js";
+import { Pace } from "../../src/components/scene/pace.js";
 import { pickItem } from "../../src/components/scene/scene-picking.js";
 import { WalkCamera } from "../../src/components/scene/walk-camera.js";
 import { CATALOG } from "../../src/data/catalog.js";
@@ -134,4 +135,15 @@ test("из комнаты видно то, что не закрыто стено
   for (const name of ["Гостиная", "Спальня", "Кухня", "Балкон"]) assert.ok(seen("Гостиная", name), name);
   assert.ok(seen("Кладовая", "Спальня"));
   for (const name of ["Кухня", "С/У"]) assert.ok(!seen("Кладовая", name), name);
+});
+
+test("качество снижается, только если медленно идёт большинство кадров", () => {
+  const run = (gaps) => {
+    const pace = new Pace();
+    return gaps.map((ms) => pace.note(ms)).some(Boolean);
+  };
+  assert.ok(run(Array(14).fill(120)));
+  assert.ok(!run(Array(40).fill(16)));
+  assert.ok(!run([900, ...Array(30).fill(20)]), "одиночная заминка не в счёт");
+  assert.ok(!run([120, 120, 120, 0, 120, 120]), "короткие движения не складываются");
 });

@@ -11,7 +11,7 @@
     "start": "node scripts/serve.mjs",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
-    "test:e2e": "node --test --test-timeout=600000 \"tests/e2e/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=2 --test-timeout=600000 \"tests/e2e/*.test.js\"",
     "preload": "node scripts/update-preload.mjs",
     "thumbs": "node scripts/build-thumbs.mjs",
     "slots": "node scripts/build-slots.mjs",

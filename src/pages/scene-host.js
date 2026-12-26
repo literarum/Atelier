@@ -42,6 +42,8 @@ export class SceneHost {
     this.#status("");
     this.started = performance.now();
     this.#progress(0);
+    // Сначала — план: им можно пользоваться, пока готовится 3D.
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
     const { LightPanel, SceneView } = await import("../components/scene/scene-module.js");
     const { studio } = this;
     this.view = new SceneView($("sceneCanvas"), studio.store, {
