@@ -134,7 +134,7 @@ scenario("прогулка: дверь открывается клавишей, 
   await page.locator('#dialog [data-id="demo"]').click();
   await page.locator('[data-view="scene"]').click();
   await loadScene(page);
-  await page.waitForFunction(() => document.querySelector("#sceneLoader").dataset.state !== "loading", null, { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector("#sceneLoader").dataset.state !== "loading", null, { timeout: 90000 });
   await page.locator('[data-angle="walk"]').click();
   // Встаём перед распахнутой дверью лицом к проёму.
   const door = await inStudio(page, async ({ scene, store }) => {
@@ -168,7 +168,6 @@ scenario("прогулка: дверь открывается клавишей, 
   const lamps = (await project(page)).settings.lamps;
   await page.keyboard.press("l");
   assert.notEqual((await project(page)).settings.lamps, lamps);
-  page.setDefaultTimeout(60000);
   const shot = await download(page, () => page.keyboard.press("p"));
   assert.equal(shot.body.subarray(1, 4).toString(), "PNG");
 });

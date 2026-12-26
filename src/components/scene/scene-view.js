@@ -22,7 +22,7 @@ const CALM_MS = 140;
 const DOUBLE_TAP_MS = 350;
 const FAR_REACH = 500;
 /** Снимок: сколько пикселей и сколько можно ждать чистовой картинки. */
-const PHOTO_PIXELS = 8.3e6;
+const PHOTO_PIXELS = { low: 2.1e6, mid: 8.3e6, high: 8.3e6 };
 const SETTLE_MS = 12000;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
@@ -303,6 +303,10 @@ export class SceneView {
   #tick(now) {
     this.frameId = 0;
     if (!this.engine || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
+    if (this.engine.busy) {
+      this.requestRender();
+      return;
+    }
     // После простоя первый кадр не должен перескакивать через накопившееся время.
     const gap = now - this.last;
     const seconds = Math.min(0.15, Math.max(0.001, gap / 1000));
@@ -374,7 +378,7 @@ export class SceneView {
   /** Ждёт, пока картинка дойдёт до чистовой. */
   async #settle() {
     const end = performance.now() + SETTLE_MS;
-    while (performance.now() < end && this.engine && this.render()) await new Promise((done) => setTimeout(done));
+    while (performance.now() < end && this.engine && (this.engine.busy || this.render())) await new Promise((done) => setTimeout(done));
   }
   /**
    * Снимок того, что на экране. Буфер WebGL очищается после показа, поэтому файл снимается сразу после кадра.
@@ -386,7 +390,7 @@ export class SceneView {
     this.clean = true;
     this.stale = true;
     try {
-      if (large && !this.simple) this.engine.resize(width, height, 4, PHOTO_PIXELS);
+      if (large && !this.simple) this.engine.resize(width, height, 4, PHOTO_PIXELS[this.engine.tierName]);
       await this.#settle();
       this.render();
       return await canvasBlob(this.canvas);

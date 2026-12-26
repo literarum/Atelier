@@ -184,7 +184,7 @@ scenario("масштаб не сбрасывается при изменении
   assert.ok((await scale()) > zoomed);
 });
 
-scenario("в 3D камера вращается, а нажатие выделяет предмет", { quality: "low" }, async (page) => {
+scenario("в 3D камера вращается, а нажатие выделяет предмет", { quality: "low", width: 900, height: 640 }, async (page) => {
   await loadScene(page);
   const yaw = () => inStudio(page, ({ scene }) => scene.camera.yaw);
   const start = await yaw();

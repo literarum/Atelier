@@ -18,6 +18,7 @@ import {
 import { clamp } from "../../core/utils.js";
 import { sightFrom } from "../../services/sight.js";
 import { sunPosition } from "../../services/sun.js";
+import { FrameQueue } from "./frame-queue.js";
 import { MaterialLibrary } from "./material-library.js";
 import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
@@ -95,6 +96,7 @@ export class Engine {
     this.stage = new Stage(this.library, this.sky);
     this.baker = new Baker(renderer, this.sky, { budget: this.tier.budget, reflect: this.tier.reflect });
     this.pipeline = new Pipeline(renderer, this.tier);
+    this.queue = new FrameQueue(renderer.getContext());
     this.camera = new PerspectiveCamera(50, 1, 0.03, 400);
     this.ray = new Raycaster();
     this.sun = new DirectionalLight(0xffffff, 0);
@@ -271,7 +273,12 @@ export class Engine {
       balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1, 1, 1.01] : [1.07, 1, 0.9]) : this.view.closed ? [0.95, 1, 1.09] : [1.01, 1, 0.985],
     });
     this.frames++;
+    this.queue.push();
     return !this.ready || swinging || adapting || (Boolean(tier.still) && pipeline.count < tier.still);
+  }
+  /** Видеокарта ещё занята прежними кадрами. */
+  get busy() {
+    return this.queue.full;
   }
   /** В прогулке не рисуется мебель, закрытая стенами. Пока считается свет, нужны все. */
   #cull() {

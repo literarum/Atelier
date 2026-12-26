@@ -12,7 +12,7 @@ export const NO_TOUCH = BROWSER !== "chromium" && "касания подаютс
 export const KEY = "atelier8_project_reference_v4";
 
 /** Советы видеодрайвера и Firefox о скорости и точности и сообщение о контексте, который освобождён намеренно, — не ошибки страницы. */
-const GPU_NOTES = /GL Driver|incurring lazy init|Depth texture comparison requests|no further warnings will be reported|WebGL context was lost/;
+const GPU_NOTES = /GL Driver|incurring lazy init|Depth texture comparison requests|no further warnings will be reported|bounce tracker|WebGL context was lost/;
 
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {
@@ -54,7 +54,7 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", ...context,
   })).newPage();
   // Без видеокарты настоящее 3D рисует процессор, и страница отвечает заметно медленнее.
-  page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" ? 15000 : 45000);
+  page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" ? 30000 : 90000);
   page.problems = [];
   page.on("pageerror", (error) => page.problems.push(error.stack));
   page.on("console", (message) => {

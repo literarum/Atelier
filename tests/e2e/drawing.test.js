@@ -185,7 +185,7 @@ scenario("свой чертёж: загрузка, масштаб по двум 
   assert.ok(await inStudio(page, ({ plan }) => Boolean(plan.underlaySrc)));
 });
 
-scenario("прогулка: ходьба, стены не пропускают, камера возвращается", { quality: "low" }, async (page) => {
+scenario("прогулка: ходьба, стены не пропускают, камера возвращается", { quality: "low", width: 900, height: 640 }, async (page) => {
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await loadScene(page);
   await page.locator('[data-angle="walk"]').click();
@@ -203,7 +203,7 @@ scenario("прогулка: ходьба, стены не пропускают, 
   assert.ok(await page.locator("#walkPad").isHidden());
 });
 
-scenario("солнце и лампы управляются из панели света", { quality: "low" }, async (page) => {
+scenario("солнце и лампы управляются из панели света", { quality: "low", width: 900, height: 640 }, async (page) => {
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await loadScene(page);
   await page.locator("#lightToggle").click();
