@@ -27,6 +27,8 @@ const PAN_STEP = 48;
 const MAX_PIXEL_RATIO = 3;
 const TWO_POINT_TOOLS = new Set(["room", "wall", "measure", "underlayScale"]);
 const OPENING_TOOLS = new Set(["door", "window"]);
+/** Действуют на то, что под указателем; протягивание двигает план. */
+const TAP_TOOLS = new Set(["demolish", "paint"]);
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export class PlanView {
@@ -226,7 +228,7 @@ export class PlanView {
   #start(p) {
     this.drag = null;
     const world = this.toWorld(p);
-    if (this.tool === "pan" || p.button !== 0 || this.spaceHeld) this.drag = panDrag(this);
+    if (this.tool === "pan" || TAP_TOOLS.has(this.tool) || p.button !== 0 || this.spaceHeld) this.drag = panDrag(this);
     else if (TWO_POINT_TOOLS.has(this.tool)) {
       this.drag = { twoPoint: true, continued: Boolean(this.draft) };
       if (!this.draft) this.#beginDraft(this.snapPoint(world));
@@ -309,6 +311,7 @@ export class PlanView {
     if (OPENING_TOOLS.has(this.tool)) this.actions.placeOpening(this.#openingAt(world));
     else if (this.tool === "point") this.actions.placePoint(pointCandidate(this.variant.point, world.x, world.y, this.store.data));
     else if (this.tool === "polygon") this.#addPolygonPoint(world, p);
+    else if (TAP_TOOLS.has(this.tool)) this.actions.useTool(hitTest(this.store.data, world.x, world.y, this.#reach(p)), [world.x, world.y]);
     else if (drag?.twoPoint) {
       if (!drag.continued) return this.requestDraw();
       this.#updateDraft(this.snapPoint(world));

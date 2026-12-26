@@ -88,6 +88,8 @@
   outline-offset: -3px;
   border-radius: var(--radius-m);
 }
+#planCanvas[data-tool="demolish"],
+#planCanvas[data-tool="paint"],
 #planCanvas[data-tool="room"],
 #planCanvas[data-tool="polygon"],
 #planCanvas[data-tool="wall"],

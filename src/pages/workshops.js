@@ -63,6 +63,10 @@ export class Workshops {
     const custom = selection.kind === "object" && row.purpose === "top" && linesFor(this.data, selection).some((l) => l.article === `t:${row.id}`);
     return custom ? finance.materialPrice("t") : null;
   }
+  /** Материал кисти: он хранится до нажатия на стену или пол. */
+  brush(options) {
+    this.#pick({ ...options, price: this.studio.finance.materialPrice("m"), shape: null });
+  }
   #pick(options) {
     const { picker, surfaces } = this.studio;
     openMaterials({ dialog: picker, shelf: surfaces, ...options });

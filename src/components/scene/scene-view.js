@@ -414,14 +414,21 @@ export class SceneView {
     if (["object", "opening", "point"].includes(hit?.tag?.kind)) return { kind: hit.tag.kind, id: hit.tag.id };
     return pickItem(this.store.data, this.camera.ray(nx, ny, this.#aspect), this.visibility);
   }
+  /** Стену отделывают с той стороны, с которой на неё смотрят. */
+  get #eye() {
+    const { eye } = this.camera.ray(0, 0, this.#aspect);
+    return [eye[0], eye[2]];
+  }
   #tap(p) {
     if (this.walking) {
+      if (p.button === 0 && this.actions.useTool(this.#pick(p), this.#eye)) return;
       if (p.button === 0) this.walk.tap(...this.#point(p));
       else if (p.button === SECONDARY_BUTTON) this.actions.select(this.#pick(p));
       return;
     }
     if (p.button !== 0) return;
     const found = this.#pick(p);
+    if (this.actions.useTool(found, this.#eye)) return;
     const now = performance.now();
     const twice = this.lastTap && now - this.lastTap.time < DOUBLE_TAP_MS && this.lastTap.id === found?.id;
     this.lastTap = { time: now, id: found?.id };

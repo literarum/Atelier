@@ -67,8 +67,8 @@ export class CatalogView {
       if (!this.group) this.render();
     }
   }
-  /** Открывает раздел; пустая строка — список разделов. */
-  open(group) {
+  /** Открывает раздел, при желании сразу на подразделе; пустая строка — список разделов. */
+  open(group, sub = "") {
     const from = this.group;
     this.group = group;
     this.limit = PAGE;
@@ -76,6 +76,8 @@ export class CatalogView {
     this.render();
     const scroll = this.list.closest(".panel__scroll");
     if (group) scroll.scrollTop = 0;
+    const heading = sub && [...this.list.querySelectorAll("h3")].find((h) => h.textContent === sub);
+    if (heading) scroll.scrollTop = heading.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8;
     const next = group ? this.list.querySelector(".crumb") : [...this.list.querySelectorAll("[data-group]")].find((b) => b.dataset.group === from);
     next?.focus({ preventScroll: Boolean(group) });
   }

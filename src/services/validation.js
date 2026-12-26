@@ -15,6 +15,7 @@ import { roomsOverlap } from "./geometry.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
 import { allWalls } from "./walls.js";
+import { stagesValid } from "./stages.js";
 import { wiringValid } from "./wiring.js";
 import { worktopValid } from "./worktop.js";
 
@@ -188,7 +189,8 @@ function checkSettings(settings) {
   if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
 }
 
-function checkWiring({ wiring }) {
+function checkWiring({ wiring, stages }) {
+  if (!stagesValid(stages)) fail("Некорректный ход работ");
   if (wiring !== undefined && !wiringValid(wiring)) fail("Некорректные настройки проводки");
 }
 

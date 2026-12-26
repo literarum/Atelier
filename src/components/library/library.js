@@ -9,7 +9,7 @@ import { CatalogView } from "./catalog-view.js";
 const TAB_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 export class Library {
-  /** @param actions {{addObject(source), dropObject, showGhost, setSetting(key, value), editCustom(item), customItems(), workshop(kind)}} */
+  /** @param actions {{addObject(source), dropObject, showGhost, setSetting(key, value), editCustom(item), customItems(), workshop(kind), onTab()}} */
   constructor(store, actions, shelf) {
     this.store = store;
     this.actions = actions;
@@ -24,6 +24,11 @@ export class Library {
     });
     this.update();
   }
+  /** Подраздел «Стройки» из вкладки «Ремонт». */
+  openStructures(sub) {
+    this.#activate($("catalogTab"));
+    this.catalog.open("Стройка", sub);
+  }
   renderCatalog() {
     this.catalog.render();
   }
@@ -35,6 +40,7 @@ export class Library {
       item.tabIndex = active ? 0 : -1;
       $(item.getAttribute("aria-controls")).hidden = !active;
     }
+    this.actions.onTab();
   }
   #onTabKey(event) {
     const index = this.tabs.indexOf(document.activeElement);

@@ -1,0 +1,127 @@
+/* Вкладка «Ремонт». */
+.repair {
+  display: grid;
+  gap: var(--space-3);
+}
+.repair[hidden] {
+  display: none;
+}
+.repair .label {
+  margin: var(--space-3) 0 0;
+}
+.repair .label:first-child {
+  margin-top: 0;
+}
+.repair .hint {
+  margin: 0;
+}
+.repair .chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.repair-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.repair-tool {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition: background var(--fast), color var(--fast), transform var(--fast);
+}
+.repair-tool:active {
+  transform: scale(0.96);
+}
+.repair-tool[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-2);
+}
+.style-card {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  text-align: left;
+}
+.style-card strong {
+  font-size: var(--text-s);
+}
+.style-card small {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+.style-card__swatches {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  overflow: hidden;
+  height: 44px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-s);
+}
+.style-card__swatches > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.stage-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.stage-row__sum {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stage-row__sum small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+.repair .bar {
+  grid-area: auto;
+}
+.repair .row > .thumb {
+  flex: none;
+  width: 40px;
+}
+.stage-row .row__text {
+  min-width: 0;
+}
+.repair .chips .btn {
+  justify-content: flex-start;
+  padding-inline: 10px;
+  font-size: var(--text-xs);
+  text-align: left;
+  white-space: normal;
+}
+.repair .segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+}

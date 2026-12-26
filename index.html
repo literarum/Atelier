@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="assets/styles/components/controls.css">
   <link rel="stylesheet" href="assets/styles/components/forms.css">
   <link rel="stylesheet" href="assets/styles/components/boot.css">
+  <link rel="stylesheet" href="assets/styles/components/repair.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -129,6 +130,8 @@
   <link rel="modulepreload" href="src/services/placement.js">
   <link rel="modulepreload" href="src/services/validation.js">
   <link rel="modulepreload" href="src/services/budget-edit.js">
+  <link rel="modulepreload" href="src/services/stages.js">
+  <link rel="modulepreload" href="src/data/repair-options.js">
   <link rel="modulepreload" href="src/services/gaps.js">
   <link rel="modulepreload" href="src/services/snapping.js">
   <link rel="modulepreload" href="src/services/slots.js">
@@ -250,6 +253,7 @@
   <link rel="modulepreload" href="src/components/workshop/worktop-canvas.js">
   <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/pages/edits.js">
+  <link rel="modulepreload" href="src/services/repair.js">
   <link rel="modulepreload" href="src/pages/finance.js">
   <link rel="modulepreload" href="src/components/budget/budget-dialogs.js">
   <link rel="modulepreload" href="src/components/budget/budget-sheet.js">
@@ -269,6 +273,8 @@
   <link rel="modulepreload" href="src/components/plan/thumbnail.js">
   <link rel="modulepreload" href="src/services/backup.js">
   <link rel="modulepreload" href="src/services/versions.js">
+  <link rel="modulepreload" href="src/pages/repair.js">
+  <link rel="modulepreload" href="src/components/library/repair-panel.js">
   <link rel="modulepreload" href="src/pages/scene-host.js">
   <link rel="modulepreload" href="src/components/scene/scene-module.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/light-panel.js" media="(min-width: 700px)">
@@ -441,6 +447,7 @@
     <div class="panel__head">
       <div class="tabs" id="libraryTabs" role="tablist" aria-label="Разделы панели">
         <button type="button" role="tab" id="catalogTab" aria-controls="catalogPanel" aria-selected="true">Каталог</button>
+        <button type="button" role="tab" id="repairTab" aria-controls="repairPanel" aria-selected="false" tabindex="-1">Ремонт</button>
         <button type="button" role="tab" id="layersTab" aria-controls="layersPanel" aria-selected="false" tabindex="-1">Слои</button>
         <button type="button" role="tab" id="projectTab" aria-controls="projectPanel" aria-selected="false" tabindex="-1">Проект</button>
       </div>
@@ -452,6 +459,7 @@
         <div id="catalogList"></div>
         <p class="hint">Нажмите, чтобы поставить на свободное место, или перетащите на план.</p>
       </div>
+      <div id="repairPanel" class="repair" role="tabpanel" aria-labelledby="repairTab" hidden></div>
       <div id="layersPanel" role="tabpanel" aria-labelledby="layersTab" hidden></div>
       <div id="projectPanel" role="tabpanel" aria-labelledby="projectTab" hidden>
         <dl class="numbers">

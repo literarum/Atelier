@@ -56,6 +56,7 @@ export class SceneHost {
       onStatus: (text) => this.#status(text),
       onProgress: (value) => this.#progress(value),
       onWalk: (walking) => this.#onWalk(walking),
+      useTool: (hit, at) => studio.repair.tapping && (studio.repair.use(hit, at), true),
       photo: () => this.photo(),
       saveWalk: (options) => studio.savePreference("walk", options),
       toggleLamps: () => studio.setSetting("lamps", !studio.store.data.settings.lamps),

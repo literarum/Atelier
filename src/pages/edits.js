@@ -19,6 +19,7 @@ import { modelOf } from "../services/furnish.js";
 import { contains } from "../services/geometry.js";
 import { applyDoorPreset, checkOpening, DOOR_USUAL, markEstimated, sashesOf, styleOf, withId } from "../services/openings.js";
 import { customArticle as articleOf } from "../services/quantities-items.js";
+import { partition } from "../services/repair.js";
 import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
 import { newPoint } from "../services/utilities.js";
 import { allWalls } from "../services/walls.js";
@@ -85,11 +86,15 @@ export class Edits {
   }
   createWall(p, q) {
     if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.1) this.studio.notify("Перегородка должна быть не короче 10 см");
-    else this.#add("wall", "walls", createWall(p, q));
+    else {
+      const { repair, plan } = this.studio;
+      const kind = plan.variant.wall || (repair.building ? "drywall" : "");
+      this.#add("wall", "walls", kind ? partition(p, q, kind) : createWall(p, q));
+    }
   }
   placeOpening({ opening, error }) {
     if (!opening) this.studio.notify(error);
-    else this.#add("opening", "openings", withId(opening));
+    else this.#add("opening", "openings", { ...withId(opening), ...(this.studio.repair.building && { status: "new" }) });
   }
   /** Точки ставят сериями, поэтому инструмент остаётся включённым. */
   placePoint({ point, error }) {

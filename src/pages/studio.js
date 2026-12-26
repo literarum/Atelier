@@ -28,6 +28,7 @@ import { Finance } from "./finance.js";
 import { Updates } from "./offline.js";
 import { ProjectFiles } from "./project-files.js";
 import { Projects } from "./projects.js";
+import { Repair } from "./repair.js";
 import { SceneHost } from "./scene-host.js";
 import { connectShortcuts } from "./shortcuts.js";
 import { UnderlayController } from "./underlay-controller.js";
@@ -95,13 +96,14 @@ export class Studio {
       addMeasurement: (line) => edits.addMeasurement(line),
       placeOpening: (candidate) => edits.placeOpening(candidate),
       placePoint: (candidate) => edits.placePoint(candidate),
+      useTool: (hit, at) => this.repair.use(hit, at),
       insertVertex: (index, point) => edits.insertVertex(index, point),
       scaleUnderlay: (p, q) => this.underlay.scale(p, q),
       nudge: (direction, multiplier) => edits.nudge(direction, multiplier),
       notify: (text) => this.notify(text),
       onView: (change) => this.#showPlanView(change),
     });
-    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id };
+    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id, wall: "", paint: "walls" };
     this.sceneHost = new SceneHost(this);
   }
   /** Трёхмерный вид загружается, когда впервые понадобится; до этого — null. */
@@ -115,6 +117,7 @@ export class Studio {
       setVariant: (tool, value) => {
         this.plan.variant[tool] = value;
         this.#showToolOptions();
+        this.repair.sync();
       },
       setMulti: () => {
         this.plan.multi = !this.plan.multi;
@@ -135,8 +138,10 @@ export class Studio {
       setSetting: (key, value) => this.setSetting(key, value),
       editCustom: (item) => this.commands.editCustomItem(item),
       customItems: () => this.projects.customItems(),
+      onTab: () => this.repair.sync(),
       workshop: (kind) => this.commands.workshops.create(kind),
     }, new Shelf(this.preferences.items, (id) => CATALOG_MAP.has(id), (value) => this.savePreference("items", value)));
+    this.repair = new Repair(this);
     this.inspector = new Inspector(this.store, {
       changeField: (field, value) => this.edits.changeField(field, value),
       changeControl: (name, value) => this.edits.changeControl(name, value),
@@ -183,6 +188,7 @@ export class Studio {
   #syncPage() {
     const { data, history } = this.store;
     this.library.update();
+    this.repair.panel.update();
     const title = data.meta?.title || "Без названия";
     $("projectTitle").textContent = title;
     $("projectAddress").textContent = data.meta?.address ?? "";
@@ -238,13 +244,14 @@ export class Studio {
   setTool(tool) {
     this.tool = tool;
     this.plan.setTool(tool);
-    if (["scene", "budget"].includes(this.view) && tool !== "select") this.showPlan();
+    if (["scene", "budget"].includes(this.view) && tool !== "select" && !(this.view === "scene" && this.repair.tapping)) this.showPlan();
     const shown = tool === "polygon" ? "room" : tool;
     for (const button of document.querySelectorAll(".tool")) button.setAttribute("aria-pressed", button.dataset.tool === shown);
     const { hint } = TOOLS[tool] ?? HIDDEN_TOOLS[tool];
     $("toolHint").textContent = hint;
     $("toolHint").hidden = !hint;
     this.#showToolOptions();
+    this.repair.sync();
   }
   #showToolOptions() {
     this.toolOptions.show(this.tool, { variant: this.plan.variant, multi: this.plan.multi, touch: TOUCH.matches });
