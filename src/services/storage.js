@@ -1,21 +1,77 @@
+/** Хранение проекта в localStorage. Любая операция может бросить: приватный режим, квота, запрет cookies. */
+import { STORAGE_KEYS } from "../core/constants.js";
 import { deep } from "../core/utils.js";
 import { INITIAL } from "../data/initial-project.js";
-import { projectValid } from "./validation.js";
+import { normalizeProject, parseProject } from "./validation.js";
 
-export class ProjectStore {
- static key="atelier8_project_reference_v4";
- static legacyKey="atelier8_project_reference_v2";
- static oldestKey="atelier8_project_v2";
- static hasLegacy(){try{return!!(localStorage.getItem(this.legacyKey)||localStorage.getItem("atelier8_project_reference_v1")||localStorage.getItem(this.oldestKey))}catch(e){return false}}
- static loadLegacy(){
-  const candidates=[this.legacyKey,"atelier8_project_reference_v1",this.oldestKey],errors=[];
-  for(const key of candidates){
-   try{const raw=localStorage.getItem(key);if(raw)return projectValid(JSON.parse(raw))}
-   catch(e){errors.push(key+": "+e.message)}
+export class ProjectStorage {
+  /** @param {() => Storage} getStorage доступ к самому свойству localStorage тоже может бросить SecurityError */
+  constructor(getStorage = () => globalThis.localStorage) {
+    this.getStorage = getStorage;
+    this.damaged = null;
   }
-  throw Error(errors.join("; ")||"Прежний проект не найден");
- }
- static load(){let raw=null;try{raw=localStorage.getItem(this.key);return raw?projectValid(JSON.parse(raw)):deep(INITIAL)}catch(e){this.invalidRaw=raw;console.warn("Autoload skipped:",e);return deep(INITIAL)}}
- static save(data){try{if(this.invalidRaw!==null&&this.invalidRaw!==undefined){const recovery=this.key+"_recovery_"+Date.now();localStorage.setItem(recovery,this.invalidRaw);this.invalidRaw=null}localStorage.setItem(this.key,JSON.stringify(data));return true}catch(e){console.warn("Autosave unavailable:",e);return false}}
- static download(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+
+  isAvailable() {
+    try {
+      const probe = "atelier8_probe";
+      this.getStorage().setItem(probe, "1");
+      this.getStorage().removeItem(probe);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Повреждённое сохранение не теряется: перед первой записью оно уходит в резервный ключ. */
+  load() {
+    let raw = null;
+    try {
+      raw = this.getStorage().getItem(STORAGE_KEYS.current);
+      if (raw) return parseProject(raw);
+    } catch (error) {
+      this.damaged = raw;
+      console.warn("Сохранённый проект не прочитан:", error);
+    }
+    return normalizeProject(deep(INITIAL));
+  }
+
+  save(data) {
+    try {
+      const storage = this.getStorage();
+      if (this.damaged) {
+        storage.setItem(STORAGE_KEYS.recoveryPrefix + Date.now(), this.damaged);
+        this.damaged = null;
+      }
+      storage.setItem(STORAGE_KEYS.current, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      console.warn("Автосохранение недоступно:", error);
+      return false;
+    }
+  }
+
+  /** Последнее повреждённое сохранение — чтобы пользователь мог его скачать. */
+  recovery() {
+    if (this.damaged) return this.damaged;
+    try {
+      const storage = this.getStorage();
+      const keys = Object.keys(storage).filter((key) => key.startsWith(STORAGE_KEYS.recoveryPrefix)).sort();
+      return keys.length ? storage.getItem(keys.at(-1)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Проект, сохранённый предыдущими версиями приложения, либо null. */
+  legacy() {
+    for (const key of STORAGE_KEYS.legacy) {
+      try {
+        const raw = this.getStorage().getItem(key);
+        if (raw) return parseProject(raw);
+      } catch (error) {
+        console.warn(`Прежний проект ${key} не прочитан:`, error);
+      }
+    }
+    return null;
+  }
 }

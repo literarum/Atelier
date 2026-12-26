@@ -1,0 +1,162 @@
+/* Каркас страницы. Базовый вариант — телефон, дальше место добавляется по мере необходимости. */
+.app {
+  display: grid;
+  grid-template: calc(var(--topbar) + var(--safe-top)) minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.topbar {
+  z-index: 3;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--safe-top) calc(var(--space-2) + var(--safe-right)) 0 calc(var(--space-2) + var(--safe-left));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.btn.topbar__wide {
+  display: none;
+}
+.brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font: italic 20px/1 Georgia, serif;
+}
+.brand__name {
+  display: none;
+  font-size: var(--text-s);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.project {
+  min-width: 0;
+}
+.project p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project__title {
+  font-weight: 650;
+}
+.project__address {
+  display: none;
+  margin-left: var(--space-2);
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.project__status {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+.project__status[data-status="failed"],
+.project__status[data-status="damaged"] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.workspace {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template-areas: "options" "stage" "tools";
+  min-width: 0;
+  container: workspace / inline-size;
+}
+.tools {
+  grid-area: tools;
+}
+.view-options {
+  grid-area: options;
+}
+.stage {
+  grid-area: stage;
+}
+
+/* Инструменты и настройки вида помещаются в одну строку. */
+@media (min-width: 700px) {
+  .workspace {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+    grid-template-areas: "tools options" "stage stage";
+  }
+  .brand {
+    display: flex;
+    margin-right: var(--space-2);
+  }
+  .btn.topbar__wide {
+    display: inline-flex;
+  }
+}
+
+/* Панель свойств перестаёт мешать плану и закрепляется. */
+@media (min-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) var(--inspector);
+  }
+  .topbar {
+    gap: var(--space-3);
+    padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
+  }
+  .topbar__actions {
+    gap: var(--space-2);
+  }
+  .btn.topbar__inspector {
+    display: none;
+  }
+  .project__address,
+  .brand__name {
+    display: inline;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app {
+    grid-template-columns: var(--library) minmax(0, 1fr) var(--inspector);
+  }
+  .btn.topbar__library {
+    display: none;
+  }
+  .brand {
+    width: calc(var(--library) - var(--space-5));
+    margin: 0;
+  }
+  .workspace {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+@media (min-width: 1800px) {
+  :root {
+    --library: 320px;
+    --inspector: 380px;
+  }
+}
+
+/* Телефон на боку: высоты мало, поэтому инструменты уходят в боковую рейку. */
+@media (max-width: 1279px) and (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --topbar: 52px;
+  }
+  .workspace {
+    grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+    grid-template-areas: "tools options" "tools stage";
+  }
+}

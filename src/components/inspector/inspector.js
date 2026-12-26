@@ -1,0 +1,48 @@
+/** Панель свойств: выбирает содержимое по выделению и переводит события формы в действия. */
+import { $ } from "../../core/dom.js";
+import { render } from "../../core/html.js";
+import { annotationPanel, describeSelection, objectPanel, openingPanel, overviewPanel, roomPanel } from "./panels.js";
+
+const PANELS = { room: roomPanel, object: objectPanel, opening: openingPanel, annotation: annotationPanel };
+
+export class Inspector {
+  /**
+   * @param actions {{changeField(field, value), changeControl(name, value), run(action, dataset)}}
+   */
+  constructor(store, actions) {
+    this.store = store;
+    this.shownKey = "";
+    this.body = $("inspectorBody");
+    this.body.addEventListener("change", ({ target }) => {
+      const { field, control } = target.dataset;
+      if (field) actions.changeField(field, target.value);
+      if (control) actions.changeControl(control, target.type === "checkbox" ? target.checked : target.value);
+      // Отклонённое значение нужно вернуть к действующему.
+      this.update();
+    });
+    this.body.addEventListener("click", ({ target }) => {
+      const button = target.closest("button[data-action]");
+      if (button) actions.run(button.dataset.action, button.dataset);
+    });
+    $("clearSelection").addEventListener("click", () => {
+      actions.run("clearSelection");
+      $("inspectorTitle").focus();
+    });
+    this.update();
+  }
+
+  update() {
+    const { selection, selected, data } = this.store;
+    const { title, description } = describeSelection(selection, selected);
+    const hadFocus = this.body.contains(document.activeElement);
+    $("inspectorTitle").textContent = title;
+    $("inspectorDescription").textContent = description;
+    $("clearSelection").hidden = !selected;
+    render(this.body, selected ? PANELS[selection.kind](selected, data) : overviewPanel(data));
+    const key = selected ? `${selection.kind}:${selection.id}` : "";
+    if (key !== this.shownKey) $("inspectorScroll").scrollTop = 0;
+    this.shownKey = key;
+    // Кнопка, на которой стоял фокус, могла исчезнуть вместе с удалённым элементом.
+    if (hadFocus && !this.body.contains(document.activeElement)) $("inspectorTitle").focus({ preventScroll: true });
+  }
+}

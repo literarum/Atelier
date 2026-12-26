@@ -1,0 +1,178 @@
+/* Модальное окно и всплывающее сообщение. */
+.dialog {
+  width: min(480px, 100vw - 24px);
+  max-height: min(760px, 100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: inherit;
+  box-shadow: var(--shadow-3);
+}
+.dialog--wide {
+  width: min(720px, 100vw - 24px);
+}
+.dialog[open] {
+  display: flex;
+  animation: rise var(--normal) var(--ease-in-view);
+}
+.dialog::backdrop {
+  background: var(--scrim);
+  animation: appear var(--normal) var(--ease-in-view);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.dialog__form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+}
+.dialog__head h2 {
+  font-size: var(--text-xl);
+}
+.dialog__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-1) var(--space-5) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialog__body > * + * {
+  margin-top: var(--space-3);
+}
+.dialog__body > h3 {
+  margin-top: var(--space-5);
+}
+.dialog__body p,
+.dialog__body li,
+.dialog__body dd {
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+.dialog__body strong,
+.dialog__body h3 {
+  color: var(--ink);
+}
+.dialog__body ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.dialog__error {
+  padding: 0 var(--space-5);
+  color: var(--danger);
+  font-weight: 550;
+}
+.dialog__error:not(:empty) {
+  padding-bottom: var(--space-1);
+}
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+.keys div {
+  display: grid;
+  gap: 2px var(--space-4);
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 550 var(--text-xs) / 1.5 var(--font);
+  text-align: center;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.table-scroll :is(th, td) {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.table-scroll th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  z-index: 10;
+  bottom: calc(76px + var(--safe-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: min(480px, 100vw - 24px);
+  padding: 11px 18px;
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 8px);
+  transition: opacity var(--normal) var(--ease-out-view), transform var(--normal) var(--ease-out-view), visibility 0s var(--normal);
+  pointer-events: none;
+}
+.toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-timing-function: var(--ease-in-view);
+  transition-delay: 0s;
+}
+
+@media (min-width: 560px) {
+  .keys div {
+    grid-template-columns: 210px 1fr;
+  }
+}
+@media (min-width: 700px) {
+  .toast {
+    bottom: calc(28px + var(--safe-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation-name: appear;
+  }
+  .toast {
+    transform: translate(-50%, 0);
+  }
+}

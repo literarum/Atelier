@@ -1,90 +1,237 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<title>ATELIER 8 — студия интерьера v4</title>
-<link rel="stylesheet" href="assets/styles/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- GitHub Pages не позволяет задать HTTP-заголовки, поэтому политика описана здесь. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>ATELIER 8 — планировка квартиры в 2D и 3D</title>
+  <meta name="description" content="Редактор планировки в браузере: чертите комнаты, двери и окна, расставляйте мебель и сразу смотрите результат в 3D. Без регистрации, проект хранится на вашем устройстве.">
+  <link rel="canonical" href="https://literarum.github.io/Atelier/">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="ATELIER 8">
+  <meta property="og:title" content="ATELIER 8 — планировка квартиры в 2D и 3D">
+  <meta property="og:description" content="Чертите комнаты, расставляйте мебель и сразу смотрите результат в 3D. Бесплатно и без регистрации.">
+  <meta property="og:url" content="https://literarum.github.io/Atelier/">
+  <meta property="og:image" content="https://literarum.github.io/Atelier/assets/images/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="План квартиры и её трёхмерная модель в редакторе ATELIER 8">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ATELIER 8",
+    "url": "https://literarum.github.io/Atelier/",
+    "description": "Редактор планировки квартиры в 2D и 3D, работающий в браузере.",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" }
+  }
+  </script>
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" href="assets/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/styles/tokens.css">
+  <link rel="stylesheet" href="assets/styles/base.css">
+  <link rel="stylesheet" href="assets/styles/layout.css">
+  <link rel="stylesheet" href="assets/styles/components/controls.css">
+  <link rel="stylesheet" href="assets/styles/components/panels.css">
+  <link rel="stylesheet" href="assets/styles/components/stage.css">
+  <link rel="stylesheet" href="assets/styles/components/overlays.css">
+  <!-- modulepreload:start (список обновляет npm run preload) -->
+  <link rel="modulepreload" href="src/pages/studio.js">
+  <link rel="modulepreload" href="src/core/constants.js">
+  <link rel="modulepreload" href="src/core/dom.js">
+  <link rel="modulepreload" href="src/core/html.js">
+  <link rel="modulepreload" href="src/core/utils.js">
+  <link rel="modulepreload" href="src/components/dialogs/form-dialogs.js">
+  <link rel="modulepreload" href="src/services/calibration.js">
+  <link rel="modulepreload" href="src/services/openings.js">
+  <link rel="modulepreload" href="src/services/geometry.js">
+  <link rel="modulepreload" href="src/services/walls.js">
+  <link rel="modulepreload" href="src/services/zones.js">
+  <link rel="modulepreload" href="src/services/validation.js">
+  <link rel="modulepreload" href="src/data/initial-project.js">
+  <link rel="modulepreload" href="src/services/editing.js">
+  <link rel="modulepreload" href="src/services/placement.js">
+  <link rel="modulepreload" href="src/components/dialogs/info-dialogs.js">
+  <link rel="modulepreload" href="src/data/reference-image.js">
+  <link rel="modulepreload" href="src/components/dialog.js">
+  <link rel="modulepreload" href="src/components/inspector/inspector.js">
+  <link rel="modulepreload" href="src/components/inspector/panels.js">
+  <link rel="modulepreload" href="src/services/diagnostics.js">
+  <link rel="modulepreload" href="src/components/inspector/fields.js">
+  <link rel="modulepreload" href="src/components/library/library.js">
+  <link rel="modulepreload" href="src/components/panels.js">
+  <link rel="modulepreload" href="src/components/plan/plan-view.js">
+  <link rel="modulepreload" href="src/components/pointer-gestures.js">
+  <link rel="modulepreload" href="src/components/plan/hit-test.js">
+  <link rel="modulepreload" href="src/components/plan/plan-painter.js">
+  <link rel="modulepreload" href="src/components/plan/plan-labels.js">
+  <link rel="modulepreload" href="src/components/plan/plan-symbols.js">
+  <link rel="modulepreload" href="src/components/scene/scene-view.js">
+  <link rel="modulepreload" href="src/components/scene/orbit-camera.js">
+  <link rel="modulepreload" href="src/components/scene/math3d.js">
+  <link rel="modulepreload" href="src/components/scene/scene-mesh.js">
+  <link rel="modulepreload" href="src/components/scene/furniture-models.js">
+  <link rel="modulepreload" href="src/components/scene/mesh-builder.js">
+  <link rel="modulepreload" href="src/components/scene/scene-picking.js">
+  <link rel="modulepreload" href="src/components/scene/software-renderer.js">
+  <link rel="modulepreload" href="src/components/scene/lighting.js">
+  <link rel="modulepreload" href="src/components/scene/webgl-renderer.js">
+  <link rel="modulepreload" href="src/components/toast.js">
+  <link rel="modulepreload" href="src/services/storage.js">
+  <link rel="modulepreload" href="src/state/autosave.js">
+  <link rel="modulepreload" href="src/state/store.js">
+  <link rel="modulepreload" href="src/state/history.js">
+  <link rel="modulepreload" href="src/pages/project-files.js">
+  <link rel="modulepreload" href="src/services/download.js">
+  <link rel="modulepreload" href="src/services/schedule.js">
+  <link rel="modulepreload" href="src/pages/shortcuts.js">
+  <!-- modulepreload:end -->
+  <script src="src/file-guard.js" defer></script>
+  <script type="module" src="src/main.js"></script>
 </head>
 <body>
-<div id="app">
-<header class="topbar">
- <button class="btn iconbtn mobile hidden" id="toggleLibrary" aria-label="Открыть каталог">☰</button>
- <div class="brand"><div class="brand-mark">a.</div><div><div class="brand-name">ATELIER 8</div><div class="brand-tag">INTERIOR STUDIO</div></div></div>
- <div class="divider-v"></div>
- <div class="project-title"><strong>Квартира № 8 · План по изображению</strong><span>Ульяновск</span></div>
- <div class="top-spacer"></div>
- <span class="pill" title="Индивидуальный план квартиры № 8 не подтверждён">По вашему чертежу · без обмеров</span>
- <button class="btn ghost small optional" id="undoBtn" title="Отменить (Ctrl+Z)">↶ <span>Назад</span></button>
- <button class="btn ghost small optional" id="redoBtn" title="Повторить (Ctrl+Shift+Z)">↷ <span>Вперёд</span></button>
- <button class="btn small optional" id="importBtn">↥ Импорт</button>
- <button class="btn primary small" id="exportBtn">↓ JSON</button>
- <button class="btn iconbtn mobile hidden" id="toggleInspector" aria-label="Открыть свойства">⚙</button>
-</header>
-<div class="workspace">
-<aside class="leftbar" id="library">
- <div class="side-pad">
-  <div class="side-label">Мой проект</div>
-  <div class="project-card">
-   <div class="project-card-top"><div class="project-avatar">⌂</div><div><strong>План по изображению</strong><p>Редактируемая реконструкция · масштаб условный</p></div></div>
-   <div class="numbers"><div class="num"><big id="areaNum">—</big><span>м² модели</span></div><div class="num"><big id="roomNum">—</big><span>зон с балк.</span></div><div class="num"><big id="itemNum">—</big><span>объектов</span></div></div>
-  </div>
-  <div class="tabs" role="tablist" aria-label="Панели"><button class="tab active" id="catalogTab" role="tab" aria-selected="true">Каталог</button><button class="tab" id="layersTab" role="tab" aria-selected="false">Слои</button></div>
-  <div id="catalogPane"><input id="catalogSearch" class="search" type="search" placeholder="⌕  Найти мебель..." aria-label="Поиск по каталогу"><div id="catalogList"></div></div>
-  <div id="layersPane" hidden>
-   <div class="section-label">Отображение сцены</div>
-   <div id="layerList"></div>
-   <div class="group-title">Параметры привязки</div>
-   <div class="field"><label for="gridStep">Шаг сетки, м</label><select id="gridStep"><option value="0.05">0,05 м</option><option value="0.1">0,10 м</option><option value="0.25">0,25 м</option><option value="0.5">0,50 м</option></select></div>
-   <label class="layer-row"><input type="checkbox" id="snapCheck" checked><span>Привязка к сетке</span></label>
-   <div class="group-title">Модель</div><div class="v4-actions"><button class="btn small" id="sideUndo">↶ Отменить</button><button class="btn small" id="sideRedo">↷ Повторить</button><button class="btn small" id="sideImport">↥ Импорт JSON</button></div>
-   <button class="btn small" id="restoreReferenceBtn" style="width:100%;margin-bottom:7px">↺ Восстановить план с изображения</button>
-   <button class="btn small" id="restoreLegacyBtn" style="width:100%;margin-bottom:7px" hidden>↥ Открыть мой прежний проект</button>
-   <button class="btn small" id="resetBtn" style="width:100%">⊞ Очистить проект</button>
-  </div>
-  <div class="tip"><strong>Чертёж ≠ обмер.</strong> Форма и расположение помещений восстановлены по присланному изображению. Все размеры, толщины стен и высоты проёмов условные. Не используйте их для строительных решений без проверки.</div>
-  <button class="btn small" id="referenceBtn" style="margin-top:12px;width:100%">▧ Посмотреть исходный чертёж</button>
-  <button class="btn small" id="dossierBtn" style="margin-top:7px;width:100%">▤ Досье и достоверность</button>
- </div>
-</aside>
-<main class="center">
- <div class="stage-heading">
-  <div><div class="eyebrow">Рабочая область / Схема из изображения</div><h1>Планировка и 3D‑пространство</h1></div>
-  <div class="stage-controls"><button class="btn iconbtn" id="fitBtn" title="Показать весь план">⛶</button><div class="segment" aria-label="Режим просмотра"><button data-view="plan">2D</button><button data-view="split" class="active">2D + 3D</button><button data-view="three">3D</button></div></div>
- </div>
- <div class="toolrow" role="toolbar" aria-label="Инструменты плана">
-  <button class="tool active" data-tool="select" title="Выделение (V)"><span class="ico">⌖</span>Выбор</button>
-  <button class="tool" data-tool="room" title="Нарисовать прямоугольное помещение (R)"><span class="ico">▣</span>Помещение</button>
-  <button class="tool" data-tool="door" title="Установить дверь на стену (D)"><span class="ico">◱</span>Дверь</button>
-  <button class="tool" data-tool="window" title="Установить окно на стену (W)"><span class="ico">▤</span>Окно</button>
-  <button class="tool" data-tool="measure" title="Измерить расстояние (M)"><span class="ico">↔</span>Линейка</button>
-  <button class="tool" data-tool="pan" title="Перемещение холста (H)"><span class="ico">✥</span>Сдвиг</button>
-  <button class="tool" id="quickReference" title="Подложка исходного чертежа">▧ Чертёж</button><button class="tool" id="quickCutaway" title="Включить / выключить разрез передних стен">◫ Разрез 3D</button><span style="flex:1"></span><button class="btn small" id="helpBtn" title="Подсказки и ограничения">ⓘ <span>Помощь</span></button>
- </div>
- <div class="stage" id="stage">
-  <section class="viewport" id="vp2d" aria-label="Двухмерный план"><div class="vp-head"><span class="vp-title">План / вид сверху</span><span class="vp-quiet">Контуры по изображению · масштаб условный</span><div class="vp-spacer"></div><button class="btn small ghost" id="clearSelection" title="Сбросить выделение">Снять ×</button></div>
-   <canvas class="view-canvas" id="planCanvas" tabindex="0" aria-label="Интерактивный план квартиры"></canvas>
-   <div class="vp-footer"><span class="mini-tag" id="scaleTag">Масштаб —</span><span class="mini-tag" id="coordTag">x — · y —</span></div>
-   <div class="zoom-buttons"><button id="zoomIn" title="Приблизить">+</button><button id="zoomOut" title="Отдалить">−</button></div>
-  </section>
-  <section class="viewport" id="vp3d" aria-label="Трехмерная сцена"><div class="vp-head"><span class="vp-title">3D / живая сцена</span><span class="vp-quiet">Реальное объёмное представление</span><div class="vp-spacer"></div><button class="btn small ghost" id="resetCamera">Камера ↺</button></div>
-   <canvas class="view-canvas" id="sceneCanvas" tabindex="0" aria-label="Интерактивная трехмерная модель"></canvas>
-   <div class="overlay-grid">Повернуть — перетащить · Масштаб — колесо</div>
-   <div class="vp-footer"><span class="mini-tag" id="engineStatus">Инициализация WebGL…</span></div><div class="zoom-buttons"><button id="zoom3dIn" title="Приблизить 3D">+</button><button id="zoom3dOut" title="Отдалить 3D">−</button></div>
-  </section>
- </div>
-</main>
-<aside class="rightbar" id="inspector">
- <div class="inspector-head"><div class="eyebrow">Параметры объекта</div><h2 id="inspectTitle">Инспектор</h2><p id="inspectDescription">Выберите комнату, предмет мебели или проём на плане</p></div>
- <div class="insp-inner" id="inspectBody"></div>
-</aside>
+<div id="startupError" class="startup-error" role="alert" hidden>
+  <p><strong>Редактор не запустился.</strong> Обновите страницу или откройте её в актуальной версии Chrome, Safari, Firefox или Edge.</p>
+  <code></code>
 </div>
-<footer class="statusbar"><span><i class="dot"></i><span id="saveStatus">Локальный проект</span></span><span class="optional">Единицы: метры</span><span id="toolStatus">Инструмент: выбор</span><span class="right" id="statusRight">План по изображению · метры условны</span></footer>
+<noscript><p class="startup-error">Для работы редактора включите JavaScript.</p></noscript>
+
+<div class="app">
+  <header class="topbar">
+    <h1 class="visually-hidden">ATELIER 8 — редактор планировки квартиры в 2D и 3D</h1>
+    <button type="button" class="btn btn--icon btn--ghost topbar__library" id="libraryToggle" aria-label="Каталог, слои и проект" aria-controls="library" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#menu"></use></svg></button>
+    <div class="brand" aria-hidden="true"><span class="brand__mark">a.</span><span class="brand__name">ATELIER 8</span></div>
+    <div class="project">
+      <p class="project__title"><span id="projectTitle">Квартира № 8</span><span id="projectAddress" class="project__address"></span></p>
+      <p class="project__status" id="saveStatus" role="status">Локальный проект</p>
+    </div>
+    <div class="topbar__actions">
+      <button type="button" class="btn btn--icon btn--ghost" data-command="undo" aria-label="Отменить" title="Отменить (Ctrl+Z)" disabled><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#undo"></use></svg></button>
+      <button type="button" class="btn btn--icon btn--ghost" data-command="redo" aria-label="Повторить" title="Повторить (Ctrl+Shift+Z)" disabled><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#redo"></use></svg></button>
+      <button type="button" class="btn topbar__wide" data-command="import"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#upload"></use></svg><span>Импорт</span></button>
+      <button type="button" class="btn btn--primary topbar__wide" data-command="exportJson" title="Скачать проект (Ctrl+S)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#download"></use></svg><span>Скачать JSON</span></button>
+      <button type="button" class="btn btn--icon btn--ghost topbar__inspector" id="inspectorToggle" aria-label="Свойства" aria-controls="inspector" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#sliders"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="tools" role="group" aria-label="Инструменты плана">
+      <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Выбор (V)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#cursor"></use></svg><span>Выбор</span></button>
+      <button type="button" class="tool" data-tool="room" aria-pressed="false" title="Комната (R)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#room"></use></svg><span>Комната</span></button>
+      <button type="button" class="tool" data-tool="door" aria-pressed="false" title="Дверь (D)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#door"></use></svg><span>Дверь</span></button>
+      <button type="button" class="tool" data-tool="window" aria-pressed="false" title="Окно (W)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#window"></use></svg><span>Окно</span></button>
+      <button type="button" class="tool" data-tool="measure" aria-pressed="false" title="Размер (M)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#ruler"></use></svg><span>Размер</span></button>
+      <button type="button" class="tool" data-tool="pan" aria-pressed="false" title="Сдвиг (H)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#hand"></use></svg><span>Сдвиг</span></button>
+    </div>
+    <div class="view-options">
+      <button type="button" class="btn btn--ghost btn--toggle" data-command="toggleReference" aria-pressed="false" title="Подложка чертежа"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#blueprint"></use></svg><span>Чертёж</span></button>
+      <button type="button" class="btn btn--ghost btn--toggle" data-command="toggleCutaway" aria-pressed="true" title="Срезать ближние стены в 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#cutaway"></use></svg><span>Разрез</span></button>
+      <div class="segment" role="group" aria-label="Режим просмотра">
+        <button type="button" data-view="plan" aria-pressed="false">2D</button>
+        <button type="button" data-view="split" aria-pressed="true"><span class="segment__long">2D + 3D</span><span class="segment__short">Оба</span></button>
+        <button type="button" data-view="scene" aria-pressed="false">3D</button>
+      </div>
+      <button type="button" class="btn btn--icon btn--ghost" data-command="help" aria-label="Помощь" title="Помощь"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#help"></use></svg></button>
+    </div>
+
+    <div class="stage" id="stage" data-layout="split">
+      <section class="viewport viewport--plan" aria-label="План, вид сверху">
+        <canvas id="planCanvas" class="viewport__canvas" tabindex="0" role="application" aria-label="План квартиры" aria-describedby="planHelp"></canvas>
+        <p id="planHelp" class="visually-hidden">Стрелки двигают выделенный предмет или план, плюс и минус меняют масштаб, ноль показывает план целиком. Все предметы, помещения и проёмы перечислены в панели свойств.</p>
+        <p class="hint-chip" id="toolHint" role="status" hidden></p>
+        <p class="readout" aria-hidden="true"><span id="planScale"></span><span id="planPointer"></span></p>
+        <div class="zoom" role="group" aria-label="Масштаб плана">
+          <button type="button" data-command="planZoomIn" aria-label="Приблизить план"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg></button>
+          <button type="button" data-command="planZoomOut" aria-label="Отдалить план"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#minus"></use></svg></button>
+          <button type="button" data-command="planFit" aria-label="Показать весь план"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#fit"></use></svg></button>
+        </div>
+      </section>
+      <section class="viewport viewport--scene" aria-label="Трёхмерный вид">
+        <canvas id="sceneCanvas" class="viewport__canvas" tabindex="0" role="application" aria-label="Трёхмерная модель квартиры" aria-describedby="sceneHelp"></canvas>
+        <p id="sceneHelp" class="visually-hidden">Стрелки вращают камеру, со Shift — сдвигают, плюс и минус меняют масштаб, ноль возвращает исходный вид.</p>
+        <p class="hint-chip" id="sceneStatus" role="status" hidden></p>
+        <div class="zoom" role="group" aria-label="Масштаб 3D">
+          <button type="button" data-command="sceneZoomIn" aria-label="Приблизить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg></button>
+          <button type="button" data-command="sceneZoomOut" aria-label="Отдалить 3D"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#minus"></use></svg></button>
+          <button type="button" data-command="sceneFit" aria-label="Вернуть камеру"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#fit"></use></svg></button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="panel panel--library" id="library" aria-labelledby="libraryTitle">
+    <h2 class="visually-hidden" id="libraryTitle">Каталог, слои и проект</h2>
+    <div class="panel__head">
+      <div class="tabs" id="libraryTabs" role="tablist" aria-label="Разделы панели">
+        <button type="button" role="tab" id="catalogTab" aria-controls="catalogPanel" aria-selected="true">Каталог</button>
+        <button type="button" role="tab" id="layersTab" aria-controls="layersPanel" aria-selected="false" tabindex="-1">Слои</button>
+        <button type="button" role="tab" id="projectTab" aria-controls="projectPanel" aria-selected="false" tabindex="-1">Проект</button>
+      </div>
+      <button type="button" class="btn btn--icon btn--ghost panel__close" id="libraryClose" aria-label="Закрыть панель"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button>
+    </div>
+    <div class="panel__scroll">
+      <div id="catalogPanel" role="tabpanel" aria-labelledby="catalogTab">
+        <div class="search"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#search"></use></svg><input id="catalogSearch" type="search" placeholder="Найти мебель" aria-label="Поиск по каталогу" autocomplete="off"></div>
+        <div id="catalogList"></div>
+      </div>
+      <div id="layersPanel" role="tabpanel" aria-labelledby="layersTab" hidden></div>
+      <div id="projectPanel" role="tabpanel" aria-labelledby="projectTab" hidden>
+        <dl class="numbers">
+          <div><dt>м²</dt><dd id="areaNumber">—</dd></div>
+          <div><dt>зон</dt><dd id="zoneNumber">—</dd></div>
+          <div><dt>предметов</dt><dd id="objectNumber">—</dd></div>
+        </dl>
+        <h3 class="label">Файл</h3>
+        <div class="stack">
+          <button type="button" class="btn" data-command="exportJson"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#download"></use></svg><span>Скачать JSON</span></button>
+          <button type="button" class="btn" data-command="import"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#upload"></use></svg><span>Импортировать JSON</span></button>
+          <button type="button" class="btn" data-command="restoreLegacy" hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#file"></use></svg><span>Открыть прежний проект</span></button>
+          <button type="button" class="btn" data-command="downloadRecovery" hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#warning"></use></svg><span>Скачать повреждённое сохранение</span></button>
+        </div>
+        <h3 class="label">Чертёж</h3>
+        <div class="stack">
+          <button type="button" class="btn" data-command="reference"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#image"></use></svg><span>Исходный чертёж</span></button>
+          <button type="button" class="btn" data-command="dossier"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#file"></use></svg><span>Досье и достоверность</span></button>
+          <button type="button" class="btn" data-command="restoreReference"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#undo"></use></svg><span>Вернуть исходный план</span></button>
+          <button type="button" class="btn btn--danger-quiet" data-command="reset"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#trash"></use></svg><span>Очистить проект</span></button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="panel panel--inspector" id="inspector" aria-labelledby="inspectorTitle">
+    <div class="panel__head">
+      <div class="panel__title"><h2 id="inspectorTitle" tabindex="-1">Обзор проекта</h2><p id="inspectorDescription"></p></div>
+      <button type="button" class="btn btn--ghost btn--small" id="clearSelection" hidden>К обзору</button>
+      <button type="button" class="btn btn--icon btn--ghost panel__close" id="inspectorClose" aria-label="Закрыть свойства"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button>
+    </div>
+    <div class="panel__scroll" id="inspectorScroll"><div id="inspectorBody"></div></div>
+  </aside>
 </div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<div class="modal-shade" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle">Подтверждение</h2><div id="modalContent"></div><div class="modal-actions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalConfirm">Продолжить</button></div></div></div>
-<input type="file" id="fileInput" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js"></script>
+<div id="liveRegion" class="visually-hidden" role="status" aria-live="polite"></div>
+<dialog id="dialog" class="dialog" aria-labelledby="dialogTitle">
+  <form id="dialogForm" class="dialog__form" novalidate>
+    <header class="dialog__head"><h2 id="dialogTitle"></h2><button type="button" class="btn btn--icon btn--ghost" id="dialogClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></header>
+    <div id="dialogBody" class="dialog__body"></div>
+    <p id="dialogError" class="dialog__error" role="alert"></p>
+    <footer class="dialog__actions"><button type="button" class="btn" id="dialogCancel">Отмена</button><button type="submit" class="btn btn--primary" id="dialogConfirm">Понятно</button></footer>
+  </form>
+</dialog>
+<input type="file" id="fileInput" accept=".json,application/json" aria-label="Файл проекта" hidden>
 </body>
 </html>

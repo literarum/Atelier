@@ -1,11 +1,45 @@
-export const $ = (id)=>document.getElementById(id);
-export const round=(x,n=3)=>Math.round(x*10**n)/10**n;
-export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-export const deep=(x)=>structuredClone(x);
-export const uid=()=>crypto.randomUUID?.()??("o"+Date.now().toString(36)+Math.random().toString(36).slice(2));
-export const fmt=(v,n=2)=>Number(v).toLocaleString("ru-RU",{maximumFractionDigits:n,minimumFractionDigits:n});
-export const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-export const finite=(x)=>typeof x==="number"&&Number.isFinite(x);
-export const contrast=(hex)=>{const m=/^#[0-9a-fA-F]{6}$/.test(hex)?hex:"#a0a0a0";return [1,3,5].map(i=>parseInt(m.slice(i,i+2),16)/255)};
-export const shade=(hex,mult=1)=>"#"+contrast(hex).map(c=>clamp(Math.round(c*255*mult),0,255).toString(16).padStart(2,"0")).join("");
-export const color3=(hex)=>contrast(hex);
+/** Чистые утилиты без зависимости от DOM и доменной модели. */
+
+export const round = (x, digits = 3) => Math.round(x * 10 ** digits) / 10 ** digits;
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const deep = (value) => structuredClone(value);
+export const finite = (x) => typeof x === "number" && Number.isFinite(x);
+export const sum = (items, pick) => items.reduce((total, item) => total + pick(item), 0);
+export const isHexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
+/** randomUUID доступен только в secure context, поэтому нужен запасной вариант. */
+export const uid = () =>
+  globalThis.crypto?.randomUUID?.() ?? `o${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+
+const formatters = new Map();
+/** Число в русской локали с фиксированным числом знаков; форматтеры кэшируются — их создание дорого. */
+export function fmt(value, digits = 2) {
+  if (!formatters.has(digits)) {
+    formatters.set(digits, new Intl.NumberFormat("ru-RU", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }));
+  }
+  return formatters.get(digits).format(Number(value));
+}
+export const millimetres = (metres) => Math.round(metres * 1000);
+
+/** Выбор формы слова: plural(5, ["дверь", "двери", "дверей"]) → «дверей». */
+export function plural(count, [one, few, many]) {
+  const tens = count % 100;
+  const units = count % 10;
+  if (tens > 10 && tens < 20) return many;
+  if (units === 1) return one;
+  return units >= 2 && units <= 4 ? few : many;
+}
+
+/** #rrggbb → [r, g, b] в диапазоне 0…1; некорректное значение превращается в нейтральный серый. */
+export function hexToRgb(hex) {
+  const safe = isHexColor(hex) ? hex : "#a0a0a0";
+  return [1, 3, 5].map((i) => parseInt(safe.slice(i, i + 2), 16) / 255);
+}
+/** Осветляет (mult > 1) или затемняет (mult < 1) цвет. */
+export const shade = (hex, mult = 1) =>
+  "#" + hexToRgb(hex)
+    .map((c) => clamp(Math.round(c * 255 * mult), 0, 255).toString(16).padStart(2, "0"))
+    .join("");

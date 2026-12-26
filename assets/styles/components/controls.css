@@ -1,0 +1,404 @@
+/* Кнопки, поля, переключатели, списки. Высота любого контрола — не меньше var(--control). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--control);
+  min-height: var(--control);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-weight: 550;
+  text-align: left;
+  transition: background-color var(--instant), border-color var(--instant), opacity var(--instant);
+}
+.btn:active:not(:disabled) {
+  background: var(--surface-3);
+}
+.btn:disabled {
+  opacity: 0.38;
+}
+.btn--icon {
+  flex: none;
+  padding: 0;
+}
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.btn--small {
+  padding: 0 10px;
+  color: var(--accent);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+.btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.btn--primary:active:not(:disabled) {
+  background: var(--brand);
+}
+.btn--primary.btn--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+.btn--danger-quiet {
+  border-color: transparent;
+  color: var(--danger);
+}
+.btn--align-end {
+  align-self: end;
+}
+.btn--toggle[aria-pressed="true"],
+.tool[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.segment {
+  display: flex;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+}
+.segment button {
+  position: relative;
+  z-index: 0;
+  min-width: var(--control);
+  min-height: var(--control);
+  padding: 0 clamp(4px, 5vw - 8px, 12px);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.segment button::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+  transition: opacity var(--normal) var(--ease-in-view);
+}
+.segment button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.segment button[aria-pressed="true"]::before {
+  opacity: 1;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--control);
+  min-height: var(--control);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color var(--instant), color var(--instant);
+}
+
+.label {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+section > .label:first-child,
+[role="tabpanel"] > .label:first-child {
+  margin-top: 0;
+}
+.hint,
+.empty {
+  margin-block: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+.empty {
+  padding-block: var(--space-3);
+  font-size: var(--text-s);
+}
+.stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.stack .btn,
+section > .btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.field {
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: var(--space-3);
+}
+.field label {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.field input,
+.field select,
+.search input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.field select {
+  text-overflow: ellipsis;
+}
+.field input:out-of-range {
+  border-color: var(--danger);
+}
+.field input::placeholder,
+.search input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  column-gap: var(--space-3);
+}
+.field-pair > .btn {
+  margin-bottom: var(--space-3);
+}
+.search {
+  position: relative;
+  margin-bottom: var(--space-5);
+}
+.search .icon {
+  position: absolute;
+  inset: 0 auto 0 12px;
+  height: 100%;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.search input {
+  padding-left: 40px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  gap: var(--space-3);
+  min-height: var(--control);
+  cursor: pointer;
+}
+.switch input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  display: grid;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 0 3px;
+  border-radius: 12px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background-color var(--instant);
+}
+.switch input::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--normal) var(--ease-in-view);
+}
+.switch input:checked {
+  background: var(--accent);
+}
+.switch input:checked::before {
+  transform: translateX(16px);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: calc(100% + 2 * var(--space-2));
+  min-height: 56px;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: left;
+  transition: background-color var(--instant);
+}
+.row[aria-current] {
+  background: var(--accent-soft);
+}
+.row__icon,
+.row__color {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.row__color {
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px #1c2a2f26;
+}
+.row__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.row__title {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.row__meta {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.row__action {
+  color: var(--ink-3);
+}
+
+.colors .label {
+  margin-top: 0;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -8px;
+}
+/* Видимый образец 28 px, зона нажатия 44 px. */
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  cursor: pointer;
+}
+.swatch::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px #1c2a2f33;
+}
+.swatch[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.swatch--custom .icon {
+  grid-area: 1 / 1;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+}
+.swatch--custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch--custom:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+/* Наведение есть только у мыши: на касаниях оно «залипает». */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+  .btn--ghost:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--surface-3);
+  }
+  .btn--primary:hover:not(:disabled) {
+    border-color: var(--brand);
+    background: var(--brand);
+  }
+  .btn--primary.btn--danger:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: #8f2f2f;
+  }
+  .btn--danger-quiet:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--danger-soft);
+  }
+  .btn--toggle[aria-pressed="true"]:hover {
+    background: var(--accent-soft);
+  }
+  .tool:hover:not([aria-pressed="true"]) {
+    background: var(--surface-3);
+  }
+  .row:hover:not([aria-current]) {
+    background: var(--surface-2);
+  }
+}
+
+/* iOS увеличивает страницу при фокусе на поле с кеглем меньше 16 px. */
+@media (pointer: coarse) {
+  .field input,
+  .field select,
+  .search input {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch input::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .switch input,
+  .segment button[aria-pressed="true"],
+  .tool[aria-pressed="true"],
+  .btn--toggle[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+  .switch input::before {
+    background: ButtonText;
+  }
+  .swatch::before,
+  .row__color {
+    forced-color-adjust: none;
+  }
+}

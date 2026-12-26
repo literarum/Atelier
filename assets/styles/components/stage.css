@@ -1,0 +1,257 @@
+/* Рабочая область: инструменты, настройки вида и два холста. */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 4px calc(4px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(4px + var(--safe-left));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.tools .tool {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 52px;
+  font-size: clamp(0.625rem, 3.4vw, 0.75rem);
+}
+.view-options {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px calc(6px + var(--safe-right)) 6px calc(6px + var(--safe-left));
+}
+.view-options .btn--toggle {
+  padding: 0;
+}
+.view-options .btn--toggle span,
+.segment__long {
+  display: none;
+}
+.segment {
+  margin-inline: auto;
+}
+
+.stage {
+  --gutter: 6px;
+  container-type: size;
+  position: relative;
+  min-height: 0;
+}
+.viewport {
+  position: absolute;
+  inset: 0 calc(var(--gutter) + var(--safe-right)) var(--gutter) calc(var(--gutter) + var(--safe-left));
+  overflow: hidden;
+  container: viewport / size;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  animation: appear var(--normal) var(--ease-in-view);
+}
+.viewport--scene {
+  background: var(--scene);
+}
+.stage[data-layout="plan"] .viewport--scene,
+.stage[data-layout="scene"] .viewport--plan {
+  display: none;
+}
+/* В режиме «оба» холсты делят длинную сторону области, а не экрана. */
+[data-layout="split"] > .viewport--plan {
+  right: calc(50% + 4px);
+}
+[data-layout="split"] > .viewport--scene {
+  left: calc(50% + 4px);
+}
+@container (max-aspect-ratio: 5 / 4) {
+  [data-layout="split"] > .viewport--plan {
+    right: calc(var(--gutter) + var(--safe-right));
+    bottom: calc(50% + 7px);
+  }
+  [data-layout="split"] > .viewport--scene {
+    top: calc(50% + 1px);
+    left: calc(var(--gutter) + var(--safe-left));
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.viewport__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.viewport__canvas:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-m);
+}
+#planCanvas[data-tool="room"],
+#planCanvas[data-tool="measure"],
+#planCanvas[data-tool="door"],
+#planCanvas[data-tool="window"] {
+  cursor: crosshair;
+}
+#planCanvas[data-tool="select"][data-over="object"],
+#planCanvas[data-tool="select"][data-over="opening"] {
+  cursor: move;
+}
+#planCanvas[data-tool="pan"],
+#planCanvas.is-panning,
+#sceneCanvas {
+  cursor: grab;
+}
+#planCanvas[data-tool="pan"].is-dragging,
+#planCanvas.is-panning.is-dragging,
+#sceneCanvas.is-dragging {
+  cursor: grabbing;
+}
+
+.zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+}
+.zoom button:active {
+  background: var(--surface-3);
+}
+.zoom button:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-m);
+}
+/* Низкая область: кнопки в ряд, иначе они займут всю высоту вида. */
+@container viewport (max-height: 320px) {
+  .zoom {
+    grid-auto-flow: column;
+  }
+}
+.hint-chip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-s);
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: appear var(--normal) var(--ease-in-view);
+}
+.readout {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: none;
+  gap: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .zoom button:hover {
+    background: var(--surface-2);
+  }
+}
+@media (min-width: 700px) {
+  .tools {
+    display: flex;
+    gap: 2px;
+    padding: 8px 0 8px 12px;
+    border: 0;
+    background: none;
+  }
+  .tools .tool {
+    min-width: 62px;
+    min-height: 48px;
+  }
+  .view-options {
+    gap: var(--space-2);
+    padding: 8px 12px;
+  }
+  .stage {
+    --gutter: 12px;
+  }
+  .segment__long {
+    display: inline;
+  }
+  .segment__short {
+    display: none;
+  }
+  .readout {
+    display: flex;
+  }
+}
+/* Обе панели закреплены, а окно небольшое: ужимаем строку, не уменьшая зоны нажатия. */
+@container workspace (min-width: 560px) and (max-width: 760px) {
+  .tools .tool {
+    min-width: 53px;
+    padding: 0;
+  }
+  .view-options {
+    gap: 2px;
+  }
+  .view-options .segment button {
+    padding-inline: 8px;
+  }
+}
+@container workspace (min-width: 940px) {
+  .tools .tool {
+    min-height: var(--control);
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-s);
+  }
+}
+@container workspace (min-width: 940px) {
+  .view-options .btn--toggle {
+    padding: 0 var(--space-3);
+  }
+  .view-options .btn--toggle span {
+    display: inline;
+  }
+}
+@media (max-width: 1279px) and (max-height: 500px) and (orientation: landscape) {
+  .tools {
+    display: block;
+    padding: 2px 4px 2px calc(4px + var(--safe-left));
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .tools .tool {
+    width: var(--control);
+    min-width: 0;
+    min-height: var(--control);
+    padding: 0;
+  }
+  .tools .tool span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .view-options {
+    padding-block: 2px;
+  }
+}

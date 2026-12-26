@@ -1,8 +1,17 @@
-import { $ } from "./core/utils.js";
-import { InteriorApp } from "./pages/studio.js";
+/** Точка входа: запуск редактора и сообщение о сбое, если запуск не удался. */
+import { Studio } from "./pages/studio.js";
 
-try{new InteriorApp()}catch(e){
- console.error("Fatal startup error:",e);
- $("engineStatus").textContent="Ошибка запуска";
- $("inspectBody").textContent="Не удалось инициализировать проект: "+(e.message||String(e));
+function start() {
+  try {
+    return new Studio();
+  } catch (error) {
+    console.error("Не удалось запустить редактор:", error);
+    const message = document.getElementById("startupError");
+    message.hidden = false;
+    message.querySelector("code").textContent = error.message;
+    return null;
+  }
 }
+
+/** Экспорт нужен автотестам; на странице глобальных переменных нет. */
+export const studio = start();
