@@ -5,7 +5,7 @@ import { fmt } from "../../core/utils.js";
 import { BEARING, DEFAULT_FINISH, FLOORS, WALL_FINISHES, WALL_MATERIALS } from "../../data/materials.js";
 import { endpoints } from "../../services/lines.js";
 import { clearSize } from "../../services/survey.js";
-import { roomsBeside, wallThickness } from "../../services/walls.js";
+import { allWalls, roomsBeside, wallThickness } from "../../services/walls.js";
 import { mergeCandidates, roomArea, zoneArea, zoneParts } from "../../services/zones.js";
 import { actionButton, colorField, fieldPair, finishFields, iconAction, numberField, selectField, selectRow, statList, textField } from "./fields.js";
 
@@ -30,6 +30,7 @@ export function roomPanel(room, data) {
       <p class="hint">Соседние помещения не могут пересекаться. Чтобы подвинуть общую стену, выберите её на плане и перетащите.</p>
       ${actionButton("boundary", "boundary", "Сдвинуть общую границу")}
     </section>
+    ${wallsSection(room, data)}
     ${vertexSection(room)}
     ${parts.length > 1 && html`<section><h3 class="label">Части зоны</h3><ul class="list">
       ${parts.map((part) => selectRow({ kind: "room", id: part.id, title: part.name, meta: `${fmt(part.w)} × ${fmt(part.d)} м`, color: part.color, exact: true, current: part.id === room.id }))}
@@ -41,6 +42,19 @@ export function roomPanel(room, data) {
     <section>${finishFields("Отделка всех стен", "finish", room.finish ?? DEFAULT_FINISH, WALL_FINISHES)}
       <p class="hint">Отдельную стену можно оформить иначе: выберите её на плане или в 3D.</p></section>
     <section>${actionButton("remove", "trash", "Удалить помещение", "btn--danger-quiet")}</section>`;
+}
+
+/** Стены списком: без мыши их иначе не выбрать. */
+function wallsSection(room, data) {
+  const walls = allWalls(data).filter((w) => {
+    const { a, b } = roomsBeside(w, data);
+    return !w.free && (a?.id === room.id || b?.id === room.id);
+  });
+  return html`<section><h3 class="label">Стены</h3><ul class="list">${walls.map((w) => {
+    const { a, b } = roomsBeside(w, data);
+    const neighbour = a?.id === room.id ? b : a;
+    return selectRow({ kind: "wall", id: w.id, title: neighbour ? `К помещению «${neighbour.name}»` : "Наружная", meta: `${fmt(w.end - w.start)} м`, iconName: "wall" });
+  })}</ul></section>`;
 }
 
 function vertexSection(room) {

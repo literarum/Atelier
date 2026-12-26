@@ -68,6 +68,7 @@ test("неверный код приглашения объясняется", as
 
 test("общий файл: правки двух устройств сходятся", { skip: BROWSER !== "chromium" && "File System Access есть только в Chromium" }, async () => {
   const page = await openStudio(env);
+  await inStudio(page, ({ store }) => void store.commit((p) => void (p.meta.address = "Секретный адрес")));
   // Диалог выбора файла автоматизировать нельзя, поэтому вместо него — файл из частного хранилища браузера.
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
@@ -84,6 +85,7 @@ test("общий файл: правки двух устройств сходят
     const root = await navigator.storage.getDirectory();
     return (await (await (await root.getFileHandle("shared.json")).getFile()).text()).includes("Кабинет");
   }, null, { timeout: 12000, polling: 500 });
+  assert.ok(!(await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle("shared.json")).getFile()).text())).includes("Секретный"));
   await page.evaluate(async () => {
     const handle = await (await navigator.storage.getDirectory()).getFileHandle("shared.json");
     const text = (await (await handle.getFile()).text()).replace("Гостиная", "Зал");
@@ -92,6 +94,7 @@ test("общий файл: правки двух устройств сходят
     await stream.close();
   });
   await waitNames(page, "Зал", "Кабинет");
+  assert.equal((await project(page)).meta.address, "Секретный адрес");
   assert.deepEqual(page.problems, []);
   await page.context().close();
 });

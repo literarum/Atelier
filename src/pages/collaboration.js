@@ -224,7 +224,7 @@ export class Collaboration {
     }
     const existing = getFile === SharedFile.open ? await file.readChanged() : null;
     if (existing) this.studio.projects.openCopy(existing, { keepId: true });
-    else await file.write(this.store.committed);
+    else await file.write(this.#outgoing());
     this.file = file;
     this.fileBase = this.store.committed;
     this.fileDirty = false;
@@ -250,7 +250,7 @@ export class Collaboration {
       }
       if (this.fileDirty) {
         const { committed } = this.store;
-        await file.write(committed);
+        await file.write(this.#outgoing());
         this.fileBase = committed;
         this.fileDirty = this.store.committed !== committed;
       }

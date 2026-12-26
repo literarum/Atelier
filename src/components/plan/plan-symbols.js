@@ -38,6 +38,11 @@ const SYMBOLS = {
     }
     lines(ctx, [-w / 2 + arm, -d / 2 + back, w / 2 - arm, -d / 2 + back]);
   },
+  singlebed(ctx, w, d) {
+    box(ctx, -w * 0.33, -d * 0.45, w * 0.66, d * 0.18, 0.06);
+    soft(ctx);
+    lines(ctx, [-w / 2, -d * 0.2, w / 2, -d * 0.2]);
+  },
   bed(ctx, w, d) {
     for (const x of [-w * 0.45, w * 0.05]) {
       box(ctx, x, -d * 0.44, w * 0.4, d * 0.2, 0.06);

@@ -247,7 +247,7 @@ export class Studio {
     this.store.select(selection, { exact });
     const { selected } = this.store;
     const { title, description } = describeSelection(this.store.selection, selected);
-    $("liveRegion").textContent = selected ? `Выбрано: ${title}. ${description}` : "Выделение снято";
+    $("liveRegion").textContent = selected ? (selection.kind === "group" ? `Выбрано предметов: ${selected.items.length}` : `Выбрано: ${title}. ${description}`) : "Выделение снято";
     if (!selected || quiet) return;
     this.panels.open("inspector");
     this.plan.reveal(this.panels.coveredBy(this.plan.canvas));

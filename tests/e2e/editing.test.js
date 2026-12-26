@@ -236,3 +236,17 @@ scenario("телефон: щипок меняет масштаб, палец п�
   assert.ok((await camera()).scale > start.scale * 1.5);
   assert.equal(await selection(page), null);
 });
+
+scenario("без мыши: стена выбирается списком, сдвигается стрелками, выбор объявляется", {}, async (page) => {
+  const before = (await project(page)).rooms.find((r) => r.name === "Спальня");
+  await page.locator("#inspectorBody").getByRole("button", { name: /Спальня/ }).press("Enter");
+  assert.match(await page.locator("#liveRegion").textContent(), /Выбрано: Спальня/);
+  await page.locator("#inspectorBody").getByRole("button", { name: /К помещению «Кладовая»/ }).press("Enter");
+  assert.match(await page.locator("#liveRegion").textContent(), /Внутренняя стена/);
+  await page.locator("#planCanvas").focus();
+  await page.keyboard.press("ArrowDown");
+  assert.ok((await project(page)).rooms.find((r) => r.id === before.id).d > before.d);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+a");
+  assert.match(await page.locator("#liveRegion").textContent(), /Выбрано предметов: 5/);
+});
