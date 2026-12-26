@@ -212,8 +212,7 @@ scenario("телефон: свойства открываются снизу и 
   const target = await planPoint(page, 8.5, 0.7);
   assert.ok(target.y < sheet.y, `предмет ${target.y} должен быть выше панели ${sheet.y}`);
   await page.locator("#inspectorClose").tap();
-  await page.waitForTimeout(400);
-  assert.ok(await page.locator("#inspector").isHidden());
+  await page.locator("#inspector").waitFor({ state: "hidden" });
   assert.equal(await page.evaluate(() => document.activeElement.id), "inspectorToggle");
 });
 

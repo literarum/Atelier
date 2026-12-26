@@ -8,17 +8,25 @@ before(async () => (env = await launch()));
 after(() => env.close());
 
 async function connect(host, guest) {
+  // Перекрытое окно Firefox не рисует, и кнопка в нём не считается готовой к нажатию.
+  await host.bringToFront();
   await run(host, "sync");
   await act(host, "peerInvite").click();
   const invite = await host.locator("#syncInvite").inputValue();
+  await guest.bringToFront();
   await run(guest, "sync");
   await guest.locator("#syncJoin").fill(invite);
   await act(guest, "peerJoin").click();
-  await host.locator("#syncAnswer").fill(await guest.locator("#syncReply").inputValue());
+  const answer = await guest.locator("#syncReply").inputValue();
+  await host.bringToFront();
+  await host.locator("#syncAnswer").fill(answer);
   await act(host, "peerFinish").click();
   await host.locator("#dialog").getByText("Подключено участников: 1").waitFor();
   await guest.locator("#dialog").getByText("Вы подключены").waitFor();
-  for (const page of [host, guest]) await page.locator("#dialogConfirm").click();
+  for (const page of [host, guest]) {
+    await page.bringToFront();
+    await page.locator("#dialogConfirm").click();
+  }
 }
 const rename = (page, index, name) => inStudio(page, ({ store }, [i, value]) => void store.commit((p) => void (p.rooms[i].name = value)), [index, name]);
 const names = async (page) => (await project(page)).rooms.map((r) => r.name);

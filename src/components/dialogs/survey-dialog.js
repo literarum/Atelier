@@ -105,7 +105,7 @@ const surveyBody = ({ mode, walls, diagonals, control }, room) => html`
   <div class="survey">
     <div>${walls.map((wall, i) => html`<div class="survey__wall">
       ${number(`wall-${i}`, `Стена ${i + 1}, м`, wall.length, { min: 0.01 })}
-      ${mode === "turns" && html`<div class="field"><label for="turn-${i}">Дальше</label><select id="turn-${i}">
+      ${mode === "turns" && html`<div class="field"><label for="turn-${i}">Дальше<span class="visually-hidden"> после стены ${i + 1}</span></label><select id="turn-${i}">
         <option value="right" ${wall.turn === "right" && html`selected`}>направо</option><option value="left" ${wall.turn === "left" && html`selected`}>налево</option></select></div>`}
       ${act("removeWall", "close", html`<span class="visually-hidden">Удалить стену ${i + 1}</span>`, { id: i, modifier: "btn--icon", disabled: walls.length <= 3 })}</div>`)}
       ${act("add", "plus", "Добавить стену", { disabled: walls.length >= MAX_WALLS })}

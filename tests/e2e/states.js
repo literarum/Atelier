@@ -71,5 +71,9 @@ export async function openLibrary(page) {
 }
 export const everyState = (sizes, check, states = STATES) =>
   sizes.flatMap(([width, height]) => Object.entries(states).map(([name, prepare]) => () => check(width, height, name, prepare)));
-export const settle = (page) => page.waitForTimeout(450);
+/** Панели и окна доехали. Фиксированной паузы мало: в Firefox и WebKit без видеокарты анимация запаздывает. */
+export async function settle(page) {
+  await page.waitForTimeout(450);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+}
 
