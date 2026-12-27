@@ -35,6 +35,9 @@ const MARKS = {
 /** Каким грузом 10 минут проверяют крюк светильника, кг: ПУЭ 6.6.9 — пять масс, а для люстр от 25 кг — две массы и ещё 80 кг. */
 export const proofLoad = (mass) => round(mass < 25 ? mass * 5 : mass * 2 + 80, 0);
 
+const HOOK = "Светильник держит крюк или планка в плите, а не провод. Крюк изолируют пластиковой трубкой; без неё можно в деревянном потолке и со светильником класса I. " +
+  "Концы провода выводят на 10–15 см.";
+
 /** Мелочи стоят на полках, а не висят. */
 const STANDING = new Set(["faucet", "gadget", "smallware", "kettle", "coffeemaker", "toaster", "mixer", "multicooker", "microwave", "airfryer", "laptop", "monitor", "vase", "tablelamp", "plant", "hob"]);
 /** Под предметом стоит другой: он опирается, а не висит. */
@@ -56,7 +59,7 @@ export function mountOf(o, data) {
     return {
       kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? heavy : light,
       note: stretch ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.`
-        : "Светильник держит крюк или планка в плите, а не провод. Концы провода выводят на 10–15 см.", about,
+        : isLight(o) ? HOOK : "Держится за плиту, а не за штукатурку.", about,
       ...(isLight(o) && { proof: proofLoad(mass) }),
     };
   }

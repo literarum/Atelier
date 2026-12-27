@@ -55,6 +55,12 @@ export function atSink(data, p) {
   });
 }
 
+/** От розеток, выключателей и щита до газовой трубы — не меньше полуметра: ПУЭ, п. 7.1.50. */
+const GAS = 0.5;
+/** Газовый вывод ближе допустимого; труба идёт по высоте, поэтому расстояние считается в плане. roomOf — чтобы не считать газ за стеной. */
+export const nearGas = (data, p, roomOf = () => null) =>
+  data.points.some((g) => g.kind === "gas" && Math.hypot(g.x - p.x, g.y - p.y) < GAS - 0.001 && roomOf(data, g)?.id === roomOf(data, p)?.id);
+
 /** Свободные места у стен помещения: не в проёме и не в углу. @returns [{x, y, room}] */
 export function wallSpots(data, room, step = 0.3) {
   return facesOf(wallFaces(data), room).flatMap((f) => f.spans.flatMap(([a, b]) => {

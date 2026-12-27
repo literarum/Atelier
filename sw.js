@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "4f4b708fab3c";
+const VERSION = "9293fbb9c95b";
 const FILES = {
   "./": "88be2ca39e7e",
   "index.html": "88be2ca39e7e",
@@ -140,9 +140,9 @@ const FILES = {
   "src/services/tiles.js": "0745d292ed51",
   "src/services/stages.js": "45a0376bbfc0",
   "src/data/repair-options.js": "dce46d30849f",
-  "src/services/wiring.js": "e189af04e0d2",
+  "src/services/wiring.js": "4cb209ff0024",
   "src/services/cable-size.js": "3879da28231b",
-  "src/services/wiring-norms.js": "804d5656c9dd",
+  "src/services/wiring-norms.js": "30bf7294eff8",
   "src/services/faces.js": "e9b250f3a2d1",
   "src/services/scan-dxf.js": "23bc1cc9a59e",
   "src/services/scan-faces.js": "9e3a222877e7",
@@ -224,7 +224,7 @@ const FILES = {
   "src/components/render/models/railing.js": "02694d76e6ec",
   "src/components/render/models/windows.js": "b6a128dd0703",
   "src/components/render/network.js": "677b5a68f97f",
-  "src/services/mounting.js": "030741914ddc",
+  "src/services/mounting.js": "736514841781",
   "src/components/render/pose.js": "60fb8b6553c2",
   "src/components/render/shell.js": "bdfb08b8f45f",
   "src/components/scene/fallback-view.js": "07058a6dfa87",
@@ -315,7 +315,7 @@ const FILES = {
   "src/components/dialogs/form-dialogs.js": "5d60a358d2a4",
   "src/services/calibration.js": "fd06cb8f6fe5",
   "src/components/dialogs/info-dialogs.js": "908428299dc7",
-  "src/components/dialogs/network-dialog.js": "8293fbdaf23b",
+  "src/components/dialogs/network-dialog.js": "221313c0e4c2",
   "src/components/dialogs/report-dialogs.js": "aad3b77e3e4f",
   "src/components/dialogs/survey-dialog.js": "bf0f9be1307c",
   "src/pages/workshops.js": "fca26e3c7962",
@@ -348,7 +348,7 @@ const FILES = {
   "src/services/pdf.js": "86a2d6f559b4",
   "src/pages/offline.js": "1d8e65e66de8",
   "src/components/dialogs/update-dialog.js": "2bad2d6b762a",
-  "src/data/release.js": "a741e5fa64dc",
+  "src/data/release.js": "465766c7e1db",
   "src/services/updates.js": "57c8a76d10ca",
   "src/pages/project-files.js": "b172cdc5ddbf",
   "src/data/templates.js": "debc60b4cad6",

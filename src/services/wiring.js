@@ -13,7 +13,7 @@ import { contains, footprint } from "./geometry.js";
 import { frame, pointAt, project as onLine } from "./lines.js";
 import { styleOf } from "./openings.js";
 import { activeOpenings, activeWalls, wallAtPoint, wallThickness } from "./walls.js";
-import { atSink, roomKind, socketNorms, wallSpots } from "./wiring-norms.js";
+import { atSink, nearGas, roomKind, socketNorms, wallSpots } from "./wiring-norms.js";
 import { isBalcony, mainPart, zoneKey } from "./zones.js";
 
 const SOCKETS = new Set(["socket", "socket2", "socket3", "socket4", "socketusb", "socketwet", "sockethob", "sockettable", "socketplinth"]);
@@ -196,6 +196,8 @@ function warningsOf(data, panel, lines, missing) {
     if (room && roomKind(room) === "bath" && p.kind !== "socketwet") list.push({ id: p.id, text: `${room.name}: нужна влагозащищённая розетка, не ниже IP44.` });
   }
   for (const p of data.points.filter((q) => SWITCHES.has(q.kind) && isWet(data, wet, q))) list.push({ id: p.id, text: `${POINT_MAP.get(p.kind).name}: до ванны или душа меньше 60 см.` });
+  for (const p of data.points.filter((q) => (SOCKETS.has(q.kind) || SWITCHES.has(q.kind) || q.kind === "panel") && nearGas(data, q, roomOf)))
+    list.push({ id: p.id, text: `${POINT_MAP.get(p.kind).name}: до газовой трубы меньше 50 см (ПУЭ, п. 7.1.50).` });
   for (const { room, need, have, why } of data.points.length ? socketNorms(data, socketsOf(data)) : [])
     if (have < need) list.push({ room: room.id, text: `${room.name}: розеток ${have}, а по СП 256 нужно ${need} — ${why}.` });
   return list;
@@ -233,7 +235,7 @@ function drySpot(data, c, room) {
   const own = (c.x - c.o.x) * Math.cos(a) + (c.y - c.o.y) * Math.sin(a);
   const beside = [side, -side, side + 0.2, -side - 0.2].sort((p, q) => (Math.abs(own + p) > c.o.w / 2) - (Math.abs(own + q) > c.o.w / 2));
   const spots = (c.built ? [...beside, ...shifts] : shifts).map((s) => onWall(data, c.x + Math.cos(a) * s, c.y + Math.sin(a) * s, room)).filter(Boolean);
-  return spots.find((p) => !isWet(data, zones, p) && !atSink(data, p)) ?? spots.find((p) => !isWet(data, zones, p)) ?? spots[0];
+  return spots.find((p) => !isWet(data, zones, p) && !atSink(data, p) && !nearGas(data, p)) ?? spots.find((p) => !isWet(data, zones, p)) ?? spots[0];
 }
 /** Чего не хватает: розетки для техники, выводы под светильники, выключатели у дверей, щит у входа. @returns новые точки без id */
 export function missingPoints(data) {
@@ -272,7 +274,7 @@ export function missingPoints(data) {
 function spread(data, room, lack, all, add) {
   if (lack <= 0) return;
   const zones = wetZones(data);
-  const spots = wallSpots(data, room).map((s) => onWall(data, s.x, s.y, s.room)).filter((p) => p && !isWet(data, zones, p) && !atSink(data, p));
+  const spots = wallSpots(data, room).map((s) => onWall(data, s.x, s.y, s.room)).filter((p) => p && !isWet(data, zones, p) && !atSink(data, p) && !nearGas(data, p));
   const kitchen = roomKind(room) === "kitchen";
   for (let left = lack; left > 0 && spots.length;) {
     const own = all().filter((p) => SOCKETS.has(p.kind));
@@ -303,11 +305,9 @@ function switchSpot(data, room) {
 }
 function switchBy(data, o, s, room) {
   const away = (o.hinge ?? "start") === "start" ? 1 : -1;
-  for (const sign of [away, -away]) {
-    const spot = onWall(data, ...pointAt(o, o.at + sign * (o.width / 2 + 0.15), s * 0.3), room);
-    if (spot) return spot;
-  }
-  return null;
+  // Рядом с газом выключатель отодвигается дальше от двери.
+  const spots = [0.15, 0.65].flatMap((gap) => [away, -away].map((sign) => onWall(data, ...pointAt(o, o.at + sign * (o.width / 2 + gap), s * 0.3), room))).filter(Boolean);
+  return spots.find((p) => !nearGas(data, p)) ?? spots[0] ?? null;
 }
 
 /** Уклон труб по СП 30.13330.2020: 50 мм — 0,03, 110 мм — 0,02. */

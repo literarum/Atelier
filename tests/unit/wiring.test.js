@@ -122,3 +122,16 @@ test("крепёж люстры зависит от плиты: в пустот�
   assert.match(fastener("hollow").fastener, /^Анкер для пустотных плит М8/);
   assert.throws(() => fastener("wood"), /вид плиты/);
 });
+
+test("газ: розетка ближе полуметра — замечание, а новые точки программа ставит дальше", () => {
+  const data = parseProject(JSON.stringify(INITIAL));
+  const room = data.rooms.find((r) => r.name === "Кухня");
+  const wall = { y: room.y + 0.07, rotation: 0 };
+  data.points = [newPoint({ kind: "gas", x: room.x + 1, height: 0.8, ...wall }), newPoint({ kind: "socket", x: room.x + 1.4, height: 1.1, ...wall }), newPoint({ kind: "socket", x: room.x + 1.55, height: 1.1, ...wall })];
+  const gas = () => wiringPlan(data).warnings.filter((w) => /до газовой трубы/.test(w.text)).map((w) => w.id);
+  assert.deepEqual(gas(), [data.points[1].id]);
+  data.points.splice(1);
+  data.points.push(...missingPoints(data).map(newPoint));
+  assert.ok(data.points.length > 5);
+  assert.deepEqual(gas(), []);
+});
