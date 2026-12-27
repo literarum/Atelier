@@ -29,7 +29,7 @@ function mountSection(o, data) {
       ["Куда", { ceiling: "в плиту перекрытия", wall: "в стену", tip: "в стену, от опрокидывания" }[mount.kind]], ["Вес с содержимым", `≈ ${fmt(mount.mass, 0)} кг`],
       ["Точек", `${mount.points.length}, по ≈ ${fmt(mount.each, 0)} кг`], ["Высота верхней точки", `${fmt(mount.height)} м`], ["Крепёж", mount.fastener],
     ])}
-    <p class="hint">${mount.note}${mount.proof && ` Крюк перед подвесом проверяют грузом ${fmt(mount.proof,
+    <p class="hint">${mount.note}${mount.about && ` ${mount.about}`}${mount.proof && ` Крюк перед подвесом проверяют грузом ${fmt(mount.proof,
       0)} кг в течение 10 минут (ПУЭ, п. 6.6.9).`}</p>${actionButton("mountList", "list", "Все крепления")}</section>`;
 }
 export function objectPanel(o, data) {

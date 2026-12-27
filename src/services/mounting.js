@@ -1,7 +1,7 @@
 /** Чем и куда крепить предмет: оценка веса, точки крепления на стене или потолке, подходящий крепёж. */
 import { round } from "../core/utils.js";
 import { isLight } from "../data/catalog.js";
-import { FASTENERS } from "../data/electric-options.js";
+import { FASTENERS, SLABS } from "../data/electric-options.js";
 import { ceilingHeight, isHung } from "./ceiling.js";
 import { modelOf } from "./furnish.js";
 import { contains, footprint } from "./geometry.js";
@@ -49,13 +49,14 @@ export function mountOf(o, data) {
   const room = data.rooms.find((r) => contains(r, o.x, o.y));
   if (isHung(o) || (name === "structure" && params.kind === "beam")) {
     const slab = data.settings.wallHeight;
+    const [, , heavy, light, about] = SLABS.find(([key]) => key === (data.settings.slab ?? ""));
     const gap = room ? round(slab - ceilingHeight(data.settings, room), 3) : 0;
     const stretch = gap > 0;
     const n = name === "structure" ? 4 : mass > 8 ? 4 : 2;
     return {
-      kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? "Клиновой анкер 8×80 в плиту" : "Дюбель 6×40 в плиту",
+      kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? heavy : light,
       note: stretch ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.`
-        : "Светильник держит крюк или планка в плите, а не провод. Концы провода выводят на 10–15 см.",
+        : "Светильник держит крюк или планка в плите, а не провод. Концы провода выводят на 10–15 см.", about,
       ...(isLight(o) && { proof: proofLoad(mass) }),
     };
   }

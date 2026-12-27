@@ -2,7 +2,7 @@
 import { html, icon } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { itemName } from "../../data/catalog.js";
-import { AREAS, BREAKERS, CIRCUIT_COLORS, LAYS, NEARBY_NAMES, PIPE_COLORS, ROUTES } from "../../data/electric-options.js";
+import { AREAS, BREAKERS, CIRCUIT_COLORS, LAYS, NEARBY_NAMES, PIPE_COLORS, ROUTES, SLABS } from "../../data/electric-options.js";
 import { mountRows } from "../../services/mounting.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { missingPoints, pipePlan, wiringOf, wiringPlan } from "../../services/wiring.js";
@@ -44,6 +44,7 @@ export function networkDialog(actions, start = "cables") {
       if (id === "netLay") actions.setWiring({ lay: value });
       if (id === "netNear") actions.setWiring({ near: Number(value) });
       if (id === "netLine") line = value;
+      if (id === "netSlab") actions.setLayer("slab", value || undefined);
       const edit = { netKw: "kw", netBreaker: "breaker", netArea: "area" }[id];
       if (edit) actions.setLine(line, { [edit]: Number(value) > 0 ? Number(value) : undefined });
       if (id === "netWiring") actions.setLayer("wiring", checked);
@@ -111,6 +112,7 @@ function mounts(data) {
   const rows = mountRows(data);
   if (!rows.length) return html`<p>На стенах и потолке пока ничего не висит.</p>`;
   return html`${check("netMounts", "Показать точки крепления на плане и в 3D", data.settings.mounts)}
+    ${select("netSlab", "Плита перекрытия", SLABS, data.settings.slab ?? "")}
     ${table("Крепления", ["Предмет", "Куда", "Вес", "Точек", "На точку", "Крепёж", "Высота"], rows.map(({ o, mount }) => [
       itemName(o), { ceiling: "Плита", wall: "Стена", tip: "Стена, от опрокидывания" }[mount.kind], `≈ ${fmt(mount.mass, 0)} кг`, mount.points.length, `≈ ${fmt(mount.each, 0)} кг`, mount.fastener,
         `${millimetres(mount.height)} мм`,

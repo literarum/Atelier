@@ -63,6 +63,50 @@ scenario("обмер камерой: повёрнутая комната и др
   assert.ok(Math.abs(clearW - 3.42) < 0.05 && Math.abs(clearD - 2.87) < 0.05, `${clearW} × ${clearD}`);
 });
 
+scenario("предмет через камеру встаёт на пол в точку касания лицом к человеку, поворачивается и переставляется", { quality: "low", skip: BROWSER !== "chromium" }, async (page) => {
+  await phone(page);
+  await inStudio(page, (studio) => studio.edits.addObject("sofa"));
+  await inStudio(page, (studio) => studio.ar.open());
+  await page.locator("#dialog [data-act=prepare]").click();
+  await page.locator("#dialog [data-act=place]").click();
+  await page.locator("#arHud").waitFor();
+  await page.waitForFunction(() => document.querySelector("#arHud [data-act=stop]"));
+  const holder = () => inStudio(page, ({ ar: { session } }) => {
+    session.holder.updateMatrixWorld(true);
+    const low = [Infinity, Infinity, Infinity];
+    const high = low.map((v) => -v);
+    session.holder.traverse((node) => {
+      if (!node.isMesh) return;
+      const { position } = node.geometry.attributes;
+      const m = node.matrixWorld.elements;
+      for (let i = 0; i < position.count; i++) {
+        const v = [position.getX(i), position.getY(i), position.getZ(i)];
+        for (let k = 0; k < 3; k++) {
+          const p = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k];
+          low[k] = Math.min(low[k], p);
+          high[k] = Math.max(high[k], p);
+        }
+      }
+    });
+    return { shown: session.holder.visible, at: session.holder.position.toArray(), turn: session.holder.rotation.y, bottom: low[1], height: high[1] - low[1] };
+  });
+  assert.equal((await holder()).shown, false, "до касания предмета нет");
+  await touch(page, -0.5, -1.6);
+  const first = await holder();
+  assert.ok(first.shown && Math.hypot(first.at[0] + 0.5, first.at[2] + 1.6) < 0.02, String(first.at));
+  // Высота считается от уровня глаз в начале сеанса, поэтому пол сравнивается с точкой касания.
+  assert.ok(Math.abs(first.bottom - first.at[1]) < 0.002, `низ на высоте ${first.bottom}`);
+  assert.ok(Math.abs(first.height - 0.79) < 0.02, `высота ${first.height}`);
+  assert.ok(Math.abs(first.turn - Math.atan2(EYE[0] + 0.5, EYE[2] + 1.6)) < 0.03, `поворот ${first.turn}`);
+  await press(page, "right");
+  assert.ok(Math.abs((await holder()).turn - first.turn + Math.PI / 12) < 1e-6);
+  await touch(page, 1, -2);
+  const second = await holder();
+  assert.ok(Math.hypot(second.at[0] - 1, second.at[2] + 2) < 0.02, String(second.at));
+  await press(page, "stop");
+  await page.locator("#arHud").waitFor({ state: "hidden" });
+});
+
 scenario("оболочка для iPhone: кнопка лидара шлёт запрос приложению, полученный скан открывается планом", {}, async (page) => {
   await page.evaluate(() => {
     globalThis.sent = [];

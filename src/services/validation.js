@@ -2,6 +2,7 @@
 import { DEFAULT_SETTINGS, LIMITS, OPENING_STYLES, PHASES, SETTING_FLAGS, SETTING_RANGES } from "../core/constants.js";
 import { finite, isHexColor, uid } from "../core/utils.js";
 import { CATALOG_MAP, CUSTOM_SHAPES, KITCHEN_MODULES } from "../data/catalog.js";
+import { SLABS } from "../data/electric-options.js";
 import { BEARING, CORNICES, PLINTHS, WALL_MATERIALS } from "../data/materials.js";
 import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { POINT_MAP } from "../data/utilities.js";
@@ -187,6 +188,7 @@ function checkSettings(settings) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
   if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
+  if (settings.slab !== undefined && !SLABS.some(([key]) => key === settings.slab)) fail("Некорректный вид плиты перекрытия");
 }
 
 function checkWiring({ wiring, stages }) {

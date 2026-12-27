@@ -61,6 +61,6 @@ export function networkCsv(data) {
       comma(l.length), comma(l.drop)]),
     [], ["Труба", "Диаметр, мм", "Длина, м", "Перепад, м"], ...pipePlan(data).rows.map((r) => [r.name, r.size, comma(r.length), comma(r.fall ?? "")]),
     [], ["Предмет", "Вес, кг", "Точек", "На точку, кг", "Крепёж", "Высота, м", "Как крепить"], ...mountRows(data).map(({ o, mount: m }) => [itemName(o), comma(m.mass), m.points.length, comma(m.each), m.fastener,
-      comma(m.height), m.note]),
+      comma(m.height), [m.note, m.about, m.proof && `Проверочный груз крюка ${m.proof} кг, 10 минут`].filter(Boolean).join(" ")]),
   ]);
 }

@@ -4,7 +4,7 @@ name: Приложение для iPhone
 on:
   workflow_dispatch:
   push:
-    paths: ["ios/**", "src/services/scan*.js", "src/services/shell.js", ".github/workflows/apple.yml"]
+    paths: ["ios/**", "src/services/scan*.js", "src/services/shell.js", "src/components/render/ar-model.js", ".github/workflows/apple.yml"]
 
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - run: ios/check/run.sh
       - uses: actions/upload-artifact@v6
         if: always()

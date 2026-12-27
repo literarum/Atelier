@@ -5,7 +5,7 @@ import { AMPACITY, AREAS, BREAKERS, CABLES, LAYS, NEARBY } from "../../src/data/
 import { INITIAL } from "../../src/data/initial-project.js";
 import { capacity, sizeLine } from "../../src/services/cable-size.js";
 import { newObject } from "../../src/services/editing.js";
-import { proofLoad } from "../../src/services/mounting.js";
+import { mountOf, proofLoad } from "../../src/services/mounting.js";
 import { parseProject, projectValid } from "../../src/services/validation.js";
 import { WIRING_USUAL, missingPoints, wiringPlan } from "../../src/services/wiring.js";
 import { newPoint } from "../../src/services/utilities.js";
@@ -108,4 +108,17 @@ test("розетка духового шкафа стоит за соседни�
   assert.ok(Math.abs(spot.x - run.x) < run.w / 2 && Math.abs(spot.x - (run.x + 0.9)) > 0.3, `розетка на ${spot.x}`);
   spot.x = run.x + 0.9;
   assert.ok(wiringPlan(data).warnings.some((w) => /за встроенным прибором/.test(w.text)));
+});
+
+test("крепёж люстры зависит от плиты: в пустотной клиновой анкер не предлагается", () => {
+  const data = parseProject(JSON.stringify(INITIAL));
+  data.objects = [{ ...newObject("pendant"), id: "l", x: 4, y: 2, mass: 20 }];
+  const fastener = (slab) => {
+    data.settings.slab = slab;
+    return mountOf(parseProject(JSON.stringify(data)).objects[0], data);
+  };
+  assert.match(fastener(undefined).about, /с пустотами/);
+  assert.match(fastener("solid").fastener, /Клиновой анкер/);
+  assert.match(fastener("hollow").fastener, /^Анкер для пустотных плит М8/);
+  assert.throws(() => fastener("wood"), /вид плиты/);
 });

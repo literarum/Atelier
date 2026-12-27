@@ -25,6 +25,23 @@ xcrun -sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios17.0-simulator" 
 xcrun simctl spawn "$phone" "$work/room" "$work/in.json" "$work/out.json"
 node ios/check/scan.mjs read "$work/out.json"
 
+echo "== Файлы AR"
+mkdir "$work/ar"
+node ios/check/usdz.mjs "$work/ar"
+swiftc ios/check/model.swift -o "$work/model"
+"$work/model" "$work/ar"
+checker=$(xcrun -f usdchecker 2> /dev/null || command -v usdchecker || true)
+echo "Проверка Apple: ${checker:-программы usdchecker нет}"
+if [ -n "$checker" ]; then for name in sofa flat; do "$checker" --arkit "$work/ar/$name.usdz"; done; fi
+for name in sofa flat; do
+  qlmanage -t -s 700 -o "$work/ar" "$work/ar/$name.usdz" > /dev/null 2>&1 || true
+  [ -f "$work/ar/$name.usdz.png" ] || { echo "Quick Look не дал снимок: $name"; continue; }
+  cp "$work/ar/$name.usdz.png" "artifacts/ar-$name.png"
+  sips -s format jpeg -s formatOptions 70 "$work/ar/$name.usdz.png" --out "$work/ar/$name.jpg" > /dev/null
+  echo "СНИМОК ar-$name"
+  base64 -i "$work/ar/$name.jpg" | fold -w 4000 | sed 's/^/JPG:/'
+done
+
 echo "== Запуск в симуляторе"
 # В копию приложения вставляется сценарий; в выпускаемом архиве его нет.
 cp -R ios/Atelier8.swiftpm "$work/Probe.swiftpm"
