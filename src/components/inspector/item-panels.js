@@ -35,7 +35,7 @@ function mountSection(o, data) {
 }
 export function objectPanel(o, data) {
   const warnings = objectWarnings(o, data);
-  const limits = { min: 0.02, max: LIMITS.maxObjectSide };
+  const limits = { min: LIMITS.thinnest, max: LIMITS.maxObjectSide };
   const { variants = [], w, d, h, name } = CATALOG_MAP.get(o.type);
   const sizes = [["Обычный размер", w, d, h], ...variants];
   const current = sizes.findIndex((v) => near(v[1], o.w) && near(v[2], o.d) && near(v[3], o.h));

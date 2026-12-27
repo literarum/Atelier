@@ -1,5 +1,6 @@
 /** Котлы, колонки и водонагреватели. Стена — со стороны −z. */
 import { ellipse, roundedRect } from "../geometry.js";
+import { run } from "./carcass.js";
 
 const DISPLAY = "screen";
 /** Гофра подводки, кран с рычагом и гайка: слот трубы, место, длина вниз. */
@@ -102,15 +103,16 @@ const KINDS = {
     k.inside(() => {
       k.box("dark", [0, 0.08, d / 2 - 0.022], [w * 0.8, h * 0.42, 0.003], 0.001);
       for (let i = 0; i < 6; i++) k.tube("steel", [[-w * 0.32, 0.12 + i * 0.012, d / 2 - 0.018 + (i % 2) * 0.004], [w * 0.32, 0.12 + i * 0.012, d / 2 - 0.018 + (i % 2) * 0.004]], 0.004, { sides: 10 });
-      k.cyl("metal", [w * 0.24, h * 0.3, d / 2 - 0.014], 0.03, 0.05, { turn: [90, 0, 0], sides: 24 });
+      k.cyl("metal", [w * 0.24, h * 0.3, d / 2 - 0.026], 0.03, 0.05, { turn: [90, 0, 0], sides: 24 });
     });
-    k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 + 0.01, 0.06, d / 2 - 0.014], () => {
+    for (const y of [0.1, 0.5]) k.cyl("steel", [-w / 2 + 0.01, 0.06 + h * y, d / 2 - 0.0195], 0.005, 0.045, { sides: 16 });
+    k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 + 0.01, 0.06, d / 2 - 0.0175], () => {
       k.box("main", [w / 2 - 0.01, 0, 0.004], [w - 0.02, h * 0.55, 0.02], 0.006, { steps: 4 });
       for (let i = 0; i < 7; i++) k.box("dark", [w / 2 - 0.01, 0.03 + i * 0.014, 0.0145], [w * 0.6, 0.005, 0.001], 0);
       k.box("metal", [w - 0.05, h * 0.3, 0.02], [0.014, 0.08, 0.012], 0.004);
     });
-    controls(k, p.control ?? "dials", w, h * 0.82, d / 2);
-    sight(k, 0, h * 0.7, d / 2, 0.018);
+    controls(k, p.control ?? "dials", w, h * 0.82, d / 2 - 0.0225);
+    sight(k, 0, h * 0.7, d / 2 - 0.024, 0.018);
     flue(k, p.flue ?? "up", h, 0.5, -d * 0.15, 0.065);
     for (const [y, slot] of [[0.82, "pipered"], [0.2, "pipeblue"]]) k.cyl(slot, [w * 0.3, h * y, -d / 2 - 0.05], 0.016, 0.055, { turn: [90, 0, 0], sides: 22 });
   },
@@ -124,6 +126,7 @@ const KINDS = {
       for (let i = 0; i < 6; i++) k.box("dark", [w * 0.1 + (i % 3) * w * 0.1, h * (0.55 + 0.14 * Math.floor(i / 3)), d / 2 - 0.012], [w * 0.08, h * 0.1, 0.02], 0.002);
       k.cyl("pipeblue", [w * 0.18, h * 0.24, d / 2 - 0.016], 0.034, 0.05, { turn: [90, 0, 0], sides: 30 });
     });
+    for (const y of [0.14, 0.8]) k.cyl("steel", [-w / 2 + 0.002, h * y, d / 2 - 0.0195], 0.0045, 0.05, { sides: 16 });
     k.moves({ kind: "turn", axis: "y", angle: -115 }, [-w / 2, 0.002, d / 2 - 0.018], () => {
       const slot = p.front === "glass" ? "blackglass" : "main";
       k.box(slot, [w / 2, 0, 0.009], [w, h - 0.004, 0.018], BODY[p.front] ?? 0.008, { steps: 4 });
@@ -198,4 +201,8 @@ const KINDS = {
 /** kind: wallgas, floorgas, electric, geyser, instant, indirect, tank. */
 export function boiler(k, o, p) {
   (KINDS[p.kind] ?? KINDS.tank)(k, o, p);
+  // Индикатор нагрева загорается, когда котёл или бак работает.
+  if (p.kind !== "indirect" && !k.moving.length) k.moves(run({ kind: "show" }), [0, o.h * (o.w > o.h ? 0.5 : 0.3), Math.min(o.w, o.h, o.d) - o.d / 2 - 0.004], () => k.cyl("glowblue", [0, 0, 0], 0.0028, 0.006, {
+    turn: [90, 0, 0],
+    sides: 14 }));
 }

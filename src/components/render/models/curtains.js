@@ -54,7 +54,9 @@ const FIXINGS = {
   /** Крючок в тесьме: сталь видна между бегунком и тканью. */
   hooks(k, x, y, z, top) {
     k.box("plate", [x, y - 0.004, z], [0.006, 0.01, 0.009], 0.002);
-    k.curve("steel", [[x, y - 0.003, z], [x, y - 0.012, z + 0.004], [x, y - 0.018, z], [x, top - 0.02, z - 0.005], [x + 0.005, top - 0.024, z - 0.005]], 0.0011, { steps: 5, sides: 5 });
+    k.box("plate", [x, y - 0.03, z], [0.012, 0.014, 0.022], 0.002);
+    k.curve("steel", [[x, y - 0.003, z], [x, y - 0.012, z + 0.004], [x, y - 0.018, z], [x, top - 0.02, z - 0.005], [x + 0.004, top - 0.024, z - 0.012], [x + 0.008, top - 0.026, z - 0.004]], 0.0011, { steps: 5,
+      sides: 5 });
   },
 };
 FIXINGS.wave = FIXINGS.hooks;
@@ -110,7 +112,8 @@ function pelmet(k, kind, w, h, d) {
   }[kind] ?? (() => 0);
   k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * (w + 0.04), h + 0.005 - (tall - f(v)) * u, d / 2 + 0.03 + (kind === "wave" ? 0.012 * Math.sin(v * n * TAU) * u : 0)], 4, n * 20, [tall, w]);
   for (const s of [-1, 1]) k.sheet("main", [0, 0, 0], (u, v) => [s * (w / 2 + 0.02), h + 0.005 - tall * u, d / 2 + 0.03 - v * d], 2, 2, [tall, d]);
-  k.tube("accent", Array.from({ length: n * 12 + 1 }, (_, i) => [(i / (n * 12) - 0.5) * (w + 0.04), h + 0.005 - tall + f(i / (n * 12)), d / 2 + 0.032 + (kind === "wave" ? 0.012 * Math.sin((i / 12) * TAU) : 0)]), 0.004, { sides: 7 });
+  k.tube("accent", Array.from({ length: n * 12 + 1 }, (_, i) => [(i / (n * 12) - 0.5) * (w + 0.04), h + 0.005 - tall + f(i / (n * 12)), d / 2 + 0.032 + (kind === "wave" ? 0.012 * Math.sin((i / 12) * TAU) : 0)]),
+    0.004, { sides: 7 });
 }
 
 function textile(k, o, p, kind) {
@@ -125,6 +128,7 @@ function textile(k, o, p, kind) {
   const low = p.length === "sill" ? h * 0.36 : p.length === "pool" ? 0.002 : cafe ? 0.02 : 0.012;
   const both = kind === "both";
   if (p.rail === "ceiling") k.box("metal", [0, h - 0.022, 0], [w, 0.022, d * 0.7], 0.002);
+  else if (p.rail === "hidden") k.box("metal", [0, h - 0.009, 0], [w, 0.009, d * 0.96], 0.001);
   else if (!ceiling) {
     rod(k, w, y, both ? d * 0.2 : 0, wall, p.end ?? "ball");
     // Тюль висит на своей, задней штанге.
@@ -137,7 +141,7 @@ function textile(k, o, p, kind) {
     const held = p.tie && p.tie !== "none" && slot === "main" && !p.closed;
     const build = () => {
       const n = drape(k, slot, { from, to, top, low, z, ...own, head: fixed, side: s, gather: held ? h * 0.42 : 0 });
-      for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, from + ((to - from) * (i + (fixed === "eyelets" ? 0.5 : 0.25))) / n, y, z, top);
+      for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, from + ((to - from) * (i + (fixed === "eyelets" || fixed === "wave" ? 0.5 : 0.25))) / n, y, z, top);
     };
     k.moves({ kind: "size", to: [target / width, 1, 1], group: "drape" }, [edge, 0, 0], build);
     if (held) k.moves({ kind: "away", group: "drape" }, [0, 0, 0], () => holdback(k, p.tie, edge - s * width * 0.11, h * 0.42, z, wall, s));
@@ -239,7 +243,8 @@ const LIFTS = {
     const n = Math.round(w / 0.013);
     for (const s of [-1, 1]) k.moves({ kind: "size", to: [0.3, 1, 1], group: "drape" }, [s * (w / 2 - 0.01), 0, 0], () => {
       k.box("main", [(-s * (w / 2 - 0.012)) / 2, h - 0.07, 0], [w / 2 - 0.012, 0.045, 0.003], 0.001);
-      for (let i = 0; i < n / 2; i++) k.tube("main", [[-s * i * 0.013, h - 0.06, 0], [-s * i * 0.013 + 0.003 * Math.sin(i * 2.1), h * 0.5, 0.005 * Math.sin(i * 1.3)], [-s * i * 0.013, 0.02 + 0.01 * Math.sin(i * 5), 0.007 * Math.sin(i * 2.7)]], 0.0014, { sides: 5 });
+      for (let i = 0; i < n / 2; i++) k.tube("main", [[-s * i * 0.013, h - 0.06, 0], [-s * i * 0.013 + 0.003 * Math.sin(i * 2.1), h * 0.5, 0.005 * Math.sin(i * 1.3)], [-s * i * 0.013,
+        0.02 + 0.01 * Math.sin(i * 5), 0.007 * Math.sin(i * 2.7)]], 0.0014, { sides: 5 });
     });
   },
   blinds: (k, o, p) => slatted(k, o, p, false),
@@ -248,7 +253,9 @@ const LIFTS = {
 /** Цепочка управления из шариков с грузиком. */
 function chain(k, x, h, z) {
   const low = Math.max(0.5, h * 0.42);
-  for (const s of [-1, 1]) k.tube("steel", [[x, h - 0.045, z + s * 0.012], [x, low + 0.012, z + s * 0.012]], (t) => 0.0011 + 0.0006 * Math.abs(Math.sin(t * 190)), { sides: 6 });
+  // Цепочка перекинута через звёздочку на торце карниза.
+  k.cyl("plate", [x - 0.012, h - 0.018, z], 0.0125, 0.016, { turn: [0, 0, -90], sides: 28 });
+  for (const s of [-1, 1]) k.tube("steel", [[x, h - 0.02, z + s * 0.012], [x, low + 0.012, z + s * 0.012]], (t) => 0.0011 + 0.0006 * Math.abs(Math.sin(t * 190)), { sides: 6 });
   k.tube("steel", Array.from({ length: 9 }, (_, i) => [x, low + 0.012 - Math.sin((i / 8) * Math.PI) * 0.012, z + Math.cos((i / 8) * Math.PI) * 0.012]), 0.0014, { sides: 6 });
 }
 /** Ламели: поворот полос — turn, 0 — закрыты, 90 — ребром. */
@@ -277,8 +284,8 @@ function slatted(k, { w, h }, p, vertical) {
   });
   if (vertical) return;
   k.moves({ kind: "slide", shift: [0, (h - 0.055) * 0.86, 0], group: "slats" }, [0, 0, 0], () => k.box(slot, [0, 0, 0], [w - 0.012, 0.014, slat], 0.003));
-  k.tube("clearware", [[-w / 2 + 0.05, h - 0.04, 0.032], [-w / 2 + 0.05, h * 0.55, 0.032]], 0.004, { sides: 6 });
-  k.tube("cord", [[w / 2 - 0.05, h - 0.04, 0.03], [w / 2 - 0.05, h * 0.42, 0.03]], 0.0013, { sides: 6 });
+  k.tube("clearware", [[-w / 2 + 0.05, h - 0.022, 0.027], [-w / 2 + 0.05, h - 0.04, 0.032], [-w / 2 + 0.05, h * 0.55, 0.032]], 0.004, { sides: 6 });
+  k.tube("cord", [[w / 2 - 0.05, h - 0.022, 0.0255], [w / 2 - 0.05, h - 0.045, 0.03], [w / 2 - 0.05, h * 0.42, 0.03]], 0.0013, { sides: 6 });
   k.lathe("plate", [w / 2 - 0.05, h * 0.42 - 0.032, 0.03], [[0.0055, 0], [0.0035, 0.03], [0, 0.034]], { sides: 16 });
 }
 

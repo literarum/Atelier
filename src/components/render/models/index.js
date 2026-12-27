@@ -44,7 +44,8 @@ import { worktop } from "./worktop.js";
 
 const GENERATORS = new Map(Object.entries({
   ...cooking, ...cooling, ...counter, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
-  ...lamps, ...floorlamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, ...smart, ...smallware, ...terrace, ...glowlamps, cabinet, curtain, kitchenrun, boiler, bathware, cleaning, ornament, pipework, scooter, structure, worktop,
+  ...lamps, ...floorlamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, ...smart, ...smallware, ...terrace, ...glowlamps, cabinet, curtain, kitchenrun, boiler, bathware,
+    cleaning, ornament, pipework, scooter, structure, worktop,
   aquarium, digital, fitness, pet, plush, workshop,
 }));
 export const hasGenerator = (name) => GENERATORS.has(name);

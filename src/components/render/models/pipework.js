@@ -50,7 +50,8 @@ function waterMeter(k, [x, y, z], hot, long = 0.11) {
     k.moves(run({ kind: "spin", axis: "z", speed: 2.4 }), [0.01, -0.013, 0.0312], () => { for (let i = 0; i < 3; i++) k.at([0, 0, 0], () => k.box("dark", [0, -0.005, 0], [0.0018, 0.01, 0.0005], 0), { rz: i * 60 }); });
     k.cyl("clearware", [0, 0, 0.0305], 0.033, 0.002, { turn: [90, 0, 0], sides: 48 });
     // Крышка откинута: видны показания.
-    k.at([0, 0.034, 0.033], () => k.moves({ kind: "turn", axis: "x", angle: 112 }, [0, 0, 0], () => k.lathe(hot ? "pipered" : "pipeblue", [0, -0.034, 0], [[0, 0], [0.035, 0], [0.034, 0.003], [0, 0.0035]], { turn: [90, 0, 0], sides: 48 })), { rx: -112 });
+    k.at([0, 0.034, 0.033], () => k.moves({ kind: "turn", axis: "x", angle: 112 }, [0, 0, 0], () => k.lathe(hot ? "pipered" : "pipeblue", [0, -0.034, 0], [[0, 0], [0.035, 0], [0.034, 0.003], [0, 0.0035]], {
+      turn: [90, 0, 0], sides: 48 })), { rx: -112 });
   });
 }
 /** Косой фильтр: корпус и стакан вниз. */
@@ -148,13 +149,16 @@ const KINDS = {
   /** Газовый счётчик: окрашенный кожух с закатанным швом. */
   gasmeter(k, { w, d, h }, p) {
     k.box("uiamber", [w * 0.3, h * 0.24, d * 0.49], [w * 0.16, h * 0.09, 0.0012], 0.0004); k.box("ink", [w * 0.3, h * 0.28, d * 0.49 + 0.0012], [w * 0.09, h * 0.012, 0.0003], 0);
-    for (let i = 0; i < 3; i++) k.box("print", [-w * 0.18, h * (0.2 + i * 0.045), d * 0.49], [w * 0.4, 0.0022, 0.0008], 0);
+    for (let i = 0; i < 3; i++) k.box("print", [-w * 0.18, h * (0.2 + i * 0.045), d * 0.4902], [w * 0.4, 0.0022, 0.0012], 0);
     if (p.valve !== false) valve(k, [-w * 0.29, h * 0.9, 0], 0.0095, "y", "uiamber", "lever");
-    if (p.box) { for (const s of [-1, 1]) k.box("plate", [s * (w / 2 + 0.03), -0.03, 0], [0.004, h + 0.05, d + 0.03], 0.001); k.box("plate", [0, -0.03, -d / 2 - 0.012], [w + 0.06, h + 0.05, 0.004], 0.001); for (const y of [-0.034, h + 0.02]) k.box("plate", [0, y, 0], [w + 0.064, 0.004, d + 0.03], 0.001); k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 - 0.03, -0.03, d / 2 + 0.016], () => { k.box("plate", [w / 2 + 0.03, 0, 0], [w + 0.06, h + 0.05, 0.004], 0.001); for (let i = 0; i < 5; i++) k.box("dark", [w / 2 + 0.03, 0.03 + i * 0.014, 0.0022], [w * 0.5, 0.006, 0.0006], 0); k.cyl("steel", [w + 0.02, h * 0.5, 0.002], 0.009, 0.006, { turn: [90, 0, 0], sides: 24 }); }); }
+    if (p.box) { for (const s of [-1, 1]) k.box("plate", [s * (w / 2 + 0.03), -0.03, 0], [0.004, h + 0.05, d + 0.03], 0.001); k.box("plate", [0, -0.03, -d / 2 - 0.012], [w + 0.06, h + 0.05, 0.004],
+      0.001); for (const y of [-0.034, h + 0.02]) k.box("plate", [0, y, 0], [w + 0.064, 0.004, d + 0.03], 0.001); k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 - 0.03, -0.03, d / 2 + 0.016], () => {
+        k.box("plate", [w / 2 + 0.03, 0, 0], [w + 0.06, h + 0.05, 0.004], 0.001); for (let i = 0; i < 5; i++) k.box("dark", [w / 2 + 0.03, 0.03 + i * 0.014, 0.0022], [w * 0.5, 0.006, 0.0006], 0); k.cyl("steel",
+          [w + 0.02, h * 0.5, 0.002], 0.009, 0.006, { turn: [90, 0, 0], sides: 24 }); }); }
     k.box("main", [0, 0, d * 0.02], [w, h * 0.78, d * 0.94], 0.028, { steps: 6 });
     k.slab("main", [0, h * 0.4, d * 0.02], roundedRect(w + 0.012, d * 0.94 + 0.012, 0.034), 0.008, { r: 0.002 });
     k.box("plate", [0, h * 0.5, d / 2 - 0.004], [w * 0.62, h * 0.17, 0.012], 0.003);
-    digits(k, [0, h * 0.56, d / 2 + 0.0082], w * 0.44);
+    digits(k, [0, h * 0.56, d / 2 + 0.0024], w * 0.44);
     for (const s of [-1, 1]) {
       k.cyl("metal", [s * w * 0.29, h * 0.76, 0], 0.0165, 0.03, { sides: 6 });
       if (p.pipes !== false) k.tube("accent", [[s * w * 0.29, h * 0.8, 0], [s * w * 0.29, h, 0]], 0.0115, { sides: 22 });
@@ -204,6 +208,9 @@ const KINDS = {
     for (const s of [-1, 1]) k.box("plate", [s * (w / 2 - 0.002), 0, 0], [0.004, h, d], 0.001);
     for (const y of [0, h - 0.004]) k.box("plate", [0, y, 0], [w - 0.008, 0.004, d], 0.001);
     const content = () => {
+      // Кронштейны держат обе гребёнки на задней стенке.
+      for (const s of [-1, 1]) k.box("steel", [-w * 0.06 + (s < 0 ? -0.02 : Math.min(0.05, (w * 0.6) / n) * (n - 0.6)), h * 0.3, -d / 2 + 0.012], [0.026, h * 0.4, 0.02], 0.002);
+      for (const y of [0.62, 0.36]) for (const s of [-1, 1]) k.box("steel", [-w * 0.06 + (s < 0 ? -0.02 : Math.min(0.05, (w * 0.6) / n) * (n - 0.6)), h * y - 0.008, -d / 4], [0.016, 0.016, d / 2], 0.002);
       const pitch = Math.min(0.05, (w * 0.6) / n);
       const x0 = -w * 0.06;
       for (const [y, c] of [[0.62, "pipered"], [0.36, "pipeblue"]]) {
@@ -221,6 +228,8 @@ const KINDS = {
         k.cyl("metal", [x0 + pitch * (n + 0.2), h * y + 0.01, 0], 0.008, 0.035, { sides: 18 });
       }
       if (p.pump !== false) {
+        k.pipe("metal", [[-w * 0.34, h * 0.36, 0], [-w * 0.34, h * 0.62, 0]], 0.0125, 0.01); for (const y of [0.36, 0.62]) k.tube("metal", [[-w * 0.34, h * y, 0], [-w * 0.06 - Math.min(0.05, (w * 0.6) / n),
+          h * y, 0]], 0.0125);
         k.cyl("pipered", [-w * 0.34, h * 0.49, 0], 0.045, 0.07, { turn: [90, 0, 0], sides: 40, bevel: 0.006 });
         k.box("dark", [-w * 0.34, h * 0.49 - 0.03, 0.062], [0.075, 0.06, 0.02], 0.004);
       }
@@ -244,7 +253,8 @@ const KINDS = {
         const y = h - 0.05 - (h - 0.06) * ((r + 0.5) / rows) + 0.02;
         for (let i = 0; i < per; i++) {
           const x = -((per - 1) * 0.0175) / 2 + i * 0.0175;
-          if (p.meter && r === 0 && i < 6) { if (i === 0) { k.box("print", [x + 0.0437, y - 0.045, front + 0.012], [0.104, 0.09, 0.022], 0.003); k.box("screen", [x + 0.0437, y - 0.005, front + 0.0235], [0.05, 0.02, 0.001], 0); } continue; }
+          if (p.meter && r === 0 && i < 6) { if (i === 0) { k.box("print", [x + 0.0437, y - 0.045, front + 0.012], [0.104, 0.09, 0.022], 0.003); k.box("screen", [x + 0.0437, y - 0.005, front + 0.0235], [0.05,
+            0.02, 0.001], 0); } continue; }
           const wide = i % 7 === 6 && i + 1 < per;
           k.box("plate", [x, y - 0.04, front + 0.01], [0.0168, 0.08, 0.018], 0.001);
           k.box("plate", [x, y - 0.0225, front + 0.021], [0.0164, 0.045, 0.012], 0.0015);
@@ -265,7 +275,8 @@ const KINDS = {
   /** Электросчётчик на рейку или в корпусе. */
   powermeter(k, { w, d, h }, p) {
     if (p.rail) k.box("steel", [0, h * 0.42, -d / 2 - 0.001], [w * 1.5, 0.035, 0.002], 0.0004);
-    if (p.seal !== false) for (const s of [-1, 1]) { k.curve("steel", [[s * w * 0.4, h * 0.28, d * 0.22], [s * w * 0.42, h * 0.23, d * 0.36], [s * w * 0.39, h * 0.19, d * 0.3]], 0.0005, { sides: 5 }); k.cyl("pipeblue", [s * w * 0.39, h * 0.16, d * 0.3], 0.005, 0.003, { turn: [90, 0, 0], sides: 18 }); }
+    if (p.seal !== false) for (const s of [-1, 1]) { k.curve("steel", [[s * w * 0.4, h * 0.28, d * 0.22], [s * w * 0.42, h * 0.23, d * 0.36], [s * w * 0.39, h * 0.19, d * 0.3]], 0.0005, {
+      sides: 5 }); k.cyl("pipeblue", [s * w * 0.39, h * 0.16, d * 0.3], 0.005, 0.003, { turn: [90, 0, 0], sides: 18 }); }
     for (let i = 0; i < 24; i++) k.box("ink", [w * (-0.3 + i * 0.013), h * 0.385, d * 0.39 + 0.0002], [i % 3 ? 0.0006 : 0.0012, h * 0.045, 0.0003], 0);
     for (let i = 0; i < 3; i++) k.box("dark", [w * 0.22, h * (0.38 + i * 0.022), d * 0.39 + 0.0002], [w * 0.26, 0.0012, 0.0003], 0);
     k.box("plate", [0, 0, -d * 0.14], [w, h, d * 0.72], 0.006);
@@ -297,8 +308,10 @@ const KINDS = {
   grille(k, { w, d, h }, p) {
     if (p.face === "disc") {
       const r = Math.min(w, h) / 2;
-      k.lathe("main", [0, h / 2, -d / 2], [[r * 0.66, 0.002], [r, 0.002], [r, 0.006], [r * 0.8, 0.014], [r * 0.68, 0.012]], { turn: [90, 0, 0], sides: 64 });
-      k.moves(run({ kind: "slide", shift: [0, 0, 0.012] }), [0, h / 2, -d / 2], () => k.lathe("main", [0, 0, 0.004], [[0, 0], [r * 0.4, 0.002], [r * 0.6, 0.012], [r * 0.56, 0.016], [0, 0.017]], { turn: [90, 0, 0], sides: 64 }));
+      k.lathe("main", [0, h / 2, -d / 2], [[r * 0.64, 0.0005], [r, 0.0005], [r, 0.006], [r * 0.8, 0.014], [r * 0.68, 0.012]], { turn: [90, 0, 0], sides: 64 });
+      k.moves(run({ kind: "slide", shift: [0, 0, 0.012] }), [0, h / 2, -d / 2], () => { k.cyl("steel", [0, 0, -0.02], 0.004, 0.03, { turn: [90, 0, 0], sides: 14 }); k.lathe("main", [0, 0, 0.004], [[0, 0],
+        [r * 0.4, 0.002], [r * 0.6, 0.012], [r * 0.56, 0.016], [0, 0.017]], { turn: [90, 0,
+        0], sides: 64 }); });
       return k.cyl("dark", [0, h / 2, -d / 2], r * 0.66, 0.002, { turn: [90, 0, 0], sides: 48 });
     }
     k.box("dark", [0, 0.012, -d / 2 + 0.001], [w - 0.024, h - 0.024, 0.0015], 0);
@@ -314,7 +327,9 @@ const KINDS = {
     const r = Math.min(w, h) / 2;
     k.box("main", [0, 0, -d / 2 + 0.008], [w, h, 0.016], 0.006, { steps: 4 });
     k.cyl("dark", [0, h / 2, -d / 2 + 0.0155], r * 0.72, 0.0012, { turn: [90, 0, 0], sides: 48 });
-    k.moves(run({ kind: "spin", axis: "z", speed: 22 }), [0, h / 2, -d / 2 + 0.019], () => { for (let i = 0; i < 7; i++) k.at([0, 0, 0], () => k.box("plate", [0, r * 0.12, 0], [r * 0.26, r * 0.54, 0.0018], 0.0006, { turn: [0, 26, 0] }), { rz: (i * 360) / 7 }); k.cyl("plate", [0, 0, -0.002], r * 0.17, 0.008, { turn: [90, 0, 0], sides: 28 }); });
+    k.moves(run({ kind: "spin", axis: "z", speed: 22 }), [0, h / 2, -d / 2 + 0.019], () => { for (let i = 0; i < 7; i++) k.at([0, 0, 0], () => k.box("plate", [0, r * 0.12, 0], [r * 0.26, r * 0.54, 0.0018],
+      0.0006, { turn: [0, 26, 0] }), { rz: (i * 360) / 7 }); k.cyl("plate", [0, 0, -0.002], r * 0.17, 0.008, { turn: [90, 0, 0], sides: 28 }); });
+    if (p.face === "flat") for (const x of [-1, 1]) for (const y of [0.12, 0.88]) k.cyl("main", [x * w * 0.38, h * y, -d / 2 + 0.014], 0.005, d - 0.022, { turn: [90, 0, 0], sides: 14 });
     if (p.face === "flat") k.box("main", [0, h * 0.05, d / 2 - 0.006], [w * 0.9, h * 0.9, 0.008], 0.003);
     else {
       k.lathe("main", [0, h / 2, -d / 2 + 0.014], [[r * 0.74, 0], [r * 0.86, 0.002], [r * 0.84, d - 0.02], [r * 0.74, d - 0.018]], { turn: [90, 0, 0], sides: 64 });
@@ -329,14 +344,17 @@ const KINDS = {
     if (p.face === "rect") {
       k.box("main", [0, 0, 0], [w, h, d], 0.002);
       for (const s of [-1, 0, 1]) k.box("main", [s * (w / 2 - 0.012), -0.004, 0], [0.024, h + 0.008, d + 0.008], 0.001);
-    } else if (p.face === "flex") k.tube("steel", Array.from({ length: Math.round(w / 0.006) }, (_, i) => [-w / 2 + i * 0.006, y + 0.02 * Math.sin(i * 0.05), 0]), (t) => r * (0.94 + 0.05 * Math.sin(t * Math.round(w / 0.012) * 6.283)), { sides: 32 });
+    } else if (p.face === "flex") k.tube("steel", Array.from({ length: Math.round(w / 0.006) }, (_, i) => [-w / 2 + i * 0.006, y + 0.02 * Math.sin(i * 0.05), 0]),
+      (t) => r * (0.94 + 0.05 * Math.sin(t * Math.round(w / 0.012) * 6.283)), { sides: 32 });
     else {
       k.tube("main", [[-w / 2, y, 0], [w / 2, y, 0]], r, { sides: 48 });
       const n = Math.round(w / 0.1);
       k.tube("main", Array.from({ length: n * 20 + 1 }, (_, i) => [-w / 2 + (w * i) / (n * 20), y + Math.cos((i / 20) * 6.283) * r, Math.sin((i / 20) * 6.283) * r]), 0.0022, { sides: 6 });
     }
     const every = Math.max(2, Math.round(w / 1.2) + 1);
-    for (let i = 0; i < every; i++) { const x = -w / 2 + 0.1 + ((w - 0.2) * i) / (every - 1); for (const s of [-1, 1]) k.tube("steel", [[x, y, s * (d / 2 + 0.006)], [x, h + 0.18, s * (d / 2 + 0.006)]], 0.003, { sides: 8 }); k.box("steel", [x, -0.008, 0], [0.03, 0.003, d + 0.03], 0.0005); }
+    for (let i = 0; i < every; i++) { const x = -w / 2 + 0.1 + ((w - 0.2) * i) / (every - 1); for (const s of [-1, 1]) k.tube("steel", [[x, y, s * (d / 2 + 0.006)], [x, h + 0.18, s * (d / 2 + 0.006)]], 0.003, {
+      sides: 8 }); k.box("steel", [x, p.face === "flex" ? h * 0.03 : -0.008, 0], [0.03, 0.003, d + 0.03], 0.0005); k.tube("steel", [[x, -0.008, -d / 2 - 0.006], [x, y, -d / 2 - 0.006]], 0.003, {
+        sides: 8 }); k.tube("steel", [[x, -0.008, d / 2 + 0.006], [x, y, d / 2 + 0.006]], 0.003, { sides: 8 }); }
   },
   /** Сифон: бутылочный, трубный или гофра. */
   siphon(k, { w, d, h }, p) {
@@ -355,11 +373,11 @@ const KINDS = {
   /** Магистральный фильтр: колбы с картриджами. */
   filter(k, { w, h }, p) {
     const n = p.n ?? 3;
-    k.box("steel", [0, h * 0.9, -0.05], [w, h * 0.08, 0.004], 0.001);
+    k.box("steel", [0, h * 0.84, -0.066], [w, h * 0.12, 0.004], 0.001); for (let i = 0; i < n; i++) k.box("steel", [-w / 2 + (w * (i + 0.5)) / n, h * 0.85, -0.05], [0.03, h * 0.05, 0.032], 0.002);
     for (let i = 0; i < n; i++) k.at([-w / 2 + (w * (i + 0.5)) / n, 0, 0], () => {
       const r = Math.min(0.06, (w / n) * 0.44);
-      k.lathe(p.face === "steel" ? "steel" : "clearware", [0, 0, 0], [[0, 0], [r * 0.8, 0], [r * 0.92, 0.02], [r, h * 0.72], [r * 1.04, h * 0.74]], { sides: 44 });
-      if (p.face !== "steel") k.cyl("paper", [0, 0.03, 0], r * 0.55, h * 0.66, { sides: 36 });
+      k.lathe(p.face === "steel" ? "steel" : "clearware", [0, 0, 0], [[0, 0], [r * 0.8, 0], [r * 0.92, 0.02], [r, h * 0.72], [r * 1.04, h * 0.74], [0, h * 0.745]], { sides: 44 });
+      if (p.face !== "steel") k.cyl("paper", [0, 0.004, 0], r * 0.55, h * 0.74, { sides: 36 });
       k.lathe(["pipeblue", "dark", "plate"][i % 3], [0, h * 0.73, 0], [[r * 1.06, 0], [r * 1.12, 0.006], [r * 1.12, h * 0.1], [r * 0.7, h * 0.15], [0, h * 0.15]], { sides: 44 });
       k.cyl("metal", [-(w / n) / 2, h * 0.82, 0], 0.011, w / n, { turn: [0, 0, -90], sides: 20 });
     });

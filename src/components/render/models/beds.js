@@ -6,7 +6,8 @@ import { tufts } from "./seating.js";
 import { fill } from "./stuff.js";
 
 /** Подушки и набор под стать изголовью, пока их не выбрали. */
-const DRESS = { soft: ["trio", "plain"], panel: ["pair", "piped"], channels: ["lumbar", "piped"], tiles: ["five", "hotel"], tufted: ["five", "hotel"], wings: ["trio", "hotel"], slats: ["pair", "boho"], cane: ["trio", "boho"],
+const DRESS = { soft: ["trio", "plain"], panel: ["pair", "piped"], channels: ["lumbar", "piped"], tiles: ["five", "hotel"], tufted: ["five", "hotel"], wings: ["trio", "hotel"], slats: ["pair", "boho"],
+  cane: ["trio", "boho"],
   metal: ["bolster", "bolsters"], none: ["pair", "round"] };
 
 const HEADBOARDS = {
@@ -102,7 +103,8 @@ export function bed(k, o, p) {
     if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
     else {
       const [set, style] = DRESS[kind] ?? DRESS.soft;
-      bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, set, style, plaid: p.noplaid ? "none" : p.plaid, cover: p.cover, pillows: p.pillows, lay: p.lay, ...(p.set && { set: p.set }), ...(p.pillowStyle && { style: p.pillowStyle }) });
+      bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, set, style, plaid: p.noplaid ? "none" : p.plaid, cover: p.cover, pillows: p.pillows, lay: p.lay, ...(p.set && { set: p.set }), ...(p.pillowStyle &&
+        { style: p.pillowStyle }) });
     }
   };
   if (!p.lift) {
@@ -177,7 +179,8 @@ function bunkBody(k, { w, d, h }, p) {
     for (const z of [-1, 1]) k.box("legs", [0, y, z * (d / 2 - 0.03)], [w - 0.12, 0.13, 0.025], 0.004, { grain: "x" });
     for (let i = 0; i < 15; i++) k.box("cutwood", [0, y + 0.03, -d / 2 + 0.12 + ((d - 0.24) * i) / 14], [w - 0.09, 0.018, 0.07], 0.002, { grain: "x" });
     const low = y < 0.3;
-    if (!p.bare) bedding(k, w - 0.12, d - 0.12, y + 0.05, { thick: p.mattress ?? 0.14, plaid: "none", pillows: 1, tuck: true, cover: p.cover ?? (low ? "open" : "turn"), set: p.set ?? (low ? "pair" : "none"), style: p.pillowStyle ?? "round" });
+    if (!p.bare) bedding(k, w - 0.12, d - 0.12, y + 0.05, { thick: p.mattress ?? 0.14, plaid: "none", pillows: 1, tuck: true, cover: p.cover ?? (low ? "open" : "turn"), set: p.set ?? (low ? "pair" : "none"),
+      style: p.pillowStyle ?? "round" });
     else k.at([0, y + 0.05, 0], () => mattress(k, { w: w - 0.12, d: d - 0.12, h: p.mattress ?? 0.14 }));
   }
   const solid = p.guard === "solid";
@@ -203,13 +206,19 @@ function bunkBody(k, { w, d, h }, p) {
 export function crib(k, o, p) {
   const { w, d, h } = o;
   if (p.wheels) for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("rubber", [x * (w / 2 - 0.02) - 0.01, 0.0, z * (d / 2 - 0.02)], 0.026, 0.02, { turn: [0, 0, -90], sides: 28 });
-  if (p.bumper) for (const [x, z, a, b] of [[0, -1, w - 0.1, 0.03], [-1, 0, 0.03, d - 0.1], [1, 0, 0.03, d - 0.1]]) k.cushion("accent2", [x * (w / 2 - 0.05), 0.42, z * (d / 2 - 0.05)], [a, 0.2, b], { r: 0.014, puff: z ? [0, 0.01, 0.01] : [0.01, 0.01, 0] });
-  if (p.drawer) k.moves({ kind: "slide", shift: [0, 0, d * 0.6] }, [0, 0.05, 0], () => { k.box("legs", [0, 0, d / 2 - 0.03], [w - 0.09, 0.16, 0.018], 0.003, { grain: "x" }); bin(k, "legs", [0, 0.01, -0.03], [w - 0.11, 0.12, d - 0.12]); k.box("metal", [0, 0.08, d / 2 - 0.012], [0.12, 0.01, 0.018], 0.004); });
+  if (p.bumper) for (const [x, z, a, b] of [[0, -1, w - 0.1, 0.03], [-1, 0, 0.03, d - 0.1], [1, 0, 0.03, d - 0.1]]) k.cushion("accent2", [x * (w / 2 - 0.05), 0.42, z * (d / 2 - 0.05)], [a, 0.2, b], { r: 0.014,
+    puff: z ? [0, 0.01, 0.01] : [0.01, 0.01, 0] });
+  if (p.drawer) k.moves({ kind: "slide", shift: [0, 0, d * 0.6] }, [0, 0.05, 0], () => { k.box("legs", [0, 0, d / 2 - 0.03], [w - 0.09, 0.16, 0.018], 0.003, { grain: "x" }); bin(k, "legs", [0, 0.01, -0.03],
+    [w - 0.11, 0.12, d - 0.12]); k.box("metal", [0, 0.08, d / 2 - 0.012], [0.12, 0.01, 0.018], 0.004); });
   if (p.mobile) {
     k.pipe("legs", [[-w / 2 + 0.03, h - 0.02, -d * 0.2], [-w / 2 + 0.03, h + 0.52, -d * 0.2], [-w * 0.1, h + 0.52, -d * 0.1]], 0.009, 0.12);
-    k.moves(run({ kind: "spin", axis: "y", speed: 0.6 }), [-w * 0.1, h + 0.5, -d * 0.1], () => { for (const a of [0, 90]) k.at([0, 0, 0], () => k.tube("legs", [[-0.16, 0, 0], [0.16, 0, 0]], 0.005), { ry: a }); for (let i = 0; i < 4; i++) k.at([0, 0, 0], () => { k.tube("cord", [[0.155, 0, 0], [0.155, -0.14, 0]], 0.001, { sides: 5 }); if (i % 2) k.ball(["accent", "accent2", "wax", "pipeblue"][i], [0.155, -0.17, 0], [0.034, 0.022, 0.02], { sides: 22 }); else k.plate("wax", [0.155, -0.17, -0.005], Array.from({ length: 10 }, (_, q) => { const r = q % 2 ? 0.014 : 0.032; return [Math.sin(q * 0.6283) * r, Math.cos(q * 0.6283) * r]; }), 0.01, { r: 0.003 }); }, { ry: i * 90 }); });
+    k.moves(run({ kind: "spin", axis: "y", speed: 0.6 }), [-w * 0.1, h + 0.5, -d * 0.1], () => { for (const a of [0, 90]) k.at([0, 0, 0], () => k.tube("legs", [[-0.16, 0, 0], [0.16, 0, 0]], 0.005), {
+      ry: a }); for (let i = 0; i < 4; i++) k.at([0, 0, 0], () => { k.tube("cord", [[0.155, 0, 0], [0.155, -0.14, 0]], 0.001, { sides: 5 }); if (i % 2) k.ball(["accent", "accent2", "wax", "pipeblue"][i], [0.155,
+        -0.17, 0], [0.034, 0.022, 0.02], { sides: 22 }); else k.plate("wax", [0.155, -0.17, -0.005], Array.from({ length: 10 }, (_, q) => { const r = q % 2 ? 0.014 : 0.032; return [Math.sin(q * 0.6283) * r,
+          Math.cos(q * 0.6283) * r]; }), 0.01, { r: 0.003 }); }, { ry: i * 90 }); });
   }
-  if (p.canopy) k.sheet("tulle", [-w * 0.42, h + 0.7, 0], (u, v) => { const a = (v - 0.5) * 2.6; const q = 0.05 + u ** 0.8 * 0.5; return [Math.cos(a) * q * 0.3 - 0.02 + 0.012 * Math.sin(v * 60) * u, -u * (h + 0.35), Math.sin(a) * q * (d * 1.05)]; }, 20, 90, [1.4, 1.6]);
+  if (p.canopy) k.sheet("tulle", [-w * 0.42, h + 0.7, 0], (u, v) => { const a = (v - 0.5) * 2.6; const q = 0.05 + u ** 0.8 * 0.5; return [Math.cos(a) * q * 0.3 - 0.02 + 0.012 * Math.sin(v * 60) * u,
+    -u * (h + 0.35), Math.sin(a) * q * (d * 1.05)]; }, 20, 90, [1.4, 1.6]);
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.02), 0, z * (d / 2 - 0.02)], [0.04, h, 0.04], 0.008, { steps: 3, grain: "y" });
     for (const y of [0.24, h - 0.045]) k.box("legs", [x * (w / 2 - 0.02), y, 0], [0.022, 0.045, d - 0.08], 0.008, { steps: 3, grain: "z" });
@@ -232,7 +241,8 @@ export function crib(k, o, p) {
 /** Диван-кушетка с одеялом, низкая тахта. */
 export function daybed(k, o, p) {
   const { w, d, h } = o;
-  if (p.throwOver) k.sheet("accent", [w * 0.2, 0.488, d * 0.06], (u, v) => { const z = (u - 0.4) * d * 1.05; const over = Math.max(0, z - d * 0.42); return [(v - 0.5) * w * 0.26 + 0.006 * Math.sin(u * 9), 0.006 * Math.sin(v * 16) - over * 0.9, Math.min(z, d * 0.42 + over * 0.12)]; }, 36, 20, [d, 0.6]);
+  if (p.throwOver) k.sheet("accent", [w * 0.2, 0.488, d * 0.06], (u, v) => { const z = (u - 0.4) * d * 1.05; const over = Math.max(0, z - d * 0.42); return [(v - 0.5) * w * 0.26 + 0.006 * Math.sin(u * 9),
+    0.006 * Math.sin(v * 16) - over * 0.9, Math.min(z, d * 0.42 + over * 0.12)]; }, 36, 20, [d, 0.6]);
   if (p.rail !== false) for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.012), 0.27, 0], [0.024, 0.2, d * 0.92], 0.006, { grain: "z" });
   k.box("legs", [0, 0.2, 0], [w, 0.07, d], 0.006, { grain: "x" });
   k.legs(
@@ -260,7 +270,8 @@ export function daybed(k, o, p) {
 }
 
 export function changing(k, o, p) {
-  if (p.basket) { k.at([-o.w * 0.3, 0.878, -o.d * 0.3], () => bin(k, "cane", [0, 0, 0], [0.24, 0.1, 0.16], 0.006)); for (let i = 0; i < 3; i++) k.lathe(["pipeblue", "paper", "bloom"][i], [-o.w * 0.3 + (i - 1) * 0.07, 0.885, -o.d * 0.3], [[0, 0], [0.026, 0], [0.026, 0.12], [0.01, 0.14], [0.01, 0.16], [0, 0.16]], { sides: 24 }); }
+  if (p.basket) { k.at([-o.w * 0.3, 0.878, -o.d * 0.3], () => bin(k, "cane", [0, 0, 0], [0.24, 0.1, 0.16], 0.006)); for (let i = 0; i < 3; i++) k.lathe(["pipeblue", "paper", "bloom"][i],
+    [-o.w * 0.3 + (i - 1) * 0.07, 0.885, -o.d * 0.3], [[0, 0], [0.026, 0], [0.026, 0.12], [0.01, 0.14], [0.01, 0.16], [0, 0.16]], { sides: 24 }); }
   if (p.wheels) for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("rubber", [x * (o.w / 2 - 0.02) - 0.01, 0, z * (o.d / 2 - 0.04)], 0.03, 0.02, { turn: [0, 0, -90], sides: 28 });
   if (p.lamp) { k.ball("glow", [o.w * 0.38, o.h + 0.07, -o.d * 0.36], [0.06, 0.07, 0.06], { sides: 32 }); k.light([o.w * 0.38, o.h + 0.1, -o.d * 0.3], { power: 80, kelvin: 2400 }); }
   k.box("main", [0, 0.86, 0], [o.w, 0.018, o.d], 0.002);

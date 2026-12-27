@@ -7,11 +7,15 @@ const Z = { turn: [90, 0, 0] };
 function wheel(k, x, r, wide, p, front) {
   const rim = r * (p.tyre === "solid" ? 0.8 : 0.66);
   k.moves(run({ kind: "spin", axis: "z", speed: -7 }), [x, r, 0], () => {
-    k.lathe("rubber", [0, 0, -wide / 2], [[rim, wide * 0.1], [r * 0.86, 0], [r * 0.96, wide * 0.14], [r, wide * 0.38], [r, wide * 0.62], [r * 0.96, wide * 0.86], [r * 0.86, wide], [rim, wide * 0.9]], { ...Z, sides: 72 });
+    k.lathe("rubber", [0, 0, -wide / 2], [[rim, wide * 0.1], [r * 0.86, 0], [r * 0.96, wide * 0.14], [r, wide * 0.38], [r, wide * 0.62], [r * 0.96, wide * 0.86], [r * 0.86, wide], [rim, wide * 0.9], [rim,
+      wide * 0.1]], { ...Z,
+      sides: 72 });
     const lugs = p.tyre === "knobby" ? 30 : p.tyre === "solid" ? 0 : 44;
-    for (let i = 0; i < lugs; i++) for (const s of [-1, 1]) k.at([0, 0, s * wide * (i % 2 ? 0.16 : 0.27)], () => k.box("rubber", [0, r * 0.988, 0], [r * (p.tyre === "knobby" ? 0.12 : 0.05), r * (p.tyre === "knobby" ? 0.06 : 0.02), wide * 0.24], 0.001), { rz: (i * 360) / lugs });
+    for (let i = 0; i < lugs; i++) for (const s of [-1, 1]) k.at([0, 0, s * wide * (i % 2 ? 0.16 : 0.27)], () => k.box("rubber", [0, r * (p.tyre === "knobby" ? 0.94 : 0.98), 0], [r * (p.tyre === "knobby" ? 0.12 : 0.05),
+      r * (p.tyre === "knobby" ? 0.06 : 0.02), wide * 0.24], 0.001), { rz: (i * 360) / lugs });
     if (p.tyre === "solid") for (let i = 0; i < 20; i++) k.at([0, 0, 0], () => k.cyl("dark", [0, r * 0.89, -wide * 0.505], r * 0.035, wide * 1.01, { ...Z, sides: 12 }), { rz: i * 18 });
-    k.lathe("metal", [0, 0, -wide * 0.4], [[rim * 0.86, wide * 0.1], [rim, 0], [rim * 1.02, wide * 0.1], [rim * 1.02, wide * 0.7], [rim, wide * 0.8], [rim * 0.86, wide * 0.7]], { ...Z, sides: 56 });
+    k.lathe("metal", [0, 0, -wide * 0.4], [[rim * 0.86, wide * 0.1], [rim, 0], [rim * 1.02, wide * 0.1], [rim * 1.02, wide * 0.7], [rim, wide * 0.8], [rim * 0.86, wide * 0.7], [rim * 0.86, wide * 0.1]], { ...Z,
+      sides: 56 });
     // Мотор-колесо — глухой диск, второе — на спицах.
     if ((p.drive === "both") || (p.drive === "front" ? front : !front)) {
       k.lathe("steel", [0, 0, -wide * 0.36], [[0, 0], [rim * 0.4, 0], [rim * 0.86, wide * 0.12], [rim * 0.86, wide * 0.6], [rim * 0.4, wide * 0.72], [0, wide * 0.72]], { ...Z, sides: 48 });
@@ -22,10 +26,12 @@ function wheel(k, x, r, wide, p, front) {
     }
   });
   if (p.brake !== "none") {
-    k.lathe("steel", [x, r, wide * 0.56], [[rim * 0.36, 0], [rim * 0.7, 0], [rim * 0.7, 0.0018], [rim * 0.36, 0.0018]], { ...Z, sides: 48 });
+    k.lathe("steel", [x, r, wide * 0.56], [[0.004, 0], [rim * 0.7, 0], [rim * 0.7, 0.0018], [0.004, 0.0018]], { ...Z, sides: 48 });
     k.box("accent", [x - rim * 0.66, r + rim * 0.1, wide * 0.6], [rim * 0.34, rim * 0.5, 0.018], 0.003);
   }
-  for (const s of [-1, 1]) k.cyl("steel", [x, r, s * wide * 0.78 - 0.005], 0.0075, 0.01, { ...Z, sides: 6 });
+  k.cyl("steel", [x, r, -wide * 0.9], 0.0062, wide * 1.8, { ...Z, sides: 20 });
+  for (const s of [-1, 1]) k.cyl("steel", [x, r, s * wide * 0.38 - 0.006], 0.016, 0.012, { ...Z, sides: 28 });
+  for (const s of [-1, 1]) k.cyl("steel", [x, r, s * wide * 0.92 - 0.005], 0.0085, 0.01, { ...Z, sides: 6 });
 }
 /** Крыло колеса дугой. */
 function guard(k, x, r, wide, from, to) {
@@ -57,13 +63,15 @@ export function scooter(k, { w, d, h }, p) {
   wheel(k, xb, r, wide, p, false);
   if (!p.three) wheel(k, xf, r, wide, p, true);
   else for (const s of [-1, 1]) k.at([0, 0, s * d * 0.24], () => wheel(k, xf, r, wide, { ...p, drive: "rear", brake: "none" }, true));
-  if (p.three) k.cyl("metal", [xf, r, -d * 0.24], 0.012, d * 0.48, { ...Z, sides: 20 });
+  if (p.three) { k.cyl("metal", [xf, r, -d * 0.24], 0.012, d * 0.48, { ...Z, sides: 20 }); k.tube("main", [[xf - r * 0.42, r * 2 + 0.05, 0], [xf, r, 0]], 0.019, { sides: 24 }); k.tube("main", [[xf, r, 0],
+    [xf - r * 1.6, r * 0.62 + 0.02, 0]], 0.017, { sides: 24 }); }
   // Дека: корпус с батареей, резиновое покрытие с рифлением, подсветка по борту, подножка.
   k.at([(d0 + d1) / 2, deckY, 0], () => {
     k.box("main", [0, 0, 0], [long, thick, deckW], Math.min(0.014, thick * 0.3), { steps: 4 });
     k.slab("dark", [0, thick, 0], roundedRect(long * 0.95, deckW * 0.9, 0.02), 0.0035, { r: 0.0012 });
     const ribs = Math.round((long * 0.88) / 0.014);
-    if (p.grip === "dots") for (let i = 0; i < ribs; i++) for (let j = 0; j < 7; j++) k.cyl("rubber", [(-0.44 + (0.88 * i) / (ribs - 1)) * long, thick + 0.0032, (j / 6 - 0.5) * deckW * 0.72], 0.0026, 0.0014, { sides: 8 });
+    if (p.grip === "dots") for (let i = 0; i < ribs; i++) for (let j = 0; j < 7; j++) k.cyl("rubber", [(-0.44 + (0.88 * i) / (ribs - 1)) * long, thick + 0.0032, (j / 6 - 0.5) * deckW * 0.72], 0.0026, 0.0014, {
+      sides: 8 });
     else for (let i = 0; i < 9; i++) k.box("rubber", [0, thick + 0.0032, (i / 8 - 0.5) * deckW * 0.74], [long * 0.88, 0.0015, 0.004], 0.0005);
     if (p.glow) for (const s of [-1, 1]) k.box("glowblue", [0, 0.004, s * (deckW / 2 + 0.0006)], [long * 0.8, 0.006, 0.0022], 0.0005);
     for (const s of [-1, 1]) k.box("steel", [0, thick * 0.42, s * (deckW / 2 + 0.0002)], [long * 0.7, 0.003, 0.002], 0.0005);
@@ -71,9 +79,13 @@ export function scooter(k, { w, d, h }, p) {
   });
   k.moves({ kind: "turn", axis: "z", angle: 78 }, [d0 + long * 0.42, deckY + 0.008, deckW * 0.42], () => k.tube("steel", [[0, 0, 0], [0.012, -deckY + 0.002, 0.05]], 0.0055, { sides: 14 }));
   // Задний узел: перья к оси, крыло-тормоз, красный фонарь, номер.
-  for (const s of [-1, 1]) k.pipe("main", [[d0 + 0.02, deckY + thick * 0.5, s * deckW * 0.36], [d0 - r * 0.35, deckY + thick * 0.5, s * wide * 0.95], [xb, r, s * wide * 0.78]], p.dual ? 0.013 : 0.0095, 0.02, { sides: 18 });
+  for (const s of [-1, 1]) k.pipe("main", [[d0 + 0.02, deckY + thick * 0.5, s * deckW * 0.36], [d0 - r * 0.35, deckY + thick * 0.5, s * wide * 0.95], [xb, r, s * wide * 0.78]], p.dual ? 0.013 : 0.0095, 0.02, {
+    sides: 18 });
   guard(k, xb, r, wide, 32, 168);
-  k.box("glowred", [xb - r * 0.98, r * 1.42, 0], [0.007, 0.018, wide * 0.8], 0.002);
+  // Крыло держат кронштейн от деки и две тяги к оси.
+  k.pipe("dark", [[d0 + 0.015, deckY + thick * 0.8, 0], [xb + r * 1.02, r * 1.45, 0], [xb + (r + 0.012) * 0.82, r + (r + 0.012) * 0.57, 0]], 0.006, 0.01, { sides: 12 });
+  for (const s of [-1, 1]) k.tube("steel", [[xb, r, s * wide * 0.8], [xb - (r + 0.009) * 0.94, r + (r + 0.009) * 0.34, s * wide * 0.62]], 0.0024, { sides: 10 });
+  k.box("glowred", [xb - (r + 0.014) * 0.91, r + (r + 0.014) * 0.41 - 0.009, 0], [0.01, 0.018, wide * 0.8], 0.002);
   if (p.dual || p.spring) for (const s of p.dual ? [-1, 1] : [1]) spring(k, [xb + r * 0.2, r * 1.15, s * wide * 0.95], [d0 + 0.03, deckY + thick + 0.055, s * wide * 0.95], 0.017);
   // Шея и стойка руля. Складывается у основания: стойка ложится на деку и цепляется за крыло.
   const [nx, ny] = [d1 + 0.03, deckY + thick + 0.02];
@@ -92,7 +104,7 @@ export function scooter(k, { w, d, h }, p) {
   const down = (Math.asin(Math.min(1, (by - r * 2 - 0.05) / reach)) * 180) / Math.PI;
   const folded = 90 + (Math.atan2(lean, top) * 180) / Math.PI + down;
   const stem = () => {
-    k.tube("main", [[0, 0, 0], [lean, top - 0.02, 0]], p.dual ? 0.026 : p.kids ? 0.015 : 0.0205, { sides: 32 });
+    k.tube("main", [[0, 0, 0], [lean, top - 0.004, 0]], p.dual ? 0.026 : p.kids ? 0.015 : 0.0205, { sides: 32 });
     k.box("accent", [-0.004, 0.012, 0.024], [0.018, 0.075, 0.012], 0.004);
     const y = top;
     const half = d / 2;
@@ -101,7 +113,8 @@ export function scooter(k, { w, d, h }, p) {
       k.cyl("rubber", [lean, y, s > 0 ? half - 0.115 : -half], 0.0158, 0.115, { ...Z, sides: 28 });
       for (let i = 0; i < 9; i++) k.tube("rubber", ellipse(0.0162, 0.0162, 24).map(([a, b]) => [lean + a, y + b, s * (half - 0.012 - i * 0.0115)]), 0.0011, { closed: true, sides: 6 });
       k.pipe("metal", [[lean + 0.012, y - 0.006, s * (half - 0.135)], [lean + 0.045, y - 0.012, s * (half - 0.12)], [lean + 0.05, y - 0.024, s * (half - 0.03)]], 0.0042, 0.012, { sides: 12 });
-      if (p.mirrors) { k.pipe("dark", [[lean, y, s * half * 0.8], [lean + 0.01, y + 0.11, s * half * 0.92]], 0.0035, 0.01); k.at([lean + 0.01, y + 0.125, s * half * 0.95], () => k.slab("mirror", [0, 0, 0], roundedRect(0.055, 0.1, 0.02), 0.004, { r: 0.001 }), { rz: 90 }); }
+      if (p.mirrors) { k.pipe("dark", [[lean, y, s * half * 0.8], [lean + 0.01, y + 0.11, s * half * 0.92]], 0.0035, 0.01); k.at([lean + 0.01, y + 0.125, s * half * 0.95], () => k.slab("mirror", [0, 0, 0],
+        roundedRect(0.055, 0.1, 0.02), 0.004, { r: 0.001 }), { rz: 90 }); }
     }
     // Экран, курок, звонок, фара и трос тормоза.
     k.at([lean, y + 0.014, 0], () => {
@@ -114,7 +127,10 @@ export function scooter(k, { w, d, h }, p) {
     k.cyl("glow", [lean * 0.85 + 0.0475, top * 0.86, 0], 0.0195, 0.002, { turn: [0, 0, -90], sides: 32 });
     k.curve("cord", [[lean + 0.03, y - 0.012, half * 0.5], [lean + 0.09, y - 0.08, half * 0.22], [lean + 0.05, y - 0.22, 0.012], [0.026, 0.12, 0.022]], 0.0024, { sides: 8 });
     if (p.bag) k.box("fabric", [lean * 0.55 + 0.075, top * 0.42, 0], [0.11, 0.24, 0.15], 0.03, { steps: 5 });
-    if (p.basket) { const q = roundedRect(0.24, 0.3, 0.04); for (const [t, s] of [[0, 0.82], [0.5, 0.92], [1, 1]]) k.tube("metal", q.map(([a, b]) => [0.17 + lean * 0.7 + a * s, top * 0.62 + t * 0.17, b * s]), 0.003, { closed: true, sides: 8 }); q.forEach(([a, b], i) => i % 3 === 0 && k.tube("metal", [[0.17 + lean * 0.7 + a * 0.82, top * 0.62, b * 0.82], [0.17 + lean * 0.7 + a, top * 0.62 + 0.17, b]], 0.0018, { sides: 6 })); }
+    if (p.basket) for (const t of [0.09, 0.165]) k.tube("metal", [[lean * 0.7, top * 0.62 + t, 0], [0.06 + lean * 0.7, top * 0.62 + t, 0]], 0.006, { sides: 12 });
+    if (p.basket) { const q = roundedRect(0.24, 0.3, 0.04); for (const [t, s] of [[0, 0.82], [0.5, 0.92], [1, 1]]) k.tube("metal", q.map(([a, b]) => [0.17 + lean * 0.7 + a * s, top * 0.62 + t * 0.17, b * s]),
+      0.003, { closed: true, sides: 8 }); q.forEach(([a, b], i) => i % 3 === 0 && k.tube("metal", [[0.17 + lean * 0.7 + a * 0.82, top * 0.62, b * 0.82], [0.17 + lean * 0.7 + a, top * 0.62 + 0.17, b]], 0.0018, {
+        sides: 6 })); }
   };
   if (p.folded) k.at([bx, by, 0], stem, { rz: folded });
   else k.moves({ kind: "turn", axis: "z", angle: folded }, [bx, by, 0], stem);
@@ -123,6 +139,7 @@ export function scooter(k, { w, d, h }, p) {
     k.tube("metal", [[sx, deckY + thick, 0], [sx - 0.03, deckY + thick + 0.42, 0]], 0.0155, { sides: 24 });
     k.cyl("accent", [sx - 0.012, deckY + thick + 0.18, 0], 0.021, 0.03, { sides: 24 });
     for (const s of [-1, 1]) spring(k, [sx - 0.05, deckY + thick + 0.4, s * 0.045], [sx - 0.055, deckY + thick + 0.48, s * 0.05], 0.013);
+    k.box("steel", [sx - 0.04, deckY + thick + 0.394, 0], [0.07, 0.012, 0.13], 0.003); k.box("steel", [sx - 0.05, deckY + thick + 0.474, 0], [0.12, 0.012, 0.14], 0.003);
     k.cushion("leather", [sx - 0.04, deckY + thick + 0.48, 0], [0.28, 0.07, 0.2], { r: 0.03, puff: [0.02, 0.012, 0.02] });
   }
 }

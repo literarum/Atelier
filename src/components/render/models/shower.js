@@ -165,7 +165,8 @@ export function drainlinear(k, o, p) {
     k.box("metal", [0, 0.0004, 0], [o.w - 0.022, 0.0014, o.d - 0.018], 0.0004);
     const n = Math.round(o.w / 0.03);
     if (pattern === "tile") { k.box("ceramic", [0, 0.0016, 0], [o.w - 0.03, 0.0016, o.d - 0.026], 0.0003); }
-    if (pattern === "holes") for (let i = 0; i < Math.round(o.w / 0.012); i++) for (const z of [-1, 0, 1]) k.cyl("dark", [-o.w / 2 + 0.018 + ((o.w - 0.036) * i) / (Math.round(o.w / 0.012) - 1), 0.0017, z * o.d * 0.2], 0.0028, 0.0003, { sides: 10 });
+    if (pattern === "holes") for (let i = 0; i < Math.round(o.w / 0.012); i++) for (const z of [-1, 0, 1]) k.cyl("dark", [-o.w / 2 + 0.018 + ((o.w - 0.036) * i) / (Math.round(o.w / 0.012) - 1), 0.0017,
+      z * o.d * 0.2], 0.0028, 0.0003, { sides: 10 });
     if (pattern === "waves") for (let i = 0; i < n; i++) k.at([-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], () => k.box("dark", [0, 0, 0], [0.006, 0.0003, o.d - 0.03], 0), { ry: i % 2 ? 24 : -24 });
     if (pattern === "slots") for (let i = 0; i < n; i++) k.box("dark", [-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], [0.012, 0.0003, o.d - 0.034], 0);
   });

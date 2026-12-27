@@ -229,8 +229,10 @@ export function nesting(k, o, p) {
 }
 
 export function cornerdesk(k, o, p) {
-  if (p.riser) { k.box("main", [-o.w * 0.1, o.h + 0.12, -o.d / 2 + 0.12], [o.w * 0.6, 0.018, 0.22], 0.002, { grain: "x" }); for (const x of [-0.38, 0.18]) k.box("main", [x * o.w, o.h, -o.d / 2 + 0.12], [0.018, 0.12, 0.2], 0.002); }
-  if (p.tray) { k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + 0.08], [o.w * 0.5, 0.004, 0.11], 0.001); for (const z of [0.026, 0.134]) k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + z], [o.w * 0.5, 0.06, 0.003], 0.001); k.curve("cord", [[-o.w * 0.12, o.h - 0.11, -o.d / 2 + 0.08], [o.w * 0.1, o.h - 0.1, -o.d / 2 + 0.1], [o.w * 0.32, o.h - 0.11, -o.d / 2 + 0.07]], 0.005); }
+  if (p.riser) { k.box("main", [-o.w * 0.1, o.h + 0.12, -o.d / 2 + 0.12], [o.w * 0.6, 0.018, 0.22], 0.002, { grain: "x" }); for (const x of [-0.38, 0.18]) k.box("main", [x * o.w, o.h, -o.d / 2 + 0.12], [0.018,
+    0.12, 0.2], 0.002); }
+  if (p.tray) { k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + 0.08], [o.w * 0.5, 0.004, 0.11], 0.001); for (const z of [0.026, 0.134]) k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + z], [o.w * 0.5, 0.06,
+    0.003], 0.001); k.curve("cord", [[-o.w * 0.12, o.h - 0.11, -o.d / 2 + 0.08], [o.w * 0.1, o.h - 0.1, -o.d / 2 + 0.1], [o.w * 0.32, o.h - 0.11, -o.d / 2 + 0.07]], 0.005); }
   if (p.port) k.cyl("dark", [-o.w / 2 + 0.12, o.h - 0.001, -o.d / 2 + 0.12], 0.03, 0.003, { sides: 40 });
   const t = 0.025;
   const deep = Math.min(0.6, o.d * 0.45);
@@ -243,8 +245,10 @@ export function cornerdesk(k, o, p) {
     [-o.w / 2 + 0.04, o.d / 2 - 0.04],
     [-o.w / 2 + deep - 0.04, o.d / 2 - 0.04],
   ];
-  for (const [x, z] of corners) if (p.legs === "round") { k.cyl("legs", [x, 0.02, z], 0.024, o.h - t - 0.02, { sides: 32 }); k.cyl("dark", [x, 0, z], 0.018, 0.022, { sides: 24 }); } else k.box("legs", [x, 0, z], [0.04, o.h - t, 0.04], 0.002);
-  if (p.legs === "frame") for (const [a, b] of [[0, 3], [1, 2]]) k.box("legs", [(corners[a][0] + corners[b][0]) / 2, 0.02, (corners[a][1] + corners[b][1]) / 2], [0.03, 0.03, Math.abs(corners[a][1] - corners[b][1])], 0.002);
+  for (const [x, z] of corners) if (p.legs === "round") { k.cyl("legs", [x, 0.02, z], 0.024, o.h - t - 0.02, { sides: 32 }); k.cyl("dark", [x, 0, z], 0.018, 0.022, { sides: 24 }); } else k.box("legs", [x, 0, z],
+    [0.04, o.h - t, 0.04], 0.002);
+  if (p.legs === "frame") for (const [a, b] of [[0, 3], [1, 2]]) k.box("legs", [(corners[a][0] + corners[b][0]) / 2, 0.02, (corners[a][1] + corners[b][1]) / 2], [0.03, 0.03,
+    Math.abs(corners[a][1] - corners[b][1])], 0.002);
   if (p.shelf !== false) k.box("main", [0, o.h * 0.14, -o.d / 2 + deep / 2], [o.w - 0.12, 0.018, deep - 0.1], 0.001);
 }
 

@@ -4,7 +4,8 @@ import { count, of, off, on, pick } from "./option-kit.js";
 const GRIP = [["round", "Скоба"], ["flat", "Плоская рейка"], ["edge", "Врезная сверху"]];
 
 export const TECH = {
-  kettle: [["spout", "Носик", [["short", "Короткий"], ["goose", "Гусиная шея"]]], ["body", "Колба", [["solid", "Глухая"], ["glass", "Стеклянная"]]], on("gauge", "Окошко уровня"), off("display", "Температура на подставке"), on("cord", "Шнур")],
+  kettle: [["spout", "Носик", [["short", "Короткий"], ["goose", "Гусиная шея"]]], ["body", "Колба", [["solid", "Глухая"], ["glass", "Стеклянная"]]], on("gauge", "Окошко уровня"),
+    off("display", "Температура на подставке"), on("cord", "Шнур")],
   coffeemaker: [on("steam", "Паровая трубка"), off("portafilter", "Холдер с ручкой"), off("milk", "Кувшин для молока"), off("cups", "Чашки на крышке")],
   toaster: [["n", "Ломтиков", [[0, "Пустой"], [2, "2"], [4, "4"]]], off("rack", "Решётка для булочек"), on("cord", "Шнур")],
   mixer: [["tool", "Насадка", [["whisk", "Венчик"], ["hook", "Крюк для теста"], ["paddle", "Лопатка"]]], on("handle", "Ручка на чаше")],
@@ -13,7 +14,8 @@ export const TECH = {
   oven: [["control", "Управление", [["knobs", "Ручки"], ["touch", "Сенсор"]]], ["grip", "Ручка дверцы", GRIP], ["food", "Внутри", [["none", "Пусто"], ["pie", "Пирог"], ["chicken", "Курица"]]]],
   cooker: [["control", "Управление духовкой", [["knobs", "Ручки"], ["touch", "Сенсор"]]], ["grip", "Ручка дверцы", GRIP], ["food", "В духовке", [["none", "Пусто"], ["pie", "Пирог"], ["chicken", "Курица"]]]],
   microwave: [["control", "Управление", [["knobs", "Две ручки"], ["keys", "Кнопки"]]], ["top", "Сверху", [["none", "Ничего"], ["towel", "Салфетка"]]]],
-  dishwasher: [["panel", "Панель", [["front", "На дверце"], ["hidden", "Спрятана в торце"]]], ["grip", "Ручка", [["round", "Скоба"], ["flat", "Плоская рейка"], ["recess", "Ниша в дверце"], ["none", "Без ручки"]]], off("beam", "Луч на пол")],
+  dishwasher: [["panel", "Панель", [["front", "На дверце"], ["hidden", "Спрятана в торце"]]], ["grip", "Ручка", [["round", "Скоба"], ["flat", "Плоская рейка"], ["recess", "Ниша в дверце"],
+    ["none", "Без ручки"]]], off("beam", "Луч на пол")],
   winecooler: [["n", "Полок", { min: 2, max: 16, step: 1 }], ["light", "Подсветка", [["cold", "Голубая"], ["warm", "Тёплая"], ["red", "Красная"]]], on("display", "Табло температуры"), off("empty", "Без бутылок")],
   gadget: [
     pick("fill", "В чаше", [["none", "Пусто"], ["berry", "Ягодный смузи"], ["green", "Зелёный смузи"], ["milk", "Молочный коктейль"]], "blender"), on("handle", "Ручка", "blender"),
@@ -51,13 +53,17 @@ export const TECH = {
     off("valance", "Оборка", "parasol"), of(count(1, 7, "Полок"), "greenhouse"), on("planting", "Рассада", "greenhouse"), of(count(2, 8, "Ярусов"), "tower"),
     pick("planting", "Что растёт", [["berries", "Клубника"], ["herbs", "Зелень"], ["flowers", "Цветы"]], "tower"), off("lock", "Замок", "thermobox"), off("seat", "Мягкое сиденье", "thermobox"),
     off("rest", "Упор под колесо", "bikehook"), off("pair", "Второй крюк", "bikehook"), of(count(1, 8, "Лыж"), "skis"), on("poles", "Палки", "skis"),
-    ["pile", "Высота ворса", { min: 0.008, max: 0.05, step: 0.002, unit: "мм" }, ["astroturf"]], off("flowers", "Ромашки", "astroturf"), pick("lay", "Укладка", [["parquet", "Шахматная"], ["lines", "В одну линию"]], "decking"),
-    of(count(3, 8, "Реек в плитке"), "decking"), of(count(6, 90, "Ламелей"), "privacy"), off("ivy", "Плющ", "privacy"), pick("valance", "Волан", [["straight", "Прямой"], ["wave", "Волной"], ["none", "Без волана"]], "awning"), off("stripes", "Полосы", "awning"),
-    on("rim", "Бортик", "birdfeeder"), off("bird", "Синица", "birdfeeder"), on("rose", "Рассеиватель", "watering"), off("band", "Цветная полоса", "watering"), off("bottles", "Бутылки", "ashbar"), on("glasses", "Стаканы", "ashbar"),
+    ["pile", "Высота ворса", { min: 0.008, max: 0.05, step: 0.002, unit: "мм" }, ["astroturf"]], off("flowers", "Ромашки", "astroturf"), pick("lay", "Укладка", [["parquet", "Шахматная"],
+      ["lines", "В одну линию"]], "decking"),
+    of(count(3, 8, "Реек в плитке"), "decking"), of(count(6, 90, "Ламелей"), "privacy"), off("ivy", "Плющ", "privacy"), pick("valance", "Волан", [["straight", "Прямой"], ["wave", "Волной"],
+      ["none", "Без волана"]], "awning"), off("stripes", "Полосы", "awning"),
+    on("rim", "Бортик", "birdfeeder"), off("bird", "Синица", "birdfeeder"), on("rose", "Рассеиватель", "watering"), off("band", "Цветная полоса", "watering"), off("bottles", "Бутылки", "ashbar"),
+      on("glasses", "Стаканы", "ashbar"),
     pick("planting", "Что растёт", [["flowers", "Цветы"], ["herbs", "Зелень"], ["trailing", "Ампельные"], ["none", "Только земля"]], "railbox"),
   ],
   toy: [
-    off("lights", "Огоньки", "teepee"), off("flags", "Флажки", "teepee"), off("extra", "Крыша и башня", "blocks"), on("marks", "Буквы", "blocks"), on("saddle", "Седло и стремена", "horse"), off("back", "Спинка", "horse"),
+    off("lights", "Огоньки", "teepee"), off("flags", "Флажки", "teepee"), off("extra", "Крыша и башня", "blocks"), on("marks", "Буквы", "blocks"), on("saddle", "Седло и стремена", "horse"),
+      off("back", "Спинка", "horse"),
     off("scarf", "Шарф", "bear"), off("bow", "Бант", "bear"), on("art", "Рисунок", "easel"), on("cups", "Стаканы с краской", "easel"), off("hoop", "Баскетбольное кольцо", "slide"), off("swing", "Качели сбоку", "slide"),
   ],
   daybed: [["n", "Подушек спинки", { min: 1, max: 6, step: 1 }], on("rail", "Бортики"), off("throwOver", "Плед")],
@@ -68,5 +74,6 @@ export const TECH = {
   bidet: [off("lid", "Крышка"), off("tall", "Высокий смеситель"), off("towel", "Полотенце сбоку")],
   shoerack: [["n", "Полок", { min: 1, max: 9, step: 1 }], off("seat", "Мягкое сиденье"), off("empty", "Без обуви")],
   umbrella: [["n", "Зонтов", { min: 0, max: 4, step: 1 }], off("holes", "Перфорация")],
-  cornerdesk: [["legs", "Опоры", [["square", "Квадратные"], ["round", "Круглые"], ["frame", "Рамы"]]], on("shelf", "Нижняя полка"), off("riser", "Полка под мониторы"), off("tray", "Лоток для проводов"), off("port", "Кабельный ввод")],
+  cornerdesk: [["legs", "Опоры", [["square", "Квадратные"], ["round", "Круглые"], ["frame", "Рамы"]]], on("shelf", "Нижняя полка"), off("riser", "Полка под мониторы"), off("tray", "Лоток для проводов"),
+    off("port", "Кабельный ввод")],
 };

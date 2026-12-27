@@ -177,7 +177,6 @@ export function dishwasher(k, o, p = {}) {
 export function winecooler(k, o, p) {
   const { w, d, h } = o;
   k.box("dark", [0, 0.004, d / 2 - 0.052], [w - 0.06, 0.02, 0.004], 0.001); for (let i = 0; i < 9; i++) k.box("black", [(i - 4) * (w / 11), 0.007, d / 2 - 0.0498], [w / 16, 0.014, 0.001], 0);
-  if (p.display !== false) k.box(DISPLAY, [0, h - 0.045, d / 2 + 0.0002], [0.07, 0.022, 0.0012], 0);
   hollow(k, "main", [0, 0.03, -0.02], [w, h - 0.03, d - 0.04], 0.03, { lining: "dark" });
   k.box("dark", [0, 0, -0.03], [w - 0.04, 0.03, d - 0.1], 0.002);
   const n = p.n ?? Math.max(2, Math.floor((h - 0.12) / 0.12));
@@ -194,6 +193,7 @@ export function winecooler(k, o, p) {
     for (const x of [0.02, w - 0.02]) k.box("main", [x, 0, 0], [0.04, h - 0.03, 0.036], 0.003);
     for (const y of [0, h - 0.07]) k.box("main", [w / 2, y, 0], [w - 0.08, 0.04, 0.036], 0.002);
     k.box("smoke", [w / 2, 0.04, 0], [w - 0.08, h - 0.11, 0.016], 0.001);
+    if (p.display !== false) k.box(DISPLAY, [w / 2, h - 0.063, 0.0182], [0.07, 0.022, 0.0012], 0);
     k.box("metal", [w - 0.02, h * 0.3, 0.04], [0.014, h * 0.35, 0.014], 0.004);
     for (const s of [0.32, 0.62]) k.box("metal", [w - 0.02, h * s, 0.026], [0.01, 0.014, 0.018], 0.001);
   });

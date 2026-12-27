@@ -30,6 +30,7 @@ export const LIMITS = Object.freeze({
   minDrawnRoomSide: 0.5,
   maxRoomSide: 60,
   maxObjectSide: 15,
+  thinnest: 0.005,
   title: 120,
   address: 160,
   roomName: 80,

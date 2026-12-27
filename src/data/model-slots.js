@@ -86,23 +86,24 @@ export const TYPE_SLOTS = Object.freeze({
   table_desk: "main metal plate", table_mushroom: "main metal shade plate", table_globe: "metal plate", table_ceramic: "main metal shade plate", sconce: "metal shade", sconce_up: "main",
   sconce_globe: "metal", sconce_bar: "metal", sconce_swing: "metal shade", garland: "", rug: "main accent", rug_plush: "main", rug_round: "main", rug_sisal: "main accent", rug_fringe: "main",
   rug_large: "main accent", rug_dark: "main", rug_runner: "main", rug_sage: "main", rug_kids: "main", doormat: "main", bathmat: "main", curtain: "main metal",
-  curtain_ceiling: "main metal plate", curtain_velvet: "main metal", curtain_tulle: "metal", curtain_closed: "main metal", blind_roman: "main legs metal", blind_roller: "main metal",
-  blind_wood: "main metal plate", blind_white: "main metal plate", blind_vertical: "main metal plate", mirror: "metal", mirror_round: "metal", mirror_arch: "metal", mirror_floor: "metal",
-  mirror_blob: "metal", mirror_light: "metal", mirror_round_light: "metal", mirror_wall: "metal", picture: "accent frame accent2", picture_black: "accent frame accent2",
-  picture_large: "accent", picture_wide: "accent frame", picture_gallery: "accent frame accent2", plant: "main", plant_monstera: "main", plant_olive: "main", plant_tree: "main",
-  plant_banana: "main", plant_palm: "main", plant_sansevieria: "main", plant_cactus: "main", plant_grass: "main", plant_succulent: "main", plant_flowers: "main", plant_hanging: "main",
-  plant_stand: "main legs", books: "main accent accent2", bookstack: "main accent2", vase: "main", vase_floor: "main", candles: "", bowl: "main", clock: "main metal", sculpture: "main base",
-  tray: "main glass", basket: "main", cushion: "main", plaid: "main", partition: "legs metal", slats: "main", moss: "", treadmill: "main metal", bike: "main metal", gym_mat: "main",
-  gym_ball: "main", gym_bars: "legs metal", gym_bench: "main metal", gym_dumbbells: "metal", gym_bag: "main metal accent", piano: "main metal", piano_white: "main metal",
-  guitar: "main legs metal", hammock: "main legs accent", swing: "main metal accent", grill: "legs metal", planter: "main", folding_set: "main legs metal", bench_outdoor: "main",
-  sofa_flat: "main legs", sofa_olive: "main legs accent accent2", sofa_office: "main legs", sofa_deep: "main accent accent2", sofa_xl: "main legs accent accent2", sofa_module1: "main",
-  corner_xl: "main legs", corner_small2: "main legs", corner_green: "main legs", corner_accordion: "main legs metal", arm_wing_green: "main legs", arm_egg_white: "main metal",
-  arm_shell_rose: "main legs", arm_lounge_black: "main legs", arm_rocker_grey: "main legs", tvstand_long: "main front inner metal accent sheet accent2 main2 towel",
-  tvstand_small: "main front inner metal accent sheet accent2 main2 towel", tvhang_oak: "main front inner metal plate main2 cane", tvhang_green: "main front inner metal plate main2 cane",
-  coffee_marble_oval: "main legs", coffee_white: "main legs", side_marble: "main legs", side_black: "main legs", bed_140: "main legs accent sheet accent2 main2",
-  bed_180: "main legs accent sheet accent2 main2", bed_200: "main legs accent sheet accent2 main2", bed_lift: "main inner legs accent sheet accent2 main2 towel",
-  bed_black: "metal accent sheet accent2 main2", bed_walnut: "legs accent sheet accent2 main2", bed_boxspring: "main legs accent sheet accent2 main2", mattress_140: "sheet accent2",
-  mattress_180: "sheet accent2", bed_80: "legs accent sheet accent2 main2", bed_120: "main legs accent sheet accent2 main2", mattress_90: "sheet accent2",
+  curtain_ceiling: "main metal plate", curtain_velvet: "main metal", curtain_tulle: "metal", curtain_closed: "main metal", blind_roman: "main legs metal plate",
+  blind_roller: "main metal plate", blind_wood: "main metal plate", blind_white: "main metal plate", blind_vertical: "main metal plate", mirror: "metal", mirror_round: "metal",
+  mirror_arch: "metal", mirror_floor: "metal", mirror_blob: "metal", mirror_light: "metal", mirror_round_light: "metal", mirror_wall: "metal", picture: "accent frame accent2",
+  picture_black: "accent frame accent2", picture_large: "accent", picture_wide: "accent frame", picture_gallery: "accent frame accent2", plant: "main", plant_monstera: "main",
+  plant_olive: "main", plant_tree: "main", plant_banana: "main", plant_palm: "main", plant_sansevieria: "main", plant_cactus: "main", plant_grass: "main", plant_succulent: "main",
+  plant_flowers: "main", plant_hanging: "main", plant_stand: "main legs", books: "main accent accent2", bookstack: "main accent2", vase: "main", vase_floor: "main", candles: "", bowl: "main",
+  clock: "main metal", sculpture: "main base", tray: "main glass", basket: "main", cushion: "main", plaid: "main", partition: "legs metal", slats: "main", moss: "", treadmill: "main metal",
+  bike: "main metal", gym_mat: "main", gym_ball: "main", gym_bars: "legs metal", gym_bench: "main metal", gym_dumbbells: "metal", gym_bag: "main metal accent", piano: "main metal",
+  piano_white: "main metal", guitar: "main legs metal", hammock: "main legs accent", swing: "main metal accent", grill: "legs metal", planter: "main", folding_set: "main legs metal",
+  bench_outdoor: "main", sofa_flat: "main legs", sofa_olive: "main legs accent accent2", sofa_office: "main legs", sofa_deep: "main accent accent2", sofa_xl: "main legs accent accent2",
+  sofa_module1: "main", corner_xl: "main legs", corner_small2: "main legs", corner_green: "main legs", corner_accordion: "main legs metal", arm_wing_green: "main legs",
+  arm_egg_white: "main metal", arm_shell_rose: "main legs", arm_lounge_black: "main legs", arm_rocker_grey: "main legs",
+  tvstand_long: "main front inner metal accent sheet accent2 main2 towel", tvstand_small: "main front inner metal accent sheet accent2 main2 towel",
+  tvhang_oak: "main front inner metal plate main2 cane", tvhang_green: "main front inner metal plate main2 cane", coffee_marble_oval: "main legs", coffee_white: "main legs",
+  side_marble: "main legs", side_black: "main legs", bed_140: "main legs accent sheet accent2 main2", bed_180: "main legs accent sheet accent2 main2",
+  bed_200: "main legs accent sheet accent2 main2", bed_lift: "main inner legs accent sheet accent2 main2 towel", bed_black: "metal accent sheet accent2 main2",
+  bed_walnut: "legs accent sheet accent2 main2", bed_boxspring: "main legs accent sheet accent2 main2", mattress_140: "sheet accent2", mattress_180: "sheet accent2",
+  bed_80: "legs accent sheet accent2 main2", bed_120: "main legs accent sheet accent2 main2", mattress_90: "sheet accent2",
   chest_tall: "main front top inner metal accent sheet accent2 main2 towel", chest_green: "main front top inner legs metal accent sheet accent2 main2 towel",
   chest_flute: "main front top inner legs metal accent sheet accent2 main2 towel", dresser_white: "main front top inner legs metal accent sheet accent2 main2 towel",
   night_black: "main front top inner legs metal accent main2", night_cane: "main front top inner legs metal accent accent2 main2 cane",
@@ -190,7 +191,7 @@ export const TYPE_SLOTS = Object.freeze({
   vinyls: "main legs accent", elliptic: "main metal accent", rower: "main metal accent", rower_water: "main metal accent", gym_station: "main legs metal accent plate",
   barbell_rack: "main legs metal accent", pullup: "main", dumbbells_hex: "metal", dumbbells_vinyl: "main metal", dumbbells_disc: "main metal", kettlebell: "main metal plate",
   kettlebells: "main metal accent plate", barbell: "main metal accent", basketball: "main", football: "main", medball: "main", ball_rack: "main legs accent", ab_wheel: "main metal",
-  foam_roller: "main", step: "main accent", jumprope: "main accent", bands: "main accent", yoga_rolls: "main legs accent", balance: "main accent", skateboard: "main metal accent",
+  foam_roller: "main", step: "main accent", jumprope: "main accent", bands: "main metal accent", yoga_rolls: "main legs accent", balance: "main accent", skateboard: "main metal accent",
   skis: "main metal accent", snowboard: "main accent", surfboard: "main accent", supboard: "main accent", rackets: "main plate", workbench: "main legs accent",
   workbench_lamp: "main legs accent", toolboard: "main legs accent plate", toolboard_small: "main legs accent plate", toolchest: "main legs accent", toolchest_low: "main legs accent",
   drill_pro: "main accent", anglegrinder: "main accent", jigsaw: "main accent", perforator: "main accent", sander: "main accent plate", hammer: "legs", screwdriver: "accent", pliers: "accent",
@@ -203,22 +204,23 @@ export const TYPE_SLOTS = Object.freeze({
   dryer_hair: "main metal accent", styler: "main metal", toothbrush_el: "main accent plate", plush_bear: "main accent accent2", plush_bunny: "main accent accent2",
   plush_cat: "main accent accent2", plush_dog: "main accent accent2", plush_fox: "main accent accent2", plush_panda: "main accent accent2", plush_elephant: "main accent accent2",
   plush_unicorn: "main accent accent2", plush_octopus: "main accent", plush_shark: "main", plush_dino: "main accent", plush_duck: "main accent", plush_giant: "main accent accent2",
-  pet_bed: "main accent", pet_sofa: "main legs accent", pet_mat: "main accent", pet_house: "main accent", pet_hammock: "main metal accent", pet_crate: "metal accent",
+  pet_bed: "main accent", pet_sofa: "main legs accent", pet_mat: "main accent", pet_house: "main legs accent", pet_hammock: "main metal accent", pet_crate: "metal accent",
   pet_carrier: "main metal accent", pet_bag: "main accent", scratch_post: "main accent", pet_tree: "main accent accent2", pet_tree_big: "main metal accent accent2",
   pet_tree_ceiling: "main accent accent2", scratch_board: "main", pet_litter: "main accent", pet_litter_open: "main accent", pet_litter_auto: "main accent", pet_bowls: "legs",
-  pet_feeder: "main", pet_fountain: "main accent", pet_food: "main accent", pet_toys: "legs accent accent2", pet_wheel: "main legs accent", aquarium: "main metal accent glass accent2",
+  pet_feeder: "main", pet_fountain: "main accent", pet_food: "main accent", pet_toys: "legs accent sheet accent2", pet_wheel: "main legs accent", aquarium: "main metal accent glass accent2",
   aquarium_oak: "main metal accent glass accent2", aquarium_reef: "main metal accent glass accent2", aquarium_desk: "metal accent glass", aquarium_bowl: "accent",
   table_gourd: "main metal shade plate", table_turned: "legs metal shade plate", table_column: "main metal shade plate", table_bottle: "metal shade plate",
   table_tripod: "legs metal shade plate", table_banker: "main metal plate", table_cage: "legs metal plate", table_portable: "main", table_scallop: "main metal shade plate",
   table_square: "main metal shade plate", table_candle: "legs metal shade plate", sconce_pleat: "metal shade", sconce_reading: "metal plate", sconce_candles: "metal shade",
   sconce_disc: "main metal", sconce_scallop: "metal shade", sconce_updown_brass: "main", floor_shelf: "legs metal shade", floor_pleated: "metal shade", pend_edison: "main metal",
   pend_dome_big: "main metal", pend_globes3: "metal", pend_line_long: "metal", curtain_eyelets: "main metal", curtain_tabs: "main metal", curtain_wave: "main metal plate",
-  curtain_hidden: "main plate", curtain_pinch: "main metal accent plate", curtain_band: "main metal", curtain_pelmet: "main metal accent", curtain_arch: "main metal accent",
-  curtain_single: "main metal", curtain_pool: "main metal plate", curtain_sill: "main metal", curtain_threads: "main metal", blind_austrian: "main metal accent", blind_zebra: "main metal",
-  blind_japan: "main metal", bed_hotel: "main legs accent sheet accent2 main2", bed_boho: "legs accent sheet accent2 main2 cane", bed_lumbar: "main legs accent sheet accent2 main2",
-  bed_iron: "metal accent sheet accent2 main2", bed_minimal: "legs sheet main2", hanger_ball: "main metal", hanger_double: "main metal", hanger_flat: "main metal", hanger_peg: "main legs",
-  hanger_fold: "main metal", hanger_shelf: "main metal", hanger_coats: "main metal accent accent2 main2", hanger_rail2: "main legs metal accent accent2 main2", radiator_side: "main plate",
-  radiator_bottom: "main plate", radiator_bypass: "main", radiator_iron: "main legs plate", radiator_smart: "main plate", radiator_screen: "main metal plate", radiator_convector: "main",
+  curtain_hidden: "main metal plate", curtain_pinch: "main metal accent plate", curtain_band: "main metal", curtain_pelmet: "main metal accent", curtain_arch: "main metal accent",
+  curtain_single: "main metal", curtain_pool: "main metal plate", curtain_sill: "main metal", curtain_threads: "main metal", blind_austrian: "main metal accent",
+  blind_zebra: "main metal plate", blind_japan: "main metal", bed_hotel: "main legs accent sheet accent2 main2", bed_boho: "legs accent sheet accent2 main2 cane",
+  bed_lumbar: "main legs accent sheet accent2 main2", bed_iron: "metal accent sheet accent2 main2", bed_minimal: "legs sheet main2", hanger_ball: "main metal", hanger_double: "main metal",
+  hanger_flat: "main metal", hanger_peg: "main legs", hanger_fold: "main metal", hanger_shelf: "main metal", hanger_coats: "main metal accent accent2 main2",
+  hanger_rail2: "main legs metal accent accent2 main2", radiator_side: "main plate", radiator_bottom: "main plate", radiator_bypass: "main", radiator_iron: "main legs plate",
+  radiator_smart: "main plate", radiator_screen: "main metal plate", radiator_convector: "main",
 });
 /** По виду модели во всех исполнениях. */
 export const MODEL_SLOTS = Object.freeze({
@@ -242,7 +244,7 @@ export const MODEL_SLOTS = Object.freeze({
   structure: "main metal base accent sheet accent2 main2 cane towel top glass", pipework: "plate main metal accent front", scooter: "main metal accent",
   bathware: "metal glass plate main legs accent sheet accent2", cleaning: "main accent plate metal sheet accent2", ornament: "main accent glass legs metal plate",
   fitness: "main metal accent legs plate", workshop: "main legs accent plate sheet metal", digital: "main metal accent plate legs accent2", plush: "main accent accent2",
-  pet: "main accent legs metal accent2", aquarium: "main metal accent glass accent2",
+  pet: "main accent legs metal accent2 sheet", aquarium: "main metal accent glass accent2",
 });
 /** По виду точки электрики и сантехники. */
 export const POINT_SLOTS = Object.freeze({
@@ -261,26 +263,27 @@ export const MOVING = new Set((
   "hob_gas oven hood hood_slant hood_built hood_island hood_tee ksink ksink_wing ksink_two ksink_round dishwasher dishwasher_steel microwave kettle coffeemaker toaster mixer " +
   "multicooker airfryer top_sinkhob top_vanity chair_folding bar_disc bath_free bath_stone bath_black bath_claw shower shower_quarter shower_walkin shower_black shower_bronze showerset " +
   "showerset_rain showerset_brass trap toilet toilet_wall toilet_box toilet_black bidet sink basin_wall basin_mini vanity_unit vanity_white2 vanity_double vanity_slat mirrorbox " +
-  "bath_tall laundry washbench faucet faucet_tall faucet_wall faucet_black washer dryer washer_dark wardrobe ward_white ward_shaker ward_classic ward_slat ward_gloss ward_graphite " +
-  "ward_ceiling ward_narrow coupe coupe_mirror coupe_white coupe_grey openwardrobe openwardrobe_dark bookcase bookwall vitrine vitrine_black buffet buffet_cane shoerack shoe_tall " +
-  "hallway hallway_white console desk desk_standing desk_cabinet desk_two office office_mesh office_leather office_gaming tv tv_stand2 tv_frame tv_75 tv_85 projector projectorscreen " +
-  "monitor monitor_wide laptop pc vinyl stoveburn aircon aircon_floor aircon_cassette aircon_outdoor fan_floor fan_ceiling breezer humidifier robot vacuum ironing clotheshorse " +
-  "ceilingdryer bin storagebox safe sewing curtain curtain_ceiling curtain_velvet curtain_tulle curtain_closed blind_roman blind_roller blind_wood blind_white blind_vertical clock " +
-  "treadmill bike piano piano_white grill folding_set corner_accordion arm_egg_white arm_rocker_grey tvstand_long tvstand_small tvhang_oak tvhang_green bed_lift chest_tall chest_green " +
-  "chest_flute dresser_white night_black night_cane night_walnut wardrobe_1 wardrobe_3m wardrobe_shaker wardrobe_slat wardrobe_black wardrobe_low vitrine_low buffet_blue shoerack_tall " +
-  "shoerack_oak hallway_small kitchen_terra kitchen_blackoak kitchen_flute kitchen_classic base_30 base_80 drawers_80 wall_60 wall_tall island_big fridge_narrow fridge_beige " +
-  "fridge_wide fridge_side_black fridge_mint freezer bath_free_sage tap_nickel tap_copper tap_gun basin_mini2 basin_wide vanity_oak80 vanity_green mirrorbox_80 laundry_dark tv_32 tv_50 " +
-  "tv_100 curtain_velvet2 curtain_white_full curtain_dark robot_slim robot_lidar robot_black robot_empty robot_empty_black robot_wash robot_wash_black robot_roller robot_d robot_square " +
-  "robot_mini robot_mop robot_window vac_dock vac_dock_black vac_canister vac_washer bucket thermostat camera_home doorlock tablet nas blender juicer grillpress waffle thermopot " +
-  "breadmaker steamer grinder meatgrinder watercooler watercooler_black winecooler winecooler_slim winecooler_tall knifeblock cuttingboards breadbox jars teaset pot pot_red firstaid " +
-  "papertray globe keybox suitcase suitcase_small parcel stroller bicycle toolbox drill paintcan crates crate dollhouse rail_table wall_table chest_bench chest_small balcony_stool " +
-  "lift_dryer wall_dryer thermobox balcony_cabinet balcony_cabinet_low greenhouse parasol awning privacy shaft podium_drawers screen_door boiler_gas boiler_cond boiler_cond_glass " +
-  "boiler_retro boiler_chimney boiler_floor boiler_floor_big boiler_el boiler_el_slim boiler_el_glass boiler_el_dials geyser geyser_glass geyser_turbo geyser_soft water_node " +
+  "bath_tall laundry washbench faucet faucet_tall faucet_wall faucet_black washer dryer washer_dark boiler boiler_flat wardrobe ward_white ward_shaker ward_classic ward_slat ward_gloss " +
+  "ward_graphite ward_ceiling ward_narrow coupe coupe_mirror coupe_white coupe_grey openwardrobe openwardrobe_dark bookcase bookwall vitrine vitrine_black buffet buffet_cane shoerack " +
+  "shoe_tall hallway hallway_white console desk desk_standing desk_cabinet desk_two office office_mesh office_leather office_gaming tv tv_stand2 tv_frame tv_75 tv_85 projector " +
+  "projectorscreen monitor monitor_wide laptop pc vinyl stoveburn aircon aircon_floor aircon_cassette aircon_outdoor fan_floor fan_ceiling breezer humidifier robot vacuum ironing " +
+  "clotheshorse ceilingdryer bin storagebox safe sewing curtain curtain_ceiling curtain_velvet curtain_tulle curtain_closed blind_roman blind_roller blind_wood blind_white " +
+  "blind_vertical clock treadmill bike piano piano_white grill folding_set corner_accordion arm_egg_white arm_rocker_grey tvstand_long tvstand_small tvhang_oak tvhang_green bed_lift " +
+  "chest_tall chest_green chest_flute dresser_white night_black night_cane night_walnut wardrobe_1 wardrobe_3m wardrobe_shaker wardrobe_slat wardrobe_black wardrobe_low vitrine_low " +
+  "buffet_blue shoerack_tall shoerack_oak hallway_small kitchen_terra kitchen_blackoak kitchen_flute kitchen_classic base_30 base_80 drawers_80 wall_60 wall_tall island_big " +
+  "fridge_narrow fridge_beige fridge_wide fridge_side_black fridge_mint freezer bath_free_sage tap_nickel tap_copper tap_gun basin_mini2 basin_wide vanity_oak80 vanity_green " +
+  "mirrorbox_80 laundry_dark tv_32 tv_50 tv_100 curtain_velvet2 curtain_white_full curtain_dark robot_slim robot_lidar robot_black robot_empty robot_empty_black robot_wash " +
+  "robot_wash_black robot_roller robot_d robot_square robot_mini robot_mop robot_window vac_dock vac_dock_black vac_canister vac_washer bucket thermostat camera_home doorlock tablet " +
+  "nas blender juicer grillpress waffle thermopot breadmaker steamer grinder meatgrinder watercooler watercooler_black winecooler winecooler_slim winecooler_tall knifeblock " +
+  "cuttingboards breadbox jars teaset pot pot_red firstaid papertray globe keybox suitcase suitcase_small parcel stroller bicycle toolbox drill paintcan crates crate dollhouse " +
+  "rail_table wall_table chest_bench chest_small balcony_stool lift_dryer wall_dryer thermobox balcony_cabinet balcony_cabinet_low greenhouse parasol awning privacy shaft " +
+  "podium_drawers screen_door boiler_gas boiler_cond boiler_cond_glass boiler_retro boiler_chimney boiler_floor boiler_floor_big boiler_el boiler_el_slim boiler_el_glass " +
+  "boiler_el_dials geyser geyser_glass geyser_turbo geyser_soft heater_30 heater_80 heater_lying heater_flat_glass heater_under heater_instant heater_instant_glass water_node " +
   "water_node_long meter_cold meter_hot manifold shield_24 shield_meter shield_big cableduct cableduct_vert hatch_tile hatch_paint hatch_metal hatch_plastic grille_disc fan_bath " +
   "fan_flat scooter escooter_white escooter_light escooter_comfort escooter_glow escooter_offroad escooter_power escooter_seat escooter_cargo escooter_teen escooter_kid escooter_three " +
   "escooter_folded escooter_bag paper_lid toiletbrush toiletbrush_wall soap soap_clear soap_wall hamper hamper_box screen_plain screen_slide screen_panel screen_tile bin_pedal " +
   "bin_square bin_sensor bin_swing bin_sort bin_wheels bin_bath casket casket_round casket_chest clock_alarm clock_sun clock_pendulum model_plane elliptic rower rower_water workbench " +
-  "workbench_lamp toolchest toolchest_low anglegrinder jigsaw stepladder stepladder_low printer speakers_shelf scratch_post pet_tree pet_tree_big pet_tree_ceiling pet_litter " +
-  "pet_litter_auto pet_fountain pet_wheel aquarium aquarium_oak aquarium_reef aquarium_desk aquarium_bowl curtain_eyelets curtain_tabs curtain_wave curtain_hidden curtain_pinch " +
-  "curtain_band curtain_pelmet curtain_arch curtain_single curtain_pool curtain_sill curtain_threads blind_austrian blind_zebra blind_japan hanger_fold "
+  "workbench_lamp toolchest toolchest_low drill_pro anglegrinder jigsaw perforator sander stepladder stepladder_low vac_shop printer speakers_shelf scratch_post pet_tree pet_tree_big " +
+  "pet_tree_ceiling pet_litter pet_litter_auto pet_fountain pet_wheel aquarium aquarium_oak aquarium_reef aquarium_desk aquarium_bowl curtain_eyelets curtain_tabs curtain_wave " +
+  "curtain_hidden curtain_pinch curtain_band curtain_pelmet curtain_arch curtain_single curtain_pool curtain_sill curtain_threads blind_austrian blind_zebra blind_japan hanger_fold "
 ).trim().split(" "));

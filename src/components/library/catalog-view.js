@@ -12,6 +12,7 @@ const PAGE = 60;
 const COVER = {
   Гостиная: "sofa_slim", Спальня: "bed_channels", Детская: "crib", Кухня: "run_shaker", Столовая: "diningtable", Санузел: "bath_free", Хранение: "bookcase", Прихожая: "coatrack", Кабинет: "office",
   Техника: "tv", Климат: "fireplace", Освещение: "pendant", Текстиль: "rug", Декор: "plant", "Спорт и хобби": "piano", Питомцы: "pet_bed", Балкон: "hammock",
+    Инженерия: "boiler_wall", "Уборка и стирка": "mop_flat", Мастерская: "drill_pro", Стройка: "arch_round",
 };
 const GROUPS = [...new Set(CATALOG.map((item) => item.group))].map((name) => {
   const items = CATALOG.filter((item) => item.group === name);

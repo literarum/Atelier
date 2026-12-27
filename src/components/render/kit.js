@@ -52,9 +52,14 @@ export class Kit {
     this.stack = parent;
     return this;
   }
-  /** Внутренности: видны, только пока у предмета что-нибудь открыто. */
+  /** Внутренности: видны, только пока у предмета что-нибудь открыто. Внутри ящика или дверцы едут вместе с ними. */
   inside(build) {
-    return this.moves({ kind: "stay", inside: true }, [0, 0, 0], build);
+    const { motion, matrix } = this.group;
+    if (!motion) return this.moves({ kind: "stay", inside: true }, [0, 0, 0], build);
+    this.stack.push(matrix.clone().multiply(this.matrix));
+    this.moves({ ...motion, inside: true }, [0, 0, 0], build);
+    this.stack.pop();
+    return this;
   }
   /** Внутри build части получают другие материалы: у мойки в столешнице корпус стальной, а не цвета шкафов. */
   as(names, build) {

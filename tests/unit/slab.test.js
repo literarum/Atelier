@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cushion, ellipse, roundedRect, slab } from "../../src/components/render/geometry.js";
+import { ellipse, roundedRect, slab } from "../../src/components/render/geometry.js";
+import { cushion } from "../../src/components/render/soft.js";
 
 /** Площадь граней, смотрящих вверх: крышка плиты не должна терять треугольники. */
 function topArea(geometry) {

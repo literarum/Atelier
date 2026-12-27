@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as G from "../../src/components/render/geometry.js";
+import { cushion } from "../../src/components/render/soft.js";
 import { Kit } from "../../src/components/render/kit.js";
 import { stripDown } from "../../src/components/render/trims.js";
 
@@ -35,7 +36,7 @@ function volume(g) {
 test("замкнутые детали не имеют щелей и смотрят наружу", () => {
   const solids = {
     брусок: G.roundedBox(0.613, 2.017, 0.037, 0.003), острый: G.roundedBox(0.3, 0.1, 0.2, 0), мягкий: G.roundedBox(0.7, 0.3, 0.41, 0.03, { steps: 4 }),
-    подушка: G.cushion(0.6, 0.15, 0.55), цилиндр: G.cylinder(0.021, 0.7), плита: G.slab(G.roundedRect(1.2, 0.61, 0.05), 0.038),
+    подушка: cushion(0.6, 0.15, 0.55), цилиндр: G.cylinder(0.021, 0.7), плита: G.slab(G.roundedRect(1.2, 0.61, 0.05), 0.038),
   };
   for (const [name, g] of Object.entries(solids)) {
     const merged = G.merge([{ geometry: g, matrix: new Kit().matrix.clone().makeTranslation(1.234567, 0.7654321, -2.3456789), shift: [0, 0] }]);

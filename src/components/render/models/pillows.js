@@ -18,7 +18,8 @@ const EDGES = {
     }, 2, a.length - 1, [0.05, 1.8]);
   },
   fringe(k, seam, outer) {
-    for (const [i, a] of seam.entries()) k.curve("fringe", [a, [(a[0] + outer[i][0]) / 2, (a[1] + outer[i][1]) / 2 - 0.003, 0.002 * Math.sin(i * 2.4)], [outer[i][0], outer[i][1] - 0.012, 0.004 * Math.sin(i * 1.7)]], 0.0019, { steps: 2, sides: 5 });
+    for (const [i, a] of seam.entries()) k.curve("fringe", [a, [(a[0] + outer[i][0]) / 2, (a[1] + outer[i][1]) / 2 - 0.003, 0.002 * Math.sin(i * 2.4)], [outer[i][0], outer[i][1] - 0.012,
+      0.004 * Math.sin(i * 1.7)]], 0.0019, { steps: 2, sides: 5 });
   },
   tassels(k, seam) {
     const n = seam.length / 4;

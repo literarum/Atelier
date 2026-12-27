@@ -51,7 +51,8 @@ const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map
     ...(gen === "decor" && (own.z ?? common.z) === 0.75 && { on: PLACES.Мелочи }), ...(sub === "Настольные" && { on: PLACES.Настольные }),
   });
 });
-export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY, ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING].flatMap(expand));
+export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY,
+  ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING].flatMap(expand));
 
 /** Свой предмет: название и форму хранит сам предмет, поэтому проект открывается и на чужом устройстве. */
 export const CUSTOM_ITEM = Object.freeze({ type: "custom", name: "Свой предмет", group: "Мои предметы", sub: "Мои предметы", room: "Гостиная", w: 1, d: 0.6, h: 0.75, color: "#b5afa3", icon: "box", free: true });

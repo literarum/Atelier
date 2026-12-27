@@ -135,7 +135,7 @@ function checkObject(o) {
   if (!isHexColor(o.color) || typeof o.locked !== "boolean") fail("Некорректный цвет или блокировка мебели");
   const sizes = [o.w, o.d, o.h];
   if (!CATALOG_MAP.has(o.type) || !withinPlan(o.x, o.y) || !sizes.every(finite) || !finite(o.rotation) ||
-    o.w < 0.02 || o.d < 0.02 || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
+    o.w < LIMITS.thinnest || o.d < LIMITS.thinnest || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
   const shape = o.shape === undefined || CUSTOM_SHAPES.some(([key]) => key === o.shape);
   if (!shape || !shortText(o.name, LIMITS.roomName) || (o.z !== undefined && (!finite(o.z) || o.z < 0 || o.z > 4))) fail("Некорректный объект мебели");
   if (o.modules !== undefined || CATALOG_MAP.get(o.type).kitchen) checkKitchen(o);

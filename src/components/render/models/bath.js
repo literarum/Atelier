@@ -275,7 +275,8 @@ export function bathtub(k, o, p) {
 
 /** Угловая ванна: четверть круга с чашей. */
 export function cornerbath(k, o, p) {
-  if (p.jets) for (let i = 0; i < 7; i++) { const a = 0.2 + i * 0.75; k.at([-0.09 * o.w + Math.cos(a) * o.w * 0.35, o.h - 0.11, -0.09 * o.d + Math.sin(a) * o.d * 0.35], () => { k.cyl("metal", [0, 0, 0], 0.024, 0.008, { turn: [90, 0, 0], sides: 32 }); k.cyl("dark", [0, 0, 0.008], 0.01, 0.0012, { turn: [90, 0, 0], sides: 20 }); }, { ry: -90 - (a * 180) / Math.PI }); }
+  if (p.jets) for (let i = 0; i < 7; i++) { const a = 0.2 + i * 0.75; k.at([-0.09 * o.w + Math.cos(a) * o.w * 0.35, o.h - 0.11, -0.09 * o.d + Math.sin(a) * o.d * 0.35], () => { k.cyl("metal", [0, 0, 0], 0.024,
+    0.008, { turn: [90, 0, 0], sides: 32 }); k.cyl("dark", [0, 0, 0.008], 0.01, 0.0012, { turn: [90, 0, 0], sides: 20 }); }, { ry: -90 - (a * 180) / Math.PI }); }
   if (p.pillow) k.cushion("dark", [-o.w * 0.33, o.h - 0.02, -o.d * 0.33], [0.3, 0.07, 0.14], { r: 0.032, puff: [0.004, 0.012, 0.004], turn: [0, 45, 0] });
   if (p.lights) for (const [x, z] of [[0.1, -0.34], [-0.34, 0.1]]) k.cyl("glowblue", [x * o.w, o.h - 0.03, z * o.d], 0.02, 0.006, { sides: 24 });
   k.cyl("metal", [-o.w * 0.4, o.h - 0.002, -o.d * 0.4], 0.022, 0.012, { sides: 32 });
