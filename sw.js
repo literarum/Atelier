@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "310b7856abc7";
+const VERSION = "913b063fb91f";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -45,7 +45,7 @@ const FILES = {
   "assets/thumbs/i-hranenie.webp": "dfe5e9b40a63",
   "assets/thumbs/i-kabinet.webp": "4d2cfaf4d8cc",
   "assets/thumbs/i-klimat.webp": "605876e27967",
-  "assets/thumbs/i-kuhnya.webp": "63d72a0e1e22",
+  "assets/thumbs/i-kuhnya.webp": "8eb18afd6457",
   "assets/thumbs/i-osveschenie.webp": "341585b14ec8",
   "assets/thumbs/i-pitomcy.webp": "758039f08e98",
   "assets/thumbs/i-prihozhaya.webp": "d5ea9ec90c61",
@@ -176,7 +176,7 @@ const FILES = {
   "src/components/render/models/carcass.js": "adc988e91281",
   "src/components/render/models/beds.js": "ba092682c55d",
   "src/components/render/models/stuff.js": "012f46b5f482",
-  "src/components/render/models/cabinet.js": "703d4addc985",
+  "src/components/render/models/cabinet.js": "7aa4937f45e4",
   "src/components/render/models/worktop.js": "2a01f22c0e9e",
   "src/components/render/models/cooking.js": "ac90227b0dd0",
   "src/components/render/models/home.js": "84954bb57785",

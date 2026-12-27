@@ -42,6 +42,8 @@ export function facade(k, w, h, t, style, { slot = "front", glass = false, grain
   return k;
 }
 
+/** Отступ середины ручки от края дверцы, если он не обычный: «ракушка» шире других. */
+const SIDE_GAP = { edge: 0, cup: 0.06 };
 /** Ручка в точке (0, 0) на лице фасада. vertical — вдоль двери. */
 export function handle(k, kind, vertical, length = 0.16) {
   const turn = vertical ? 0 : 90;
@@ -120,7 +122,7 @@ function door(k, p, b) {
       const inset = h / 2 - (b.handle === "edge" ? length * 0.8 + 0.02 : 0.12);
       const above = y + b.floor;
       const reach = h > 1.3 ? Math.max(-h / 2 + 0.2, Math.min(h / 2 - 0.2, 1 - above)) : above > 1.2 ? -inset : inset;
-      k.at([side * (w / 2 - (b.handle === "edge" ? 0 : 0.035)), reach, t / 2], () => handle(k, b.handle, true, length));
+      k.at([side * (w / 2 - (SIDE_GAP[b.handle] ?? 0.035)), reach, t / 2], () => handle(k, b.handle, true, length));
     }
   };
   if (p.drawer) return face;
