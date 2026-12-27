@@ -59,6 +59,13 @@ for i in $(seq 1 60); do
 done
 xcrun simctl io "$phone" screenshot "$root/artifacts/app-end.png" > /dev/null 2>&1
 grep "ПРОВЕРКА" "$log" || tail -40 "$log"
+# Уменьшенные снимки попадают и в журнал: его можно прочитать там, где хранилище файлов недоступно.
+for name in app-01 app-03 app-05 app-end; do
+  [ -f "$root/artifacts/$name.png" ] || continue
+  sips -s format jpeg -s formatOptions 60 -Z 1100 "$root/artifacts/$name.png" --out "$work/$name.jpg" > /dev/null
+  echo "СНИМОК $name"
+  base64 -i "$work/$name.jpg" | fold -w 4000 | sed 's/^/JPG:/'
+done
 grep -q "ПРОВЕРКА ответ на запрос скана: на этом устройстве нет лидара" "$log"
 grep -q "проект «Скан квартиры» открыт" "$log"
 grep -q "ПРОВЕРКА конец" "$log"
