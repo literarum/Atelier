@@ -1,7 +1,7 @@
 /** Работа с планом мышью, касаниями и клавиатурой. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { addItem, clickPlan, dragPlan, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, scenarios, selection } from "./helpers.js";
+import { addItem, BROWSER, clickPlan, dragPlan, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -248,4 +248,35 @@ scenario("без мыши: стена выбирается списком, сд�
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Control+a");
   assert.match(await page.locator("#liveRegion").textContent(), /Выбрано предметов: 5/);
+});
+
+scenario("миллиметры, поворот и сторона открывания: поля свойств меняют проект и 3D точно", { quality: "low", skip: BROWSER !== "chromium" }, async (page) => {
+  await addItem(page, "fridge");
+  const { id } = await selection(page);
+  const field = async (name, value) => {
+    const input = page.locator(`#inspector [data-field="${name}"]`).first();
+    await input.fill(String(value));
+    await input.press("Enter");
+  };
+  await field("x", 4.137);
+  await field("y", 2.463);
+  await field("rotation", 37);
+  const saved = async () => (await project(page)).objects.find((o) => o.id === id);
+  const placed = await saved();
+  assert.deepEqual([placed.x, placed.y, placed.rotation], [4.137, 2.463, 37]);
+  await loadScene(page);
+  const shown = () => inStudio(page, ({ scene }, key) => {
+    const m = [...scene.engine.stage.items.values()].find((e) => e.item.id === key).holder;
+    m.updateMatrixWorld(true);
+    let side = 0;
+    m.traverse((n) => { if (n.isMesh && !side) side = Math.sign(n.matrixWorld.determinant()); });
+    return { at: [m.matrixWorld.elements[12], m.matrixWorld.elements[14]], side };
+  }, id);
+  const first = await shown();
+  assert.ok(Math.abs(first.at[0] - 4.137) < 1e-4 && Math.abs(first.at[1] - 2.463) < 1e-4, String(first.at));
+  await page.locator('#inspector [data-control="mirror"]').evaluate((el) => el.click());
+  assert.equal((await saved()).mirror, true);
+  await loadScene(page);
+  await page.waitForTimeout(300);
+  assert.equal((await shown()).side, -first.side, "в 3D дверца открывается в другую сторону");
 });
