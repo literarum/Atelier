@@ -51,3 +51,12 @@ function pickFloor(rooms, eye, direction) {
   const room = rooms.find((r) => contains(r, eye[0] + direction[0] * distance, eye[2] + direction[2] * distance));
   return room ? { kind: "room", id: room.id, distance } : null;
 }
+
+/** Перенос устроен так же, как на плане: те же привязки к стенам и соседям. */
+export function dragHost({ store, actions, canvas, orbit }) {
+  const { grid, snap } = store.data.settings;
+  return {
+    store, actions, camera: { scale: canvas.clientHeight / Math.max(1, orbit.distance) },
+    snap: (v) => (snap ? Math.round(v / grid) * grid : v), clearHints() {}, requestDraw() {},
+  };
+}

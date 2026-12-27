@@ -7,7 +7,7 @@ import { Engine } from "../render/engine.js";
 import { FallbackView } from "./fallback-view.js";
 import { ANGLES, OrbitCamera } from "./orbit-camera.js";
 import { LOWER_TIER, Pace } from "./pace.js";
-import { pickItem } from "./scene-picking.js";
+import { dragHost, pickItem } from "./scene-picking.js";
 import { obscuringWalls } from "./scene-walls.js";
 import { WalkMode } from "./walk-mode.js";
 
@@ -15,7 +15,7 @@ const KEY_ROTATE = 20;
 /** Высота, занятая полосой ракурсов: под неё модель не заходит. */
 const BAR_HEIGHT = 56;
 const SECONDARY_BUTTON = 2;
-const RESTORE_TIMEOUT_MS = 4000;
+const [RESTORE_TIMEOUT_MS, RETRY_MS] = [4000, 800];
 const FLIGHT_MS = 650;
 /** Столько камера считается движущейся после последнего жеста: качество кадра возвращается не сразу. */
 const CALM_MS = 140;
@@ -98,9 +98,19 @@ export class SceneView {
       this.actions.onStatus(`3D недоступно (${error.message}). План и сохранение работают`);
     }
   }
+  /** Сбой драйвера бывает разовым: полный 3D запускается ещё раз. После второго сбоя рисует процессор, чтобы вид не остался пустым. */
+  #revive(reason) {
+    clearTimeout(this.recovery);
+    if (this.retried) return this.#useSoftware(reason);
+    this.retried = true;
+    console.warn("Сбой видеодрайвера, 3D запускается заново:", reason);
+    this.actions.onStatus("3D восстанавливается…");
+    this.recovery = setTimeout(() => this.#rebuild(), RETRY_MS);
+  }
   setQuality(quality) {
     if (quality === this.quality) return;
     this.quality = quality;
+    this.retried = false;
     this.lowered = null;
     this.#rebuild();
   }
@@ -147,7 +157,7 @@ export class SceneView {
         const [dx, dy] = [p.dx - last.dx, p.dy - last.dy];
         last = p;
         if (grab) {
-          mover ??= objectDrag(this.#dragHost(), grab.objects, grab.from);
+          mover ??= objectDrag(dragHost(this), grab.objects, grab.from);
           const point = this.#onLevel(p, grab.level);
           this.dragging = true;
           if (point) mover.move(point, p);
@@ -330,9 +340,8 @@ export class SceneView {
         this.engine.verify?.();
       }
     } catch (error) {
-      // Ошибка видеодрайвера не должна оставить пустой вид: рисует процессор.
       this.#dropEngine();
-      this.#useSoftware(error.message);
+      this.#revive(error.message);
       if (this.walking) this.requestRender();
       return;
     }
@@ -467,14 +476,6 @@ export class SceneView {
     const { eye, direction } = this.camera.ray(...this.#point(p), this.#aspect);
     const t = (level - eye[1]) / direction[1];
     return Number.isFinite(t) && t > 0 ? { x: eye[0] + direction[0] * t, y: eye[2] + direction[2] * t } : null;
-  }
-  /** Перенос устроен так же, как на плане: те же привязки к стенам и соседям. */
-  #dragHost() {
-    const grid = this.store.data.settings.grid;
-    return {
-      store: this.store, actions: this.actions, camera: { scale: this.canvas.clientHeight / Math.max(1, this.orbit.distance) },
-      snap: (v) => (this.store.data.settings.snap ? Math.round(v / grid) * grid : v), clearHints() {}, requestDraw() {},
-    };
   }
 
   #onKey(event) {

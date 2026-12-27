@@ -32,7 +32,7 @@ addEventListener("DOMContentLoaded", async () => {
   document.querySelector('[data-view="scene"]').click();
   await pause(1000);
   const loader = document.querySelector("#sceneLoader");
-  while (loader.dataset.state === "loading" && performance.now() - view < 120000) await pause(300);
+  while (["loading", "busy"].includes(loader.dataset.state) && performance.now() - view < 120000) await pause(300);
   say(`3D: ${loader.dataset.state}, ${document.querySelector("#sceneStatus").textContent || "полный"}, ${Math.round(performance.now() - view)} мс`);
   await pause(12000);
   const link = Object.assign(document.createElement("a"), { download: "проверка.json", href: URL.createObjectURL(new Blob(["{}"], { type: "application/json" })) });

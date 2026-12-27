@@ -257,6 +257,29 @@ scenario("сбой шейдера включает запасной рендер
   assert.ok(await page.locator("#sceneCanvas").isVisible());
 });
 
+scenario("после разового сбоя видеодрайвера полный 3D возвращается, после второго рисует процессор", { quality: "low", expected: /видеодрайвер|программный рендер/ }, async (page) => {
+  await loadScene(page);
+  const [once, twice] = await inStudio(page, async ({ scene }) => {
+    const wait = async (test) => {
+      for (const end = performance.now() + 60000; performance.now() < end && !test();) await new Promise((done) => setTimeout(done, 50));
+    };
+    const crash = () => {
+      const broken = scene.engine;
+      broken.frame = () => { throw new Error("сбой кадра"); };
+      scene.requestRender();
+      return broken;
+    };
+    let broken = crash();
+    await wait(() => scene.engine && scene.engine !== broken);
+    const first = scene.simple;
+    broken = crash();
+    await wait(() => scene.engine && scene.engine !== broken);
+    return [first, scene.simple];
+  });
+  assert.equal(once, false, "после первого сбоя 3D остаётся полным");
+  assert.equal(twice, true, "после второго рисует процессор");
+});
+
 scenario("телефон не загружает 3D, пока оно не открыто", { width: 390, height: 844, touch: true }, async (page) => {
   // Браузер помнит только 250 последних загрузок, а файлов больше, поэтому запросы считает сам тест.
   const engine = (request) => request.url().includes("render/engine.js");

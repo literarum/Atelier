@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "02d691ba5187";
+const VERSION = "de276124d8c7";
 const FILES = {
   "./": "d6bece4362ef",
   "index.html": "d6bece4362ef",
@@ -197,7 +197,7 @@ const FILES = {
   "src/components/scene/ar-session.js": "7360f79b9883",
   "src/components/scene/light-panel.js": "387669efbe4b",
   "src/services/sun.js": "c73d9fdbf8df",
-  "src/components/scene/scene-view.js": "1d4cd2782121",
+  "src/components/scene/scene-view.js": "c145c4660695",
   "src/components/plan/plan-drags.js": "f3e126198233",
   "src/services/arrange.js": "1e97251244ca",
   "src/services/utilities.js": "beeb94afea41",
@@ -236,7 +236,7 @@ const FILES = {
   "src/components/scene/software-renderer.js": "6355d1bae5a4",
   "src/components/scene/orbit-camera.js": "f2b4f4218f38",
   "src/components/scene/pace.js": "e90fcae71551",
-  "src/components/scene/scene-picking.js": "600e83433364",
+  "src/components/scene/scene-picking.js": "e15179b7a13f",
   "src/components/scene/walk-mode.js": "8bf6528722b5",
   "src/services/tour.js": "266ddf1947ca",
   "src/data/tour-options.js": "fbc810026b7d",
