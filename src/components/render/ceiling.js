@@ -3,7 +3,7 @@ import { ceilingHeight, innerBox, overOf } from "../../services/ceiling.js";
 import { outline } from "../../services/geometry.js";
 import { triangulate } from "../../services/polygon.js";
 import { Kit } from "./kit.js";
-import { glowUp } from "./trims.js";
+import { glowUp, stripDown } from "./trims.js";
 import { Quads } from "./quads.js";
 
 /** Отрезает от многоугольника часть за прямой: axis 0 — x, 1 — y; keep — какая сторона остаётся. */
@@ -101,8 +101,8 @@ function lightLine(k, { kind, points, closed, w, off, heads = 4 }, box, y) {
         });
         return;
       }
-      if (kind === "slot") k.box("dark", [0, -0.001, 0], [length + joined, 0.002, w], 0.0004);
-      k.box(lit, [0, -0.0022, kind === "slot" ? -w * 0.32 : 0], [length + joined, 0.0026, kind === "slot" ? w * 0.22 : w], 0.0006);
+      if (kind === "slot") stripDown(k, "dark", [0, -0.001, 0], length + joined, w);
+      stripDown(k, lit, [0, -0.0022, kind === "slot" ? -w * 0.32 : 0], length + joined, kind === "slot" ? w * 0.22 : w);
     }, { ry: (-Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI });
   });
 }

@@ -13,6 +13,7 @@ import { poseMatrix, shownAt } from "./pose.js";
 
 const FOV = 24;
 const RAD = Math.PI / 180;
+const GLASS_SHINE = 0.22;
 /** Вид спереди-сверху: видно и фасад, и столешницу. */
 export const FRONT_VIEW = Object.freeze({ yaw: 28, pitch: 16, zoom: 1 });
 
@@ -106,7 +107,7 @@ export class Preview {
     const tile = options.tile ?? base.tile;
     const length = side || clamp(tile ? Math.max(tile[0], tile[1]) * (tile[0] > 0.9 ? 1.25 : 2.1) : (base.size?.[0] ?? 0.8) * 0.5, 0.16, 1.7);
     if (smooth) this.#mesh(sphere(0.5, 0.5, 0.5, { sides: 96, rows: 64 }), this.library.part(this.room, "main", { id, color: options.color }), {});
-    else this.#mesh(slab(roundedRect(length, length, length * 0.01, 4), length * 0.02, { r: length * 0.004, steps: 3 }), this.library.surface(this.room, id, { ...options, both: true }), {});
+    else this.#mesh(slab(roundedRect(length, length, length * 0.01, 4), length * 0.02, { r: length * 0.004, steps: 3 }), this.library.surface(this.room, id, { ...options, body: true }), {});
     this.bounds = smooth ? { w: 1, h: 1, d: 1, at: new Vector3(), r: 0.5 } : { w: length, h: 0.02, d: length, at: new Vector3(), r: length * 0.5 };
     this.surface = smooth ? "ball" : "plate";
     this.#light(this.bounds, 0);
@@ -114,6 +115,8 @@ export class Preview {
     this.library.sweep(new Set(this.nodes.map((n) => n.mesh.material)));
   }
   #mesh(geometry, material, data) {
+    // Плоское стекло отразило бы студийный светильник целиком и стало белым листом.
+    if (material.userData.clear) material.envMapIntensity = GLASS_SHINE;
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = !material.transparent;
     mesh.renderOrder = material.transparent ? 2 : 0;

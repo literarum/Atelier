@@ -71,6 +71,8 @@ export class Engine {
     renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = NoToneMapping;
     renderer.autoClear = false;
+    // От ближнего к дальнему: закрытое не раскрашивается зря, а это дороже смены материала.
+    renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
     renderer.debug.checkShaderErrors = false;
     this.library = new MaterialLibrary(renderer, this.tier);
     this.sky = new Sky(renderer);
@@ -250,6 +252,10 @@ export class Engine {
       pipeline.restart();
       if (!stage.pending.length) this.needsLight = true;
     }
+    if (this.library.repainted) {
+      this.library.repainted = false;
+      pipeline.restart();
+    }
     this.#lamps(seconds);
     // Шейдеры отдаются драйверу разом: пока считается свет, он собирает их параллельно.
     if (waiting && !stage.pending.length) pipeline.warm(stage.scene, this.camera);
@@ -289,6 +295,7 @@ export class Engine {
     dimLanding(this.exposure);
     pipeline.show({
       exposure: this.exposure,
+      moving,
       back,
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
@@ -297,7 +304,7 @@ export class Engine {
     });
     this.frames++;
     this.queue.push();
-    return !this.ready || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+    return !this.ready || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
   }
   /** Видеокарта ещё занята прежними кадрами. */
   get busy() {

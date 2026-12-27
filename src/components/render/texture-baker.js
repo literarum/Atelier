@@ -20,7 +20,6 @@ export class TextureBaker {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
     this.programs = new Map();
-    this.probe = new Uint8Array(4);
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.resolve = this.#material(RESOLVE_SHADER, { colorMap: null, heightMap: null, S: new Vector2(), metal: 0, strength: 1 });
   }
@@ -42,7 +41,7 @@ export class TextureBaker {
     return this.programs.get(key);
   }
 
-  /** @param s описание материала из базы, цвета уже подставлены @returns {{map, normalMap, armMap, span, side, empty}} empty — видеокарта не дала памяти */
+  /** @param s описание материала из базы, цвета уже подставлены @returns {{map, normalMap, armMap, span, side, empty}} empty — обещание: видеокарта не дала памяти */
   bake(s, side) {
     const span = textureSpan(s);
     const program = this.#program(s);
@@ -75,8 +74,8 @@ export class TextureBaker {
     r.S.value.set(...span);
     r.metal.value = s.metal ?? 0;
     this.#draw(this.resolve, result);
-    renderer.readRenderTargetPixels(result, 0, 0, 1, 1, this.probe, undefined, 2);
-    const empty = !this.probe[3];
+    // Ответ приходит позже: ждать видеокарту после каждой карты значило бы останавливать страницу на секунды.
+    const empty = renderer.readRenderTargetPixelsAsync(result, 0, 0, 1, 1, new Uint8Array(4), undefined, 2).then((pixel) => !pixel[3], () => false);
     renderer.setRenderTarget(previous);
     draft.dispose();
     const [map, normalMap, armMap] = result.textures;

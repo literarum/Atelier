@@ -307,7 +307,7 @@ export class Pipeline {
     if (meshes.length) renderer.render(scene, camera);
   }
   /** Выводит накопленное на холст. */
-  show({ exposure, back, accent, outline, bloom, balance }) {
+  show({ exposure, back, accent, outline, bloom, balance, moving = false }) {
     const { targets: t, size } = this;
     if (this.tier.bloom && bloom) {
       const quarter = new Vector2(1 / t.a.width, 1 / t.a.height);
@@ -328,7 +328,7 @@ export class Pipeline {
         exposure,
         bloom: bloom ? 0.32 : 0,
         outline,
-        refine: this.tier.occlusion ? 1 : 0,
+        refine: this.tier.occlusion && !moving ? 1 : 0,
         back: new Vector3(...back),
         accent: new Vector3(...accent),
         balance: new Vector3(...balance),

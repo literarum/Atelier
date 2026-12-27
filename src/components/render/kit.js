@@ -1,6 +1,7 @@
 /** Верстак модели: складывает детали по материалам, запоминает створки, источники света и точки обзора. */
 import { Matrix4, Euler, Quaternion, Vector3 } from "../../../vendor/three.js";
 import * as G from "./geometry.js";
+import { SEE_THROUGH } from "./material-library.js";
 
 const DEGREE = Math.PI / 180;
 
@@ -105,6 +106,10 @@ export class Kit {
   slab(slot, at, outline, h, options = {}) {
     return this.add(slot, G.slab(outline, h, options), at, options.turn);
   }
+  /** Одна грань w × d, обращённая вниз. */
+  panel(slot, at, w, d) {
+    return this.add(slot, G.panel(w, d), at);
+  }
   sheet(slot, at, f, rows, cols, scale) {
     return this.add(slot, G.sheet(f, rows, cols, scale), at);
   }
@@ -120,7 +125,7 @@ export class Kit {
   }
 
   finish() {
-    const pack = ({ parts }) => new Map([...parts].map(([slot, list]) => [slot, G.merge(list)]));
+    const pack = ({ parts }) => new Map([...parts].map(([slot, list]) => [slot, G.merge(list, !SEE_THROUGH.has(slot))]));
     return { still: pack(this.root), moving: this.moving.map((g) => ({ motion: g.motion, matrix: g.matrix, parts: pack(g) })), lights: this.lights };
   }
 }

@@ -1,5 +1,5 @@
 /** Материалы сцены. Карты общие для всех комнат, а сами материалы — свои у каждой: в них свет и отражения комнаты. */
-import { Color, DoubleSide, FrontSide, Matrix3, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "../../../vendor/three.js";
+import { Color, DoubleSide, Matrix3, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "../../../vendor/three.js";
 import { luminance, mixColor as mix } from "../../core/utils.js";
 import { FALLBACK } from "../../data/options.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
@@ -53,6 +53,8 @@ const GLOW = { glow: ["#ffe3bd", 1], screen: ["#9fd4ff", 0.35], glowblue: ["#5aa
 /** Плёнки и абажуры, сквозь которые виден свет. */
 const THIN = { tulle: ["#f7f4ec", 0.5], shade: ["#f1e6d2", 0.97], mesh: ["#26292b", 0.86], net: ["#6f7577", 0.3] };
 const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0], smoke: ["#16191b", 0.62, 0.05] };
+/** Части, которые рисуются с обеих сторон сразу: сквозь них видно собственную изнанку. */
+export const SEE_THROUGH = new Set([...Object.keys(THIN), ...Object.keys(CLEAR)]);
 const RAD = Math.PI / 180;
 
 /** Второй и третий цвета рисунка сдвигаются вслед за основным, который выбрал пользователь. */
@@ -72,6 +74,8 @@ const sideFor = (surface, side) => {
   const enough = 2 ** Math.round(Math.log2(Math.max(...textureSpan(surface)) * DENSITY));
   return Math.min(side, surface.recipe === "paint" ? 1024 : side, Math.max(256, enough));
 };
+/** Свойства материала, в которых лежат карты поверхности. */
+const MAPS = ["map", "normalMap", "roughnessMap"];
 /** Память карт: три слоя по четыре байта и уменьшенные копии. */
 const weigh = (side) => side * side * 16;
 /** Сколько неиспользуемых карт держать про запас. */
@@ -87,18 +91,22 @@ export class MaterialLibrary {
     this.bytes = 0;
     this.budget = quality.memory;
     this.tick = 0;
+    this.checks = 0;
   }
   /** Карты поверхности: одна запись на материал, цвет и раскладку. */
   textureOf(surface, side) {
     const key = [surface.id, surface.color, surface.lay, surface.tile, surface.grout, surface.joint, side].join("|");
     let entry = this.textures.get(key);
-    if (!entry) this.textures.set(key, (entry = { key, users: 0, ...this.#paint(surface, sideFor(surface, side)) }));
+    if (!entry) {
+      this.textures.set(key, (entry = { key, users: 0, ...this.#paint(surface, sideFor(surface, side)) }));
+      this.#verify(entry, surface);
+    }
     entry.used = ++this.tick;
     return entry;
   }
   /**
    * Рисует карты в пределах отведённой памяти. Когда видеокарте её не хватает, она молча отдаёт пустые карты —
-   * стены и диваны стали бы чёрными. Поэтому каждая карта проверяется, а не вышедшая рисуется вдвое меньшей.
+   * стены и диваны стали бы чёрными. Поэтому каждая карта потом проверяется в #verify.
    */
   #paint(surface, side) {
     // Полы и столешницы занимают не больше половины памяти: остальное нужно стенам и мебели.
@@ -107,16 +115,25 @@ export class MaterialLibrary {
       this.#drop(over());
       if (over() > 0) side /= 2;
     }
-    let maps = this.baker.bake(surface, side);
-    while (maps.empty && side > 64) {
-      maps.dispose();
+    this.bytes += weigh(side);
+    return this.baker.bake(surface, side);
+  }
+  /** Пустая карта заменяется вдвое меньшей прямо в материалах, которые её уже показывают. */
+  async #verify(entry, surface) {
+    this.checks++;
+    while ((await entry.empty) && entry.side > 64 && this.textures.get(entry.key) === entry && !this.closed) {
+      const old = [entry.map, entry.normalMap, entry.armMap];
+      entry.dispose();
+      this.bytes -= weigh(entry.side);
       this.budget = Math.max(16e6, this.bytes * 0.8);
       this.#drop(Infinity);
-      side /= 2;
-      maps = this.baker.bake(surface, side);
+      Object.assign(entry, this.#paint(surface, Math.min(this.quality.large, entry.side / 2)));
+      const fresh = [entry.map, entry.normalMap, entry.armMap];
+      for (const material of this.materials.values())
+        for (const name of MAPS) if (old.includes(material[name])) material[name] = fresh[old.indexOf(material[name])];
+      this.repainted = true;
     }
-    this.bytes += weigh(side);
-    return maps;
+    this.checks--;
   }
   /** Освобождает память от карт, которыми никто не пользуется: сначала самые давние. */
   #drop(bytes, keep = 0) {
@@ -132,7 +149,7 @@ export class MaterialLibrary {
   }
   /**
    * @param room {{id, uniforms, env}} @param id код поверхности из базы
-   * @param options {{color, lay, tile, joint, grout, angle, shift, large}} отличия от базы
+   * @param options {{color, lay, tile, joint, grout, angle, shift, large}} отличия от базы; body — деталь предмета: тень отбрасывают обе стороны граней
    */
   surface(room, id, options = {}) {
     const key = `${room.id}|${id}|${JSON.stringify(options)}`;
@@ -142,10 +159,10 @@ export class MaterialLibrary {
     if (!base) return this.slot(room, "paper");
     if (base.recipe === "mirror") return this.slot(room, "mirror");
     if (base.recipe === "glass") return this.#keep(key, room, this.#clear(room, [options.color ?? base.color, base.opacity ?? 0.12, base.rough ?? 0.03]));
-    const { color, angle = 0, shift = [0, 0], large = false, both = false, ...rest } = options;
+    const { color, angle = 0, shift = [0, 0], large = false, body = false, ...rest } = options;
     const s = recolour({ ...base, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) }, color);
     const fancy = s.sheen || s.coat;
-    const material = new (fancy ? MeshPhysicalMaterial : MeshStandardMaterial)({ side: both ? DoubleSide : FrontSide });
+    const material = new (fancy ? MeshPhysicalMaterial : MeshStandardMaterial)({ shadowSide: body ? DoubleSide : null });
     const tile = new Matrix3();
     if (s.recipe === "flat") {
       material.color = new Color(s.color);
@@ -191,7 +208,7 @@ export class MaterialLibrary {
     }
     if (name === "mirror") return this.mirror(room, key);
     const [tint, rough, metal] = PLAIN[name] ?? PLAIN.plate;
-    return this.#keep(key, room, patchMaterial(new MeshStandardMaterial({ color: color ?? tint, roughness: rough, metalness: metal, side: DoubleSide }), room.uniforms));
+    return this.#keep(key, room, patchMaterial(new MeshStandardMaterial({ color: color ?? tint, roughness: rough, metalness: metal, shadowSide: DoubleSide }), room.uniforms));
   }
   /** Каждому зеркалу — свой материал: отражение у каждого своё. */
   mirror(room, key = `${room.id}|#mirror|${++this.tick}`) {
@@ -203,10 +220,10 @@ export class MaterialLibrary {
   /** Материал части предмета: выбранный пользователем, назначенный каталогом или служебный. */
   part(room, slot, choice) {
     const picked = choice?.id ?? choice;
-    if (picked && SURFACE_MAP.has(picked)) return this.surface(room, picked, { both: true, ...(choice?.color && { color: choice.color }) });
+    if (picked && SURFACE_MAP.has(picked)) return this.surface(room, picked, { body: true, ...(choice?.color && { color: choice.color }) });
     if (PLAIN[slot] || GLOW[slot] || THIN[slot] || CLEAR[slot] || slot === "mirror") return this.slot(room, slot, choice?.color ?? null);
     const id = FALLBACK[slot] ?? FALLBACK.main;
-    return this.surface(room, id, { both: true, ...(choice?.color && { color: choice.color }) });
+    return this.surface(room, id, { body: true, ...(choice?.color && { color: choice.color }) });
   }
   #keep(key, room, material) {
     material.envMap = room.env ?? null;
@@ -231,6 +248,7 @@ export class MaterialLibrary {
     if (this.textures.size > this.quality.keep) this.#drop(Infinity, IDLE);
   }
   dispose() {
+    this.closed = true;
     this.materials.forEach((m) => m.dispose());
     this.textures.forEach((t) => t.dispose());
     this.baker.dispose();

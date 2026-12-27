@@ -4,13 +4,26 @@ import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Shape
 const TAU = Math.PI * 2;
 const AXES = { x: 0, y: 1, z: 2 };
 
+/** Наибольшее отступление грани от настоящей окружности, м. Тоньше глаз не различит, а лишние треугольники рисуются каждый кадр. */
+const CHORD = 0.0001;
+/** Сколько граней нужно кругу радиуса r, но не больше заказанного. */
+const facets = (r, wanted) => Math.min(wanted, Math.max(8, 2 * Math.ceil(Math.PI / Math.acos(1 - Math.min(1, CHORD / Math.max(r, 1e-5))) / 2)));
+/** Фаска тоньше этого — просто острое ребро. */
+const SHARP = 0.0006;
+/** До такого радиуса скруглению хватает одной ступени: разница меньше четверти миллиметра. */
+const FINE = 0.003;
+
+/** Шаг, к которому притягиваются вершины: около микрометра и точен в float32. Соседние грани сходятся побитно, и между ними не просвечивает фон. */
+const GRID = 2 ** 20;
+const snap = (v) => Math.round(v * GRID) / GRID;
+
 /** Собирает геометрию из сетки точек; одинаковые точки сливаются, чтобы нормали были гладкими. */
 class Surface {
   constructor() {
     Object.assign(this, { points: [], normals: [], uvs: [], index: [] });
   }
   vertex(p, n, uv) {
-    this.points.push(p[0], p[1], p[2]);
+    this.points.push(snap(p[0]), snap(p[1]), snap(p[2]));
     this.normals.push(n[0], n[1], n[2]);
     this.uvs.push(uv[0], uv[1]);
     return this.points.length / 3 - 1;
@@ -26,8 +39,10 @@ class Surface {
       }
     }
   }
-  build() {
+  /** @param open у поверхности видна изнанка: это не замкнутое тело, а ткань, чаша или абажур */
+  build(open = false) {
     const g = new BufferGeometry();
+    g.userData.open = open;
     g.setAttribute("position", new Float32BufferAttribute(this.points, 3));
     g.setAttribute("normal", new Float32BufferAttribute(this.normals, 3));
     g.setAttribute("uv", new Float32BufferAttribute(this.uvs, 2));
@@ -75,12 +90,15 @@ function faceUv(p, n, grain) {
 const longest = (size) => size.indexOf(Math.max(...size));
 
 /** Брусок с фаской радиуса r: середина грани остаётся плоской, дополнительные точки только на скруглениях. */
-export function roundedBox(w, h, d, r = 0.003, { steps = 2, grain } = {}) {
+export function roundedBox(w, h, d, r = 0.003, { steps: wanted = 2, grain } = {}) {
   const size = [w, h, d];
-  const radius = Math.max(0.0002, Math.min(r, w / 2, h / 2, d / 2));
+  const limit = Math.min(r, w / 2, h / 2, d / 2);
+  const radius = limit < SHARP ? 0 : limit;
+  const steps = !radius ? 0 : radius <= FINE ? 1 : wanted;
   const g = grain === undefined ? longest(size) : AXES[grain];
   const s = new Surface();
   const line = (length) => {
+    if (!steps) return [[-length / 2, 0], [length / 2, 0]];
     const inner = length / 2 - radius;
     const arc = Array.from({ length: steps + 1 }, (_, i) => (i * Math.PI) / 4 / steps);
     return [...arc.toReversed().map((t) => [-inner, -t]), ...arc.map((t) => [inner, t])];
@@ -153,7 +171,8 @@ export function cushionEdge(w, h, d, side, { r = SOFT.r, puff = SOFT.puff, wrink
 }
 
 /** Тело вращения. points — точки [радиус, высота] снизу вверх; smooth — на сколько частей сгладить каждое звено. */
-export function lathe(points, { sides = 40, sx = 1, sz = 1, smooth = 0 } = {}) {
+export function lathe(points, { sides: wanted = 40, sx = 1, sz = 1, smooth = 0 } = {}) {
+  const sides = facets(Math.max(...points.map((p) => p[0])) * Math.max(sx, sz), wanted);
   const profile = smooth ? curve(points, smooth) : points;
   const s = new Surface();
   let run = 0;
@@ -190,13 +209,16 @@ export function lathe(points, { sides = 40, sx = 1, sz = 1, smooth = 0 } = {}) {
     }, true);
     run += length;
   }
-  return s.build();
+  const [head, tail] = [points[0], points.at(-1)];
+  return s.build(Math.max(head[0], tail[0]) > 1e-5 && Math.hypot(head[0] - tail[0], head[1] - tail[1]) > 1e-5);
 }
 export const cylinder = (r, h, { top = r, bevel = 0.002, sides = 40, ...rest } = {}) => {
   const b = Math.min(bevel, h / 2, Math.max(r, top) * 0.9);
   return lathe([[0, 0], [Math.max(0, r - b), 0], [r - b * 0.29, b * 0.29], [r, b], [top, h - b], [top - b * 0.29, h - b * 0.29], [Math.max(0, top - b), h], [0, h]], { sides, ...rest });
 };
-export function sphere(rx, ry = rx, rz = rx, { from = 0, to = 1, sides = 40, rows = 24 } = {}) {
+export function sphere(rx, ry = rx, rz = rx, { from = 0, to = 1, sides: around = 40, rows: high = 24 } = {}) {
+  const sides = facets(Math.max(rx, ry, rz), around);
+  const rows = Math.min(high, Math.max(4, Math.ceil(sides * 0.6)));
   const s = new Surface();
   s.grid(rows, sides, (t, u) => {
     const polar = Math.PI * (1 - (from + (to - from) * t));
@@ -206,7 +228,7 @@ export function sphere(rx, ry = rx, rz = rx, { from = 0, to = 1, sides = 40, row
     const l = Math.hypot(...e);
     return [[n[0] * rx, n[1] * ry, n[2] * rz], e.map((v) => v / l), [polar * ry, angle * rx]];
   }, true);
-  return s.build();
+  return s.build(from > 0 || to < 1);
 }
 
 /** Кривая Катмулла — Рома через заданные точки. */
@@ -225,10 +247,11 @@ export function curve(points, steps = 10, closed = false) {
   return out;
 }
 /** Труба вдоль ломаной. radius — число или функция доли длины; flat — сплющивание сечения. */
-export function tube(path, radius, { sides = 14, closed = false, flat = 1, caps = true } = {}) {
+export function tube(path, radius, { sides: wanted = 14, closed = false, flat = 1, caps = true } = {}) {
   const points = path.map((p) => new Vector3(...p));
   const n = points.length;
   const size = typeof radius === "function" ? radius : () => radius;
+  const sides = typeof radius === "function" ? wanted : facets(radius, wanted);
   const tangents = points.map((p, i) => {
     const before = closed ? points[(i - 1 + n) % n] : points[Math.max(0, i - 1)];
     const after = closed ? points[(i + 1) % n] : points[Math.min(n - 1, i + 1)];
@@ -266,7 +289,7 @@ export function tube(path, radius, { sides = 14, closed = false, flat = 1, caps 
       for (let k = 0; k < sides; k++) s.index.push(...(end ? [centre, first + k, first + k + 1] : [centre, first + k + 1, first + k]));
     }
   }
-  return s.build();
+  return s.build(!caps && !closed);
 }
 /** Скруглённая ломаная: прямые участки с дугами в углах — так гнут металлическую трубу. */
 export function bentPath(points, r = 0.04, steps = 7) {
@@ -340,15 +363,40 @@ export function roundedRect(w, d, r, steps = 10) {
     return [x * (w / 2 - k) + k * Math.cos(a), z * (d / 2 - k) + k * Math.sin(a)];
   }));
 }
-/** Произвольная гладкая поверхность: f(u, v) → точка. Обе стороны видны благодаря двусторонней ткани. */
+/** Прямоугольник w × d лицом вниз, без изнанки. */
+export function panel(w, d) {
+  const s = new Surface();
+  s.grid(1, 1, (u, v) => [[(v - 0.5) * w, 0, (u - 0.5) * d], [0, -1, 0], [v * w, u * d]]);
+  return s.build();
+}
+/** Произвольная гладкая поверхность: f(u, v) → точка. Изнанку добавляет merge. */
 export function sheet(f, rows = 24, cols = 24, scale = [1, 1]) {
   const s = new Surface();
   s.grid(rows, cols, (u, v) => [f(u, v), [0, 1, 0], [u * scale[0], v * scale[1]]]);
-  return smoothNormals(s.build());
+  return smoothNormals(s.build(true));
 }
 
-/** Все детали приводятся к одному набору данных и сливаются: один материал — один вызов отрисовки. */
-export function merge(parts) {
+/** Толщина открытой поверхности, м: изнанка лежит глубже лица и не выглядывает на его рёбрах. */
+const PLY = 0.0006;
+/** Изнанка открытой поверхности: те же точки с обратными нормалями и обходом. */
+function lining({ geometry, matrix, shift }) {
+  const back = geometry.clone();
+  const { position, normal } = back.attributes;
+  normal.array.forEach((v, i, list) => {
+    position.array[i] -= v * PLY;
+    list[i] = -v;
+  });
+  const { array } = back.index;
+  for (let i = 0; i < array.length; i += 3) [array[i + 1], array[i + 2]] = [array[i + 2], array[i + 1]];
+  return { geometry: back, matrix, shift };
+}
+/**
+ * Все детали приводятся к одному набору данных и сливаются: один материал — один вызов отрисовки.
+ * Материалы односторонние: у двусторонних грани, отвёрнутые от взгляда, прорывались на рёбрах тёмным пунктиром.
+ * @param lined добавить открытым поверхностям изнанку; прозрачные видны с обеих сторон и без неё
+ */
+export function merge(list, lined = true) {
+  const parts = lined ? list.flatMap((part) => (part.geometry.userData.open ? [part, lining(part)] : [part])) : list;
   const count = parts.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0);
   const total = parts.reduce((sum, { geometry }) => sum + geometry.index.count, 0);
   const [position, normal, uv] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 2)];
@@ -361,7 +409,8 @@ export function merge(parts) {
     turn.copy(matrix).setPosition(0, 0, 0);
     const mirrored = matrix.determinant() < 0;
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(matrix).toArray(position, (base + i) * 3);
+      v.fromBufferAttribute(p, i).applyMatrix4(matrix);
+      position.set([snap(v.x), snap(v.y), snap(v.z)], (base + i) * 3);
       v.fromBufferAttribute(n, i).applyMatrix4(turn).normalize().toArray(normal, (base + i) * 3);
       uv[(base + i) * 2] = t.getX(i) + shift[0];
       uv[(base + i) * 2 + 1] = t.getY(i) + shift[1];

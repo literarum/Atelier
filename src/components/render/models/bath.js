@@ -11,6 +11,7 @@ function loft(k, slot, sections, at = [0, 0, 0], sides = 72) {
     return [f(Math.cos(a)) * s[1], s[0], f(Math.sin(a)) * s[2] + (s[3] ?? 0)];
   };
   const steps = 6;
+  const gap = (j) => (sections[j] && sections[j + 1] ? Math.sqrt(Math.max(1e-6, Math.hypot(...[0, 1, 2].map((q) => sections[j][q] - sections[j + 1][q])))) : 1e-3);
   k.sheet(
     slot,
     at,
@@ -20,8 +21,13 @@ function loft(k, slot, sections, at = [0, 0, 0], sides = 72) {
       const g = t - i;
       const pick = (j) => sections[Math.max(0, Math.min(sections.length - 1, j))];
       const [a, b, c, d] = [point(pick(i - 1), v), point(pick(i), v), point(pick(i + 1), v), point(pick(i + 2), v)];
-      // Близкие сечения дают почти острую кромку, далёкие — плавный изгиб.
-      return b.map((q, n) => 0.5 * (2 * q + (c[n] - a[n]) * g + (2 * a[n] - 5 * q + 4 * c[n] - d[n]) * g * g + (3 * q - a[n] - 3 * c[n] + d[n]) * g ** 3));
+      // Шаг между сечениями учитывается: иначе рядом с близкими сечениями кривая перехлёстывалась и на бортах появлялись складки.
+      const [near, own, next] = [gap(i - 1), gap(i), gap(i + 1)];
+      return b.map((q, n) => {
+        const from = ((c[n] - a[n]) / (near + own)) * own;
+        const to = ((d[n] - q) / (own + next)) * own;
+        return q + from * g + (3 * (c[n] - q) - 2 * from - to) * g * g + (2 * (q - c[n]) + from + to) * g ** 3;
+      });
     },
     (sections.length - 1) * steps,
     sides,

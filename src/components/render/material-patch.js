@@ -88,6 +88,17 @@ const SHADOWS = ShaderChunk.shadowmap_pars_fragment
   .replace("for ( int i = 0; i < 5; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, 5, phi );", `for ( int i = 0; i < ${TAPS}; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, ${TAPS}, phi );`)
   .replace("shadow *= 0.2;", `shadow /= ${TAPS}.;`);
 
+/**
+ * На скруглённых рёбрах сглаженная нормаль уходит за горизонт: лак отражает там всё, а краска под ним гаснет — получался тёмный пунктир.
+ * Такая нормаль доворачивается к глазу.
+ */
+const FACING = `#include <clearcoat_normal_fragment_maps>
+vec3 toEye = normalize(vViewPosition);
+normal = normalize(normal + toEye * max(0., .12 - dot(normal, toEye)));
+#ifdef USE_CLEARCOAT
+clearcoatNormal = normalize(clearcoatNormal + toEye * max(0., .12 - dot(clearcoatNormal, toEye)));
+#endif`;
+
 /** @param room параметры комнаты; tile — поворот и масштаб рисунка; glass — блики не тускнеют вместе с прозрачностью */
 export function patchMaterial(material, room, { tile = null, glass = false, mirror = null } = {}) {
   const own = { tileMatrix: { value: tile ?? new Matrix3() } };
@@ -107,6 +118,7 @@ export function patchMaterial(material, room, { tile = null, glass = false, mirr
       .replace("#include <lights_pars_begin>", POINTS)
       .replace("#include <shadowmap_pars_fragment>", SHADOWS)
       .replace("#include <envmap_physical_pars_fragment>", `${PARS}\n${ENV}`)
+      .replace("#include <clearcoat_normal_fragment_maps>", FACING)
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = metalness;\n#ifdef USE_ROUGHNESSMAP\nmetalnessFactor *= texelRoughness.b;\n#endif")
       .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace("#if defined( RE_IndirectDiffuse )", `${LAMPS}\n#if defined( RE_IndirectDiffuse )`))
       .replace("#include <lights_fragment_maps>", MAPS)
