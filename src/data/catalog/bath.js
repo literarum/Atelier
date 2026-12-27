@@ -14,9 +14,9 @@ export const BATH = Object.freeze([
     ["shower_walkin", "Душ за стеклом", 1.2, 0.9, 2, "microcement.light", { kind: "walkin", linear: true }],
     ["shower_black", "Душ с чёрным профилем", 1, 0.9, 2, "porcelainmatt.graphite", { kind: "walkin" }, { mats: { metal: "coated.black" } }],
     ["shower_bronze", "Душ за бронзовым стеклом", 1.2, 0.9, 2, "porcelainmatt.greige", { kind: "walkin", linear: true }, { mats: { metal: "metal.brass", glass: "glass.bronze" } }],
-    ["showerset", "Душевая стойка", 0.3, 0.45, 1.15, "metal.chrome", {}, { gen: "showerset", z: 0.95, mats: { metal: "metal.chrome" } }],
-    ["showerset_rain", "Тропический душ", 0.32, 0.48, 1.2, "coated.black", { rain: true, square: true }, { gen: "showerset", z: 0.95, mats: { metal: "coated.black" } }],
-    ["showerset_brass", "Душевая стойка латунная", 0.3, 0.48, 1.2, "metal.brass", { rain: true }, { gen: "showerset", z: 0.95, mats: { metal: "metal.brass" } }],
+    ["showerset", "Душевая стойка", 0.3, 0.45, 1.15, "metal.chrome", { lift: 0.95 }, { gen: "showerset", z: 0.95, mats: { metal: "metal.chrome" } }],
+    ["showerset_rain", "Тропический душ", 0.32, 0.48, 1.2, "coated.black", { rain: true, square: true, lift: 0.95 }, { gen: "showerset", z: 0.95, mats: { metal: "coated.black" } }],
+    ["showerset_brass", "Душевая стойка латунная", 0.3, 0.48, 1.2, "metal.brass", { rain: true, lift: 0.95 }, { gen: "showerset", z: 0.95, mats: { metal: "metal.brass" } }],
     ["trap", "Трап линейный", 0.7, 0.07, 0.01, "metal.steel", {}, { gen: "drainlinear", flat: true, shape: "box", icon: "box" }],
   ] },
   { group: "Санузел", sub: "Унитазы и биде", room: "С/У", shape: "toilet", icon: "toilet", gen: "toilet", mats: { metal: "metal.chrome", plate: "plastic.white" }, items: [

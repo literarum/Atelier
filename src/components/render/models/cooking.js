@@ -177,6 +177,8 @@ export function hood(k, o, p) {
     filters(k, w, d);
     for (let i = -2; i <= 2; i++) k.cyl("metal", [i * 0.035, 0.028, d / 2], 0.007, 0.005, { turn: [90, 0, 0], sides: 20 });
   }
-  k.moves(run({ kind: "show" }), [0, 0, 0], () => k.box("glow", [0, slant ? 0.012 : -0.0075, slant ? 0 : d * 0.42], [w * 0.5, 0.002, 0.008], 0.0005));
-  for (const s of [-1, 1]) k.cyl("glow", [s * w * 0.3, slant ? 0.018 : -0.008, 0], 0.024, 0.003, { sides: 24 });
+  // У наклонной вытяжки светильники стоят в дне короба, у остальных — в нижней плоскости.
+  const [under, lampZ] = slant ? [Math.min(h * 0.62, 0.5) * 0.52, z + d * 0.24] : [-0.006, 0];
+  k.moves(run({ kind: "show" }), [0, 0, 0], () => k.box("glow", [0, under - 0.0015, slant ? lampZ + 0.05 : d * 0.42], [w * 0.5, 0.002, 0.008], 0.0005));
+  for (const s of [-1, 1]) k.cyl("glow", [s * w * 0.3, under - 0.002, lampZ], 0.024, 0.003, { sides: 24 });
 }

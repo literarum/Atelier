@@ -61,7 +61,7 @@ export const TECH = Object.freeze([
     ["humidifier", "Увлажнитель", 0.22, 0.22, 0.32, "plastic.white", { kind: "humidifier" }, { gen: "appliancebox", shape: "boiler", icon: "box", free: true }],
   ] },
   { group: "Техника", sub: "Уборка", room: "Прихожая", shape: "box", icon: "box", gen: "appliancebox", items: [
-    ["robot", "Робот-пылесос", 0.35, 0.4, 0.4, "plastic.white", { kind: "robot" }],
+    ["robot", "Робот-пылесос", 0.35, 0.42, 0.1, "plastic.white", { station: "charge", mop: "disc", eye: true }, { gen: "robotvac" }],
     ["vacuum", "Вертикальный пылесос", 0.25, 0.2, 1.15, "plastic.grey", { kind: "vacuum" }],
     ["ironing", "Гладильная доска", 1.25, 0.38, 0.9, "linen.lightgrey", { kind: "ironing" }, { gen: "household", mats: { metal: "metal.steel" } }],
     ["clotheshorse", "Сушилка для белья", 1.1, 0.55, 1, "coated.white", { kind: "dryer" }, { gen: "household", free: true, mats: { metal: "coated.white" } }],

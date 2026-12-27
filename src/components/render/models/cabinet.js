@@ -148,10 +148,19 @@ function door(k, p, b) {
   return null;
 }
 
+/** Куда едет створка купе: первая — вправо, при четырёх последняя — влево; остальные стоят, иначе двери лишь поменялись бы местами. */
+const slideTo = (index, count) => (index === 0 ? 1 : index === 3 && count === 4 ? -1 : 0);
+
+/** На сколько выезжает ящик. За створкой купе, которая осталась стоять, он не выезжает вовсе. */
+function reachOf(panels, sliding) {
+  const shut = sliding > 1 ? panels.filter((p) => p.door?.kind === "slide" && !slideTo(p.door.index, sliding)) : [];
+  return (front) => (shut.some((p) => Math.abs(p.at[0] - front.at[0]) < (p.size[0] + front.size[0]) / 2 - 0.06) ? 0 : Math.min(front.travel, 0.42));
+}
+
 function slidingDoor(k, p, count) {
   const [w, h, t] = p.size;
-  const { index } = p.door;
-  k.moves({ kind: "slide", shift: [(index === count - 1 ? -1 : 1) * (w - 0.03), 0, 0] }, p.at, () => {
+  const shift = slideTo(p.door.index, count) * (w - 0.03);
+  k.moves({ kind: "slide", shift: [shift, 0, 0] }, p.at, () => {
     k.box("front", [0, -h / 2 + 0.03, 0], [w - 0.03, h - 0.06, 0.01], 0.001, { grain: "y" });
     for (const s of [-1, 1]) {
       k.box("metal", [s * (w / 2 - 0.012), -h / 2, 0], [0.024, h, t + 0.012], 0.004);
@@ -185,9 +194,10 @@ export function cabinet(k, o, p = {}) {
     }
   }
   let order = 0;
+  const reach = reachOf(panels, b.sliding);
   for (const list of drawers.values()) {
     const front = list.find((p) => p.facade);
-    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)], group: `drawer${order++}` }, [0, 0, 0], () => {
+    k.moves({ kind: "slide", shift: [0, 0, reach(front)], group: `drawer${order++}` }, [0, 0, 0], () => {
       const rail = list.find((p) => p.name === "Дно ящика");
       if (rail) for (const s of [-1, 1]) k.box("metal", [rail.at[0] + s * (rail.size[0] / 2 + 0.004), rail.at[1] + 0.01, rail.at[2]], [0.008, 0.03, rail.size[2]], 0.001);
       for (const p of list) {
@@ -205,12 +215,12 @@ export function cabinet(k, o, p = {}) {
   }
   for (const c of cells) furnish(k, c, b);
   const habit = HABITS[p.stuff ?? usualStuff(p, cells.some((c) => c.fill === "rod"))];
-  if (habit) contents(k, b, cells, [...drawers.values()], habit);
+  if (habit) contents(k, b, cells, [...drawers.values()], habit, reach);
   feet(k, o, b);
 }
 
 /** Вещи на полках за дверями и петли, которыми двери держатся. */
-function contents(k, b, cells, drawers, habit) {
+function contents(k, b, cells, drawers, habit, reach) {
   cells.forEach((c, seed) => {
     const own = b.columns[c.column].cells[c.index];
     if (own.front === "none" && !b.sliding) return;
@@ -230,7 +240,7 @@ function contents(k, b, cells, drawers, habit) {
     if (!bottom) return;
     const [x, y, z] = bottom.at;
     const [w, , d] = bottom.size;
-    k.moves({ kind: "slide", shift: [0, 0, Math.min(front.travel, 0.42)], group: `drawer${i}` }, [0, 0, 0], () => fill(k, i === drawers.length - 1 || front.size[1] < 0.16 ? habit.first : habit.drawer, { x,
+    k.moves({ kind: "slide", shift: [0, 0, reach(front)], group: `drawer${i}` }, [0, 0, 0], () => fill(k, i === drawers.length - 1 || front.size[1] < 0.16 ? habit.first : habit.drawer, { x,
       y: y + 0.004, z, w: w - 0.02, h: front.size[1] - 0.05, d: d - 0.03 }, i));
   });
 }

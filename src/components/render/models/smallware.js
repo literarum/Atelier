@@ -1,5 +1,5 @@
 /** Мелкие вещи: посуда, кухонные принадлежности, ванная, рабочий стол, прихожая, инструменты, детское. */
-import { bin, bottle, wireBasket } from "./carcass.js";
+import { bin, bottle, hollow, wireBasket } from "./carcass.js";
 import { ellipse } from "../geometry.js";
 
 const PAINT = ["accent", "accent2", "pipeblue", "bloom2", "leaf", "wax"];
@@ -181,8 +181,10 @@ const THINGS = {
   globe(k, { w, h }) {
     k.lathe("legs", [0, 0, 0], [[0, 0], [w * 0.3, 0], [w * 0.28, 0.02], [0.016, 0.03], [0.012, h * 0.16]], { sides: 40 });
     k.at([0, h * 0.58, 0], () => {
-      k.ball("pipeblue", [0, 0, 0], w * 0.42, { sides: 56 });
-      for (let i = 0; i < 9; i++) k.ball("leaf", [Math.cos(i * 2.4) * w * 0.27, w * 0.3 * Math.sin(i * 1.7), Math.sin(i * 2.4) * w * 0.27], [w * 0.13, w * 0.1, w * 0.13]);
+      k.moves({ kind: "turn", axis: "y", angle: 300 }, [0, 0, 0], () => {
+        k.ball("pipeblue", [0, 0, 0], w * 0.42, { sides: 56 });
+        for (let i = 0; i < 9; i++) k.ball("leaf", [Math.cos(i * 2.4) * w * 0.27, w * 0.3 * Math.sin(i * 1.7), Math.sin(i * 2.4) * w * 0.27], [w * 0.13, w * 0.1, w * 0.13]);
+      });
       k.tube("metal", Array.from({ length: 25 }, (_, i) => [Math.cos(-Math.PI / 2 + (i / 24) * Math.PI) * w * 0.47, Math.sin(-Math.PI / 2 + (i / 24) * Math.PI) * w * 0.47, 0]), 0.005);
     }, { rz: -23 });
   },
@@ -241,7 +243,8 @@ const THINGS = {
     k.box("main", [0, 0.04, 0], [w, h - 0.08, d], 0.04, { steps: 7 });
     for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) k.box("main", [i * w * 0.12, 0.09, s * d * 0.5], [0.012, h - 0.2, 0.008], 0.003);
     k.legs(w, d, () => k.cyl("dark", [-0.012, 0.022, 0], 0.022, 0.024, { turn: [0, 0, -90] }), 0.05);
-    k.moves({ kind: "slide", shift: [0, h * 0.55, 0] }, [0, h - 0.05, -d * 0.36], () => k.pipe("metal", [[-w * 0.2, -0.12, 0], [-w * 0.2, 0.05, 0], [w * 0.2, 0.05, 0], [w * 0.2, -0.12, 0]], 0.007, 0.02));
+    k.moves({ kind: "slide", shift: [0, h * 0.55, 0] }, [0, h - 0.05, -d * 0.3], () => k.pipe("metal", [[-w * 0.2, 0.02 - h * 0.6, 0], [-w * 0.2, 0.05, 0], [w * 0.2, 0.05, 0], [w * 0.2, 0.02 - h * 0.6, 0]],
+      0.007, 0.02));
   },
   toolbox(k, { w, h, d }) {
     bin(k, "main", [0, 0, 0], [w, h * 0.55, d], 0.005);
@@ -265,7 +268,8 @@ const THINGS = {
   paint(k, { w, h }) {
     k.cyl("main", [0, 0, 0], w * 0.48, h * 0.94, { sides: 48, bevel: 0.002 });
     k.box("paper", [0, h * 0.2, w * 0.4], [w * 0.5, h * 0.5, w * 0.17], 0.001);
-    k.lathe("steel", [0, h * 0.94, 0], [[0, 0], [w * 0.42, 0], [w * 0.44, h * 0.03], [w * 0.5, h * 0.03], [w * 0.5, 0]], { sides: 48 });
+    k.inside(() => k.cyl("accent", [0, h * 0.941, 0], w * 0.45, 0.001, { sides: 48 }));
+    k.moves({ kind: "slide", shift: [w * 0.95, -h * 0.93, 0] }, [0, 0, 0], () => k.lathe("steel", [0, h * 0.945, 0], [[0, 0], [w * 0.42, 0], [w * 0.44, h * 0.03], [w * 0.5, h * 0.03], [w * 0.5, 0]], { sides: 48 }));
     k.curve("metal", [[-w * 0.48, h * 0.86, 0], [-w * 0.3, h * 0.62, w * 0.46], [w * 0.3, h * 0.62, w * 0.46], [w * 0.48, h * 0.86, 0]], 0.0022);
   },
   extension(k, { w, h, d }) {
@@ -284,12 +288,27 @@ const THINGS = {
     k.curve("dark", [[0, h * 0.86, -0.03], [w * 0.5, h * 0.7, -0.03], [w * 0.48, h * 0.3, 0]], 0.008);
   },
   firstaid(k, { w, h, d }) {
-    k.box("main", [0, 0, 0], [w, h, d], 0.012, { steps: 4 });
-    for (const [a, b] of [[0.34, 0.1], [0.1, 0.34]]) k.box("pipered", [0, h / 2 - (w * b) / 2, d / 2], [w * a, w * b, 0.002], 0.0005);
+    // Лежит на задней стенке: ящик глубиной d, крышка на петлях слева, внутри полка с лекарствами.
+    hollow(k, "main", [0, 0, -d * 0.12], [w, h, d * 0.76], 0.006, { lining: "paper" });
+    k.inside(() => {
+      k.box("paper", [0, h * 0.5, -d * 0.12], [w - 0.014, 0.004, d * 0.7], 0);
+      for (let i = 0; i < 4; i++) k.cyl(PAINT[i], [(i - 1.5) * w * 0.2, h * 0.5 + 0.004, -d * 0.1], w * 0.055, h * (0.2 + 0.05 * (i % 3)), { sides: 24 });
+      for (let i = 0; i < 3; i++) k.box(["lid", "accent2", "accent"][i], [(i - 1) * w * 0.28, 0.007, -d * 0.1], [w * 0.22, h * (0.14 + 0.06 * i), d * 0.4], 0.001);
+      k.cyl("ivory", [w * 0.3, h * 0.36, -d * 0.1], w * 0.06, w * 0.08, { turn: [90, 0, 0], sides: 28 });
+    });
+    k.moves({ kind: "turn", axis: "y", angle: -112 }, [-w / 2, 0, d * 0.26], () => {
+      k.box("main", [w / 2, 0, d * 0.12], [w, h, d * 0.23], 0.006, { steps: 4 });
+      for (const [a, b] of [[0.34, 0.1], [0.1, 0.34]]) k.box("pipered", [w / 2, h / 2 - (w * b) / 2, d * 0.235], [w * a, w * b, 0.002], 0.0005);
+    });
   },
   parcel(k, { w, h, d }) {
-    k.box("lid", [0, 0, 0], [w, h, d], 0.003);
-    k.box("wax", [0, h - 0.0004, 0], [0.05, 0.001, d + 0.001], 0);
+    // Клапаны коробки раскрываются в стороны, внутри бумага и покупка.
+    bin(k, "lid", [0, 0, 0], [w, h - 0.004, d], 0.004);
+    k.inside(() => { k.ball("paper", [-w * 0.16, h * 0.62, 0], [w * 0.26, h * 0.2, d * 0.36], { sides: 14, rows: 8 }); k.box("accent2", [w * 0.12, h * 0.3, 0], [w * 0.4, h * 0.42, d * 0.5], 0.004); });
+    for (const s of [-1, 1]) k.moves({ kind: "turn", axis: "z", angle: -s * 128, group: "flaps" }, [(s * w) / 2, h - 0.004, 0], () => {
+      k.box("lid", [(-s * w) / 4, 0, 0], [w / 2 - 0.0006, 0.004, d], 0.0008);
+      k.box("wax", [-s * (w / 2 - 0.0135), 0.004, 0], [0.025, 0.0006, d], 0);
+    });
     k.box("paper", [w * 0.24, h * 0.5, d / 2], [w * 0.3, h * 0.26, 0.001], 0);
   },
   crates(k, { w, h, d }) {
@@ -297,6 +316,9 @@ const THINGS = {
     for (let i = 0; i < n; i++) k.at([0, (h * i) / n, 0], () => {
       bin(k, "main", [0, 0, 0], [w, h / n - 0.01, d], 0.004);
       for (const s of [-1, 1]) k.box("dark", [0, (h / n) * 0.68, (s * d) / 2], [w * 0.28, 0.024, 0.002], 0.001);
+      k.inside(() => { for (let j = 0; j < 4; j++) k.cushion(["towel", "accent2", "sheet", "accent"][(i + j) % 4], [(j - 1.5) * w * 0.22, 0.008, 0], [w * 0.2, (h / n) * 0.62, d * 0.8], { r: 0.02, puff: [0,
+        0.008, 0] }); });
+      k.moves({ kind: "slide", shift: [0, i === n - 1 ? (h / n) * 0.5 : 0, d * 0.75], group: `lid${i}` }, [0, h / n - 0.014, 0], () => k.box("main", [0, 0, 0], [w + 0.006, 0.013, d + 0.006], 0.004, { steps: 3 }));
     });
   },
   tires(k, { w, h }) {
@@ -337,10 +359,10 @@ const THINGS = {
     }
     k.tube("leather", [[-w * 0.4, h * 0.94, -d * 0.44], [w * 0.4, h * 0.94, -d * 0.44]], 0.016);
     k.cushion("main", [0, h * 0.4, 0.02], [w * 0.74, 0.18, d * 0.7], { r: 0.07, puff: [0.02, 0.02, 0.02] });
-    k.sheet("main", [0, h * 0.56, -d * 0.12], (u, v) => {
+    k.moves({ kind: "turn", axis: "x", angle: -48 }, [0, h * 0.56, -d * 0.12], () => k.sheet("main", [0, 0, 0], (u, v) => {
       const [a, b] = [u * Math.PI * 0.6, (v - 0.5) * Math.PI];
       return [Math.sin(b) * w * 0.37, Math.cos(b) * Math.sin(a + 0.3) * h * 0.3, -Math.cos(a) * d * 0.24];
-    }, 16, 28, [0.5, 0.8]);
+    }, 16, 28, [0.5, 0.8]));
   },
   trampoline(k, { w, h }) {
     k.tube("metal", ellipse(w / 2 - 0.02, w / 2 - 0.02, 80).map(([x, z]) => [x, h, z]), 0.018, { closed: true });
@@ -354,6 +376,13 @@ const THINGS = {
     k.box("accent2", [0, 0, -d / 2 + 0.004], [w - 0.028, h * 0.7, 0.008], 0.001);
     k.box("main", [0, 0, 0], [0.012, h * 0.7, d * 0.94], 0.001);
     for (const s of [-1, 1]) k.at([s * w * 0.27, h * 0.84, 0], () => k.box("accent", [0, -0.006, 0], [w * 0.66, 0.014, d + 0.03], 0.002), { rz: -s * 29 });
+    // Фасад с окнами распахивается двумя створками.
+    for (const s of [-1, 1]) k.moves({ kind: "turn", axis: "y", angle: s * 118 }, [(s * w) / 2, 0.012, d / 2 + 0.002], () => {
+      const half = w / 2 - 0.002;
+      k.box("accent2", [(-s * half) / 2, 0, 0.003], [half, h * 0.68, 0.007], 0.001);
+      for (const y of [0.1, 0.44]) for (const x of [0.28, 0.72]) { k.box("main", [-s * half * x, h * y, 0.007], [half * 0.28, h * 0.17, 0.003], 0.0008); k.box("pipeblue", [-s * half * x, h * y + 0.006, 0.0085],
+        [half * 0.28 - 0.012, h * 0.17 - 0.012, 0.002], 0); }
+    });
     k.box("legs", [-w * 0.25, 0.012, 0], [w * 0.2, 0.05, d * 0.4], 0.004);
     k.box("bloom", [w * 0.24, h * 0.36 + 0.004, 0], [w * 0.24, 0.05, d * 0.5], 0.008);
   },

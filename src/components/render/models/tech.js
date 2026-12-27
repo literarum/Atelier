@@ -2,11 +2,23 @@
 import { ellipse, roundedRect } from "../geometry.js";
 import { hollow, run } from "./carcass.js";
 
+/** Включённый экран: заставка с крупной картинкой и рядом плиток. at — середина низа экрана, лицом к +z. */
+function picture(k, [x, y, z], w, h) {
+  k.moves(run({ kind: "show" }), [x, y, z], () => {
+    k.box("screen", [0, 0, 0], [w, h, 0.0006], 0);
+    k.box("glowblue", [0, h * 0.4, 0.0006], [w * 0.9, h * 0.5, 0.0004], 0);
+    k.box("glow", [-w * 0.27, h * 0.5, 0.001], [w * 0.28, h * 0.05, 0.0003], 0);
+    k.box("glow", [-w * 0.33, h * 0.43, 0.001], [w * 0.16, h * 0.03, 0.0003], 0);
+    for (let i = 0; i < 5; i++) k.box(["glow", "glowred", "glowblue", "glow", "glowblue"][i], [(i - 2) * w * 0.184, h * 0.12, 0.0006], [w * 0.164, h * 0.2, 0.0004], 0);
+  });
+}
+
 export function tv(k, o, p) {
   const { w, d, h } = o;
   const foot = p.stand ? 0.06 : 0;
   k.box("black", [0, foot, 0], [w, h - foot, Math.min(d, 0.028)], 0.003);
   k.box("tv", [0, foot + 0.008, Math.min(d, 0.028) / 2 - 0.0002], [w - 0.012, h - foot - 0.016, 0.0014], 0.0004);
+  picture(k, [0, foot + 0.008, Math.min(d, 0.028) / 2 + 0.0014], w - 0.012, h - foot - 0.016);
   if (p.frame)
     for (const s of [-1, 1]) {
       k.box("frame", [s * (w / 2 + 0.004), foot - 0.008, 0], [0.012, h - foot + 0.016, 0.034], 0.002, { grain: "y" });
@@ -25,7 +37,10 @@ export function monitor(k, o, p) {
   const y = h - screen;
   k.sheet("black", [0, y + screen / 2, 0], (u, v) => [(v - 0.5) * w, (u - 0.5) * screen, 0.02 - (p.wide ? 0.05 : 0) * (1 - (2 * v - 1) ** 2)], 2, 24, [1, 1]);
   k.sheet("tv", [0, y + screen / 2, 0], (u, v) => [(v - 0.5) * (w - 0.014), (u - 0.5) * (screen - 0.014), 0.0216 - (p.wide ? 0.05 : 0) * (1 - (2 * v - 1) ** 2)], 2, 24, [1, 1]);
-  k.box("dark", [0, y, p.wide ? -0.058 : 0.002], [w * 0.98, screen, 0.028], 0.008);
+  if (!p.wide) picture(k, [0, y + 0.007, 0.022], w - 0.014, screen - 0.014);
+  else k.moves(run({ kind: "show" }), [0, y + screen / 2, 0.0006], () => k.sheet("screen", [0, 0, 0], (u, v) => [(v - 0.5) * (w - 0.016), (u - 0.5) * (screen - 0.016), 0.0216 - 0.05 * (1 - (2 * v - 1) ** 2)], 2,
+    24, [1, 1]));
+  k.box("dark", [0, p.wide ? y + screen * 0.16 : y, p.wide ? -0.058 : 0.002], [w * (p.wide ? 0.62 : 0.98), screen * (p.wide ? 0.68 : 1), 0.028], 0.008);
   k.box("metal", [0, 0.01, -0.05], [0.06, y + screen * 0.5, 0.018], 0.004);
   k.slab("metal", [0, 0, 0], roundedRect(w * 0.4, d, 0.03), 0.008, { r: 0.002 });
 }
@@ -36,14 +51,13 @@ export function laptop(k, o) {
   k.box("dark", [0, 0.0115, -d * 0.1], [w * 0.86, 0.001, d * 0.46], 0.0004);
   for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) k.box("black", [-w * 0.395 + c * w * 0.066, 0.0118, -d * 0.29 + r * d * 0.094], [w * 0.056, 0.0016, d * 0.078], 0.0006, { steps: 1 });
   k.box("metal", [0, 0.0116, d * 0.31], [w * 0.36, 0.0009, d * 0.26], 0.0004);
-  k.at(
-    [0, 0.012, -d / 2 + 0.004],
-    () => {
+  // Крышка раскрыта на 106°; открывание в приложении её закрывает и поднимает.
+  k.at([0, 0.012, -d / 2 + 0.004], () => {
+    k.moves({ kind: "turn", axis: "x", angle: 105, group: "lid" }, [0, 0, 0], () => {
       k.box("metal", [0, 0, 0], [w, h - 0.012, 0.006], 0.003, { steps: 3 });
       k.box("tv", [0, 0.008, 0.0029], [w - 0.012, h - 0.028, 0.0008], 0.0003);
-    },
-    { rx: -16 },
-  );
+    });
+  }, { rx: -16 });
 }
 
 export function pc(k, o, p) {
@@ -130,12 +144,14 @@ export function projector(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "screen") {
     k.cyl("main", [-w / 2, h - 0.05, 0], 0.036, w, { turn: [0, 0, -90], sides: 40 });
-    k.box("paper", [0, 0.02, 0], [w - 0.06, h - 0.08, 0.0012], 0.0004);
-    return k.box("dark", [0, 0, 0], [w - 0.05, 0.022, 0.016], 0.004);
+    const long = h - 0.07;
+    k.moves({ kind: "size", to: [1, 0.03, 1], group: "roll" }, [0, h - 0.05, 0], () => k.box("paper", [0, -long, 0], [w - 0.06, long, 0.0012], 0.0004));
+    return k.moves({ kind: "slide", shift: [0, long * 0.97, 0], group: "roll" }, [0, 0, 0], () => k.box("dark", [0, 0, 0], [w - 0.05, 0.022, 0.016], 0.004));
   }
   k.box("main", [0, 0.01, 0], [w, h - 0.01, d], 0.024, { steps: 6 });
   k.lathe("dark", [-w * 0.22, h * 0.52, d / 2 - 0.004], [[0, 0], [h * 0.34, 0], [h * 0.35, 0.014], [h * 0.26, 0.012]], { sides: 48, turn: [90, 0, 0] });
   k.ball("blackglass", [-w * 0.22, h * 0.52, d / 2 + 0.002], [h * 0.26, h * 0.26, 0.012]);
+  k.moves(run({ kind: "show" }), [-w * 0.22, h * 0.52, d / 2 + 0.013], () => k.ball("glow", [0, 0, 0], [h * 0.16, h * 0.16, 0.004]));
   for (let i = 0; i < 9; i++) k.box("dark", [w * 0.08 + i * 0.013, h * 0.26, d / 2 - 0.002], [0.0055, h * 0.48, 0.004], 0.001);
   return k;
 }

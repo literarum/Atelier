@@ -76,29 +76,40 @@ export function curtain(k, o, p) {
         k.tube("metal", [[s * (w / 2 - 0.12), rod, 0], [s * (w / 2 - 0.12), rod, -d / 2 - 0.02]], 0.007, { sides: 12 });
       }
     } else k.box("metal", [0, h - 0.022, 0], [w, 0.022, d * 0.7], 0.002);
-    if (kind !== "portiere") drape("tulle", -w / 2 + 0.03, w / 2 - 0.03, kind === "both" ? -d * 0.24 : 0, d * 0.16, 0.085);
+    if (kind === "both") drape("tulle", -w / 2 + 0.03, w / 2 - 0.03, -d * 0.24, d * 0.16, 0.085);
+    // Отдельный тюль раздвигается к краям двумя полотнами.
+    if (kind === "tulle") for (const s of [-1, 1]) k.moves({ kind: "size", to: [0.24, 1, 1], group: "drape" }, [s * (w / 2 - 0.03), 0, 0], () => (s < 0 ? drape("tulle", 0, w / 2 - 0.03, 0, d * 0.16,
+      0.085) : drape("tulle", 0.03 - w / 2, 0, 0, d * 0.16, 0.085)));
     if (kind !== "tulle") {
       const part = p.closed ? w / 2 - 0.004 : w * (p.part ?? 0.2);
       for (const s of [-1, 1]) {
         const [a, b] = s < 0 ? [-w / 2 + 0.01, -w / 2 + part] : [w / 2 - part, w / 2 - 0.01];
-        drape("main", a, b, kind === "both" ? d * 0.2 : 0, d * 0.26, 0.095);
-        const rings = Math.max(3, Math.round((b - a) / 0.095));
-        if (p.rail !== "ceiling")
-          for (let i = 0; i < rings; i++)
-            k.at([a + ((b - a) * (i + 0.5)) / rings, rod, kind === "both" ? 0.0 : 0], () =>
-              k.tube("metal", ellipse(0.02, 0.02, 20).map(([y, z]) => [0, y - 0.004, z]), 0.0022, { closed: true, sides: 6 }),
-            );
+        // Полотно едет по карнизу от своего края: собранное закрывает окно, закрытое собирается.
+        const wide = p.closed ? w * 0.2 : w / 2 - 0.004;
+        const edge = s < 0 ? a : b;
+        k.moves({ kind: "size", to: [(wide - 0.01) / (b - a), 1, 1], group: "drape" }, [edge, 0, 0], () => {
+          drape("main", a - edge, b - edge, kind === "both" ? d * 0.2 : 0, d * 0.26, 0.095);
+          const rings = Math.max(3, Math.round((b - a) / 0.095));
+          if (p.rail !== "ceiling")
+            for (let i = 0; i < rings; i++)
+              k.at([a - edge + ((b - a) * (i + 0.5)) / rings, rod, 0], () =>
+                k.tube("metal", ellipse(0.02, 0.02, 20).map(([y, z]) => [0, y - 0.004, z]), 0.0022, { closed: true, sides: 6 }),
+              );
+        });
       }
     }
   } else if (kind === "roman") {
     const n = Math.max(4, Math.round(h / 0.24));
-    k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * w, h - 0.03 - (h - 0.06) * u, 0.03 * Math.abs(Math.sin(u * n * Math.PI)) ** 0.7 * (0.3 + u) + 0.002 * Math.sin(v * 20)], n * 10, 20, [h, w]);
+    k.moves({ kind: "size", to: [1, 0.24, 1] }, [0, h - 0.03, 0], () => k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * w, -(h - 0.06) * u,
+      0.03 * Math.abs(Math.sin(u * n * Math.PI)) ** 0.7 * (0.3 + u) + 0.002 * Math.sin(v * 20)], n * 10, 20, [h, w]));
     k.box("main", [0, h - 0.05, -0.01], [w, 0.05, 0.03], 0.003);
   } else if (kind === "roller") {
     k.cyl("main", [-w / 2 + 0.012, h - 0.035, 0], 0.024, w - 0.024, { turn: [0, 0, -90], sides: 40 });
     const drop = p.closed ? 0.02 : h * (1 - (p.drop ?? 0.45));
-    k.box("main", [0, drop, 0.022], [w - 0.03, h - 0.04 - drop, 0.0012], 0.0003);
-    k.box("metal", [0, drop - 0.012, 0.022], [w - 0.03, 0.022, 0.01], 0.003);
+    const other = drop > h * 0.3 ? 0.02 : h * 0.86;
+    const long = h - 0.04 - drop;
+    k.moves({ kind: "size", to: [1, (h - 0.04 - other) / long, 1], group: "roll" }, [0, h - 0.04, 0.022], () => k.box("main", [0, -long, 0], [w - 0.03, long, 0.0012], 0.0003));
+    k.moves({ kind: "slide", shift: [0, other - drop, 0], group: "roll" }, [0, drop - 0.012, 0.022], () => k.box("metal", [0, 0, 0], [w - 0.03, 0.022, 0.01], 0.003));
     for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.005), h - 0.066, 0], [0.01, 0.066, 0.055], 0.003);
     k.tube("cord", [[w / 2 - 0.004, h - 0.05, 0.03], [w / 2 - 0.004, h * 0.4, 0.03]], 0.0016, { sides: 6 });
   } else {
@@ -106,12 +117,13 @@ export function curtain(k, o, p) {
     k.box("metal", [0, h - 0.035, 0], [w, 0.035, 0.05], 0.003);
     const step = vertical ? 0.08 : 0.042;
     const n = Math.floor((vertical ? w : h - 0.06) / step);
-    for (let i = 0; i < n; i++) {
-      if (vertical) k.at([-w / 2 + step * (i + 0.5), 0.02, 0], () => k.box("main", [0, 0, 0], [0.088, h - 0.05, 0.0014], 0.0004, { grain: "y" }), { ry: 38 });
-      else k.at([0, h - 0.055 - step * (i + 0.5), 0], () => k.box("main", [0, 0, 0], [w - 0.012, 0.0022, 0.048], 0.0008, { grain: "x" }), { rx: 28 });
-    }
+    const from = vertical ? [-w / 2, 0, 0] : [0, h - 0.04, 0];
+    k.moves({ kind: "size", to: vertical ? [0.16, 1, 1] : [1, 0.12, 1], group: "slats" }, from, () => { for (let i = 0; i < n; i++) {
+      if (vertical) k.at([step * (i + 0.5), 0.02, 0], () => k.box("main", [0, 0, 0], [0.088, h - 0.05, 0.0014], 0.0004, { grain: "y" }), { ry: 38 });
+      else k.at([0, -0.015 - step * (i + 0.5), 0], () => k.box("main", [0, 0, 0], [w - 0.012, 0.0022, 0.048], 0.0008, { grain: "x" }), { rx: 28 });
+    } });
     if (!vertical) {
-      k.box("main", [0, 0, 0], [w - 0.012, 0.014, 0.046], 0.003);
+      k.moves({ kind: "slide", shift: [0, (h - 0.055) * 0.86, 0], group: "slats" }, [0, 0, 0], () => k.box("main", [0, 0, 0], [w - 0.012, 0.014, 0.046], 0.003));
       for (const s of [-0.36, 0.36])
         k.tube("cord", [[s * w, 0.01, 0.022], [s * w, h - 0.03, 0.022]], 0.0008, { sides: 5 });
     }

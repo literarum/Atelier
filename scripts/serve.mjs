@@ -16,7 +16,7 @@ const TYPES = {
 };
 
 export function serve(port = 0, root = PROJECT) {
-  const site = { offline: false };
+  const site = { offline: false, root, served: [] };
   const server = createServer(async (request, response) => {
     // Тесты режима без сети обрывают соединения, не останавливая сервер.
     if (site.offline) {
@@ -27,12 +27,13 @@ export function serve(port = 0, root = PROJECT) {
     try {
       const { pathname } = new URL(request.url, "http://localhost");
       if (!pathname.startsWith(PREFIX)) throw new Error("вне сайта");
+      site.served.push(pathname.slice(PREFIX.length));
       const path = decodeURIComponent(pathname.slice(PREFIX.length)) || "index.html";
       // normalize("/" + …) не даёт выйти выше корня через «..».
-      const file = join(root, normalize(`/${path}`));
+      const file = join(site.root, normalize(`/${path}`));
       send(200, TYPES[extname(file)] ?? "application/octet-stream", await readFile(file));
     } catch {
-      send(404, TYPES[".html"], await readFile(join(root, "404.html")).catch(() => "404"));
+      send(404, TYPES[".html"], await readFile(join(site.root, "404.html")).catch(() => "404"));
     }
   });
   return new Promise((done) => {

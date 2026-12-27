@@ -47,7 +47,8 @@ export class Updates {
       location.reload();
     });
     serviceWorker.addEventListener("message", ({ data }) => {
-      if (data?.type === "progress" && hadController) this.#set({ name: "loading", progress: data.done / data.total });
+      // Последнее «готово 100 %» может прийти уже после установки: оно не должно прятать кнопку обновления.
+      if (data?.type === "progress" && hadController && !this.waiting) this.#set({ name: "loading", progress: data.done / data.total });
     });
     serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registration) => {
       this.registration = registration;
@@ -83,7 +84,7 @@ export class Updates {
     try {
       const release = await this.#release();
       const found = await this.registration?.update();
-      if (found?.waiting || found?.installing) this.#set({ name: found.waiting ? "ready" : "loading" });
+      if (this.waiting || found?.waiting || found?.installing) this.#set({ name: this.waiting || found.waiting ? "ready" : "loading" });
       else if (release.newer && !this.registration) this.#set({ name: this.standalone ? "file" : "idle" });
       else this.#set({ name: "latest" });
     } catch (error) {
@@ -120,6 +121,12 @@ export class Updates {
   }
   /** Чистая установка: файлы приложения удаляются и загружаются снова, проекты остаются. */
   async #repair() {
+    // Без сети удалять нечем заменить: сначала проверяем, что сайт отвечает.
+    const alive = await latestRelease().catch(() => null);
+    if (!alive) {
+      this.#set({ name: "offline", error: "нет сети" });
+      return;
+    }
     this.studio.autosave.flush();
     for (const key of await caches.keys()) if (key.startsWith("atelier8-")) await caches.delete(key);
     await this.registration?.unregister();

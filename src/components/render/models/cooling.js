@@ -8,6 +8,7 @@ const LAYOUTS = {
   side: [[-0.25, 0, 0.5, 1, "left", "ice"], [0.25, 0, 0.5, 1, "right"]],
   french: [[-0.25, 0.36, 0.5, 0.64, "left"], [0.25, 0.36, 0.5, 0.64, "right"], [0, 0.18, 1, 0.175, "drawer"], [0, 0, 1, 0.175, "drawer"]],
   single: [[0, 0, 1, 1, "left"]],
+  freezer: [[0, 0, 1, 1, "left", "ice"]],
 };
 const FOOD = ["pipered", "leaf", "bloom2", "wax", "pipeblue"];
 

@@ -26,6 +26,7 @@ const PLAIN = {
   pipered: ["#b0423a", 0.4, 0],
   soil: ["#33271f", 1, 0],
   bark: ["#5c4a39", 0.95, 0],
+  firebrick: ["#8d6350", 0.95, 0],
   stem: ["#4f6b3a", 0.7, 0],
   cord: ["#2a2a2a", 0.8, 0],
   wax: ["#f0e6d2", 0.45, 0],

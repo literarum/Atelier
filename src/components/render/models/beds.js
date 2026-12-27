@@ -1,5 +1,6 @@
 /** Кровати, матрасы и постель. Изголовье — со стороны −z. */
 import { roundedRect } from "../geometry.js";
+import { bin } from "./carcass.js";
 import { fill } from "./stuff.js";
 
 /** Матрас, подушки и одеяло со складками. */
@@ -139,7 +140,7 @@ export function bed(k, o, p) {
   if (p.storage && !p.lift) drawers(k, slot, w, d);
   if (p.lift) box(k, w - 0.06, length - 0.06, from, zc);
   if (p.canopy) {
-    const y = p.canopy;
+    const y = p.canopy === true ? o.h : p.canopy;
     for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), 0, z * (d / 2 - 0.025)], [0.05, y, 0.05], 0.004, { grain: "y" });
     for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), y - 0.05, 0], [0.05, 0.05, d - 0.1], 0.004);
     for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
@@ -216,11 +217,14 @@ export function crib(k, o) {
     const n = Math.round(d / 0.075);
     for (let i = 1; i < n; i++) k.cyl("legs", [x * (w / 2 - 0.02), 0.26, -d / 2 + (d * i) / n], 0.0068, h - 0.29, { sides: 16 });
   }
-  for (const z of [-1, 1]) {
+  const side = (z) => {
     for (const y of [0.24, h - 0.045]) k.box("legs", [0, y, z * (d / 2 - 0.02)], [w - 0.08, 0.045, 0.022], 0.008, { steps: 3, grain: "x" });
     const n = Math.round(w / 0.075);
     for (let i = 1; i < n; i++) k.cyl("legs", [-w / 2 + (w * i) / n, 0.26, z * (d / 2 - 0.02)], 0.0068, h - 0.29, { sides: 16 });
-  }
+  };
+  side(-1);
+  // Передний борт опускается по направляющим.
+  k.moves({ kind: "slide", shift: [0, -0.22, 0.026] }, [0, 0, 0], () => side(1));
   k.cushion("sheet", [0, 0.3, 0], [w - 0.07, 0.11, d - 0.07], { r: 0.03, puff: [0, 0.008, 0] });
   k.cushion("accent", [0, 0.41, d * 0.12], [w - 0.12, 0.035, d * 0.56], { r: 0.016, puff: [0, 0.014, 0], wrinkle: 0.004 });
   k.cushion("accent2", [0, 0.4, -d * 0.34], [w * 0.6, 0.06, 0.24], { r: 0.028, puff: [0, 0.02, 0] });
@@ -258,6 +262,15 @@ export function changing(k, o) {
   for (const x of [-1, 1]) k.box("main", [x * (o.w / 2 - 0.009), 0, 0], [0.018, o.h, o.d], 0.004);
   k.box("main", [0, 0.87, -o.d / 2 + 0.009], [o.w - 0.036, o.h - 0.87, 0.018], 0.003);
   for (const y of [0.1, 0.45]) k.box("main", [0, y, 0], [o.w - 0.036, 0.018, o.d - 0.01], 0.001);
+  // Внизу два ящика с пелёнками, наверху открытая полка.
+  k.box("main", [0, 0.12, -o.d / 2 + 0.008], [o.w - 0.036, 0.33, 0.006], 0.001);
+  for (const i of [0, 1]) k.moves({ kind: "slide", shift: [0, 0, o.d * 0.62] }, [0, 0.12 + i * 0.165, 0], () => {
+    const wide = o.w - 0.044;
+    k.box("main", [0, 0.002, o.d / 2 - 0.009], [wide, 0.16, 0.018], 0.002);
+    k.cyl("metal", [0, 0.085, o.d / 2], 0.012, 0.02, { turn: [90, 0, 0] });
+    bin(k, "inner", [0, 0.012, -0.01], [wide - 0.03, 0.115, o.d - 0.06], 0.002);
+    for (let j = 0; j < 4; j++) k.cushion(j % 2 ? "sheet" : "accent", [(j - 1.5) * wide * 0.23, 0.02, 0], [wide * 0.2, 0.08, o.d * 0.6], { r: 0.02, puff: [0, 0.006, 0] });
+  });
   k.slab("accent", [0, 0.878, 0.01], roundedRect(o.w - 0.08, o.d - 0.08, 0.06), 0.05, { r: 0.022, steps: 6 });
   for (const s of [-1, 1]) k.cushion("sheet", [s * o.w * 0.2, 0.468, 0], [o.w * 0.34, 0.16, o.d * 0.6], { r: 0.04, puff: [0.004, 0.01, 0.004] });
 }

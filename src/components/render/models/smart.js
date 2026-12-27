@@ -102,8 +102,8 @@ const DEVICES = {
     for (let i = 0; i < 6; i++) k.box("screen", [((i % 3) - 1) * w * 0.28, h * (i < 3 ? 0.18 : 0.52), d * 0.12 + 0.0024], [w * 0.22, h * 0.26, 0.0005], 0.0002);
   },
   thermostat(k, { w, d }) {
-    k.cyl("main", [0, w / 2, -d / 2], w / 2, d * 0.7, { turn: [90, 0, 0], sides: 72, bevel: 0.004 });
-    k.moves(run({ kind: "turn", axis: "z", angle: -70 }), [0, w / 2, d * 0.2], () => k.lathe("metal", [0, 0, 0], [[w * 0.4, 0], [w * 0.5, 0], [w * 0.5, d * 0.28], [w * 0.42, d * 0.3]], { turn: [90, 0, 0], sides: 72 }));
+    k.cyl("main", [0, w / 2, -d / 2], w / 2, d * 0.69, { turn: [90, 0, 0], sides: 72, bevel: 0.004 });
+    k.moves(run({ kind: "turn", axis: "z", angle: -70 }), [0, w / 2, d * 0.2], () => k.lathe("metal", [0, 0, 0], [[w * 0.4, 0], [w * 0.5, 0], [w * 0.5, d * 0.28], [w * 0.42, d * 0.3], [w * 0.4, d * 0.02]], { turn: [90, 0, 0], sides: 72 }));
     k.cyl("screen", [0, w / 2, d * 0.23], w * 0.36, 0.002, { turn: [90, 0, 0], sides: 56 });
   },
   sensor(k, { w, h, d }) {

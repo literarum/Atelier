@@ -96,7 +96,7 @@ export function chair(k, o, p) {
       .map((_, i) => [1, i / 28])
       .concat([...Array(40)].map((_, i) => [1 - (i + 1) / 40, 1]), [...Array(28)].map((_, i) => [0, 1 - (i + 1) / 28]), [...Array(39)].map((_, i) => [(i + 1) / 40, 0]));
     k.tube("main", rim.map(([u, v]) => a(u, v).map((q, i) => (q + b(u, v)[i]) / 2)), soft ? 0.017 : 0.0056, { closed: true, sides: 10 });
-    base(k, p.base ?? "wood", w, d, seat - 0.052);
+    base(k, p.base ?? "wood", w, d, seat - 0.038);
     return;
   }
   if (kind === "soft") {
@@ -172,8 +172,10 @@ export function stool(k, o, p) {
     if (bar)
       k.tube("legs", ellipse(w * 0.4, d * 0.4, 48).map(([x, z]) => [x, 0.28, z]), 0.008, { closed: true });
   } else {
+    // Сиденье на диске поворачивается вокруг стойки.
+    const swivel = (build) => ((p.base ?? "disc") === "disc" ? k.moves({ kind: "turn", axis: "y", angle: 110, group: "swivel" }, [0, 0, 0], build) : build());
     if (p.back)
-      k.sheet(
+      swivel(() => k.sheet(
         "main",
         [0, 0, 0],
         (u, v) => {
@@ -184,8 +186,8 @@ export function stool(k, o, p) {
         36,
         20,
         [0.9, 0.3],
-      );
-    k.cushion("main", [0, seat - 0.075, 0], [w * 0.95, 0.08, d * 0.92], { r: 0.038, puff: [0.008, 0.014, 0.008] });
+      ));
+    swivel(() => k.cushion("main", [0, seat - 0.075, 0], [w * 0.95, 0.08, d * 0.92], { r: 0.038, puff: [0.008, 0.014, 0.008] }));
     base(k, p.base ?? "disc", w, d, seat - 0.07);
     if (bar && (p.base ?? "disc") === "disc")
       k.tube("legs", ellipse(w * 0.36, d * 0.36, 48).map(([x, z]) => [x, 0.26, z + 0.03]), 0.0085, { closed: true });
@@ -198,6 +200,9 @@ export function stool(k, o, p) {
 export function officechair(k, o, p) {
   const { w, d, h } = o;
   base(k, "castors", w, d, 0.44);
+  k.moves({ kind: "turn", axis: "y", angle: 120, group: "swivel" }, [0, 0, 0], () => officeseat(k, o, p));
+}
+function officeseat(k, { w, d, h }, p) {
   k.cushion("main", [0, 0.44, 0.02], [w * 0.8, 0.085, d * 0.76], { r: 0.04, puff: [0.01, 0.014, 0.012], cells: 20 });
   const back = h - 0.56;
   const slot = p.mesh ? "mesh" : "main";

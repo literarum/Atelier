@@ -1,44 +1,50 @@
 /** Хозяйственные вещи, музыка, камины. */
 
-import { bin, hollow } from "./carcass.js";
+import { bin, hollow, run } from "./carcass.js";
 import { fill } from "./stuff.js";
 
 const TAU = Math.PI * 2;
 
+/** Складная опора: верх опускается, перекрещенные ножки ложатся. Возвращается в рабочее положение при закрытии. */
+function folding(k, tall, top, legs) {
+  k.moves({ kind: "slide", shift: [0, -tall * 0.9, 0], group: "fold" }, [0, 0, 0], top);
+  k.moves({ kind: "size", to: [1.08, 0.1, 1], group: "fold" }, [0, 0, 0], legs);
+}
 export function household(k, o, p) {
   const { w, d, h } = o;
   switch (p.kind) {
     case "ironing":
-      k.slab(
-        "main",
-        [0, h - 0.035, 0],
-        Array.from({ length: 72 }, (_, i) => {
+      // Доска складывается: ножницы опор сходятся, столешница опускается на них.
+      folding(k, h - 0.04, () => {
+        const outline = Array.from({ length: 72 }, (_, i) => {
           const a = (i / 72) * TAU;
           const x = Math.cos(a) * w * 0.5;
           return [x, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.76 * d * 0.5 * (x > 0 ? 1 - 0.6 * (x / (w / 2)) ** 2 : 1)];
-        }),
-        0.035,
-        { r: 0.014, steps: 5 },
-      );
-      for (const s of [-1, 1])
-        for (const z of [-1, 1])
-          k.tube("metal", [[-s * w * 0.32, 0.01, z * d * 0.38], [s * w * 0.26, h - 0.04, z * d * 0.2]], 0.0105);
-      for (const s of [-1, 1])
-        k.tube("metal", [[s * w * 0.32, 0.01, -d * 0.4], [s * w * 0.32, 0.01, d * 0.4]], 0.0105);
+        });
+        k.slab("main", [0, h - 0.035, 0], outline, 0.035, { r: 0.014, steps: 5 });
+      }, () => {
+        for (const s of [-1, 1]) for (const z of [-1, 1]) k.tube("metal", [[-s * w * 0.32, 0.01, z * d * 0.38], [s * w * 0.26, h - 0.04, z * d * 0.2]], 0.0105);
+        for (const s of [-1, 1]) k.tube("metal", [[s * w * 0.32, 0.01, -d * 0.4], [s * w * 0.32, 0.01, d * 0.4]], 0.0105);
+      });
       break;
     case "dryer":
-      for (let i = 0; i < 11; i++)
-        k.tube("metal", [[-w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10], [w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10]], 0.0024, { sides: 6 });
-      k.pipe("metal", [[-w / 2, h * 0.92, -d / 2], [w / 2, h * 0.92, -d / 2], [w / 2, h * 0.92, d / 2], [-w / 2, h * 0.92, d / 2], [-w / 2, h * 0.92, -d / 2]], 0.0075, 0.03);
-      for (const z of [-1, 1])
-        k.pipe("metal", [[-w * 0.22, h * 0.92, z * d * 0.48], [-w * 0.44, 0.01, z * d * 0.36], [w * 0.1, 0.01, z * d * 0.36], [w * 0.36, h * 0.92, z * d * 0.48]], 0.0085, 0.05);
+      folding(k, h * 0.92, () => {
+        for (let i = 0; i < 11; i++)
+          k.tube("metal", [[-w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10], [w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10]], 0.0024, { sides: 6 });
+        k.pipe("metal", [[-w / 2, h * 0.92, -d / 2], [w / 2, h * 0.92, -d / 2], [w / 2, h * 0.92, d / 2], [-w / 2, h * 0.92, d / 2], [-w / 2, h * 0.92, -d / 2]], 0.0075, 0.03);
+      }, () => {
+        for (const z of [-1, 1])
+          k.pipe("metal", [[-w * 0.22, h * 0.92, z * d * 0.48], [-w * 0.44, 0.01, z * d * 0.36], [w * 0.1, 0.01, z * d * 0.36], [w * 0.36, h * 0.92, z * d * 0.48]], 0.0085, 0.05);
+      });
       break;
     case "ceilingdryer":
+      // Рейки опускаются на шнурах по одной, чтобы развесить бельё.
       for (let i = 0; i < 6; i++) {
         const z = -d * 0.44 + (i * d * 0.88) / 5;
-        k.tube("metal", [[-w / 2, 0, z], [w / 2, 0, z]], 0.0065);
-        for (const s of [-1, 1])
-          k.tube("cord", [[s * w * 0.42, 0, z], [s * w * 0.42, h, z]], 0.0011, { sides: 5 });
+        k.moves({ kind: "slide", shift: [0, -0.75, 0], group: `rail${i}` }, [0, 0, z], () => k.tube("metal", [[-w / 2, 0, 0], [w / 2, 0, 0]], 0.0065));
+        k.moves({ kind: "size", to: [1, (h + 0.75) / h, 1], group: `rail${i}` }, [0, h, z], () => {
+          for (const s of [-1, 1]) k.tube("cord", [[s * w * 0.42, -h, 0], [s * w * 0.42, 0, 0]], 0.0011, { sides: 5 });
+        });
       }
       for (const s of [-1, 1]) k.box("plate", [s * w * 0.42, h - 0.02, 0], [0.05, 0.02, d], 0.004);
       break;
@@ -88,8 +94,15 @@ export function household(k, o, p) {
       k.box("main", [0, 0, 0], [w, 0.06, d], 0.014, { steps: 5 });
       k.box("main", [w * 0.36, 0.05, 0], [w * 0.24, h - 0.06, d * 0.72], 0.022, { steps: 6 });
       k.box("main", [-w * 0.05, h * 0.62, 0], [w * 0.78, h * 0.34, d * 0.62], 0.026, { steps: 6 });
-      k.cyl("metal", [-w * 0.34, 0.07, 0.0], 0.0045, h * 0.56);
-      k.cyl("metal", [w * 0.48, h * 0.7, 0], 0.045, 0.02, { turn: [0, 0, -90] });
+      k.moves(run({ kind: "slide", shift: [0, 0.03, 0] }), [-w * 0.34, 0.063, 0], () => k.cyl("metal", [0, 0, 0], 0.0025, h * 0.56));
+      k.cyl("metal", [-w * 0.34, h * 0.4, 0], 0.0055, h * 0.24);
+      k.box("steel", [-w * 0.34, 0.0595, 0], [0.05, 0.002, 0.07], 0.0005);
+      k.moves(run({ kind: "spin", axis: "x", speed: 9 }), [w * 0.48, h * 0.7, 0], () => { k.cyl("metal", [0, 0, 0], 0.045, 0.02, { turn: [0, 0, -90] }); k.box("dark", [0.02, 0.022, 0], [0.002, 0.014, 0.006], 0); });
+      // Отсек со шпульками под откидной крышкой.
+      k.moves({ kind: "turn", axis: "x", angle: 95 }, [w * 0.05, 0.02, d / 2 - 0.001], () => k.box("main", [0, 0, 0.002], [w * 0.3, 0.036, 0.003], 0.001));
+      k.inside(() => { k.box("dark", [w * 0.05, 0.021, d / 2 - 0.0004], [w * 0.28, 0.034, 0.001], 0); for (let i = 0; i < 4; i++) k.cyl(["pipered", "pipeblue", "leaf", "glow"][i], [w * (0.05 + (i - 1.5) * 0.06),
+        0.037, d / 2], 0.009, 0.004, { turn: [90, 0, 0], sides: 20 }); });
+      for (const x of [0.02, 0.16]) { k.cyl("metal", [w * x, h * 0.95, 0], 0.002, 0.06); k.cyl(x > 0.1 ? "pipered" : "pipeblue", [w * x, h * 0.955, 0], 0.012, 0.045); }
       break;
     case "piano":
       k.box("main", [0, 0, -d * 0.18], [w, h, d * 0.6], 0.006);
@@ -100,6 +113,8 @@ export function household(k, o, p) {
         const n = 52;
         const kw = (w - 0.1) / n;
         for (let i = 0; i < n; i++) k.box("ivory", [-w / 2 + 0.05 + kw * (i + 0.5), h * 0.548, d * 0.3], [kw - 0.0008, 0.018, d * 0.3], 0.001, { steps: 1 });
+        // Крышка клавиатуры опускается поверх клавиш.
+        k.moves({ kind: "slide", shift: [0, -h * 0.012, d * 0.3] }, [0, h * 0.578, d * 0.02], () => k.box("main", [0, 0, 0], [w - 0.09, 0.014, d * 0.33], 0.004));
         for (let i = 0; i < n - 1; i++) if (![2, 6].includes((i + 5) % 7)) k.box("black", [-w / 2 + 0.05 + kw * (i + 1), h * 0.56, d * 0.25], [kw * 0.55, 0.018, d * 0.19], 0.0016, { steps: 2 });
       }
       k.at([0, h * 0.62, d * 0.12], () => k.box("main", [0, 0, 0], [w * 0.6, h * 0.24, 0.012], 0.004), { rx: -12 });
@@ -144,11 +159,21 @@ export function household(k, o, p) {
       k.light([0, 0.3, d / 2 + 0.2], { power: 500, kelvin: 1900 });
       break;
     case "stoveburn":
-      k.cyl("iron", [0, 0.06, 0], w * 0.46, h * 0.42, { sides: 72, bevel: 0.006 });
+      // Топка: корпус без передней части, внутри огнеупор и поленья; дверца со стеклом открывается.
+      k.lathe("iron", [0, 0.06, 0], [[0, 0], [w * 0.46, 0], [w * 0.46, h * 0.07], [0, h * 0.07]], { sides: 72 });
+      k.lathe("iron", [0, 0.06 + h * 0.33, 0], [[0, 0], [w * 0.46, 0], [w * 0.46, h * 0.09], [0, h * 0.09]], { sides: 72 });
+      for (const [r, slot] of [[0.46, "iron"], [0.43, "firebrick"]])
+        k.sheet(slot, [0, 0.06 + h * 0.07, 0], (u, v) => { const a = 0.62 + u * 5.04; return [Math.sin(a) * w * r, v * h * 0.26, Math.cos(a) * w * r]; }, 56, 2, [2, 0.3]);
+      for (let i = 0; i < 3; i++) k.cyl("bark", [-w * 0.2, 0.085 + h * 0.07 + (i === 1 ? 0.045 : 0), (i - 1) * 0.045], 0.026, w * 0.4, { turn: [0, 0, -90], sides: 18 });
       k.legs(w * 0.7, d * 0.7, () => k.cyl("iron", [0, 0, 0], 0.014, 0.07), 0.02);
       k.cyl("iron", [0, h * 0.44, 0], 0.075, h * 0.56, { sides: 48 });
-      k.box("blackglass", [0, h * 0.14, w * 0.43], [w * 0.5, h * 0.24, 0.05], 0.004);
-      k.lathe("flame", [0, h * 0.17, w * 0.462], [[0, 0], [0.05, 0.03], [0.03, 0.1], [0, 0.18]], { sz: 0.1 });
+      k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w * 0.29, 0.06 + h * 0.068, w * 0.375], () => {
+        for (const x of [0.012, w * 0.58 - 0.012]) k.box("iron", [x, 0, 0], [0.026, h * 0.264, 0.018], 0.003);
+        for (const y of [0, h * 0.264 - 0.026]) k.box("iron", [w * 0.29, y, 0], [w * 0.58, 0.026, 0.018], 0.003);
+        k.box("smoke", [w * 0.29, 0.02, 0], [w * 0.54, h * 0.23, 0.004], 0);
+        k.cyl("metal", [w * 0.55, h * 0.13, 0.009], 0.007, 0.05, { turn: [90, 0, 0] });
+      });
+      for (let i = 0; i < 3; i++) k.lathe("flame", [(i - 1) * w * 0.13, 0.1 + h * 0.07, 0], [[0, 0], [0.035, 0.03], [0.024, 0.08], [0, 0.12 + 0.03 * (i % 2)]], { sz: 0.5 });
       k.light([0, h * 0.25, w * 0.7], { power: 400, kelvin: 1900 });
       break;
     default:

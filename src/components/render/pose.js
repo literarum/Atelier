@@ -12,6 +12,8 @@ const KINDS = {
   spin: ({ axis }, turn) => new Matrix4()[TURN[axis]](turn),
   /** Струя вырастает сверху вниз. */
   grow: (_, share) => new Matrix4().makeScale(1, Math.max(0.001, share), 1),
+  /** Полотно, которое собирают или растягивают: масштаб от точки крепления до to. */
+  size: ({ to }, share) => new Matrix4().makeScale(...to.map((v) => 1 + (v - 1) * share)),
   slide: ({ shift }, share) => new Matrix4().makeTranslation(...shift.map((v) => v * share)),
   turn: ({ axis, angle }, share) => new Matrix4()[TURN[axis]](angle * DEGREE * share),
   /** Звено складного полотна: соседние звенья поворачиваются навстречу друг другу. */

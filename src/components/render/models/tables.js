@@ -172,6 +172,19 @@ export function table(k, o, p) {
   const { w, d, h } = o;
   const t = o.worktop?.t ?? p.t ?? 0.028;
   const kind = p.legs ?? "straight";
+  // Стол с подъёмом: столешница едет вверх, телескопические опоры вытягиваются следом.
+  if (kind === "standing" && !o.worktop) {
+    const rise = 0.45;
+    k.moves({ kind: "slide", shift: [0, rise, 0], group: "lift" }, [0, 0, 0], () => {
+      top(k, p.shape, w, d, h - t, t, "main", p.edge);
+      for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, h - t - 0.03, 0], [0.06, 0.03, d * 0.72], 0.004); k.box("legs", [s * w * 0.36, 0.03, 0], [0.05, h - t - 0.05, 0.06], 0.003); }
+      k.box("legs", [0, h - t - 0.045, 0], [w * 0.7, 0.04, 0.05], 0.003);
+      k.box("dark", [w * 0.36, h - t - 0.022, d / 2 - 0.02], [0.11, 0.02, 0.03], 0.003);
+      k.box("screen", [w * 0.36, h - t - 0.017, d / 2 - 0.0045], [0.03, 0.01, 0.001], 0);
+    });
+    for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, 0.02, 0], [0.066, h - t - 0.12, 0.076], 0.003); k.box("legs", [s * w * 0.36, 0, 0], [0.075, 0.025, d * 0.88], 0.006); }
+    return;
+  }
   if (o.worktop) buildWorktop(k, o.worktop, { y: h - o.worktop.t, drop: h - o.worktop.t, slot: "main" });
   else top(k, p.shape, w, d, h - t, t, "main", p.edge);
   if (["straight", "turned"].includes(kind)) {

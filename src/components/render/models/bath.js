@@ -232,8 +232,8 @@ export function bathtub(k, o, p) {
   }
   if (p.kind === "claw")
     k.legs(
-      w * 0.72,
-      d * 0.8,
+      w * 0.6,
+      d * 0.56,
       (x, z) =>
         k.curve(
           "metal",

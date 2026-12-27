@@ -39,7 +39,8 @@ const THINGS = {
   walltable(k, { w, h, d }) {
     k.box("main", [0, h - 0.12, -d / 2 + 0.01], [w, 0.1, 0.02], 0.003, { grain: "x" });
     k.moves({ kind: "turn", axis: "x", angle: 90 }, [0, h - 0.018, -d / 2 + 0.02], () => k.box("main", [0, 0, d / 2 - 0.01], [w, 0.018, d - 0.02], 0.004, { grain: "x" }));
-    for (const s of [-1, 1]) k.tube("metal", [[s * w * 0.34, h - 0.11, -d / 2 + 0.03], [s * w * 0.34, h - 0.024, d * 0.2]], 0.007);
+    // Опоры складываются к стене вместе со столешницей.
+    for (const s of [-1, 1]) k.moves({ kind: "turn", axis: "x", angle: 78 }, [s * w * 0.34, h - 0.11, -d / 2 + 0.024], () => k.tube("metal", [[0, 0, 0], [0, 0.086, d * 0.7 - 0.024]], 0.007));
   },
   chest(k, { w, h, d }) {
     const lid = 0.035;
@@ -64,9 +65,11 @@ const THINGS = {
     const drop = h - 0.05;
     for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.02), h - 0.04, 0], [0.03, 0.04, d], 0.006);
     const n = Math.max(3, Math.round(d / 0.09));
-    for (let i = 0; i < n; i++) k.moves({ kind: "slide", shift: [0, -Math.min(0.9, drop + 0.4), 0], group: `rod${i}` }, [0, h - 0.07, -d / 2 + (d * (i + 0.5)) / n], () => {
+    const fall = Math.min(0.9, drop + 0.4);
+    for (let i = 0; i < n; i++) for (const s of [-1, 1])
+      k.moves({ kind: "size", to: [1, (fall + 0.04) / 0.04, 1], group: `rod${i}` }, [s * (w / 2 - 0.02), h - 0.03, -d / 2 + (d * (i + 0.5)) / n], () => k.tube("cord", [[0, -0.04, 0], [0, 0, 0]], 0.0012, { sides: 5 }));
+    for (let i = 0; i < n; i++) k.moves({ kind: "slide", shift: [0, -fall, 0], group: `rod${i}` }, [0, h - 0.07, -d / 2 + (d * (i + 0.5)) / n], () => {
       k.tube("metal", [[-w / 2 + 0.02, 0, 0], [w / 2 - 0.02, 0, 0]], 0.0055);
-      for (const s of [-1, 1]) k.tube("cord", [[s * (w / 2 - 0.02), 0, 0], [s * (w / 2 - 0.02), 0.03, 0]], 0.0012, { sides: 5 });
     });
     for (let i = 0; i < n; i++) k.tube("cord", [[w / 2 - 0.02, h - 0.03, -d / 2 + (d * (i + 0.5)) / n], [w / 2 - 0.01, 0.02, -d / 2 + i * 0.008]], 0.0012, { sides: 5 });
   },
@@ -92,7 +95,8 @@ const THINGS = {
   parasol(k, { w, h }) {
     k.lathe("dark", [0, 0, 0], [[0, 0], [0.22, 0], [0.22, 0.05], [0.04, 0.09], [0.028, 0.3]], { sides: 48 });
     k.cyl("legs", [0, 0.05, 0], 0.019, h - 0.06);
-    k.at([0, h - 0.05, 0], () => {
+    // Купол складывается вдоль стойки.
+    k.moves({ kind: "size", to: [0.13, 2.4, 0.13] }, [0, h - 0.05, 0], () => {
       k.lathe("main", [0, 0, 0], [[w / 2, -0.44], [w * 0.36, -0.29], [w * 0.2, -0.13], [0.02, 0]], { sides: 8, smooth: false });
       for (let i = 0; i < 8; i++) k.at([0, 0, 0], () => k.tube("legs", [[0.02, -0.02, 0], [w * 0.49, -0.44, 0]], 0.006), { ry: i * 45 });
     });
@@ -169,16 +173,19 @@ const THINGS = {
   privacy(k, { w, h, d }) {
     for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.02), 0, 0], [0.04, h, d], 0.004, { grain: "y" });
     const n = Math.round(h / 0.03);
-    for (let i = 0; i < n; i++) k.at([0, (h * (i + 0.5)) / n, 0], () => k.box("main", [0, -0.012, 0], [w - 0.08, 0.026, 0.006], 0.002, { grain: "x" }), { rx: 26 });
+    // Ламели поворачиваются все вместе: от прикрытых до раскрытых.
+    for (let i = 0; i < n; i++) k.at([0, (h * (i + 0.5)) / n, 0], () => k.moves({ kind: "turn", axis: "x", angle: 58, group: "slats" }, [0, 0, 0], () => k.box("main", [0, -0.012, 0], [w - 0.08, 0.026, 0.006],
+      0.002, { grain: "x" })), { rx: 26 });
   },
   awning(k, { w, h, d }) {
     k.box("metal", [0, h - 0.12, -d / 2 + 0.06], [w, 0.12, 0.12], 0.02, { steps: 4 });
-    k.at([0, 0, 0], () => {
+    // Маркиза сворачивается к стене в короб.
+    k.moves({ kind: "size", to: [1, 0.16, 0.12] }, [0, h - 0.06, -d / 2 + 0.06], () => k.at([0, 0.06 - h, d / 2 - 0.06], () => {
       k.at([0, h - 0.05, -d / 2 + 0.1], () => k.box("main", [0, 0, d / 2 - 0.08], [w - 0.04, 0.004, d - 0.12], 0.001), { rx: (Math.atan2(h - 0.2, d) * 180) / Math.PI });
       k.box("metal", [0, 0.1, d / 2 - 0.02], [w, 0.05, 0.03], 0.006);
       k.box("main", [0, 0, d / 2 - 0.01], [w - 0.02, 0.1, 0.004], 0.001);
       for (const s of [-1, 1]) k.tube("metal", [[s * w * 0.42, h - 0.1, -d / 2 + 0.1], [s * w * 0.2, h * 0.5 + 0.03, 0], [s * w * 0.42, 0.12, d / 2 - 0.03]], 0.014);
-    });
+    }));
   },
   birdfeeder(k, { w, h, d }) {
     k.box("main", [0, 0, 0], [w, 0.014, d], 0.003);

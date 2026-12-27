@@ -122,7 +122,7 @@ export function shoerack(k, o, p) {
 
 export function umbrella(k, o) {
   k.lathe("main", [0, 0, 0], [[0, 0], [o.w * 0.42, 0], [o.w * 0.44, 0.005], [o.w * 0.5, o.h * 0.8], [o.w * 0.48, o.h * 0.8]], { sides: 56 });
-  for (const [x, z, t] of [[-0.03, 0, 6], [0.03, 0.02, -8]])
+  for (const [x, z, t] of [[-0.03, 0, 3], [0.03, 0.02, -4]])
     k.at(
       [x, 0.02, z],
       () => {

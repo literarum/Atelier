@@ -4,6 +4,8 @@ import { faucet } from "./bath.js";
 import { run } from "./carcass.js";
 
 export function showerset(k, o, p) {
+  // Отдельная стойка висит на стене: её начало на высоте lift, а размеры внутри считаются от пола.
+  if (p.lift) return k.at([0, -p.lift, 0], () => showerset(k, { ...o, h: o.h + p.lift }, { ...p, lift: 0 }));
   const { h } = o;
   const z = -o.d / 2 + 0.03;
   k.cyl("metal", [0, 0.98, z], 0.011, h - 1.02);
@@ -179,7 +181,14 @@ export function boiler(k, o, p) {
 
 export function drainlinear(k, o) {
   k.box("metal", [0, 0, 0], [o.w, o.h, o.d], 0.001);
-  k.box("dark", [0, o.h - 0.001, 0], [o.w - 0.02, 0.0016, o.d - 0.016], 0.0004);
+  k.box("dark", [0, o.h - 0.001, 0], [o.w - 0.02, 0.0012, o.d - 0.016], 0.0004);
+  // Решётка снимается: под ней лоток и сифон с сеткой для волос.
+  k.moves({ kind: "slide", shift: [0, 0.09, 0.05] }, [0, o.h, 0], () => {
+    k.box("metal", [0, 0.0004, 0], [o.w - 0.022, 0.0014, o.d - 0.018], 0.0004);
+    const n = Math.round(o.w / 0.03);
+    for (let i = 0; i < n; i++) k.box("dark", [-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], [0.012, 0.0003, o.d - 0.034], 0);
+  });
+  k.inside(() => { k.cyl("steel", [0, o.h + 0.0003, 0], Math.min(o.d * 0.36, 0.03), 0.0006, { sides: 40 }); k.cyl("black", [0, o.h + 0.0006, 0], Math.min(o.d * 0.26, 0.022), 0.0006, { sides: 32 }); });
 }
 
 /** Аксессуары: держатель бумаги, полочка, ёршик, корзина для белья. */

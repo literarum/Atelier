@@ -74,10 +74,10 @@ export const MORE = Object.freeze([
     ["bench_hall_dark", "Банкетка с нишами тёмная", 1, 0.38, 0.48, "enamelmatt.graphite", { auto: "bench" }], ["hallway_small", "Прихожая компактная", 1.2, 0.38, 2.1, "chipwood.oakwhite", { auto: "hallway" }],
   ]),
   g("Кухня", "Гарнитуры", "Кухня", "kitchenrun", "kitchen", "kitchenrun", { kitchen: true, mats: { metal: "metal.steel" } }, [
-    ["kitchen_terra", "Кухня терракотовая", 2.4, 0.6, 2.2, "enamelmatt.terracotta", { handle: "knob" }, { mats: { top: "quartz.beige" } }],
-    ["kitchen_blackoak", "Кухня чёрный с дубом", 2.4, 0.6, 2.2, "enamelmatt.black", { handle: "push" }, { mats: { top: "quartz.black", unit: "veneer.oak" } }],
-    ["kitchen_flute", "Кухня рифлёная", 2.4, 0.6, 2.2, "veneer.ash", { style: "flute", handle: "push" }, { mats: { top: "quartz.white" } }],
-    ["kitchen_classic", "Кухня классическая", 2.4, 0.6, 2.2, "enamelmatt.ivory", { style: "classic", handle: "cup" }, { mats: { top: "marbleslab.carrara", metal: "metal.agedbrass" } }],
+    ["kitchen_terra", "Кухня терракотовая", 2.4, 0.6, 0.9, "enamelmatt.terracotta", { handle: "knob" }, { mats: { top: "quartz.beige" } }],
+    ["kitchen_blackoak", "Кухня чёрный с дубом", 2.4, 0.6, 0.9, "enamelmatt.black", { handle: "push" }, { mats: { top: "quartz.black", unit: "veneer.oak" } }],
+    ["kitchen_flute", "Кухня рифлёная", 2.4, 0.6, 0.9, "veneer.ash", { style: "flute", handle: "push" }, { mats: { top: "quartz.white" } }],
+    ["kitchen_classic", "Кухня классическая", 2.4, 0.6, 0.9, "enamelmatt.ivory", { style: "classic", handle: "cup" }, { mats: { top: "marbleslab.carrara", metal: "metal.agedbrass" } }],
   ]),
   g("Кухня", "Отдельные модули", "Кухня", "cabinet", "cabinet", "cabinet", {}, [
     ["base_30", "Тумба кухонная узкая", 0.3, 0.6, 0.86, "enamelmatt.white", { auto: "base" }], ["base_80", "Тумба кухонная 80 см", 0.8, 0.6, 0.86, "enamelmatt.white", { auto: "base" }],
@@ -88,7 +88,7 @@ export const MORE = Object.freeze([
     ["fridge_narrow", "Холодильник узкий", 0.55, 0.6, 1.8, "enamelmatt.white", { kind: "combi" }], ["fridge_beige", "Холодильник бежевый", 0.6, 0.65, 2, "enamelmatt.linen", { kind: "combi" }],
     ["fridge_wide", "Холодильник 70 см", 0.7, 0.7, 1.95, "metal.steel", { kind: "combi", display: true }], ["fridge_side_black", "Side-by-side чёрный", 0.91, 0.72, 1.78, "enamelgloss.black", { kind: "side",
       display: true }],
-    ["fridge_mint", "Ретро мятный", 0.6, 0.68, 1.55, "enamelgloss.mint", { kind: "top", retro: true }], ["freezer", "Морозильник", 0.6, 0.62, 1.45, "enamelmatt.white", { kind: "single" }],
+    ["fridge_mint", "Ретро мятный", 0.6, 0.68, 1.55, "enamelgloss.mint", { kind: "top", retro: true }], ["freezer", "Морозильник", 0.6, 0.62, 1.45, "enamelmatt.white", { kind: "freezer" }],
   ]),
   g("Столовая", "Обеденные столы", "Кухня", "table", "table", "table", { free: true }, [
     ["dining_small", "Стол на двоих", 0.8, 0.7, 0.75, "solid.birch", { legs: "taper" }, { mats: { legs: "solid.birch" } }], ["dining_big", "Стол на десять человек", 2.6, 1, 0.75, "veneer.oaksmoke", {
@@ -121,7 +121,7 @@ export const MORE = Object.freeze([
   g("Санузел", "Мебель", "С/У", "cabinet", "cabinet", "cabinet", {}, [
     ["vanity_oak80", "Тумба с раковиной дуб 80", 0.8, 0.48, 0.5, "veneer.oak", { auto: "vanity" }, { z: 0.35 }], ["vanity_green", "Тумба с раковиной зелёная", 0.6, 0.45, 0.5, "enamelmatt.emerald", {
       auto: "vanity", style: "flute" }, { z: 0.35 }],
-    ["mirrorbox_80", "Зеркальный шкаф 80", 0.8, 0.15, 0.7, "enamelmatt.white", { auto: "mirrorbox" }, { z: 1.25 }], ["laundry_dark", "Пенал с корзиной тёмный", 0.4, 0.35, 1.8, "enamelmatt.graphite", { auto: "laundry" }],
+    ["mirrorbox_80", "Зеркальный шкаф 80", 0.8, 0.15, 0.7, "mirror.silver", { auto: "mirrorbox" }, { z: 1.25 }], ["laundry_dark", "Пенал с корзиной тёмный", 0.4, 0.35, 1.8, "enamelmatt.graphite", { auto: "laundry" }],
   ]),
   g("Техника", "Телевизоры и проекторы", "Гостиная", "tv", "tv", "tv", { mats: { frame: "coated.black", ...black } }, [
     ["tv_32", "Телевизор 32″", 0.72, 0.08, 0.43, "plastic.black", {}, { z: 1.1 }], ["tv_50", "Телевизор 50″", 1.11, 0.07, 0.64, "plastic.black", {}, { z: 0.95 }], ["tv_100", "Телевизор 98″", 2.18, 0.07,

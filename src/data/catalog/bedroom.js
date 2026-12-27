@@ -47,7 +47,7 @@ export const BEDROOM = Object.freeze([
   ] },
   { group: "Детская", sub: "Кровати", room: "Детская", shape: "crib", icon: "bed", gen: "crib", mats: SHEET, items: [
     ["crib", "Детская кроватка", 1.25, 0.65, 0.95, "solid.birch"],
-    ["crib_white", "Кроватка белая", 1.25, 0.65, 0.95, "enamelmatt.white"],
+    ["crib_white", "Кроватка белая", 1.25, 0.65, 0.95, "linen.white", {}, { mats: { ...SHEET, legs: "enamelmatt.white" } }],
     ["bunk", "Кровать двухъярусная", 2.05, 0.98, 1.65, "solid.pine", {}, { gen: "bunk", shape: "singlebed" }],
     ["bunk_white", "Двухъярусная кровать белая", 2.05, 0.98, 1.65, "enamelmatt.white", {}, { gen: "bunk", shape: "singlebed", mats: { legs: "enamelmatt.white" } }],
     ["kidbed", "Подростковая кровать", 0.9, 1.9, 0.75, "solid.birch", { head: "slats", storage: true }, { gen: "bed", shape: "singlebed" }],

@@ -193,8 +193,13 @@ export function armchair(k, o, p) {
     return k;
   }
   if (p.kind === "egg" || p.kind === "shell") {
-    barrel(k, w, d, p.kind === "egg" ? h : h * 0.94, 0.34, 0.045, 0.36);
-    k.cushion("main", [0, 0.36, 0.04], [w * 0.72, 0.13, d * 0.72], { r: 0.06, puff: [0.02, 0.03, 0.03], cells: 22 });
+    const shell = () => {
+      barrel(k, w, d, p.kind === "egg" ? h : h * 0.94, 0.34, 0.045, 0.36);
+      k.cushion("main", [0, 0.36, 0.04], [w * 0.72, 0.13, d * 0.72], { r: 0.06, puff: [0.02, 0.03, 0.03], cells: 22 });
+    };
+    // Поворотное кресло крутится на опоре.
+    if (p.swivel) k.moves({ kind: "turn", axis: "y", angle: 100 }, [0, 0, 0], shell);
+    else shell();
     if (p.swivel) {
       k.cyl("metal", [0, 0.05, 0], 0.03, 0.32);
       k.lathe("metal", [0, 0, 0], [[0, 0], [w * 0.34, 0], [w * 0.345, 0.004], [w * 0.33, 0.012], [0.05, 0.03], [0.032, 0.06]], { sides: 64 });
@@ -213,6 +218,7 @@ export function armchair(k, o, p) {
       );
     return k;
   }
+  if (p.kind === "rocker" && !p.still) return k.moves({ kind: "turn", axis: "x", angle: -9 }, [0, 0, 0], () => armchair(k, o, { ...p, still: true }));
   if (p.kind === "lounge" || p.kind === "rocker") {
     const rail = (s) => {
       const x = s * (w / 2 - 0.03);
