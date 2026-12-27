@@ -107,7 +107,10 @@ export class Preview {
     const tile = options.tile ?? base.tile;
     const length = side || clamp(tile ? Math.max(tile[0], tile[1]) * (tile[0] > 0.9 ? 1.25 : 2.1) : (base.size?.[0] ?? 0.8) * 0.5, 0.16, 1.7);
     if (smooth) this.#mesh(sphere(0.5, 0.5, 0.5, { sides: 96, rows: 64 }), this.library.part(this.room, "main", { id, color: options.color }), {});
-    else this.#mesh(slab(roundedRect(length, length, length * 0.01, 4), length * 0.02, { r: length * 0.004, steps: 3 }), this.library.surface(this.room, id, { ...options, body: true }), {});
+    // В окне выбора образец закрывает всё поле, в карточке каталога виден целиком вместе с кромкой.
+    const width = length * (this.canvas.clientWidth > this.canvas.clientHeight * 1.1 ? 4 : 1);
+    if (!smooth) this.#mesh(slab(roundedRect(width, width === length ? length : length * 2.5, length * 0.01, 4), length * 0.02, { r: length * 0.004, steps: 3 }), this.library.surface(this.room, id, { ...options,
+      body: true }), {});
     this.bounds = smooth ? { w: 1, h: 1, d: 1, at: new Vector3(), r: 0.5 } : { w: length, h: 0.02, d: length, at: new Vector3(), r: length * 0.5 };
     this.surface = smooth ? "ball" : "plate";
     this.#light(this.bounds, 0);

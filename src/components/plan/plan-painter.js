@@ -6,6 +6,7 @@ import { corners, footprint, outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
 import { activeOpenings, allWalls, existsIn, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
 import { zoneKey } from "../../services/zones.js";
+import { objectShare, shareOf, shownObjects } from "../../services/layers.js";
 import { LabelSpace } from "./label-space.js";
 import { drawFloorPattern, tracePolygon } from "./plan-floors.js";
 import { drawLabels } from "./plan-labels.js";
@@ -55,7 +56,7 @@ export class PlanPainter {
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     ctx.fillStyle = this.palette.paper;
     ctx.fillRect(0, 0, width, height);
-    if (!overlay.printing) this.#grid(data.settings.grid, view, width, height);
+    if (!overlay.printing && data.settings.gridLines !== false) this.#grid(data.settings.grid, view, width, height);
     ctx.save();
     ctx.translate(view.ox, view.oy);
     ctx.scale(view.scale, view.scale);
@@ -71,20 +72,30 @@ export class PlanPainter {
     const look = { palette, px: this.px };
     const isSelected = (kind, item) => (selection?.kind === "group" ? kind === "object" && selection.ids.includes(item.id) : selection?.kind === kind && selection.id === item.id);
     const space = new LabelSpace();
-    const furniture = settings.furniture ? [...data.objects].sort((a, b) => isFlat(b) - isFlat(a) || (a.z ?? 0) - (b.z ?? 0)) : [];
+    const furniture = shownObjects(data, "plan").sort((a, b) => isFlat(b) - isFlat(a) || (a.z ?? 0) - (b.z ?? 0));
     this.#rooms(data, selection, scale);
     if (settings.reference) this.#underlay(data, overlay.underlaySrc);
-    for (const o of furniture.filter(isFlat)) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
-    if (settings.walls) this.#walls(data, selection);
+    const thin = (share, draw) => {
+      if (share <= 0) return;
+      ctx.globalAlpha = share;
+      draw();
+      ctx.globalAlpha = 1;
+    };
+    const layer = (id) => shareOf(settings, id, "plan");
+    const furnish = (o) => thin(objectShare(settings, o, "plan"), () => drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) }));
+    for (const o of furniture.filter(isFlat)) furnish(o);
+    if (settings.walls) thin(layer("walls"), () => this.#walls(data, selection));
     const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
-    if (settings.openings) for (const o of openings) drawOpening(ctx, o, { ...look, selected: isSelected("opening", o) });
-    for (const o of furniture.filter((f) => !isFlat(f))) drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) });
+    if (settings.openings) thin(layer("openings"), () => openings.forEach((o) => drawOpening(ctx, o, { ...look, sweeps: settings.sweeps !== false, selected: isSelected("opening", o) })));
+    for (const o of furniture.filter((f) => !isFlat(f))) furnish(o);
     if (settings.ceilings) drawCeilings(ctx, data, look);
     if (settings.wiring) drawNetwork(ctx, data, look);
     if (settings.mounts) drawMounts(ctx, data, look);
     if (settings.utilities && data.points?.length) {
-      drawLinks(ctx, data.points, look);
-      for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });
+      thin(layer("utilities"), () => {
+        drawLinks(ctx, data.points, look);
+        for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });
+      });
     }
     // На чертеже-подложке названия уже напечатаны.
     if (settings.labels && !settings.reference) drawLabels(ctx, data, scale, palette, space);
@@ -232,7 +243,7 @@ export class PlanPainter {
   #dimensions(data, space) {
     const { ctx, px, palette } = this;
     const size = clamp(11 * px, 0.08, 0.2);
-    for (const o of data.settings.furniture ? data.objects.filter((item) => !isFlat(item)) : []) {
+    for (const o of shownObjects(data, "plan").filter((item) => !isFlat(item))) {
       const box = footprint(o);
       // Мебель не запрещает подпись целиком, а лишь отодвигает её: занимаем середину предмета.
       space.taken.push({ x: box.x + box.w * 0.15, y: box.y + box.d * 0.15, w: box.w * 0.7, d: box.d * 0.7 });

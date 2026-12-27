@@ -1,6 +1,7 @@
 /** Подписи помещений: ищет место, где текст не ложится на мебель, стены и двери. */
 import { clamp, fmt } from "../../core/utils.js";
 import { isFlat } from "../../data/catalog.js";
+import { shownObjects } from "../../services/layers.js";
 import { contains, footprint, intersects } from "../../services/geometry.js";
 import { doorSweeps } from "../../services/openings.js";
 import { boxOf } from "../../services/polygon.js";
@@ -26,19 +27,20 @@ function freeSpot(room, size, obstacles) {
 }
 
 /** Варианты от лучшего к худшему: две строки, одна строка, только название — всё мельче и мельче. */
-function* variants(name, area, scale) {
-  const base = clamp(13 / scale, 0.1, 0.3);
-  for (const size of [base, base * 0.85, base * 0.72]) {
+function* variants(name, area, scale, factor) {
+  const base = clamp(13 / scale, 0.1, 0.3) * factor;
+  for (const size of area ? [base, base * 0.85, base * 0.72] : []) {
     yield { size, rows: [[name, 650], [area, 500]] };
     yield { size, rows: [[`${name}  ${area}`, 600]] };
   }
+  if (!area) yield { size: base, rows: [[name, 650]] };
   yield { size: base * 0.72, rows: [[name, 650]] };
 }
 
 /** @param space {LabelSpace} куда записываются занятые места */
 export function drawLabels(ctx, data, scale, palette, space) {
   const obstacles = [
-    ...(data.settings.furniture ? data.objects.filter((o) => !isFlat(o)).map(footprint) : []),
+    ...shownObjects(data, "plan").filter((o) => !isFlat(o)).map(footprint),
     ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o).map(boxOf)) : []),
   ];
   for (const room of data.rooms) {
@@ -51,9 +53,9 @@ export function drawLabels(ctx, data, scale, palette, space) {
 }
 
 function chooseLayout(ctx, room, data, obstacles, scale) {
-  const area = `${fmt(zoneArea(data.rooms, room))} м²`;
+  const area = data.settings.areas === false ? "" : `${fmt(zoneArea(data.rooms, room))} м²`;
   let fallback = null;
-  for (const { size, rows } of variants(room.name, area, scale)) {
+  for (const { size, rows } of variants(room.name, area, scale, data.settings.labelSize ?? 1)) {
     const width = Math.max(...rows.map(([text, weight]) => textWidth(ctx, text, size, weight)));
     const box = { w: width, d: size * 1.25 * rows.length };
     const spot = freeSpot(room, box, obstacles);

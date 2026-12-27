@@ -113,6 +113,9 @@ export const LAYERS = Object.freeze([
   ["mounts", "Точки крепления"],
   ["ceilings", "Потолочный свет"],
   ["clearance", "Место для пользования"],
+  ["sweeps", "Открывание дверей"],
+  ["areas", "Площадь в подписях"],
+  ["gridLines", "Линии сетки"],
   ["reference", "Подложка чертежа"],
 ]);
 export const SCENE_LAYERS = Object.freeze([
@@ -126,13 +129,13 @@ export const SETTING_FLAGS = Object.freeze(["snap", ...[...LAYERS, ...SCENE_LAYE
 /** Числовые параметры проекта и их границы. */
 export const SETTING_RANGES = Object.freeze({
   wallHeight: [2, 4], wallThickness: [0.05, 0.6], grid: [0.01, 1],
-  north: [0, 360], latitude: [-66, 66], month: [1, 12], hour: [0, 24], passage: [0.5, 1.2],
+  north: [0, 360], latitude: [-66, 66], month: [1, 12], hour: [0, 24], passage: [0.5, 1.2], labelSize: [0.7, 1.6],
 });
 export const DEFAULT_SETTINGS = Object.freeze({
   wallHeight: 2.5, wallThickness: 0.14, grid: 0.05, snap: true, dimensions: false, walls: true, furniture: true,
   labels: true, openings: true, ceiling: false, notes: true, reference: false, cutaway: true, materials: true,
   utilities: true, wiring: false, mounts: false, ceilings: true, clearance: false, xray: true, sun: false, lamps: false, phase: "plan",
-  north: 0, latitude: 54, month: 6, hour: 12, passage: 0.7,
+  north: 0, latitude: 54, month: 6, hour: 12, passage: 0.7, sweeps: true, areas: true, gridLines: true,
 });
 
 export const GRID_STEPS = Object.freeze([0.05, 0.1, 0.25, 0.5]);
@@ -151,6 +154,7 @@ export const TOOLS = Object.freeze({
 });
 /** Служебные инструменты: включаются из окон, а не с панели. */
 export const HIDDEN_TOOLS = Object.freeze({
+  scale: { hint: "Выберите предмет или помещение и потяните за край. Числа — кнопкой «Числами»" },
   demolish: { hint: "Нажмите на стену, проём или конструкцию. Повторное нажатие возвращает" },
   paint: { hint: "Нажимайте на стены и помещения. Материал выбирается на вкладке «Ремонт»" },
   underlayScale: { hint: "Отметьте на чертеже два конца известного размера" },
@@ -160,4 +164,4 @@ export const HIDDEN_TOOLS = Object.freeze({
 /** Адрес опубликованного редактора: его получает ссылка, созданная в автономном файле. */
 export const SITE = "https://literarum.github.io/Atelier/";
 /** Что и как показано на экране — личное дело каждого: при совместной работе эти настройки не передаются. */
-export const VIEW_SETTINGS = Object.freeze([...SETTING_FLAGS, "phase"]);
+export const VIEW_SETTINGS = Object.freeze([...SETTING_FLAGS, "phase", "layers", "labelSize"]);

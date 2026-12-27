@@ -241,6 +241,7 @@ export class MaterialLibrary {
     // Две детали в одной плоскости иначе мерцали бы: мелкие служебные части всегда на волос ближе к зрителю, чем корпус, а корпус — чем стена.
     const rank = key.includes("|#") ? 6 : key.includes('"body":true') ? 1 : 0;
     if (rank) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -rank - (this.materials.size % 4) });
+    if (room.fade) Object.assign(material, { transparent: true, opacity: material.opacity * room.fade, depthWrite: material.depthWrite && room.fade > 0.5 });
     this.materials.set(key, material);
     return material;
   }

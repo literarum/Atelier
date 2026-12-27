@@ -1,13 +1,14 @@
 /** Какой предмет, стена или помещение пересекает луч камеры. */
+import { canPick } from "../../services/layers.js";
 import { contains } from "../../services/geometry.js";
 import { activeWalls, wallBox, wallThickness } from "../../services/walls.js";
 import { CUT_HEIGHT, indoorBounds, isCut } from "./scene-walls.js";
 
 /** @param view {{cutSides, hidden, walking}} какие стены сейчас срезаны или прозрачны */
 export function pickItem(data, { eye, direction }, { cutSides = [], hidden = new Set(), walking = false } = {}) {
-  const objects = (data.settings.furniture ? data.objects : []).map((o) => ({ kind: "object", id: o.id, distance: hitBox(o, eye, direction) }));
+  const objects = data.objects.filter((o) => canPick(data.settings, "object", o, "scene")).map((o) => ({ kind: "object", id: o.id, distance: hitBox(o, eye, direction) }));
   const area = indoorBounds(data);
-  const walls = (data.settings.walls ? activeWalls(data) : []).filter((w) => !w.balconyExterior && !hidden.has(w.id)).map((w) => {
+  const walls = (data.settings.walls && canPick(data.settings, "wall", null, "scene") ? activeWalls(data) : []).filter((w) => !w.balconyExterior && !hidden.has(w.id)).map((w) => {
     const h = isCut(w, area, cutSides) ? CUT_HEIGHT : data.settings.wallHeight;
     return { kind: "wall", id: w.id, distance: hitBox({ ...wallBox(w, w.start, w.end, wallThickness(w, data.settings)), h }, eye, direction) };
   });

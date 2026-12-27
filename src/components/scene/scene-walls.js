@@ -1,5 +1,6 @@
 /** Стены, ограждение балкона, двери и окна. */
 import { COLORS } from "../../core/constants.js";
+import { shareOf } from "../../services/layers.js";
 import { wallFaces } from "../../services/faces.js";
 import { bounds, corners, polysOverlap } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
@@ -104,7 +105,7 @@ function addWall(mesh, wall, data, { openings, height, color, sides, bare }) {
     if (b <= a) continue;
     mesh.beam(wall, a - LAP, b + LAP, 0, o.sill, thickness, color, { sides });
     mesh.beam(wall, a - LAP, b + LAP, o.sill + o.height, height, thickness, color, { sides });
-    if (data.settings.openings && !bare) addOpening(mesh, wall, o, { a, b, thickness, top: Math.min(height, o.sill + o.height) });
+    if (data.settings.openings && shareOf(data.settings, "openings", "scene") && !bare) addOpening(mesh, wall, o, { a, b, thickness, top: Math.min(height, o.sill + o.height) });
   }
 }
 

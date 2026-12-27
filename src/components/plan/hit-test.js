@@ -1,6 +1,7 @@
 /** Что находится под точкой плана. Порядок — от мелкого и верхнего к крупному и нижнему. */
 import { isFlat } from "../../data/catalog.js";
 import { contains } from "../../services/geometry.js";
+import { canPick } from "../../services/layers.js";
 import { project } from "../../services/lines.js";
 import { covers, partsOf } from "../../services/occupancy.js";
 import { distanceToSegment } from "../../services/polygon.js";
@@ -12,13 +13,14 @@ const POINT_RADIUS = 0.14;
 export function hitTest(data, x, y, reach) {
   const { settings } = data;
   const found = (kind, item) => (item ? { kind, id: item.id } : null);
+  const free = (kind, item) => canPick(settings, kind, item, "plan");
   const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
   return (
     (settings.notes && found("annotation", data.annotations.find((a) => distanceToSegment(x, y, [[a.x1, a.y1], [a.x2, a.y2]]) < reach))) ||
-    (settings.utilities && found("point", data.points.findLast((p) => Math.hypot(p.x - x, p.y - y) < Math.max(POINT_RADIUS, reach)))) ||
-    (settings.openings && found("opening", openings.findLast((o) => nearOpening(o, x, y, reach)))) ||
-    (settings.furniture && found("object", topObject(data.objects, x, y))) ||
-    (settings.walls && found("wall", nearestWall(data, x, y, reach))) ||
+    (settings.utilities && found("point", data.points.findLast((p) => free("point", p) && Math.hypot(p.x - x, p.y - y) < Math.max(POINT_RADIUS, reach)))) ||
+    (settings.openings && found("opening", openings.findLast((o) => free("opening", o) && nearOpening(o, x, y, reach)))) ||
+    (settings.furniture && found("object", topObject(data.objects.filter((o) => free("object", o)), x, y))) ||
+    (settings.walls && free("wall") && found("wall", nearestWall(data, x, y, reach))) ||
     found("room", data.rooms.findLast((r) => contains(r, x, y)))
   );
 }

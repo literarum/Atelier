@@ -20,17 +20,17 @@ import {
 } from "./plan-drags.js";
 import { between, moveCamera, MIN_SCALE } from "./plan-camera.js";
 import { handlesOf } from "./plan-overlays.js";
+import { onPlanKey } from "./plan-keys.js";
+import { sizeDrag } from "./plan-size.js";
 import { PlanPainter } from "./plan-painter.js";
 
 const FIT_MAX_SCALE = 180;
-const PAN_STEP = 48;
 const MAX_PIXEL_RATIO = 3;
 const TWO_POINT_TOOLS = new Set(["room", "wall", "measure", "underlayScale"]);
 /** Действуют на то, что под указателем; протягивание двигает план. */
 const TAP_TOOLS = new Set(["demolish", "paint"]);
 const GLIDE_MS = 260;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export class PlanView {
   /**
@@ -69,7 +69,7 @@ export class PlanView {
       pinch: (c) => this.#transform(c),
       wheel: (c) => this.#transform({ dy: 0, ...c }),
     });
-    canvas.addEventListener("keydown", (event) => this.#onKey(event));
+    canvas.addEventListener("keydown", (event) => onPlanKey(this, event));
   }
 
   // --- камера -------------------------------------------------------------
@@ -232,6 +232,7 @@ export class PlanView {
     this.hover = null;
     this.ghost = null;
     this.clearHints();
+    delete this.canvas.dataset.over;
     this.canvas.dataset.tool = tool in STRUCTURES ? "build" : tool;
     this.requestDraw();
   }
@@ -267,21 +268,26 @@ export class PlanView {
       this.drag = { twoPoint: true, continued: Boolean(this.draft) };
       if (!this.draft) this.#beginDraft(this.snapPoint(world));
     } else if (this.tool === "underlayMove" && this.store.data.underlay) this.drag = underlayDrag(this, world);
-    else if (this.tool === "select") this.drag = this.#selectDrag(world, p);
+    else if (this.#picks) this.drag = this.#selectDrag(world, p);
     else this.drag = panDrag(this);
   }
   #reach(p) {
     return (p.touch ? 18 : 8) / this.camera.scale;
   }
+  /** Инструменты, которыми выбирают и двигают. */
+  get #picks() {
+    return this.tool === "select" || this.tool === "scale";
+  }
   #handleAt(world, p) {
     const reach = this.#reach(p) * 1.2;
-    return handlesOf(this.store.selection ?? {}, this.store.selected, 1 / this.camera.scale)
+    return handlesOf(this.store.selection ?? {}, this.store.selected, 1 / this.camera.scale, this.tool === "scale")
       .map((h) => ({ ...h, distance: Math.hypot(h.x - world.x, h.y - world.y) }))
       .filter((h) => h.distance < reach).sort((a, b) => a.distance - b.distance)[0];
   }
   #selectDrag(world, p) {
     const { store } = this;
     const handle = this.#handleAt(world, p);
+    if (handle?.type === "size") return sizeDrag(this, handle);
     if (handle?.type === "rotate") return rotateDrag(this, store.selected);
     if (handle?.type === "vertex") return vertexDrag(this, store.selected, handle.index);
     if (handle?.type === "middle") return this.#newVertexDrag(handle);
@@ -351,7 +357,7 @@ export class PlanView {
       if (!drag.continued) return this.requestDraw();
       this.#updateDraft(this.snapPoint(world));
       this.#finishDraft();
-    } else if (this.tool === "select") this.#select(world, p);
+    } else if (this.#picks) this.#select(world, p);
   }
   #select(world, p) {
     if (this.#handleAt(world, p)) return;
@@ -389,7 +395,7 @@ export class PlanView {
       this.ghost = this.drag ? this.ghost : structureAt(this.variant[this.tool], "point", this.snapPoint(world), null, this.store.data);
       this.requestDraw();
     } else if (this.draft && !this.drag) this.#updateDraft(this.snapPoint(world));
-    else if (this.tool === "select" && !this.drag && !p.touch) this.canvas.dataset.over = this.#overAt(world, p);
+    else if (this.#picks && !this.drag && !p.touch) this.canvas.dataset.over = this.#overAt(world, p);
   }
   #overAt(world, p) {
     if (this.#handleAt(world, p)) return "handle";
@@ -476,23 +482,5 @@ export class PlanView {
     if (points.length < 3) this.actions.notify("Нужно не меньше трёх углов");
     else this.actions.createPolygon(points);
     return true;
-  }
-
-  // --- клавиатура ---------------------------------------------------------
-  #onKey(event) {
-    const arrow = ARROWS[event.key];
-    if (event.ctrlKey || event.metaKey || (event.altKey && !arrow)) return;
-    if (arrow) {
-      event.preventDefault();
-      if (!this.actions.nudge(arrow, event.altKey ? 0 : event.shiftKey ? 5 : 1)) {
-        this.camera.ox -= arrow[0] * PAN_STEP;
-        this.camera.oy -= arrow[1] * PAN_STEP;
-        this.userMoved = true;
-        this.requestDraw();
-      }
-    } else if (event.key === "Enter" && this.closePolygon()) event.preventDefault();
-    else if (event.key === "+" || event.key === "=") this.zoom(1.2);
-    else if (event.key === "-") this.zoom(1 / 1.2);
-    else if (event.key === "0") this.fit(true);
   }
 }

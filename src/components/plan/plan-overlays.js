@@ -5,6 +5,7 @@ import { checkZones } from "../../services/ergonomics.js";
 import { endpoints } from "../../services/lines.js";
 import { edgesOf } from "../../services/polygon.js";
 import { groupBounds } from "../../services/arrange.js";
+import { sizeHandles } from "./plan-size.js";
 import { tracePolygon } from "./plan-floors.js";
 import { drawText } from "./plan-text.js";
 import { drawFurniture } from "./plan-symbols.js";
@@ -14,8 +15,9 @@ export const ROTATE_HANDLE_PX = 26;
 const HANDLE_PX = 6;
 
 /** Ручки выделенного элемента в метрах: {type, x, y, index}. */
-export function handlesOf(selection, item, px) {
+export function handlesOf(selection, item, px, sizing = false) {
   if (!item) return [];
+  if (sizing && !["wall", "opening"].includes(selection.kind)) return sizeHandles(selection, item);
   if (selection.kind === "object" && !item.locked) {
     const angle = (item.rotation * Math.PI) / 180;
     const reach = item.d / 2 + ROTATE_HANDLE_PX * px;
@@ -43,6 +45,7 @@ export class OverlayPainter {
 
   paint(data, selection, overlay) {
     const { draft, hover, ghost, guides, distances, marquee, message } = overlay;
+    this.sizing = overlay.tool === "scale";
     if (data.settings.clearance) this.#useZones(data);
     if (draft) this.#draft(draft);
     if (hover?.point) this.#faded(() => drawPoint(this.ctx, hover.point, { palette: this.palette, px: this.px, selected: true }));
@@ -100,13 +103,16 @@ export class OverlayPainter {
       ctx.strokeRect(b.x - 0.1, b.y - 0.1, b.w + 0.2, b.d + 0.2);
       ctx.setLineDash([]);
     }
-    for (const h of handlesOf(selection ?? {}, item, px)) {
+    for (const h of handlesOf(selection ?? {}, item, px, this.sizing)) {
       if (h.type === "rotate") {
         const share = item.d / 2 / Math.hypot(h.x - item.x, h.y - item.y);
         this.#lines([{ x1: item.x + (h.x - item.x) * share, y1: item.y + (h.y - item.y) * share, x2: h.x, y2: h.y }], palette.accent);
       }
       ctx.beginPath();
-      ctx.arc(h.x, h.y, (h.type === "middle" ? HANDLE_PX * 0.6 : HANDLE_PX) * px, 0, Math.PI * 2);
+      if (h.type === "size") {
+        const half = (h.side[0] && h.side[1] ? HANDLE_PX : HANDLE_PX * 0.8) * px;
+        ctx.rect(h.x - half, h.y - half, half * 2, half * 2);
+      } else ctx.arc(h.x, h.y, (h.type === "middle" ? HANDLE_PX * 0.6 : HANDLE_PX) * px, 0, Math.PI * 2);
       ctx.fillStyle = h.type === "middle" ? palette.accent : palette.paper;
       ctx.fill();
       ctx.strokeStyle = palette.accent;

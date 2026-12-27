@@ -1,15 +1,14 @@
 /** Левая панель: вкладки, каталог, слои и сведения о проекте. */
-import { GRID_STEPS, LAYERS, PHASES, SCENE_LAYERS } from "../../core/constants.js";
 import { $ } from "../../core/dom.js";
-import { html, render } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
 import { indoorArea, uniqueZones } from "../../services/zones.js";
 import { CatalogView } from "./catalog-view.js";
+import { LayersPanel } from "./layers-panel.js";
 
 const TAB_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 export class Library {
-  /** @param actions {{addObject(source), dropObject, showGhost, setSetting(key, value), editCustom(item), customItems(), workshop(kind), onTab()}} */
+  /** @param actions {{addObject(source), dropObject, showGhost, setSetting(key, value), changeSettings(change), layerSets(), saveLayerSets(list), notify, editCustom(item), customItems(), workshop(kind), onTab()}} */
   constructor(store, actions, shelf) {
     this.store = store;
     this.actions = actions;
@@ -17,11 +16,7 @@ export class Library {
     this.tabs.forEach((tab) => tab.addEventListener("click", () => this.#activate(tab)));
     $("libraryTabs").addEventListener("keydown", (event) => this.#onTabKey(event));
     this.catalog = new CatalogView(actions, shelf);
-    $("layersPanel").addEventListener("change", ({ target }) => {
-      const { setting, number } = target.dataset;
-      if (setting) actions.setSetting(setting, target.type === "checkbox" ? target.checked : target.value);
-      if (number) actions.setSetting(number, Number(target.value));
-    });
+    this.layers = new LayersPanel(store, actions);
     this.update();
   }
   /** Подраздел «Стройки» из вкладки «Ремонт». */
@@ -59,30 +54,6 @@ export class Library {
     $("areaNumber").textContent = fmt(indoorArea(data.rooms), 1);
     $("zoneNumber").textContent = uniqueZones(data.rooms);
     $("objectNumber").textContent = data.objects.length;
-    this.#renderLayers(data.settings);
-  }
-
-  #renderLayers(settings) {
-    const steps = GRID_STEPS.includes(settings.grid) ? GRID_STEPS : [...GRID_STEPS, settings.grid];
-    render($("layersPanel"), html`
-      <h3 class="label">На плане</h3>
-      ${LAYERS.map(([key, title]) => toggle(key, title, settings[key]))}
-      <h3 class="label">В 3D</h3>
-      ${SCENE_LAYERS.map(([key, title]) => toggle(key, title, settings[key]))}
-      <h3 class="label">Перепланировка</h3>
-      <div class="field"><label for="phase">Показывать</label>
-        <select id="phase" data-setting="phase">${PHASES.map(([key, title]) => html`<option value="${key}" ${key === settings.phase && html`selected`}>${title}</option>`)}</select>
-      </div>
-      <h3 class="label">Точность</h3>
-      ${toggle("snap", "Привязка к сетке и стенам", settings.snap)}
-      <div class="field"><label for="gridStep">Шаг сетки</label>
-        <select id="gridStep" data-number="grid">${steps.map((step) => html`<option value="${step}" ${step === settings.grid && html`selected`}>${fmt(step, Math.round(step * 1000) % 10 ? 3 : 2)} м</option>`)}</select>
-      </div>
-      <div class="field"><label for="passage">Ширина прохода для проверки</label>
-        <select id="passage" data-number="passage">${[0.5, 0.6, 0.7, 0.8, 0.9].map((v) => html`<option value="${v}" ${v === settings.passage && html`selected`}>${Math.round(v * 100)} см</option>`)}</select>
-      </div>`);
+    this.layers.update();
   }
 }
-
-const toggle = (key, title, checked) => html`<label class="switch">
-  <input type="checkbox" role="switch" data-setting="${key}" ${checked && html`checked`}><span>${title}</span></label>`;

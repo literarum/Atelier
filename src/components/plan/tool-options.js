@@ -12,12 +12,14 @@ const list = (label, content) => html`<label class="tool-options__select"><span 
 const options = (items, current) => items.map(([key, text]) => html`<option value="${key}" ${key === current && html`selected`}>${text}</option>`);
 
 export class ToolOptions {
-  /** @param actions {{setTool(tool), setVariant(tool, value), setMulti(on), closePolygon()}} */
+  /** @param actions {{setTool(tool), setVariant(tool, value), setMulti(on), openSize(), closePolygon()}} */
   constructor(actions) {
     this.element = $("toolOptions");
     this.element.addEventListener("click", ({ target }) => {
       const value = target.closest("[data-option]")?.dataset.option;
       if (value === "multi") actions.setMulti();
+      else if (value === "keep") actions.setVariant("scale", !this.keeps);
+      else if (value === "numbers") actions.openSize();
       else if (value === "close") actions.closePolygon();
       else if (value && value !== this.tool) actions.setTool(value); // повторный выбор сбросил бы начатый контур
     });
@@ -26,6 +28,7 @@ export class ToolOptions {
   /** @param state {{variant, multi, touch}} */
   show(tool, { variant, multi, touch }) {
     this.tool = tool;
+    this.keeps = Boolean(variant.scale);
     const content = {
       room: () => choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool),
       polygon: () => html`${choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool)}<button type="button" class="btn" data-option="close">Замкнуть</button>`,
@@ -36,6 +39,8 @@ export class ToolOptions {
       point: () => list("Вид точки", POINT_GROUPS.map((group) => html`<optgroup label="${group}">
         ${options(POINT_KINDS.filter((k) => k.group === group).map((k) => [k.id, k.name]), variant.point)}</optgroup>`)),
       select: () => touch && html`<button type="button" class="btn btn--toggle" data-option="multi" aria-pressed="${String(multi)}">Несколько</button>`,
+      scale: () => html`<button type="button" class="btn btn--toggle" data-option="keep" aria-pressed="${String(Boolean(variant.scale))}">Пропорции</button>
+        <button type="button" class="btn" data-option="numbers">Числами</button>`,
       ...(tool in STRUCTURES && { [tool]: () => list(STRUCTURES[tool].name, options(STRUCTURES[tool].variants, variant[tool])) }),
     }[tool]?.();
     this.element.hidden = !content;

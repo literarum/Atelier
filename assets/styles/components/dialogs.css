@@ -2,7 +2,7 @@
 .dialog__problem {
   color: var(--danger) !important;
 }
-#estimateResult h3 {
+#estimateResult h3:not(:first-child) {
   margin-top: var(--space-5);
 }
 .choice {
@@ -280,4 +280,34 @@
 }
 .release__past[open] summary::after {
   rotate: 180deg;
+}
+/* Окно размеров: числа в ряд, под ними — что и насколько изменится. */
+.field-row {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: var(--space-3);
+}
+.chips--even {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.chips--even .chip {
+  padding: 0 4px;
+}
+.field__label {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+.size-change {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
 }

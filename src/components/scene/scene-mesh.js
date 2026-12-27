@@ -1,6 +1,7 @@
 /** Превращает проект в треугольники: полы, стены с проёмами, мебель, точки сетей. */
 import { POINT_MAP } from "../../data/utilities.js";
 import { outline } from "../../services/geometry.js";
+import { shareOf, shownObjects } from "../../services/layers.js";
 import { openingCenter } from "../../services/lines.js";
 import { zoneKey } from "../../services/zones.js";
 import { addFurniture, addSelectionFrame } from "./furniture-models.js";
@@ -23,15 +24,15 @@ export function buildSceneMesh(data, selection, { cutSides = [], hidden = NOTHIN
     mesh.slab(outline(r), top - 0.12, top, highlighted ? SELECTED_FLOOR : r.color);
     if (ceiling && !balcony) mesh.slab(outline(r), settings.wallHeight, settings.wallHeight + 0.06, CEILING);
   }
-  if (settings.walls) addWalls(mesh, data, { cutSides, hidden, accent, selectedId: selection?.kind === "wall" ? selection.id : null });
+  if (settings.walls && shareOf(settings, "walls", "scene")) addWalls(mesh, data, { cutSides, hidden, accent, selectedId: selection?.kind === "wall" ? selection.id : null });
   if (settings.furniture) {
     const chosen = new Set(selection?.kind === "group" ? selection.ids : selection?.kind === "object" ? [selection.id] : []);
-    for (const o of data.objects) {
+    for (const o of shownObjects(data, "scene")) {
       addFurniture(mesh, o);
       if (chosen.has(o.id)) addSelectionFrame(mesh, o, accent);
     }
   }
-  if (settings.utilities) addPoints(mesh, data, selection, accent);
+  if (settings.utilities && shareOf(settings, "utilities", "scene")) addPoints(mesh, data, selection, accent);
   if (selection?.kind === "opening") markOpening(mesh, data.openings.find((o) => o.id === selection.id), accent);
   return mesh.result();
 }

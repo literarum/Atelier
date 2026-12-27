@@ -3,11 +3,17 @@ import { $ } from "../../core/dom.js";
 import { html, icon, render } from "../../core/html.js";
 import { STRUCTURES } from "../../data/structures.js";
 
+/** Правка того, что уже начерчено, и конструкции. */
+const TILES = {
+  scale: { icon: "scale", name: "Масштаб" }, polygon: { icon: "polygon", name: "По точкам" }, demolish: { icon: "hammer", name: "Снос" }, paint: { icon: "palette", name: "Отделка" },
+  ...STRUCTURES,
+};
+
 export class ToolMenu {
   constructor(pick) {
     this.button = $("toolMore");
     this.menu = $("toolMenu");
-    render(this.menu, html`${Object.entries(STRUCTURES).map(([id, { icon: name, name: title }]) => html`
+    render(this.menu, html`${Object.entries(TILES).map(([id, { icon: name, name: title }]) => html`
       <button type="button" class="tool-tile" data-build="${id}" aria-pressed="false">${icon(name)}<span>${title}</span></button>`)}`);
     this.button.addEventListener("click", () => this.#toggle(this.menu.hidden));
     this.menu.addEventListener("click", ({ target }) => {
@@ -33,7 +39,7 @@ export class ToolMenu {
   }
   /** Кнопка показывает выбранную конструкцию, чтобы было видно, чем сейчас чертят. */
   show(tool) {
-    const chosen = STRUCTURES[tool];
+    const chosen = TILES[tool];
     this.button.setAttribute("aria-pressed", String(Boolean(chosen)));
     render(this.button, html`${icon(chosen?.icon ?? "more-tools")}<span>${chosen?.name ?? "Ещё"}</span>`);
     for (const tile of this.menu.children) tile.setAttribute("aria-pressed", String(tile.dataset.build === tool));

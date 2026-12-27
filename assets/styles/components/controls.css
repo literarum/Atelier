@@ -208,8 +208,18 @@ section > .btn {
 }
 .field-pair {
   display: grid;
+  align-items: end;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
   column-gap: var(--space-3);
+}
+/* Списку на узком экране нужна вся ширина: длинный пункт иначе обрезается. */
+@media (max-width: 479px) {
+  .field-pair:has(select) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.field + .btn {
+  margin-bottom: var(--space-3);
 }
 .field-pair > .btn {
   margin-bottom: var(--space-3);

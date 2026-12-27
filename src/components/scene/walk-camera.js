@@ -1,5 +1,6 @@
 /** Прогулка от первого лица: камера на уровне глаз, стены и мебель не пропускают, шаг набирает и гасит скорость. */
 import { clamp } from "../../core/utils.js";
+import { shownObjects } from "../../services/layers.js";
 import { contains, distanceToBox } from "../../services/geometry.js";
 import { blocksDoor, gapTo } from "../../services/occupancy.js";
 import { activeWalls, onWall, wallBlocks } from "../../services/walls.js";
@@ -41,7 +42,7 @@ export class WalkCamera {
     const doors = data.openings.filter((o) => shut.includes(o.id));
     this.blocks = [
       ...walls.flatMap((w) => wallBlocks(w, doors.length ? { ...data, openings: data.openings.filter((o) => !(shut.includes(o.id) && onWall(o, w))) } : data, 1.75)),
-      ...(data.settings.furniture ? data.objects.filter((o) => blocksDoor(o) && (o.z ?? 0) + o.h > STEP_OVER && (o.z ?? 0) < this.options.eye + HEAD) : []),
+      ...shownObjects(data, "scene").filter((o) => blocksDoor(o) && (o.z ?? 0) + o.h > STEP_OVER && (o.z ?? 0) < this.options.eye + HEAD),
     ];
   }
 

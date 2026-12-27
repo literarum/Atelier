@@ -115,7 +115,8 @@ export class Studio {
       notify: (text) => this.notify(text),
       onView: (change) => this.#showPlanView(change),
     });
-    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id, wall: "", paint: "walls", ...Object.fromEntries(Object.entries(STRUCTURES).map(([tool, {
+    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id, wall: "", paint: "walls", scale: true,
+      ...Object.fromEntries(Object.entries(STRUCTURES).map(([tool, {
       variants }]) => [tool, variants[0][0]])) };
     this.sceneHost = new SceneHost(this);
   }
@@ -125,9 +126,10 @@ export class Studio {
   }
 
   #createPanels() {
-    this.toolMenu = new ToolMenu((tool) => this.setTool(tool));
+    this.toolMenu = new ToolMenu((tool) => (["demolish", "paint"].includes(tool) ? this.repair.pickTool(tool) : this.setTool(tool)));
     this.toolOptions = new ToolOptions({
       setTool: (tool) => this.setTool(tool),
+      openSize: () => this.commands.run("size"),
       setVariant: (tool, value) => {
         this.plan.variant[tool] = value;
         this.#showToolOptions();
@@ -150,6 +152,10 @@ export class Studio {
         if (accepted && object) this.edits.dropObject(object);
       },
       setSetting: (key, value) => this.setSetting(key, value),
+      changeSettings: (change) => this.edits.commit((project) => void change(project.settings)),
+      layerSets: () => this.preferences.layerSets ?? [],
+      saveLayerSets: (list) => this.savePreference("layerSets", list),
+      notify: (text) => this.notify(text),
       editCustom: (item) => this.commands.editCustomItem(item),
       customItems: () => this.projects.customItems(),
       onTab: () => this.repair.sync(),

@@ -289,3 +289,86 @@
     outline: 2px solid Highlight;
   }
 }
+/* Слой: название раскрывает плотность, три кнопки меняют видимость и замок. */
+.layer {
+  border-bottom: 1px solid var(--line);
+}
+.layer__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+}
+.layer__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.layer__name span {
+  overflow-wrap: anywhere;
+}
+.layer__name small {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.layer__name .icon {
+  flex: none;
+  width: 14px;
+  color: var(--ink-3);
+  transition: transform var(--fast);
+}
+.layer__name[aria-expanded="true"] .icon {
+  transform: rotate(90deg);
+}
+.layer__eye {
+  border-color: transparent;
+  background: none;
+}
+.layer__eye[aria-pressed="true"] {
+  background: none;
+}
+.layer__eye:not([aria-pressed="true"]) {
+  color: var(--ink-3);
+}
+.layer__more {
+  padding: 0 0 var(--space-3) 22px;
+  animation: menu-in var(--fast) var(--ease-in-view);
+}
+.layer__share {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+.layer__share output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.layer-set,
+.layer-save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.layer-set .chip {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.layer-save input {
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}

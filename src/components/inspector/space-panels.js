@@ -42,6 +42,7 @@ export function roomPanel(room, data) {
       ${fieldPair(numberField("Ширина, м", "w", room.w, sides), numberField("Глубина, м", "d", room.d, sides))}
       ${fieldPair(numberField("Левый край X, м", "x", room.x), numberField("Верхний край Y, м", "y", room.y))}
       <p class="hint">Соседние помещения не могут пересекаться. Чтобы подвинуть общую стену, выберите её на плане и перетащите.</p>
+      ${actionButton("size", "scale", "Точные размеры и масштаб")}
       ${actionButton("boundary", "boundary", "Сдвинуть общую границу")}
     </section>
     ${wallsSection(room, data)}
@@ -107,6 +108,7 @@ export function wallPanel(wall, data) {
     <section><h3 class="label">Конструкция</h3>
       ${numberField("Толщина, м", "thickness", round3(wallThickness(wall, data.settings)), { min: 0.03, max: 1 })}
       ${wall.glazed && selectField("Заполнение", "infill", [["", "Остекление"], ["solid", "Глухая стена"]], wall.infill ?? "")}
+      ${actionButton("size", "scale", "Точные размеры и масштаб")}
       ${selectField("Материал", "material", WALL_MATERIALS, wall.material ?? "")}
       ${selectField("Несущая", "bearing", BEARING, wall.bearing ?? "")}
       ${selectField("Перепланировка", "status", STATUSES, wall.status ?? "existing")}

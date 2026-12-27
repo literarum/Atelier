@@ -6,6 +6,7 @@ import { boundaryDialog, calibrationDialog, measurementDialog, openingDialog, ro
 import { dossierDialog, helpDialog, referenceDialog } from "../components/dialogs/info-dialogs.js";
 import { networkDialog } from "../components/dialogs/network-dialog.js";
 import { diagnosticsDialog, estimateDialog, renovationDialog, scheduleDialog } from "../components/dialogs/report-dialogs.js";
+import { sizeDialog } from "../components/dialogs/size-dialog.js";
 import { surveyDialog } from "../components/dialogs/survey-dialog.js";
 import { customItemDialog, onboardingDialog, printDialog } from "../components/dialogs/tool-dialogs.js";
 import { diagnose } from "../services/diagnostics.js";
@@ -82,6 +83,12 @@ export class Commands {
       addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),
       addOpening: () => this.#withRooms(() => dialog.open(openingDialog(this.data, this.#apply))),
       addMeasurement: () => dialog.open(measurementDialog(this.#apply)),
+      size: () => this.#withRooms(() => {
+        const { selection, selected } = studio.store;
+        const kind = ["annotation", "point"].includes(selection?.kind) ? null : selection;
+        dialog.open(sizeDialog({ data: this.data, selection: kind, item: kind && selected, apply: this.#apply }));
+      }),
+      scaleTool: () => studio.setTool(studio.tool === "scale" ? "select" : "scale"),
       calibrate: () => this.#withRooms(() => dialog.open(calibrationDialog(this.data, this.#apply))),
       boundary: () => {
         const { selection } = studio.store;

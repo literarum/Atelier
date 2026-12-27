@@ -42,6 +42,9 @@
   gap: 6px;
   padding-inline: 2px;
 }
+.budget__actions .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .budget__facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
@@ -314,6 +317,9 @@
   }
   .budget__actions .btn {
     padding-inline: 14px;
+  }
+  .budget__actions .btn:last-child:nth-child(odd) {
+    grid-column: auto;
   }
   .budget__head > :not(.budget__total, .budget__actions) {
     flex: 1 0 100%;

@@ -64,6 +64,7 @@ export function objectPanel(o, data) {
       ${o.modules ? statList([["Ширина ряда", `${fmt(o.w)} м`]]) : fieldPair(numberField("Ширина, м", "w", o.w, limits), numberField("Глубина, м", "d", o.d, limits))}
       ${o.modules && numberField("Глубина, м", "d", o.d, limits)}
       ${fieldPair(numberField("Высота, м", "h", o.h, { min: 0.01, max: LIMITS.maxObjectSide }), numberField("Низ над полом, м", "z", o.z ?? 0, { min: 0, max: 4 }))}
+      ${actionButton("size", "scale", "Точные размеры и масштаб")}
     </section>
     <section><h3 class="label">Положение центра</h3>
       ${fieldPair(numberField("X, м", "x", o.x), numberField("Y, м", "y", o.y))}
@@ -125,6 +126,7 @@ export function groupPanel({ items }) {
   return html`
     <section>${statList([["Общий габарит", `${fmt(area.w)} × ${fmt(area.d)} м`]])}
       <p class="hint">Shift и нажатие добавляет или убирает предмет. Shift и протягивание по пустому месту выделяет рамкой.</p></section>
+    <section>${actionButton("size", "scale", "Точные размеры и масштаб")}</section>
     <section><h3 class="label">Выровнять</h3><div class="icon-row icon-row--even">${ALIGN.map(([value, iconName, label]) => iconAction("align", iconName, label, { value }))}</div>
       <h3 class="label">Равные промежутки</h3><div class="icon-row">
         ${iconAction("distribute", "spread-x", "По горизонтали", { value: "x", disabled: items.length < 3 })}

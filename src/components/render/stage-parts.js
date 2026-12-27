@@ -7,6 +7,16 @@ import { hasGenerator } from "./models/index.js";
 
 const DEGREE = Math.PI / 180;
 
+const veils = new WeakMap();
+/** Та же комната для полупрозрачного слоя: свет общий, материалы свои. */
+export function faded(room, share) {
+  if (share >= 1) return room;
+  if (!veils.has(room)) veils.set(room, new Map());
+  const own = veils.get(room);
+  if (!own.has(share)) own.set(share, Object.assign(Object.create(room), { id: `${room.id}~${share}`, fade: share, main: room.main ?? room }));
+  return own.get(share);
+}
+
 export function pointSpec(p, wallHeight) {
   const found = pointModel(p.kind);
   if (!found || !hasGenerator(found[0])) return null;

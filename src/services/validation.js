@@ -1,4 +1,5 @@
 /** Проверка проекта на границе доверия: файл импорта и localStorage может изменить кто угодно. */
+import { layersValid } from "./layers.js";
 import { DEFAULT_SETTINGS, LIMITS, OPENING_STYLES, PHASES, SETTING_FLAGS, SETTING_RANGES } from "../core/constants.js";
 import { finite, isHexColor, uid } from "../core/utils.js";
 import { CATALOG_MAP, CUSTOM_SHAPES, KITCHEN_MODULES } from "../data/catalog.js";
@@ -188,6 +189,7 @@ function checkSettings(settings) {
   for (const key of SETTING_FLAGS) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
+  if (!layersValid(settings.layers)) fail("Некорректные настройки слоёв");
   if (settings.sky !== undefined && !SKIES.some(([key]) => key === settings.sky)) fail("Некорректное освещение");
   if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
   if (settings.slab !== undefined && !SLABS.some(([key]) => key === settings.slab)) fail("Некорректный вид плиты перекрытия");

@@ -71,6 +71,7 @@ export function overviewPanel(data) {
       numberField("Толщина, м", "wallThickness", data.settings.wallThickness, { min: 0.05, max: 0.6 }),
     )}</section>
     <section><h3 class="label">Масштаб</h3><div class="stack">
+      ${actionButton("size", "scale", "Изменить размеры квартиры")}
       ${actionButton("calibrate", "ruler", "Калибровать по обмеру")}
       ${actionButton("boundary", "boundary", "Сдвинуть общую границу")}</div>
     </section>

@@ -3,7 +3,7 @@ import { frame, openingCenter } from "../../services/lines.js";
 import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
 
 /** @param look {{palette, px, selected}} */
-export function drawOpening(ctx, o, { palette, px, selected }) {
+export function drawOpening(ctx, o, { palette, px, selected, sweeps = true }) {
   ctx.save();
   ctx.translate(...openingCenter(o));
   ctx.rotate(frame(o).radians);
@@ -20,7 +20,7 @@ export function drawOpening(ctx, o, { palette, px, selected }) {
   ctx.fillStyle = color;
   if (o.status === "demolish") ctx.setLineDash([4 * px, 3 * px]);
   if (o.kind === "window") windowSymbol(ctx, o, palette, px);
-  else DOORS[doorFamily(o)](ctx, o, px);
+  else DOORS[doorFamily(o)](ctx, sweeps ? o : { ...o, quiet: true }, px);
   ctx.restore();
 }
 
@@ -55,6 +55,10 @@ function leafAndArc(ctx, o, px, side, leaf) {
   ctx.moveTo(0, 0);
   ctx.lineTo(0, -leaf);
   ctx.stroke();
+  if (o.quiet) {
+    ctx.restore();
+    return;
+  }
   ctx.lineWidth = px;
   ctx.setLineDash([0.06, 0.05]);
   ctx.beginPath();

@@ -154,11 +154,11 @@
 #planCanvas[data-tool="window"] {
   cursor: crosshair;
 }
-#planCanvas[data-tool="select"][data-over="object"],
-#planCanvas[data-tool="select"][data-over="opening"],
-#planCanvas[data-tool="select"][data-over="point"],
-#planCanvas[data-tool="select"][data-over="wall"],
-#planCanvas[data-tool="select"][data-over="handle"],
+#planCanvas[data-over="object"],
+#planCanvas[data-over="opening"],
+#planCanvas[data-over="point"],
+#planCanvas[data-over="wall"],
+#planCanvas[data-over="handle"],
 #planCanvas[data-tool="underlayMove"] {
   cursor: move;
 }
@@ -226,6 +226,13 @@
   justify-content: center;
   gap: var(--space-2);
   pointer-events: auto;
+}
+/* Плашка не должна висеть посреди чертежа: на телефоне она у края. */
+@media (max-width: 699px) {
+  .tool-options {
+    align-self: flex-start;
+    justify-content: flex-start;
+  }
 }
 .tool-options__select {
   display: grid;
