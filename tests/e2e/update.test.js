@@ -55,7 +55,8 @@ test("новая версия находится, скачивает тольк�
   env.server.root = next;
   env.server.served.length = 0;
   await inStudio(page, (studio) => studio.updates.open());
-  await button(page, "check").click();
+  // Браузер мог найти обновление сам: тогда кнопки «Проверить» уже нет.
+  await Promise.any([button(page, "check").click({ timeout: 60000 }), button(page, "apply").waitFor({ timeout: 60000 })]);
   await button(page, "apply").waitFor({ timeout: 60000 });
   // Пока человек не согласился, работает прежняя версия целиком.
   assert.equal(await version(page), old);

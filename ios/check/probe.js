@@ -2,6 +2,10 @@
 const say = (text) => webkit.messageHandlers.probe.postMessage(String(text));
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 localStorage.atelier8_preferences_v1 = JSON.stringify({ welcomed: true, quality: "low" });
+for (const level of ["warn", "error"]) {
+  const plain = console[level].bind(console);
+  console[level] = (...parts) => { say(`консоль: ${parts.join(" ").slice(0, 700)}`); plain(...parts); };
+}
 addEventListener("error", (e) => say(`ошибка страницы: ${e.message}`));
 addEventListener("unhandledrejection", (e) => say(`ошибка страницы: ${e.reason?.message}`));
 addEventListener("DOMContentLoaded", async () => {
@@ -11,7 +15,8 @@ addEventListener("DOMContentLoaded", async () => {
   while (!document.querySelector("#boot")?.hidden && performance.now() - start < 120000) await pause(200);
   say(`загрузка закончена: ${Math.round(performance.now() - start)} мс`);
   const gl = document.createElement("canvas").getContext("webgl2");
-  say(`видеокарта: ${gl?.getParameter(gl.RENDERER)}`);
+  const about = gl?.getExtension("WEBGL_debug_renderer_info");
+  say(`видеокарта: ${gl?.getParameter(about?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)}, текстур ${gl?.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)}, дробный цвет ${Boolean(gl?.getExtension("EXT_color_buffer_float"))}, половинный ${Boolean(gl?.getExtension("EXT_color_buffer_half_float"))}`);
   const refused = new Promise((done) => addEventListener("atelier:scan", ({ detail }) => done(detail.error), { once: true }));
   webkit.messageHandlers.atelier.postMessage({ action: "scan" });
   say(`ответ на запрос скана: ${await Promise.race([refused, pause(8000).then(() => "нет ответа")])}`);
@@ -28,7 +33,7 @@ addEventListener("DOMContentLoaded", async () => {
   await pause(1000);
   const loader = document.querySelector("#sceneLoader");
   while (loader.dataset.state === "loading" && performance.now() - view < 120000) await pause(300);
-  say(`3D: ${loader.dataset.state}, ${Math.round(performance.now() - view)} мс`);
+  say(`3D: ${loader.dataset.state}, ${document.querySelector("#sceneStatus").textContent || "полный"}, ${Math.round(performance.now() - view)} мс`);
   await pause(12000);
   const link = Object.assign(document.createElement("a"), { download: "проверка.json", href: URL.createObjectURL(new Blob(["{}"], { type: "application/json" })) });
   document.body.append(link);
