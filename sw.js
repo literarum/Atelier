@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "918a13af1536";
+const VERSION = "ea881603dabb";
 const FILES = {
   "./": "abd99b103f92",
   "index.html": "abd99b103f92",
@@ -81,7 +81,7 @@ const FILES = {
   "assets/thumbs/s-steklo.webp": "d81432fed5b4",
   "assets/thumbs/s-tkan-i-kozha.webp": "1149d7b8df2e",
   "src/main.js": "3c3e2f8b1c0b",
-  "src/pages/studio.js": "cceddfe51b08",
+  "src/pages/studio.js": "42f7a261a5de",
   "src/pages/ar.js": "c84ce982e1eb",
   "src/components/dialogs/ar-dialog.js": "d94dd9b2ef7c",
   "src/core/html.js": "93ab22475ea4",
@@ -345,7 +345,7 @@ const FILES = {
   "src/state/store.js": "df73ca74812d",
   "src/services/merge.js": "282b610a490a",
   "src/state/history.js": "8287ffea281a",
-  "src/components/plan/tool-menu.js": "620b3ae28c07",
+  "src/components/plan/tool-menu.js": "520e05204128",
   "src/components/plan/tool-options.js": "21a5bf663086",
   "src/components/loader.js": "eaaffb1a256c",
   "src/components/motion.js": "4eec4f233b5b",
@@ -404,7 +404,7 @@ const FILES = {
   "src/components/budget/budget-view.js": "3dd5febc3c54",
   "src/services/budget-files.js": "45b9af19cbe1",
   "src/services/pdf.js": "9605e9516d01",
-  "src/pages/offline.js": "942d0b3c4888",
+  "src/pages/offline.js": "577abbb0cf12",
   "src/components/dialogs/update-dialog.js": "4a819aa0c87f",
   "src/data/release.js": "465766c7e1db",
   "src/services/updates.js": "b698ab85db43",
@@ -426,6 +426,7 @@ const FILES = {
 };
 const CACHE = `atelier8-${VERSION}`;
 const AT_ONCE = 8;
+const markOf = async (body) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].slice(0, 6).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Файл с прежней отметкой берётся из старого кэша, поэтому обновление скачивает только изменившееся. */
 async function install() {
@@ -445,9 +446,12 @@ async function install() {
     // Без cache: "reload" браузер мог бы подмешать файлы прошлой версии из своего HTTP-кэша.
     const response = await fetch(new Request(file, { cache: "reload" }));
     if (!response.ok) throw Error(`${file}: ${response.status}`);
+    const body = await response.arrayBuffer();
+    // Пока сайт выкладывается, рядом с новым списком могут лежать старые файлы: такая смесь не ставится, следующая проверка повторит загрузку.
+    if ((await markOf(body)) !== mark) throw Error(`${file}: сайт ещё обновляется`);
     const headers = new Headers(response.headers);
     headers.set("x-mark", mark);
-    return new Response(await response.blob(), { status: 200, headers });
+    return new Response(body, { status: 200, headers });
   };
   const loader = async () => {
     while (queue.length) {

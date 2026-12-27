@@ -1,9 +1,12 @@
 /** Обновления и работа без сети: сервис-воркер хранит файлы приложения, проект и так лежит в браузере. */
 import { updateBody, updateDialog } from "../components/dialogs/update-dialog.js";
+import { VERSION } from "../data/release.js";
 import { downloadBlob } from "../services/download.js";
 import { isStandalone, latestRelease, standaloneFile } from "../services/updates.js";
 
 const EVERY_MS = 60 * 60 * 1000;
+/** Столько после открытия страницы новая версия включается сама: работа ещё не началась, и перезагрузка ничему не мешает. */
+const FRESH_MS = 30_000;
 
 export class Updates {
   constructor(studio) {
@@ -32,7 +35,11 @@ export class Updates {
     const look = () => due() && this.check({ quiet: true });
     setInterval(look, EVERY_MS / 6);
     addEventListener("online", look);
-    document.addEventListener("visibilitychange", look);
+    document.addEventListener("visibilitychange", () => {
+      // Вкладку свернули, и терять нечего: к возвращению она уже новая.
+      if (document.hidden && this.waiting && this.#isIdle()) this.waiting.postMessage("activate");
+      else look();
+    });
   }
   #register() {
     if (!this.enabled) return;
@@ -57,6 +64,10 @@ export class Updates {
         if (!worker || !hadController) return;
         this.waiting = worker;
         this.#set({ name: "ready" });
+        if (this.#isIdle(FRESH_MS)) {
+          worker.postMessage("activate");
+          return;
+        }
         this.studio.notify("Обновление загружено.", { label: "Что нового", run: () => this.open() });
         this.#release().catch(() => null);
       };
@@ -69,6 +80,18 @@ export class Updates {
         });
       });
     }).catch((error) => console.info("Режим без сети недоступен:", error.message));
+  }
+  /** Можно перезагрузить страницу незаметно: правок в этом сеансе не было, окна закрыты, никто не подключён. */
+  #isIdle(limit = Infinity) {
+    const { store, collaboration, dialog, bench, picker, scene } = this.studio;
+    const quiet = !store.history.canUndo && !collaboration.isActive && ![dialog, bench, picker].some((d) => d.isOpen) && !scene?.walking;
+    return this.state.auto && quiet && performance.now() < limit;
+  }
+  /** После обновления один раз говорит, что изменилось. */
+  greet() {
+    const { preferences } = this.studio;
+    if (preferences.version && preferences.version !== VERSION) this.studio.notify(`Atelier обновлён до версии ${VERSION}.`, { label: "Что нового", run: () => this.open() });
+    if (preferences.version !== VERSION) this.studio.savePreference("version", VERSION);
   }
   /** Загрузка могла оборваться раньше, чем закончилась сама проверка: тогда об этом скажет check(). */
   #broke() {

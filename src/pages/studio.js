@@ -75,6 +75,7 @@ export class Studio {
     this.underlay.load();
     this.#welcome();
     this.updates = new Updates(this);
+    this.loader.opened.then(() => this.updates.greet());
     this.menu = new SelectMenu();
     watchMotion();
     this.#showLoading();

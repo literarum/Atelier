@@ -73,6 +73,17 @@ test("новая версия находится, скачивает тольк�
   await page.context().close();
 });
 
+test("новая версия, найденная при открытии страницы, включается сама", { skip: SKIP }, async () => {
+  const page = await installed();
+  assert.notEqual(await version(page), NEXT);
+  env.server.root = next;
+  await page.reload();
+  await page.waitForFunction(async (wanted) => (await import(new URL("src/data/release.js", document.baseURI).href)).VERSION === wanted, NEXT, { timeout: 60000 });
+  await page.getByText(`Atelier обновлён до версии ${NEXT}`).first().waitFor({ timeout: 60000 });
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
 test("оборванная загрузка обновления не ломает прежнюю версию, без сети файлы не стираются", { skip: SKIP }, async () => {
   const page = await installed();
   const old = await version(page);

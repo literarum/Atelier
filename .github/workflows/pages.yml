@@ -100,3 +100,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # На сайте должна лежать ровно эта версия: каждый файл сверяется с репозиторием по отпечатку.
+  live:
+    needs: [pages, publish]
+    if: always() && needs.pages.result == 'success' && needs.publish.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Пока шли проверки, в main могла приехать следующая версия: тогда сайт сверит её собственный запуск.
+      - id: head
+        run: |
+          git fetch origin main --depth=1
+          [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ] && echo "last=yes" >> "$GITHUB_OUTPUT" || echo "Уже есть версия новее"
+      - if: steps.head.outputs.last == 'yes'
+        run: node scripts/check-live.mjs https://literarum.github.io/Atelier/
