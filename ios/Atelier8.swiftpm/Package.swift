@@ -12,6 +12,7 @@ let package = Package(
             bundleIdentifier: "io.github.literarum.atelier8",
             displayVersion: "1.0",
             bundleVersion: "1",
+            appIcon: .asset("AppIcon"),
             supportedDeviceFamilies: [.pad, .phone],
             supportedInterfaceOrientations: [
                 .portrait,
@@ -31,7 +32,7 @@ let package = Package(
             exclude: ["README.md"],
             sources: ["Sources"],
             // Папку нельзя называть Resources: iOS примет приложение за пакет старого формата и откажется ставить.
-            resources: [.copy("Editor")]
+            resources: [.copy("Editor"), .process("Assets.xcassets")]
         )
     ]
 )

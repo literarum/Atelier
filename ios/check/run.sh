@@ -47,6 +47,7 @@ P
 cd "$work/Probe.swiftpm"
 xcodebuild build -scheme Atelier8 -destination "id=$phone" -derivedDataPath "$work/simulator" CODE_SIGNING_ALLOWED=NO -quiet
 app=$(find "$work/simulator/Build/Products" -maxdepth 2 -name "*.app" | head -1)
+/usr/libexec/PlistBuddy -c "Print :CFBundleIcons" "$app/Info.plist"
 xcrun simctl install "$phone" "$app"
 id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
 echo "Приложение: $id"
@@ -69,4 +70,11 @@ done
 grep -q "ПРОВЕРКА ответ на запрос скана: на этом устройстве нет лидара" "$log"
 grep -q "проект «Скан квартиры» открыт" "$log"
 grep -q "ПРОВЕРКА конец" "$log"
+# Домашний экран со значком приложения.
+xcrun simctl terminate "$phone" "$id"
+sleep 3
+xcrun simctl io "$phone" screenshot "$root/artifacts/app-home.png" > /dev/null 2>&1
+echo "СНИМОК app-home"
+sips -s format jpeg -s formatOptions 60 -Z 1100 "$root/artifacts/app-home.png" --out "$work/home.jpg" > /dev/null
+base64 -i "$work/home.jpg" | fold -w 4000 | sed 's/^/JPG:/'
 ! grep -q "ошибка страницы" "$log"
