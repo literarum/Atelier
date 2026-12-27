@@ -1,0 +1,54 @@
+name: iPhone и скорость 3D
+
+# Mac с Xcode и видеоядром Apple: приложение собирается по-настоящему, 3D измеряется на видеокарте.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", "src/services/scan*.js", "src/services/shell.js", "tests/e2e/speed.mjs", ".github/workflows/apple.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ios/check/run.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: iphone
+          path: artifacts
+
+  speed:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium webkit
+      # Прежние версии для сравнения: 9.2.0 и 9.3.0.
+      - run: |
+          git worktree add ../v920 c4388cb
+          git worktree add ../v930 0f0e3a5
+      - run: node tests/e2e/speed.mjs ../v920 ../v930
+      - run: BROWSER=webkit node tests/e2e/speed.mjs ../v920 ../v930
+        if: always()
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: speed
+          path: artifacts
