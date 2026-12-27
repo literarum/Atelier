@@ -23,7 +23,13 @@ addEventListener("DOMContentLoaded", async () => {
   open?.click();
   await pause(5000);
   say(`после скана: ${document.body.innerText.includes("Скан квартиры") ? "проект «Скан квартиры» открыт" : "проект не открылся"}`);
-  await pause(9000);
+  const view = performance.now();
+  document.querySelector('[data-view="scene"]').click();
+  await pause(1000);
+  const loader = document.querySelector("#sceneLoader");
+  while (loader.dataset.state === "loading" && performance.now() - view < 120000) await pause(300);
+  say(`3D: ${loader.dataset.state}, ${Math.round(performance.now() - view)} мс`);
+  await pause(12000);
   const link = Object.assign(document.createElement("a"), { download: "проверка.json", href: URL.createObjectURL(new Blob(["{}"], { type: "application/json" })) });
   document.body.append(link);
   link.click();

@@ -45,6 +45,7 @@ npm run build        # dist/atelier8-standalone.html
 ```
 
 Приложение для iPhone и iPad: `npm run ios` соберёт архив `dist/Atelier8.swiftpm.zip`, дальше — по [инструкции](ios/Atelier8.swiftpm/README.md).
+GitHub проверяет его на Mac (`apple.yml`): сборка в Xcode, скан через настоящий `CapturedRoom`, запуск в симуляторе. Скорость 3D на видеоядре Apple сравнивает с прошлой версией `speed.yml`, замер — `tests/e2e/speed.mjs`.
 
 Готовый файл последнего выпуска лежит в `download/atelier8-standalone.html`.
 
@@ -166,7 +167,7 @@ src/
     workshops.js         открытие мастерских и выбора материала
     repair.js  ar.js     вкладка «Ремонт», AR
     underlay-controller.js  scene-host.js  offline.js  shortcuts.js
-ios/                     приложение-оболочка для iPhone и iPad: лидар, AR, файлы
+ios/                     приложение-оболочка для iPhone и iPad: лидар, AR, файлы; ios/check — проверка на Mac
 scripts/
   serve.mjs              локальный сервер, повторяющий Pages
   build-standalone.mjs   автономный файл
