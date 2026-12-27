@@ -10,7 +10,24 @@ permissions:
   contents: read
 
 jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir models && node ios/check/usdz.mjs models
+      - uses: actions/upload-artifact@v6
+        with:
+          name: models
+          path: models
   app:
+    needs: models
     # Mac на Apple Silicon подолгу нет в очереди, поэтому Intel.
     runs-on: macos-15-intel
     timeout-minutes: 45
@@ -21,7 +38,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium
+      - uses: actions/download-artifact@v6
+        with:
+          name: models
+          path: artifacts/models
       - run: ios/check/run.sh
       - uses: actions/upload-artifact@v6
         if: always()

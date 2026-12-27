@@ -26,8 +26,9 @@ xcrun simctl spawn "$phone" "$work/room" "$work/in.json" "$work/out.json"
 node ios/check/scan.mjs read "$work/out.json"
 
 echo "== Файлы AR"
+# Файлы собирает соседнее задание GitHub; без него их делает этот же Mac.
 mkdir "$work/ar"
-node ios/check/usdz.mjs "$work/ar"
+if [ -d artifacts/models ]; then cp artifacts/models/* "$work/ar"; else node ios/check/usdz.mjs "$work/ar"; fi
 swiftc ios/check/model.swift -o "$work/model"
 "$work/model" "$work/ar"
 checker=$(xcrun -f usdchecker 2> /dev/null || command -v usdchecker || true)
