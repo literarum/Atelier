@@ -30,15 +30,14 @@ echo "== Файлы AR"
 mkdir "$work/ar"
 if [ -d artifacts/models ]; then cp artifacts/models/* "$work/ar"; else node ios/check/usdz.mjs "$work/ar"; fi
 swiftc ios/check/model.swift -o "$work/model"
-"$work/model" "$work/ar"
+perl -e 'alarm 300; exec @ARGV' "$work/model" "$work/ar"
 checker=$(xcrun -f usdchecker 2> /dev/null || command -v usdchecker || true)
 echo "Проверка Apple: ${checker:-программы usdchecker нет}"
-if [ -n "$checker" ]; then for name in sofa flat; do "$checker" --arkit "$work/ar/$name.usdz"; done; fi
+if [ -n "$checker" ]; then for name in sofa flat; do perl -e 'alarm 120; exec @ARGV' "$checker" --arkit "$work/ar/$name.usdz"; done; fi
 for name in sofa flat; do
-  qlmanage -t -s 700 -o "$work/ar" "$work/ar/$name.usdz" > /dev/null 2>&1 || true
-  [ -f "$work/ar/$name.usdz.png" ] || { echo "Quick Look не дал снимок: $name"; continue; }
-  cp "$work/ar/$name.usdz.png" "artifacts/ar-$name.png"
-  sips -s format jpeg -s formatOptions 70 "$work/ar/$name.usdz.png" --out "$work/ar/$name.jpg" > /dev/null
+  [ -f "$work/ar/$name.png" ] || continue
+  cp "$work/ar/$name.png" "artifacts/ar-$name.png"
+  sips -s format jpeg -s formatOptions 70 "$work/ar/$name.png" --out "$work/ar/$name.jpg" > /dev/null
   echo "СНИМОК ar-$name"
   base64 -i "$work/ar/$name.jpg" | fold -w 4000 | sed 's/^/JPG:/'
 done

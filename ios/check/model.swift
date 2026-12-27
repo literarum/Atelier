@@ -1,5 +1,6 @@
 // Открывает файл AR средствами Apple и сравнивает габариты с тем, что показал редактор.
 import Foundation
+import Metal
 import SceneKit
 
 let folder = CommandLine.arguments[1]
@@ -31,5 +32,23 @@ for (name, size) in sizes.sorted(by: { $0.key < $1.key }) {
     let same = (0..<3).allSatisfy { abs(real[$0] - size[$0] * scale) < 0.003 }
     bad = bad || !same || triangles == 0
     print("МОДЕЛЬ \(name): \((0..<3).map { String(format: "%.3f", real[$0]) }.joined(separator: " × ")) м, треугольников \(triangles), картинок \(pictures), размеры \(same ? "совпали" : "НЕ СОВПАЛИ: ждали \(size.map { $0 * scale })")")
+    fflush(stdout)
+    // Снимок: так модель видит система, а не наш редактор.
+    guard let device = MTLCreateSystemDefaultDevice() else { continue }
+    let view = SCNRenderer(device: device)
+    let camera = SCNNode()
+    camera.camera = SCNCamera()
+    camera.camera!.zNear = 0.01
+    let middle = (low + high) / 2, reach = max(real.x, real.y, real.z) * 1.5
+    camera.simdPosition = SIMD3<Float>(Float(middle.x + reach * 0.5), Float(middle.y + reach * 0.6), Float(middle.z + reach))
+    camera.look(at: SCNVector3(middle.x, middle.y, middle.z))
+    scene.rootNode.addChildNode(camera)
+    view.scene = scene
+    view.pointOfView = camera
+    view.autoenablesDefaultLighting = true
+    let image = view.snapshot(atTime: 0, with: CGSize(width: 900, height: 700), antialiasingMode: .multisampling4X)
+    if let data = image.tiffRepresentation, let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) {
+        try png.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
+    }
 }
 exit(bad ? 1 : 0)
