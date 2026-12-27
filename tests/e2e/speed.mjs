@@ -16,6 +16,9 @@ const frames = `(e, step) => {
   const gl = e.renderer.getContext();
   const px = new Uint8Array(4);
   e.renderer.info.autoReset = false;
+  const series = [];
+  // Машина общая: серия, которой помешали соседи, медленнее, поэтому сравнивается лучшая медиана из пяти.
+  for (let k = 0; k < 5; k++) {
   const times = [];
   for (let i = 0; i < 60; i++) {
     step(i);
@@ -26,11 +29,15 @@ const frames = `(e, step) => {
     times.push(performance.now() - start);
   }
   times.sort((a, b) => a - b);
-  return { median: +times[30].toFixed(1), slow: +times[56].toFixed(1), triangles: e.renderer.info.render.triangles };
+  series.push([times[30], times[56]]);
+  }
+  series.sort((a, b) => a[0] - b[0]);
+  const [best, middle] = [series[0], series[2]];
+  return { best: +best[0].toFixed(1), median: +middle[0].toFixed(1), slow: +middle[1].toFixed(1), triangles: e.renderer.info.render.triangles, calls: e.renderer.info.render.calls };
 }`;
 let saved;
 // Первый проход — разогрев и не считается. Затем версии чередуются, и порядок каждый раз обратный: иначе первой достаётся холодная машина.
-const rounds = [roots.slice(0, 1), roots, roots.toReversed()];
+const rounds = [roots.slice(0, 1), roots, roots.toReversed(), roots];
 for (const [round, order] of rounds.entries()) for (const quality of round ? ["low", "mid", "high"] : ["low"]) {
   for (const root of order) {
     const server = root ? await serve(0, root) : await serve();

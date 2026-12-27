@@ -121,9 +121,11 @@ export class ProjectFiles {
   #importScan(scan, file) {
     const { project, report: r } = projectFromScan(TEMPLATES.find((t) => t.id === "blank").create(), scan, file.replace(/\.[^.]+$/, "").slice(0, 60) || "Скан квартиры");
     const lost = r.lostOpenings ? ` Не удалось поставить проёмов: ${r.lostOpenings}, добавьте их вручную.` : "";
+    const open = r.openSides ? ` Не отснято сторон: ${r.openSides} — там стена проведена по границе пола, проверьте её на месте.` : "";
+    const found = `Помещений: ${r.rooms}, ${fmt(r.area)} м² в чистоте. Дверей и окон: ${r.openings}, предметов: ${r.objects}${r.walls ? `, перегородок: ${r.walls}` : ""}.`;
     this.#replace(project, {
       title: "Открыть скан?",
-      text: `Помещений: ${r.rooms}, ${fmt(r.area)} м² в чистоте. Дверей и окон: ${r.openings}, предметов: ${r.objects}.${lost} Скан заменит текущую модель; замену можно отменить до перезагрузки страницы.`,
+      text: `${found}${lost}${open} Скан заменит текущую модель; замену можно отменить до перезагрузки страницы.`,
       action: "Открыть",
       done: "Скан открыт. Проверьте главные размеры рулеткой",
     });

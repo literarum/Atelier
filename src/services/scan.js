@@ -3,21 +3,31 @@
  * Оба сводятся к отрезкам стен; из них находятся замкнутые помещения, а стены соседних комнат сводятся в общие оси.
  */
 import { finite, median, round, sum } from "../core/utils.js";
-import { LIMITS } from "../core/constants.js";
-import { OPENING_DEFAULTS } from "../core/constants.js";
-import { createPolygonRoom, newObject } from "./editing.js";
+import { LIMITS, OPENING_DEFAULTS, WALL } from "../core/constants.js";
+import { createPolygonRoom, createWall, newObject } from "./editing.js";
 import { openingError, withId } from "./openings.js";
 import { boxOf, edgesOf, isSimple, perimeter, pointInside, signedArea } from "./polygon.js";
 import { parseDxf } from "./scan-dxf.js";
 import { facesOf } from "./scan-faces.js";
+import { contourChoices, uncovered } from "./scan-floor.js";
+import { projectValid } from "./validation.js";
 import { allWalls, wallAtPoint } from "./walls.js";
 
 const THIN = 0.14;
+const EDGE = WALL.openingMargin;
 /** Предметы RoomPlan и ближайшие к ним из каталога. */
 const ITEMS = {
-  storage: "wardrobe", refrigerator: "fridge", stove: "stove", oven: "oven", bed: "bed", sink: "basin", washerDryer: "washer", toilet: "toilet", bathtub: "bathtub", dishwasher: "dishwasher",
+  storage: "wardrobe", refrigerator: "fridge", stove: "stove", oven: "oven", bed: "bed", sink: "sink", washerDryer: "washer", toilet: "toilet", bathtub: "bathtub", dishwasher: "dishwasher",
   table: "table", sofa: "sofa", chair: "chair", television: "tv", fireplace: "fireplace", stairs: "stairs",
 };
+
+/** RoomPlan называет «хранением» всё от навесного шкафа до гардероба: вид выбирается по высоте и месту. */
+function storageType({ w, h, z }, kitchen) {
+  if (z > 0.9) return "wallcabinet";
+  if (h > 1.4) return "wardrobe";
+  if (kitchen && h > 0.7) return "base_doors";
+  return h < 0.7 && w < 0.7 ? "nightstand" : "dresser";
+}
 
 /** @returns {object | null} разобранный скан или null, если это не скан */
 export function parseScan(text, name = "") {
@@ -58,8 +68,14 @@ function fromRoomPlan(data) {
   if (!walls.length) return null;
   const floor = Math.min(...walls.map((w) => w.up - w.h / 2));
   const opening = (kind) => (o) => ({ kind, x: o.x, y: o.y, width: o.w, height: o.h, sill: Math.max(0, o.up - o.h / 2 - floor), arch: o.kind === "opening" });
+  /** Пол — многоугольник в своей плоскости; у старых версий есть только размеры. */
+  const outlineOf = ({ corners, matrix: m, w, h }) => {
+    const local = Array.isArray(corners) && corners.length > 2 ? corners.map((c) => flatten(c).map(Number)) : [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+    return local.map(([x, y, z = 0]) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[2] * x + m[6] * y + m[10] * z + m[14]]);
+  };
   return {
     source: "RoomPlan",
+    floors: all("floors").map(outlineOf).filter((points) => points.flat().every(finite) && Math.abs(signedArea(points)) > 0.7),
     height: median(walls.map((w) => w.h)),
     segments: walls.map(({ x, y, along: [ax, ay], w }) => [[x - (ax * w) / 2, y - (ay * w) / 2], [x + (ax * w) / 2, y + (ay * w) / 2]]),
     openings: [...all("doors").map(opening("door")), ...all("openings").map((o) => ({ ...opening("door")(o), arch: true })), ...all("windows").map(opening("window"))],
@@ -152,37 +168,56 @@ export function tidy(points) {
 function nameOf(points, objects, n) {
   const inside = new Set(objects.filter((o) => pointInside(points, o.x, o.y)).map((o) => o.type));
   const has = (...types) => types.some((t) => inside.has(t));
+  const kitchen = has("stove", "oven", "fridge", "dishwasher");
+  if (has("bed") && (kitchen || has("toilet", "bathtub"))) return "Студия";
   if (has("toilet", "bathtub")) return "Санузел";
-  if (has("stove", "oven", "fridge", "dishwasher")) return "Кухня";
+  if (kitchen) return has("sofa") ? "Кухня-гостиная" : "Кухня";
   if (has("bed")) return "Спальня";
   if (has("sofa", "tv")) return "Гостиная";
   return `Помещение ${n}`;
 }
 
+const usable = (faces) => faces.map(tidy).filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 0.7 && (2 * Math.abs(signedArea(p))) / perimeter(p) > 0.3 && isSimple(p));
+
 /**
- * @param base пустой проект @param build что разобрал parseScan
- * @returns {{project, report: {rooms, openings, objects, lostOpenings, area, source}}}
+ * @param base пустой проект @param scan что разобрал parseScan
+ * @returns {{project, report: {rooms, openings, objects, walls, openSides, lostOpenings, area, source}}}
  */
 export function projectFromScan(base, scan, name = "Скан квартиры") {
   const angle = mainAngle(scan.segments);
   const [c, s] = [Math.cos(-angle), Math.sin(-angle)];
   const turn = ([x, y]) => [x * c - y * s, x * s + y * c];
-  const { faces, gaps } = facesOf(scan.segments.map((line) => line.map(turn)), { bridge: scan.source === "DXF" });
-  const clear = faces.map(tidy).filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 0.7 && (2 * Math.abs(signedArea(p))) / perimeter(p) > 0.3 && isSimple(p));
-  if (!clear.length) throw Error("В файле не нашлось замкнутых помещений: проверьте, что скан закончен и стены сходятся в углах");
+  const segments = scan.segments.map((line) => line.map(turn));
+  const choices = contourChoices(segments, (scan.floors ?? []).map((f) => f.map(turn)), usable, { bridge: scan.source === "DXF" }).filter((v) => v.contours.length);
+  if (!choices.length) throw Error("В файле не нашлось замкнутых помещений: проверьте, что скан закончен и стены сходятся в углах");
+  let failure;
+  for (const choice of choices)
+    try {
+      const result = assemble({ base, scan, name, angle, turn, segments }, choice);
+      projectValid(result.project);
+      return result;
+    } catch (error) {
+      failure ??= error;
+    }
+  throw failure;
+}
+
+function assemble({ base, scan, name, angle, turn, segments }, { contours: clear, gaps, open }) {
   const { contours, thickness } = toAxes(clear);
+  if (!contours.length) throw Error("Стены в скане пересекаются: отсканируйте помещение ещё раз");
   // Начало координат — левый верхний угол квартиры.
   const all = boxOf(contours.flat());
   const shift = ([x, y]) => [round(x - all.x, 3), round(y - all.y, 3)];
   const objects = (scan.objects ?? []).map((o) => {
     const [x, y] = shift(turn([o.x, o.y]));
-    return { ...o, x, y, rotation: Math.round((((o.rotation - (angle * 180) / Math.PI) % 360) + 360) % 360) };
+    return { ...o, x, y, rotation: ((Math.round(o.rotation - (angle * 180) / Math.PI) % 360) + 360) % 360 };
   });
   const project = structuredClone(base);
   Object.assign(project.meta, { title: name, scaleStatus: "surveyed" });
   if (scan.height > 1.8 && scan.height < 6) project.settings.wallHeight = round(Math.min(4, Math.max(2, scan.height)), 3);
   project.settings.wallThickness = round(Math.min(0.4, Math.max(0.08, thickness)), 3);
   project.rooms = contours.map((points, i) => createPolygonRoom(points.map(shift), nameOf(points.map(shift), objects, i + 1)));
+  if (scan.source === "RoomPlan") project.walls = partitions(segments.map((line) => line.map(shift)), project.rooms);
 
   const wanted = [...(scan.openings ?? []).map((o) => ({ ...o, at: shift(turn([o.x, o.y])) })), ...(scan.openings ? [] : gaps.map((g) => ({ kind: "door", width: g.width, at: shift(g.at) })))];
   let lostOpenings = 0;
@@ -193,13 +228,30 @@ export function projectFromScan(base, scan, name = "Скан квартиры") 
     if (fit && !openingError(fit, project)) project.openings.push(withId(fit));
     else lostOpenings++;
   }
-  project.objects = objects.filter((o) => project.rooms.some((r) => pointInside(r.points ?? cornersOf(r), o.x, o.y))).map((o) => {
-    const item = newObject(o.type, o.x, o.y);
+  project.objects = objects.flatMap((o) => {
+    const room = project.rooms.find((r) => pointInside(contourOf(r), o.x, o.y));
+    if (!room) return [];
+    const item = newObject(o.type === "wardrobe" ? storageType(o, /^(Кухня|Студия)/.test(room.name)) : o.type, o.x, o.y);
     const side = (v, usual) => (finite(v) && v > 0.05 ? round(Math.min(LIMITS.maxObjectSide, v), 3) : usual);
-    return { ...item, w: side(o.w, item.w), d: side(o.d, item.d), h: side(o.h, item.h), rotation: o.rotation, ...(o.z > 0.05 && { z: round(Math.min(4, o.z), 3) }) };
+    return [{ ...item, w: side(o.w, item.w), d: side(o.d, item.d), h: side(o.h, item.h), rotation: o.rotation, z: o.z > 0.05 ? round(Math.min(4, o.z), 3) : 0 }];
   });
   const area = sum(clear, (p) => Math.abs(signedArea(p)));
-  return { project, report: { rooms: project.rooms.length, openings: project.openings.length, objects: project.objects.length, lostOpenings, area, source: scan.source } };
+  const report = { rooms: project.rooms.length, openings: project.openings.length, objects: project.objects.length, walls: project.walls?.length ?? 0, openSides: open, lostOpenings, area, source: scan.source };
+  return { project, report };
+}
+/** Стены, не ставшие границей помещения, остаются отдельными перегородками. */
+function partitions(segments, rooms) {
+  const known = rooms.flatMap((r) => edgesOf(contourOf(r)));
+  const found = [];
+  for (const line of segments)
+    for (const part of uncovered(line, [...known, ...found], 0.25)) {
+      const [[ax, ay], [bx, by]] = part;
+      const inside = rooms.some((r) => pointInside(contourOf(r), (ax + bx) / 2, (ay + by) / 2));
+      if (inside && Math.hypot(bx - ax, by - ay) > 0.4) found.push(part);
+    }
+  // Почти прямая перегородка ставится ровно.
+  const level = ([a, b], axis) => (Math.abs(a[axis] - b[axis]) < Math.abs(a[1 - axis] - b[1 - axis]) * 0.07 ? [a, b].map((p) => p.with(axis, round((a[axis] + b[axis]) / 2, 3))) : [a, b]);
+  return found.map((part) => createWall(...level(level(part, 0), 1)));
 }
 /** Контур, снятый камерой, становится помещением справа от готового плана: углы выправляются, стены идут по осям. */
 export function roomFromContour(points, project) {
@@ -214,20 +266,21 @@ export function roomFromContour(points, project) {
   const right = project.rooms.length ? Math.max(...project.rooms.map((r) => r.x + r.w)) + 1 : 0;
   return createPolygonRoom(axes.map(([x, y]) => [round(x - box.x + right, 3), round(y - box.y, 3)]), "Обмеренное помещение");
 }
-const cornersOf = (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.d], [r.x, r.y + r.d]];
+const contourOf = (r) => r.points ?? [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.d], [r.x, r.y + r.d]];
 
 /** Проём из скана на ближайшей стене; высота не выше стены. @returns {object | null} */
 function openingFrom(o, project) {
   const wall = wallAtPoint(...o.at, allWalls(project));
   if (!wall || wall.dist > 0.4) return null;
-  const style = o.arch ? "arch" : undefined;
+  const style = o.arch ? "arch" : o.kind === "door" && o.width > 1.3 ? "double" : undefined;
   const { leafWidth: _usual, ...usual } = { ...OPENING_DEFAULTS[o.kind], ...OPENING_DEFAULTS[style] };
   const height = project.settings.wallHeight;
   const sill = o.kind === "window" ? round(Math.min(o.sill ?? usual.sill, height - 0.4), 3) : 0;
-  const width = round(Math.min(6, Math.max(0.4, o.width), wall.end - wall.start - 0.06), 3);
-  const at = Math.min(wall.end - width / 2 - 0.02, Math.max(wall.start + width / 2 + 0.02, wall.at));
+  const width = round(Math.min(6, Math.max(0.4, o.width), wall.end - wall.start - EDGE * 2 - 0.002), 3);
+  const at = Math.min(wall.end - width / 2 - EDGE - 0.001, Math.max(wall.start + width / 2 + EDGE + 0.001, wall.at));
   return {
-    id: null, kind: o.kind, axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }), at: round(at, 3), ...usual, ...(style && { style }), flip: false, confidence: "measured",
-    sill, width, height: round(Math.min(height - sill, Math.max(0.3, o.height ?? usual.height)), 3),
+    id: null, kind: o.kind, axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }), at: round(at, 3), ...usual, ...(style && { style }), flip: false,
+      confidence: width < o.width - 0.01 ? "estimated" : "measured",
+    sill, width, height: round(Math.min(height - sill, 3.6 - sill, Math.max(0.3, o.height ?? usual.height)), 3),
   };
 }

@@ -76,3 +76,42 @@ test("обмер камерой: неровный обход углов стан
   assert.equal(room.points?.length ?? 4, 4);
   assert.ok(Math.abs(room.w * room.d - 4.15 * 3.13) < 0.2, `${room.w} × ${room.d}`);
 });
+
+/** Пол RoomPlan: многоугольник в своей плоскости, лежащей на уровне y. */
+const floorOf = (points, level = -1.2) => ({ transform: [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, level, 0, 1], dimensions: [1, 1, 0], polygonCorners: points.map(([x, z]) => [x, z, 0]), category: { floor: {} } });
+
+test("настоящий обход: стена к соседней комнате не снята — её место берётся из контура пола", () => {
+  const scan = room(0, 0, 5, 3, 0);
+  scan.walls.pop();
+  scan.floors = [floorOf([[0, 0], [5, 0], [5, 3], [0, 3]])];
+  // Проём во всю стену, косой угол и предметы, которым RoomPlan даёт общее имя «хранение».
+  scan.doors = [surface(0, 1.5, Math.PI / 2, 2.95, 2.1, -1.2 + 1.05, "door")];
+  scan.objects = [surface(1, 0.3, 0, 0.8, 0.7, 0.55, "storage", 0.35), surface(2, 0.3, 0, 0.8, 0.9, -0.75, "storage", 0.6), surface(3, 0.3, 0, 0.6, 0.9, -0.75, "sink", 0.5), surface(4, 0.3, 0, 0.6, 0.9, -0.75, "stove", 0.6)];
+  const { project, report } = projectFromScan(blank(), parseScan(JSON.stringify(scan), "a.json"));
+  assert.deepEqual([report.rooms, report.openSides, report.lostOpenings, report.openings], [1, 1, 0, 1]);
+  assert.ok(Math.abs(report.area - 15) < 0.01, String(report.area));
+  assert.deepEqual(project.objects.map((o) => o.type), ["wallcabinet", "base_doors", "sink", "stove"]);
+  assert.ok(project.objects.every((o) => o.rotation >= 0 && o.rotation < 360));
+});
+
+test("стена, не дошедшая до другой, остаётся перегородкой, а дверь в косой стене — на месте", () => {
+  const scan = room(0, 0, 5, 4, 0.3);
+  const at = (x, z) => [x * Math.cos(0.3) - z * Math.sin(0.3), x * Math.sin(0.3) + z * Math.cos(0.3)];
+  const wall = ([x1, z1], [x2, z2], ...rest) => surface((x1 + x2) / 2, (z1 + z2) / 2, Math.atan2(z2 - z1, x2 - x1), Math.hypot(x2 - x1, z2 - z1), ...rest);
+  // Угол комнаты срезан, посередине стоит короткая перегородка.
+  const outline = [[0, 0], [4, 0], [5, 1], [5, 4], [0, 4]].map(([x, z]) => at(x, z));
+  scan.walls = outline.map((p, i) => wall(p, outline[(i + 1) % outline.length], 2.6, 0.1, "wall"));
+  scan.walls.push(wall(at(2, 1.5), at(2, 3), 2.6, 0.1, "wall"));
+  scan.doors = [wall(at(4.2, 0.2), at(4.8, 0.8), 2, -0.2, "door")];
+  const { project, report } = projectFromScan(blank(), parseScan(JSON.stringify(scan), "a.json"));
+  assert.deepEqual([report.rooms, report.walls, report.openings, report.lostOpenings], [1, 1, 1, 0]);
+  assert.equal(project.openings[0].axis, "s");
+  assert.equal(project.walls[0].axis, "v");
+});
+
+test("каждому виду предмета RoomPlan соответствует предмет каталога", () => {
+  for (const kind of ["storage", "refrigerator", "stove", "oven", "bed", "sink", "washerDryer", "toilet", "bathtub", "dishwasher", "table", "sofa", "chair", "television", "fireplace", "stairs"]) {
+    const scan = room(0, 0, 4, 4, 0, { objects: [[2, 2, 0, 0.6, 0.9, -0.75, kind, 0.6]] });
+    assert.equal(projectFromScan(blank(), parseScan(JSON.stringify(scan), "a.json")).project.objects.length, 1, kind);
+  }
+});

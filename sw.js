@@ -3,10 +3,10 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "197aa3b14ac3";
+const VERSION = "4f4b708fab3c";
 const FILES = {
-  "./": "f763f7179f65",
-  "index.html": "f763f7179f65",
+  "./": "88be2ca39e7e",
+  "index.html": "88be2ca39e7e",
   "site.webmanifest": "6558a832aa97",
   "src/theme-early.js": "1d7bf24092ea",
   "src/file-guard.js": "290ad97d413b",
@@ -102,7 +102,7 @@ const FILES = {
   "src/data/surfaces/stone.js": "204f72993c9e",
   "src/data/surfaces/wood.js": "b8d0fcf9b5bf",
   "src/services/download.js": "f9fd9fefafb7",
-  "src/services/scan.js": "97a732731777",
+  "src/services/scan.js": "e22005a19c6f",
   "src/core/constants.js": "9df1b383797a",
   "src/services/editing.js": "d57c98648cb3",
   "src/data/materials.js": "42cad64807eb",
@@ -146,6 +146,7 @@ const FILES = {
   "src/services/faces.js": "e9b250f3a2d1",
   "src/services/scan-dxf.js": "23bc1cc9a59e",
   "src/services/scan-faces.js": "9e3a222877e7",
+  "src/services/scan-floor.js": "3ddd51f8e672",
   "src/services/shell.js": "100a8f38c67d",
   "src/components/scene/scene-module.js": "4a5f944c9464",
   "src/components/render/ar-model.js": "deaeeb7eab04",
@@ -347,9 +348,9 @@ const FILES = {
   "src/services/pdf.js": "86a2d6f559b4",
   "src/pages/offline.js": "1d8e65e66de8",
   "src/components/dialogs/update-dialog.js": "2bad2d6b762a",
-  "src/data/release.js": "ecbe400be0a3",
+  "src/data/release.js": "a741e5fa64dc",
   "src/services/updates.js": "57c8a76d10ca",
-  "src/pages/project-files.js": "acb58ef9d7e1",
+  "src/pages/project-files.js": "b172cdc5ddbf",
   "src/data/templates.js": "debc60b4cad6",
   "src/data/demo-project.js": "680e1d31e7e2",
   "src/services/drawing.js": "8c567e2367b0",
