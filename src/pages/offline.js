@@ -65,10 +65,15 @@ export class Updates {
         const worker = registration.installing;
         worker?.addEventListener("statechange", () => {
           if (worker.state === "installed") offer(worker);
-          else if (worker.state === "redundant" && this.state.name === "loading") this.#set({ name: "offline", error: navigator.onLine ? "загрузка оборвалась" : "нет сети" });
+          else if (worker.state === "redundant") this.#broke();
         });
       });
     }).catch((error) => console.info("Режим без сети недоступен:", error.message));
+  }
+  /** Загрузка могла оборваться раньше, чем закончилась сама проверка: тогда об этом скажет check(). */
+  #broke() {
+    this.broken = true;
+    if (this.state.name === "loading") this.#set({ name: "offline", error: navigator.onLine ? "загрузка оборвалась" : "нет сети" });
   }
   async #release() {
     const release = await latestRelease();
@@ -84,10 +89,12 @@ export class Updates {
   async check({ quiet = false } = {}) {
     if (["checking", "loading", "ready"].includes(this.state.name)) return;
     const before = this.state.name;
+    this.broken = false;
     if (!quiet) this.#set({ name: "checking" });
     try {
       const release = await this.#release();
       const found = await this.registration?.update();
+      if (this.broken && !this.waiting) throw Error("загрузка оборвалась");
       if (this.waiting || found?.waiting || found?.installing) this.#set({ name: this.waiting || found.waiting ? "ready" : "loading" });
       else if (release.newer && !this.registration) this.#set({ name: this.standalone ? "file" : "idle" });
       else this.#set({ name: "latest" });
