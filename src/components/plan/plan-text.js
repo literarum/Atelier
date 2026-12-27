@@ -32,3 +32,11 @@ export function drawText(ctx, text, x, y, { size, weight, color, align = "center
   ctx.fillText(text, 0, 0);
   ctx.restore();
 }
+/** Ширина текста заданным шрифтом для рисунка, который собирается без холста. */
+export function canvasMeasure() {
+  const ctx = document.createElement("canvas").getContext("2d");
+  return (text, font) => {
+    ctx.font = font;
+    return ctx.measureText(text).width;
+  };
+}

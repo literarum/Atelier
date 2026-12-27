@@ -63,6 +63,7 @@ export const OPENING_DEFAULTS = Object.freeze({
   slider: { width: 2.6, height: 1.45, sill: 0.95 },
   casement2: { width: 1.45, height: 1.4, sill: 0.85 },
   casement3: { width: 2.05, height: 1.4, sill: 0.85 },
+  block: { width: 2.1, height: 2.2, sill: 0 },
   panoramic: { width: 1.8, height: 2.1, sill: 0.1 },
 });
 
@@ -72,7 +73,7 @@ export const OPENING_STYLES = Object.freeze({
     ["bifold", "Складная «книжка»"],
     ["arch", "Обрамлённый проём"], ["round", "Арка полукруглая"], ["empty", "Проём без отделки"]],
   window: [["single", "Окно"], ["casement2", "Двустворчатое окно"], ["casement3", "Трёхстворчатое окно"], ["panoramic", "Панорамное окно"], ["grid", "Окно с раскладкой"], ["fixed", "Глухое окно"],
-    ["french", "Французский балкон"], ["slider", "Сдвижное остекление"]],
+    ["french", "Французский балкон"], ["slider", "Сдвижное остекление"], ["block", "Балконный блок из секций"]],
 });
 /** Состояние стены или проёма при перепланировке; отсутствие значения — существует и остаётся. */
 export const STATUSES = Object.freeze([["existing", "Без изменений"], ["demolish", "Снести"], ["new", "Возвести"]]);

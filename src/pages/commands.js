@@ -25,8 +25,8 @@ export class Commands {
       import: () => $("fileInput").click(),
       exportJson: () => files.exportJson(),
       exportCsv: () => files.exportCsv(),
-      exportSvg: () => files.exportDrawing("svg"),
-      exportDxf: () => files.exportDrawing("dxf"),
+      exportSvg: () => this.#withRooms(() => dialog.open(printDialog(this.data, (options) => files.exportSvg(options), true))),
+      exportDxf: () => files.exportDxf(),
       exportPlan: () => files.exportImage("plan"),
       exportScene: () => files.exportImage("scene"),
       pdf: () => this.#withRooms(() => dialog.open(printDialog(this.data, (options) => files.exportPdf(options)))),
@@ -80,6 +80,10 @@ export class Commands {
       kitchen: () => this.workshops.editKitchen(),
       worktop: () => this.workshops.editWorktop(),
       ceiling: () => this.workshops.editCeiling(),
+      glazing: ({ value } = {}) => {
+        if (value) studio.select({ kind: "wall", id: value });
+        this.workshops.editGlazing();
+      },
       addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),
       addOpening: () => this.#withRooms(() => dialog.open(openingDialog(this.data, this.#apply))),
       addMeasurement: () => dialog.open(measurementDialog(this.#apply)),

@@ -4,11 +4,11 @@ import { isFlat } from "../../data/catalog.js";
 import { REFERENCE } from "../../data/reference-image.js";
 import { corners, footprint, outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
-import { activeOpenings, allWalls, existsIn, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
+import { activeOpenings, allWalls, existsIn, insideOf, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
 import { zoneKey } from "../../services/zones.js";
 import { objectShare, shareOf, shownObjects } from "../../services/layers.js";
 import { LabelSpace } from "./label-space.js";
-import { drawFloorPattern, tracePolygon } from "./plan-floors.js";
+import { drawFloorPattern, newPath, tracePolygon } from "./plan-floors.js";
 import { drawLabels } from "./plan-labels.js";
 import { drawOpening } from "./plan-openings.js";
 import { OverlayPainter } from "./plan-overlays.js";
@@ -73,6 +73,7 @@ export class PlanPainter {
     const isSelected = (kind, item) => (selection?.kind === "group" ? kind === "object" && selection.ids.includes(item.id) : selection?.kind === kind && selection.id === item.id);
     const space = new LabelSpace();
     const furniture = shownObjects(data, "plan").sort((a, b) => isFlat(b) - isFlat(a) || (a.z ?? 0) - (b.z ?? 0));
+    ctx.group?.("Помещения");
     this.#rooms(data, selection, scale);
     if (settings.reference) this.#underlay(data, overlay.underlaySrc);
     const thin = (share, draw) => {
@@ -84,10 +85,14 @@ export class PlanPainter {
     const layer = (id) => shareOf(settings, id, "plan");
     const furnish = (o) => thin(objectShare(settings, o, "plan"), () => drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) }));
     for (const o of furniture.filter(isFlat)) furnish(o);
+    ctx.group?.("Стены и проёмы");
     if (settings.walls) thin(layer("walls"), () => this.#walls(data, selection));
     const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
-    if (settings.openings) thin(layer("openings"), () => openings.forEach((o) => drawOpening(ctx, o, { ...look, sweeps: settings.sweeps !== false, selected: isSelected("opening", o) })));
+    if (settings.openings) thin(layer("openings"), () => openings.forEach((o) => drawOpening(ctx, o, { ...look, sweeps: settings.sweeps !== false, inside: o.sections ? insideOf(o, data) : 1,
+      selected: isSelected("opening", o) })));
+    ctx.group?.("Мебель");
     for (const o of furniture.filter((f) => !isFlat(f))) furnish(o);
+    ctx.group?.("Сети");
     if (settings.ceilings) drawCeilings(ctx, data, look);
     if (settings.wiring) drawNetwork(ctx, data, look);
     if (settings.mounts) drawMounts(ctx, data, look);
@@ -97,6 +102,7 @@ export class PlanPainter {
         for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });
       });
     }
+    ctx.group?.("Подписи и размеры");
     // На чертеже-подложке названия уже напечатаны.
     if (settings.labels && !settings.reference) drawLabels(ctx, data, scale, palette, space);
     if (settings.notes) for (const a of data.annotations) this.#measurement(a, isSelected("annotation", a), space);
@@ -181,7 +187,7 @@ export class PlanPainter {
     // Снос меняет проём вместе со стеной, поэтому вырезаются все проёмы, кроме будущих закладок.
     const openings = data.openings.filter((o) => planned || existsIn(o, settings.phase));
     const paths = new Map();
-    const pathFor = (kind) => paths.get(kind) ?? paths.set(kind, new Path2D()).get(kind);
+    const pathFor = (kind) => paths.get(kind) ?? paths.set(kind, newPath(ctx)).get(kind);
     const add = (kind, box) => {
       const path = pathFor(kind);
       corners(box).forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));

@@ -118,8 +118,8 @@ const cm = (metres) => Math.round(metres * 100);
 
 /** Полотна двух дверей, которые заденут друг друга. */
 function doorClashes(data) {
-  const doors = activeOpenings(data).filter((o) => doorSweeps(o).length);
-  return doors.flatMap((a, i) => doors.slice(i + 1).filter((b) => doorSweeps(a).some((p) => doorSweeps(b).some((q) => sweepsMeet(p, q))))
+  const doors = activeOpenings(data).filter((o) => doorSweeps(o, data).length);
+  return doors.flatMap((a, i) => doors.slice(i + 1).filter((b) => doorSweeps(a, data).some((p) => doorSweeps(b, data).some((q) => sweepsMeet(p, q))))
     .map((b) => ({ severity: "Удобство", text: `${openingName(a)} и ${openingName(b).toLocaleLowerCase("ru")} рядом: полотна заденут друг друга`, id: a.id })));
 }
 const sweepsMeet = (p, q) => p.some(([x, y]) => pointInside(q, x, y)) || q.some(([x, y]) => pointInside(p, x, y));

@@ -4,8 +4,9 @@ import { bounds } from "../../services/geometry.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { indoorArea, zoneRows } from "../../services/zones.js";
 import { LIGHT } from "./plan-palette.js";
-import { drawText, textWidth } from "./plan-text.js";
+import { canvasMeasure, drawText, textWidth } from "./plan-text.js";
 import { PlanPainter } from "./plan-painter.js";
+import { SvgContext } from "./svg-context.js";
 
 export const SHEETS = Object.freeze({ A4: [297, 210], A3: [420, 297] });
 export const SCALES = Object.freeze([20, 25, 50, 75, 100, 200]);
@@ -39,16 +40,27 @@ const SETTINGS = {
 };
 
 /** @returns {HTMLCanvasElement} страница, готовая для PDF */
-export function drawSheet(data, { page, sheet, scale, number, count }) {
-  const [w, h] = sheet;
+export function drawSheet(data, options) {
+  const [w, h] = options.sheet;
   const dpi = Math.min(MAX_DPI, Math.sqrt(MAX_PIXELS / ((w / 25.4) * (h / 25.4))));
   const ppm = dpi / 25.4;
   const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(w * ppm), height: Math.round(h * ppm) });
+  paintSheet(canvas, data, options, [canvas.width / w, canvas.height / h]);
+  return canvas;
+}
+/** Тот же лист вектором. @param measure (текст, шрифт) => ширина; без него берётся холст браузера @returns {string} файл SVG */
+export function svgSheet(data, options, measure = canvasMeasure()) {
+  const ctx = new SvgContext(options.sheet, measure);
+  paintSheet({ getContext: () => ctx }, data, options, [1, 1]);
+  return ctx.file(`${data.meta?.title || "План"}, М 1:${options.scale}`);
+}
+function paintSheet(canvas, data, { page, sheet, scale, number, count }, zoom) {
+  const [w, h] = sheet;
   const painter = new PlanPainter(canvas, LIGHT);
   const { ctx } = painter;
+  ctx.setTransform(zoom[0], 0, 0, zoom[1], 0, 0);
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  ctx.fillRect(0, 0, w, h);
   const shown = { ...data, settings: { ...data.settings, labels: true, walls: true, openings: true, notes: page === "dimensions", reference: false, clearance: false, ...SETTINGS[page] } };
   const area = bounds(data.rooms);
   const box = field(sheet);
@@ -61,12 +73,12 @@ export function drawSheet(data, { page, sheet, scale, number, count }) {
   painter.scene(shown, null, mmPerMetre * 4, { printing: true });
   ctx.restore();
   const toSheet = ([x, y]) => [origin.x + x * mmPerMetre, origin.y + y * mmPerMetre];
+  ctx.group?.("Оформление листа");
   outerDimensions(ctx, data, area, toSheet);
   frame(ctx, sheet);
   table(ctx, data, page, sheet);
   stamp(ctx, data, { page, sheet, scale, number, count });
   scaleBar(ctx, mmPerMetre, sheet);
-  return canvas;
 }
 
 function text(ctx, value, x, y, { size = 3, weight = 450, align = "left", color = "#1c2a2f", max } = {}) {

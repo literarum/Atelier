@@ -147,14 +147,17 @@ export function openingPanel(o, data) {
     <section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
       ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
       ${leaf && styleOf(o) !== "folding" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? (styleOf(o) === "entry" ? "entry" : "flat"))}</section>
+    ${!isDoor && html`<section>${actionButton("glazing", "window", o.sections ? "Конструктор блока" : "Собрать из секций")}
+      <p class="hint">${o.sections ? "Секции, створки, цвет рамы с двух сторон и модель." : "Дверь, окна разной высоты, фрамуги и панели в одной раме."}</p></section>`}
     ${slotsSection(openingSlots(o), "slot")}
     <section><h3 class="label">Размеры</h3>
       ${isDoor && styleOf(o) === "swing" && doorFields(o)}
       ${fieldPair(
         numberField("Ширина проёма, м", "width", o.width, { min: 0.35, max: 6 }),
         numberField("Высота, м", "height", o.height, { min: 0.5, max: 3.6 }))}
+      ${actionButton("size", "scale", "Точные размеры и масштаб")}
       ${leaf && numberField(styleOf(o) === "double" ? "Ширина обоих полотен, м" : "Ширина полотна, м", "leafWidth", doorLeaf(o), { min: 0.35, max: 5.95 })}
-      ${!isDoor && numberField("Низ над полом, м", "sill", o.sill, { min: 0, max: 3 })}
+      ${!isDoor && !o.sections && numberField("Низ над полом, м", "sill", o.sill, { min: 0, max: 3 })}
     </section>
     <section><h3 class="label">Положение</h3>
       ${numberField(`Центр вдоль стены${o.axis === "s" ? "" : ` (${o.axis === "h" ? "X" : "Y"})`}, м`, "at", o.at)}
@@ -176,7 +179,8 @@ function doorFit(o, leaf) {
 }
 function windowFit(o) {
   const n = sashesOf(o).length;
-  const groups = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => !key.startsWith("sash") || Number(key.slice(4)) <= n)]);
+  // У блока створки описаны в секциях, число и вид створок окна к нему не относятся.
+  const groups = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => !(o.sections && (key === "n" || key.startsWith("sash")))).filter(([key]) => !key.startsWith("sash") || Number(key.slice(4)) <= n)]);
   return fitSection("Точная настройка окна", groups, o.fit, (option) => (option[0] === "n" ? n : usualValue(option)));
 }
 const wallNote = (o) => (o.axis === "s" ? "Наклонная стена."

@@ -17,7 +17,7 @@ import { trimUsual } from "../services/finish.js";
 import { setFit } from "../services/fit.js";
 import { modelOf } from "../services/furnish.js";
 import { contains } from "../services/geometry.js";
-import { applyDoorPreset, checkOpening, DOOR_USUAL, markEstimated, sashesOf, styleOf, withId } from "../services/openings.js";
+import { applyDoorPreset, checkOpening, DOOR_USUAL, fitIntoWall, markEstimated, openingError, sashesOf, styleOf, withId } from "../services/openings.js";
 import { customArticle as articleOf } from "../services/quantities-items.js";
 import { partition } from "../services/repair.js";
 import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
@@ -170,6 +170,22 @@ export class Edits {
   }
   setCeiling(id, over) {
     return this.#apply((project) => void setCeiling(project, itemOf(project, { kind: "room", id }), over));
+  }
+  setBlock(id, value) {
+    return this.#apply((project) => {
+      const o = itemOf(project, { kind: "opening", id });
+      Object.assign(o, { style: "block", sill: 0, width: value.width, height: value.height, sections: value.sections });
+      for (const key of ["fit", "mats"]) setOptional(o, key, value[key]);
+      markEstimated(o);
+      fitIntoWall(o, allWalls(project));
+      const error = openingError(o, project);
+      if (error) throw Error(error);
+    });
+  }
+  /** Своя схема остекления одной стены балкона; null возвращает общую. */
+  setGlass(wall, value) {
+    const glass = value && { sections: value.sections, ...(value.fit && { fit: value.fit }), ...(value.mats && { mats: value.mats }) };
+    return this.#apply((project) => void setWallProp(project, allWalls(project).find((w) => w.id === wall.id), "glass", glass ?? undefined));
   }
   setCabinet(id, result) {
     return this.#apply((project) => void setCabinet(itemOf(project, { kind: "object", id }), result));

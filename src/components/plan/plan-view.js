@@ -129,7 +129,7 @@ export class PlanView {
     const { rooms, openings, underlay, settings } = this.store.data;
     if (!rooms.length && underlay && settings.reference) return boxOf(underlayCorners(underlay));
     const area = bounds(rooms);
-    const sweeps = openings.flatMap((o) => doorSweeps(o).flat());
+    const sweeps = openings.flatMap((o) => doorSweeps(o, this.store.data).flat());
     return sweeps.length ? boxOf([...sweeps, [area.x, area.y], [area.x + area.w, area.y + area.d]]) : area;
   }
 

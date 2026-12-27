@@ -5,7 +5,7 @@ import { clamp } from "../../core/utils.js";
 export const previewPane = (label, { doors = false } = {}) => html`<div class="preview" data-preview>
   <canvas data-live class="preview__canvas" tabindex="0" role="img" aria-label="${label}"></canvas>
   <p data-live class="preview__status" role="status">Готовлю предпросмотр</p>
-  ${doors && html`<button data-live type="button" class="btn btn--small preview__doors" data-act="doors" aria-pressed="false">${icon("door")}<span>Открыть дверцы</span></button>`}</div>`;
+  ${doors && html`<button data-live type="button" class="btn btn--small preview__doors" data-act="doors" aria-pressed="false">${icon("door")}<span>${doors === true ? "Открыть дверцы" : doors}</span></button>`}</div>`;
 
 /** Сторона картинки в карточке каталога, пикселей. */
 const CARD = 224;
@@ -50,6 +50,11 @@ export class PreviewPane {
     this.stale = true;
     this.#request();
   }
+  /** Плавно поворачивает модель к углу yaw. */
+  turnTo(yaw) {
+    this.yaw = yaw;
+    this.#request();
+  }
   toggleDoors() {
     this.target = this.target ? 0 : 1;
     this.#request();
@@ -81,6 +86,14 @@ export class PreviewPane {
         this.engine.open(this.opened);
         this.#request();
       }
+      if (this.yaw !== undefined) {
+        const { view } = this.engine;
+        const rest = ((this.yaw - view.yaw + 540) % 360) - 180;
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        view.yaw += calm || Math.abs(rest) < 0.5 ? rest : rest * 0.14;
+        if (calm || Math.abs(rest) < 0.5) this.yaw = undefined;
+        this.#request();
+      }
       this.engine.draw();
     });
   }
@@ -93,6 +106,7 @@ export class PreviewPane {
   #turn(dx, dy) {
     if (!this.engine) return;
     const { view } = this.engine;
+    this.yaw = undefined;
     view.yaw = (view.yaw + dx) % 360;
     view.pitch = clamp(view.pitch + dy, -12, 88);
     this.#request();

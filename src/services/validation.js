@@ -17,6 +17,7 @@ import { roomsOverlap } from "./geometry.js";
 import { SKIES } from "./sun.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
+import { sectionsValid } from "./sections.js";
 import { allWalls } from "./walls.js";
 import { stagesValid } from "./stages.js";
 import { wiringValid } from "./wiring.js";
@@ -106,6 +107,8 @@ function checkWall(w) {
   const known = (options, value) => value === undefined || options.some(([key]) => key === value);
   if (!line || !thickness || !known(WALL_MATERIALS, w.material) || !known(BEARING, w.bearing) || !validStatus(w.status) ||
     (w.free !== undefined && typeof w.free !== "boolean") || !shortText(w.note, 200)) fail("Некорректная стена");
+  const { sections, fit, mats, ...rest } = w.glass ?? {};
+  if (w.glass !== undefined && (!sectionsValid(sections) || !fitValid("window", fit) || !matsValid(mats) || Object.keys(rest).length)) fail("Некорректное остекление балкона");
   checkFinish(w.finishA);
   checkFinish(w.finishB);
 }
@@ -167,7 +170,7 @@ function checkOpeningShape(o, walls, all) {
     ![o.coord, o.at, o.width, o.height, o.sill].every(finite) ||
     (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
     ["flip", "open"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean") ||
-    !fitValid(o.kind, o.fit) ||
+    !fitValid(o.kind, o.fit) || (o.sections !== undefined && !sectionsValid(o.sections)) ||
     (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
   if (!matsValid(o.mats) || (o.design !== undefined && !DOOR_DESIGNS.some(([key]) => key === o.design))) fail("Неизвестное исполнение двери или окна");
   const badStyle = o.style !== undefined && !OPENING_STYLES[o.kind]?.some(([key]) => key === o.style);

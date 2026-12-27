@@ -7,6 +7,7 @@ import { bounds, contains, corners, outline, polysOverlap } from "./geometry.js"
 import { openingCenter } from "./lines.js";
 import { blocksDoor, doorsHit, hitsWall, objectsOverlap, standsInside } from "./occupancy.js";
 import { edgesOf } from "./polygon.js";
+import { cutouts } from "./sections.js";
 import { activeWalls } from "./walls.js";
 import { roomArea, zoneParts } from "./zones.js";
 
@@ -55,7 +56,7 @@ function onTop(o, shapes, target, data) {
 function alongWall(o, target, data) {
   const fits = checker(o, target, data);
   const start = { x: o.x, y: o.y, rotation: o.rotation };
-  const windows = data.openings.filter((w) => w.kind === "window" && w.sill < (o.z ?? 0) + o.h);
+  const windows = data.openings.filter((w) => w.kind === "window").flatMap(cutouts).filter((w) => w.sill < (o.z ?? 0) + o.h);
   const sides = zoneParts(data.rooms, target).flatMap((room) => edgesOf(outline(room)))
     .map(([a, b]) => ({ a, b, length: Math.hypot(b[0] - a[0], b[1] - a[1]) }))
     .filter((side) => side.length > o.w).sort((s, t) => t.length - s.length);

@@ -3,11 +3,11 @@ import { LIMITS } from "../core/constants.js";
 import { canvasBlob } from "../core/dom.js";
 import { html } from "../core/html.js";
 import { deep, fmt } from "../core/utils.js";
-import { drawSheet } from "../components/plan/print-sheet.js";
+import { drawSheet, svgSheet } from "../components/plan/print-sheet.js";
 import { INITIAL } from "../data/initial-project.js";
 import { TEMPLATES } from "../data/templates.js";
 import { downloadBlob, downloadText, readText } from "../services/download.js";
-import { dxfFile, svgFile } from "../services/drawing.js";
+import { dxfFile } from "../services/drawing.js";
 import { clearProject } from "../services/editing.js";
 import { imagePdf, sheetImage } from "../services/pdf.js";
 import { estimateCsv, networkCsv, scheduleCsv } from "../services/schedule.js";
@@ -43,7 +43,7 @@ export class ProjectFiles {
     downloadText("atelier-networks.csv", networkCsv(this.store.data), "text/csv;charset=utf-8");
     this.studio.notify("Таблица сетей скачана");
   }
-  async exportDrawing(kind) {
+  async exportDxf() {
     const { committed } = this.store;
     if (!committed.rooms.length) {
       this.studio.notify("Сначала создайте помещение");
@@ -51,11 +51,21 @@ export class ProjectFiles {
     }
     const text = await this.studio.progress.run("Черчу план", async (step) => {
       await step(0.2);
-      return kind === "svg" ? svgFile(committed) : dxfFile(committed);
+      return dxfFile(committed);
     });
-    if (kind === "svg") downloadText("atelier-plan.svg", text, "image/svg+xml;charset=utf-8");
-    else downloadText("atelier-plan.dxf", text, "application/dxf");
-    this.studio.notify(kind === "svg" ? "План SVG скачан: 1 единица — 1 мм" : "План DXF скачан: единицы — миллиметры");
+    downloadText("atelier-plan.dxf", text, "application/dxf");
+    this.studio.notify("План DXF скачан: единицы — миллиметры");
+  }
+  async exportSvg({ sheet, scale, pages }) {
+    const { committed } = this.store;
+    await this.studio.progress.run("Черчу план", async (step) => {
+      for (const [index, page] of pages.entries()) {
+        await step(index / pages.length, `Черчу лист ${index + 1} из ${pages.length}`);
+        const name = pages.length > 1 ? `atelier-plan-${index + 1}.svg` : "atelier-plan.svg";
+        downloadText(name, svgSheet(committed, { page, sheet, scale, number: index + 1, count: pages.length }), "image/svg+xml;charset=utf-8");
+      }
+    });
+    this.studio.notify(`${pages.length > 1 ? `Скачано листов: ${pages.length}` : "План SVG скачан"}, масштаб 1:${scale}`);
   }
   async exportPdf({ sheet, scale, pages }) {
     const { committed } = this.store;

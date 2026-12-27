@@ -7,7 +7,8 @@ import { roomPanel, wallPanel } from "../../src/components/inspector/space-panel
 import { buildSceneMesh } from "../../src/components/scene/scene-mesh.js";
 import { TEMPLATES } from "../../src/data/templates.js";
 import { diagnose } from "../../src/services/diagnostics.js";
-import { dxfFile, svgFile } from "../../src/services/drawing.js";
+import { svgSheet } from "../../src/components/plan/print-sheet.js";
+import { dxfFile } from "../../src/services/drawing.js";
 import { autoCabinet } from "../../src/services/cabinet-auto.js";
 import { placeFromCatalog } from "../../src/services/editing.js";
 import { checkComfort } from "../../src/services/ergonomics.js";
@@ -73,7 +74,7 @@ function useEverything(data) {
   scheduleCsv(data);
   dxfFile(data);
   data.objects.map(furnish);
-  const markup = [svgFile(data), overviewPanel(data), ...data.rooms.map((r) => roomPanel(r, data)),
+  const markup = [svgSheet(data, { page: "plan", sheet: [297, 210], scale: 100, number: 1, count: 1 }, (text) => text.length * 32), overviewPanel(data), ...data.rooms.map((r) => roomPanel(r, data)),
     ...allWalls(data).map((w) => wallPanel(w, data)), ...data.openings.map((o) => openingPanel(o, data)), ...data.objects.map((o) => objectPanel(o, data)), ...data.points.map((p) => pointPanel(p, data))].join("");
   assert.ok(!markup.includes("<img src=x"), "разметка из данных попала на страницу");
 }

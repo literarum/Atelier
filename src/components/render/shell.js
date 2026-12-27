@@ -3,6 +3,7 @@ import { wallFaces } from "../../services/faces.js";
 import { outline } from "../../services/geometry.js";
 import { frame, pointAt, project } from "../../services/lines.js";
 import { triangulate } from "../../services/polygon.js";
+import { cutouts } from "../../services/sections.js";
 import { onWallLine, placeOn, solidSpans, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
 import { Kit } from "./kit.js";
 import { Quads } from "./quads.js";
@@ -21,7 +22,7 @@ export function flat(rooms, y, up, origin) {
 
 /** Участки грани по вертикали: сплошные места, под окном и над проёмом. */
 function pieces(wall, openings, height) {
-  const holes = openings.filter((o) => onWallLine(o, wall) && o.sill < height);
+  const holes = openings.filter((o) => onWallLine(o, wall)).flatMap((o) => cutouts(o)).filter((o) => o.sill < height);
   const list = solidSpans(wall, holes).map(([a, b]) => [a, b, 0, height]);
   for (const o of holes) {
     const at = placeOn(wall, o);

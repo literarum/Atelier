@@ -41,7 +41,7 @@ function* variants(name, area, scale, factor) {
 export function drawLabels(ctx, data, scale, palette, space) {
   const obstacles = [
     ...shownObjects(data, "plan").filter((o) => !isFlat(o)).map(footprint),
-    ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o).map(boxOf)) : []),
+    ...(data.settings.openings ? activeOpenings(data).flatMap((o) => doorSweeps(o, data).map(boxOf)) : []),
   ];
   for (const room of data.rooms) {
     if (room.label === false) continue;

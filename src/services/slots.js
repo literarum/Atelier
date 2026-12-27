@@ -70,7 +70,7 @@ export function openingSlots(o) {
     .map(([slot, label, purpose, usual]) => row(slot, [label, purpose], own(o, slot), usual));
 }
 /** Коробка и наличник повторяют полотно, пока для них не выбран свой материал. */
-const FOLLOWS = { frame: ["main"], casing: ["frame", "main"], threshold: ["frame", "main"] };
+const FOLLOWS = { outer: ["main"], frame: ["main"], casing: ["frame", "main"], threshold: ["frame", "main"] };
 const own = (o, slot) => [slot, ...(FOLLOWS[slot] ?? [])].map((key) => o.mats?.[key]).find(Boolean);
 const TINTS = { clear: "glass.clear", frost: "glass.frosted", bronze: "glass.bronze", grey: "glass.graphite" };
 /** Материалы всех частей модели. */

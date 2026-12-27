@@ -7,7 +7,8 @@ import { clamp, finite, round, uid } from "../core/utils.js";
 import { fitOf } from "./fit.js";
 import { corners, polysOverlap } from "./geometry.js";
 import { frame, pointAt } from "./lines.js";
-import { activeOpenings, allWalls, onWallLine, placeOn, wallAtPoint, wallsOf } from "./walls.js";
+import { arrange, BLOCK_TEMPLATES, blockSweeps, isBlock, sectionsValid } from "./sections.js";
+import { activeOpenings, allWalls, insideOf, onWallLine, placeOn, wallAtPoint, wallsOf } from "./walls.js";
 
 /** Полотно уже проёма минимум на зазор под коробку. */
 const LEAF_GAP = 0.04;
@@ -44,6 +45,7 @@ export function checkOpening(o, walls, others = []) {
     if (o.sill !== 0 || badLeaf) return "Дверное полотно должно быть уже проёма; низ двери — на уровне пола";
     if (o.hinge !== undefined && !["start", "end"].includes(o.hinge)) return "Недопустимое расположение петель";
   }
+  if (isBlock(o) !== Boolean(o.sections) || (o.sections && !sectionsValid(o.sections))) return "Некорректные секции блока";
   const fits = walls.some((w) => onWallLine(o, w) && !w.balconyExterior &&
     placeOn(w, o) - o.width / 2 >= w.start + WALL.openingMargin && placeOn(w, o) + o.width / 2 <= w.end - WALL.openingMargin);
   if (!fits) return "Проём должен целиком помещаться в стене";
@@ -73,6 +75,7 @@ export function openingCandidate(kind, x, y, data, snap = (value) => value, styl
     at: clamp(snap(wall.at), min, max), ...defaults, ...(style && { style }), flip: false, confidence: "estimated",
   };
   if (!hasLeaf(opening)) delete opening.leafWidth;
+  if (isBlock(opening)) opening.sections = arrange(BLOCK_TEMPLATES[0][2](), opening.width);
   const error = openingError(opening, data);
   return { opening: error ? null : opening, error };
 }
@@ -124,12 +127,13 @@ function sector(o, side, leaf) {
   return points;
 }
 /** Все секторы открывания: у двустворчатой двери их два, у раздвижной и арки нет. */
-export function doorSweeps(o) {
+export function doorSweeps(o, data) {
+  if (isBlock(o)) return blockSweeps(o, insideOf(o, data));
   if (!isSwinging(o)) return [];
   return styleOf(o) === "double" ? [1, -1].map((side) => sector(o, side, doorLeaf(o) / 2)) : [doorSweep(o)];
 }
 export const conflictsDoorShape = (parts, data) =>
-  activeOpenings(data).filter((p) => doorSweeps(p).some((sweep) => parts.some((part) => polysOverlap(part, sweep, 0.01))));
+  activeOpenings(data).filter((p) => doorSweeps(p, data).some((sweep) => parts.some((part) => polysOverlap(part, sweep, 0.01))));
 export const conflictsDoor = (o, data) => conflictsDoorShape([corners(o)], data);
 
 const USUAL_SASHES = { casement2: 2, casement3: 3, french: 2 };

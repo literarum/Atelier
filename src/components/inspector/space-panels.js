@@ -11,8 +11,8 @@ import { usualValue } from "../../services/fit.js";
 import { endpoints } from "../../services/lines.js";
 import { roomSlots, wallSlot } from "../../services/slots.js";
 import { clearSize } from "../../services/survey.js";
-import { allWalls, roomsBeside, wallThickness } from "../../services/walls.js";
-import { mergeCandidates, roomArea, zoneArea, zoneParts } from "../../services/zones.js";
+import { allWalls, glazing, roomsBeside, wallThickness } from "../../services/walls.js";
+import { mergeCandidates, roomArea, shellOf, zoneArea, zoneParts } from "../../services/zones.js";
 import { actionButton, fieldPair, fitSection, iconAction, materialRow, numberField, selectField, selectRow, statList, textField } from "./fields.js";
 
 export function roomPanel(room, data) {
@@ -32,6 +32,7 @@ export function roomPanel(room, data) {
     </section>
     <section>${selectField("Назначение", "roomKind", [["", "Помещение квартиры"], ["balcony", "Балкон или лоджия"]], room.kind ?? "")}</section>
     ${room.kind === "balcony" && fitSection("Балкон", SHELL_FIT, room.shell, usualValue, "shell")}
+    ${room.kind === "balcony" && glazedSection(room, data)}
     <section><h3 class="label">Отделка</h3><ul class="list">${roomSlots(room).map((row) => materialRow(row.label, row.target, row))}</ul>
       ${fieldPair(selectField("Плинтус", "plinth", PLINTHS, room.plinth ?? "mid"), selectField("Карниз", "cornice", CORNICES, room.cornice ?? "none"))}
       ${actionButton("ceiling", "ceiling", room.over ? "Изменить потолок и свет" : "Мастерская потолка")}
@@ -94,6 +95,14 @@ function vertexSection(room) {
   </section>`;
 }
 
+/** Остекление каждой стены балкона настраивается отдельно. */
+function glazedSection(room, data) {
+  const list = glazing({ ...data, openings: [] }).map((o) => [o, allWalls(data).find((w) => w.id === o.glazing)]).filter(([, w]) => Object.values(roomsBeside(w, data)).some((r) => r?.id === room.id));
+  if (!list.length) return html`<section><p class="hint">Выберите вид остекления: после этого каждую стену балкона можно собрать из своих секций.</p></section>`;
+  return html`<section><h3 class="label">Остекление по стенам</h3><div class="stack">${list.map(([, w]) => html`<button type="button" class="btn" data-action="glazing" data-value="${w.id}">
+    ${icon("window")}<span>Стена ${fmt(w.end - w.start)} м${w.glass && ", своя схема"}</span></button>`)}</div></section>`;
+}
+
 export function wallPanel(wall, data) {
   const { a, b } = roomsBeside(wall, data);
   const [[x1, y1], [x2, y2]] = endpoints(wall);
@@ -107,6 +116,7 @@ export function wallPanel(wall, data) {
     </section>
     <section><h3 class="label">Конструкция</h3>
       ${numberField("Толщина, м", "thickness", round3(wallThickness(wall, data.settings)), { min: 0.03, max: 1 })}
+      ${wall.glazed && wall.infill !== "solid" && shellOf(a ?? b).glass !== "none" && actionButton("glazing", "window", wall.glass ? "Изменить остекление" : "Собрать остекление из секций")}
       ${wall.glazed && selectField("Заполнение", "infill", [["", "Остекление"], ["solid", "Глухая стена"]], wall.infill ?? "")}
       ${actionButton("size", "scale", "Точные размеры и масштаб")}
       ${selectField("Материал", "material", WALL_MATERIALS, wall.material ?? "")}

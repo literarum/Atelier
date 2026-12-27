@@ -5,6 +5,7 @@ import { wallFaces } from "../../services/faces.js";
 import { bounds, corners, polysOverlap } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
 import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
+import { cutouts } from "../../services/sections.js";
 import { activeOpenings, activeWalls, allWalls, onWallLine, placeOn, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
 
 export const CUT_HEIGHT = 0.13;
@@ -98,7 +99,7 @@ function addWall(mesh, wall, data, { openings, height, color, sides, bare }) {
   const holes = cut ? openings.filter((o) => o.sill < CUT_HEIGHT) : openings;
   for (const [a, b] of solidSpans(wall, holes)) mesh.beam(wall, a - LAP, b + LAP, 0, height, thickness, color, { sides });
   if (cut) return;
-  for (const o of openings.filter((item) => onWallLine(item, wall))) {
+  for (const o of openings.filter((item) => onWallLine(item, wall)).flatMap(cutouts)) {
     const at = placeOn(wall, o);
     const a = Math.max(wall.start, at - o.width / 2);
     const b = Math.min(wall.end, at + o.width / 2);

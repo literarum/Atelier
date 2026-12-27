@@ -1,0 +1,15 @@
+/* --- схема окна и балконного блока --- */
+.gz-wall { fill: var(--surface-3); stroke: var(--line-strong); }
+.gz-frame { fill: var(--surface); stroke: var(--ink-3); }
+.gz-glass { fill: color-mix(in srgb, #8fc3d4 30%, var(--surface)); stroke: var(--ink-3); }
+.gz-panel { fill: var(--surface-2); stroke: var(--ink-3); }
+.gz-floor { stroke: var(--line-strong); }
+.gz-open,
+.gz-cross { fill: none; stroke: var(--ink-2); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.gz-open--away { stroke-dasharray: 5 4; }
+.gz-cross { stroke: var(--ink-3); }
+.gz-hinge { stroke: var(--ink); stroke-width: 4; }
+.gz-grip { fill: var(--ink); }
+.gz-hit { fill: transparent; stroke: transparent; stroke-width: 2; cursor: pointer; }
+.gz-hit:hover { fill: var(--accent-soft); fill-opacity: 0.4; }
+.gz-hit.is-active { fill: var(--accent-soft); fill-opacity: 0.35; stroke: var(--accent); }

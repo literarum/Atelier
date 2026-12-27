@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="assets/styles/components/ar.css">
   <link rel="stylesheet" href="assets/styles/components/motion.css">
   <link rel="stylesheet" href="assets/styles/components/kitchen.css">
+  <link rel="stylesheet" href="assets/styles/components/glazing.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -121,6 +122,7 @@
   <link rel="modulepreload" href="src/services/worktop.js">
   <link rel="modulepreload" href="src/data/worktop-options.js">
   <link rel="modulepreload" href="src/services/openings.js">
+  <link rel="modulepreload" href="src/services/sections.js">
   <link rel="modulepreload" href="src/services/walls.js">
   <link rel="modulepreload" href="src/services/placement.js">
   <link rel="modulepreload" href="src/services/reshape.js">
@@ -147,33 +149,33 @@
   <link rel="modulepreload" href="src/services/shell.js">
   <link rel="modulepreload" href="src/components/scene/scene-module.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/ar-model.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="vendor/three.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="vendor/three.js">
   <link rel="modulepreload" href="src/components/render/detail.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/tessellation.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/soft.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/material-library.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/material-patch.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/texture-baker.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/surface-shader.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/bath.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/plate.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/quads.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/carcass.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/kit.js">
+  <link rel="modulepreload" href="src/components/render/geometry.js">
+  <link rel="modulepreload" href="src/components/render/tessellation.js">
+  <link rel="modulepreload" href="src/components/render/soft.js">
+  <link rel="modulepreload" href="src/components/render/material-library.js">
+  <link rel="modulepreload" href="src/components/render/material-patch.js">
+  <link rel="modulepreload" href="src/components/render/texture-baker.js">
+  <link rel="modulepreload" href="src/components/render/surface-shader.js">
+  <link rel="modulepreload" href="src/components/render/models/bath.js">
+  <link rel="modulepreload" href="src/components/render/plate.js">
+  <link rel="modulepreload" href="src/components/render/quads.js">
+  <link rel="modulepreload" href="src/components/render/models/carcass.js">
   <link rel="modulepreload" href="src/components/render/models/bathware.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/beds.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/bedding.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/pillows.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/sofabed.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/stuff.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/stuff.js">
   <link rel="modulepreload" href="src/components/render/models/boilers.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/cabinet.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/worktop.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/cooking.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/home.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/cabinet.js">
+  <link rel="modulepreload" href="src/components/render/models/worktop.js">
+  <link rel="modulepreload" href="src/components/render/models/cooking.js">
+  <link rel="modulepreload" href="src/components/render/models/home.js">
   <link rel="modulepreload" href="src/components/render/models/chairs.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/folding.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/cleaning.js" media="(min-width: 700px)">
@@ -235,11 +237,13 @@
   <link rel="modulepreload" href="src/components/scene/scene-walls.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/ceiling.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/trims.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/doors.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/frames.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/hardware.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/doors.js">
+  <link rel="modulepreload" href="src/components/render/models/frames.js">
+  <link rel="modulepreload" href="src/components/render/models/hardware.js">
   <link rel="modulepreload" href="src/components/render/models/railing.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/windows.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/window-block.js">
+  <link rel="modulepreload" href="src/components/render/models/window-parts.js">
+  <link rel="modulepreload" href="src/components/render/models/windows.js">
   <link rel="modulepreload" href="src/components/render/network.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/mounting.js">
   <link rel="modulepreload" href="src/components/render/pose.js" media="(min-width: 700px)">
@@ -334,6 +338,7 @@
   <link rel="modulepreload" href="src/pages/collaboration.js">
   <link rel="modulepreload" href="src/components/dialogs/tool-dialogs.js">
   <link rel="modulepreload" href="src/components/plan/print-sheet.js">
+  <link rel="modulepreload" href="src/components/plan/svg-context.js">
   <link rel="modulepreload" href="src/services/sync-file.js">
   <link rel="modulepreload" href="src/services/sync-peer.js">
   <link rel="modulepreload" href="src/services/share.js">
@@ -357,6 +362,8 @@
   <link rel="modulepreload" href="src/components/workshop/workshop-parts.js">
   <link rel="modulepreload" href="src/components/workshop/ceiling-workshop.js">
   <link rel="modulepreload" href="src/components/workshop/ceiling-canvas.js">
+  <link rel="modulepreload" href="src/components/workshop/glazing-workshop.js">
+  <link rel="modulepreload" href="src/components/workshop/glazing-canvas.js">
   <link rel="modulepreload" href="src/components/workshop/kitchen-workshop.js">
   <link rel="modulepreload" href="src/services/finishing.js">
   <link rel="modulepreload" href="src/components/workshop/worktop-workshop.js">

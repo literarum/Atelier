@@ -71,10 +71,10 @@ export class Preview {
     this.nodes = [];
   }
 
-  /** Показывает предмет. @param spec {{model, mats, size}} результат furnish() */
+  /** Показывает предмет. @param spec {{model, mats, size}} результат furnish() либо {build, mats} для дверей и окон */
   show(spec) {
     this.#clear();
-    const model = buildModel(spec.size, spec.model);
+    const model = spec.build ? spec.build() : buildModel(spec.size, spec.model);
     const add = (parts, part = null) => {
       for (const [slot, geometry] of parts) this.#mesh(geometry, this.library.part(this.room, slot, spec.mats[slot]), { slot, part });
     };
@@ -83,7 +83,7 @@ export class Preview {
     const glow = model.lights.length > 0;
     for (const { mesh } of this.nodes) if (mesh.material.userData.glow) mesh.material.emissiveIntensity = (glow ? 1.6 : 0.8) * mesh.material.userData.glow;
     this.bounds = this.#measure();
-    this.#light(this.bounds, spec.floor ?? 0);
+    this.#light(this.bounds, spec.floor ?? 0, spec.back ? -1 : 1);
     this.floor.visible = spec.floor !== null;
     this.open(this.opened);
     this.library.sweep(new Set(this.nodes.map((n) => n.mesh.material)));
@@ -134,10 +134,10 @@ export class Preview {
     this.nodes = [];
     this.surface = null;
   }
-  #light({ r, at }, floor) {
+  #light({ r, at }, floor, front = 1) {
     const { sun } = this;
     const reach = Math.max(0.4, r * 1.7);
-    sun.position.set(-1.5, 4.4, 2.4).normalize().multiplyScalar(reach * 3).add(at);
+    sun.position.set(-1.5 * front, 4.4, 2.4 * front).normalize().multiplyScalar(reach * 3).add(at);
     sun.target.position.copy(at);
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.05, far: reach * 6 });
     sun.shadow.camera.updateProjectionMatrix();

@@ -1,17 +1,18 @@
-/** План в виде простых примитивов — общая основа для SVG и DXF. Координаты в метрах, ось Y вниз. */
+/** План в виде простых примитивов — основа для DXF. Координаты в метрах, ось Y вниз. */
 import { fmt, millimetres } from "../core/utils.js";
 import { itemName, shapeOf } from "../data/catalog.js";
 import { POINT_MAP } from "../data/utilities.js";
-import { dxfOf, svgOf } from "./cad.js";
+import { dxfOf } from "./cad.js";
 import { topOf } from "./furnish.js";
 import { bounds, corners, outline } from "./geometry.js";
 import { pointAt } from "./lines.js";
 import { doorLeaf, doorFamily, isSwinging, styleOf } from "./openings.js";
-import { activeOpenings, activeWalls, solidSpans, wallBox, wallCorners, wallThickness } from "./walls.js";
+import { blockSweeps, sectionsOf } from "./sections.js";
+import { activeOpenings, insideOf, activeWalls, solidSpans, wallBox, wallCorners, wallThickness } from "./walls.js";
 import { contour, cutRing, onPlan } from "./worktop.js";
 import { zoneArea } from "./zones.js";
 
-export const DRAWING_LAYERS = Object.freeze({
+const DRAWING_LAYERS = Object.freeze({
   WALLS: { name: "Стены", color: "#2b3d43", dxf: 7 }, DOORS: { name: "Двери", color: "#8f5f41", dxf: 30 }, WINDOWS: { name: "Окна", color: "#3f8b98", dxf: 4 },
   FURNITURE: { name: "Мебель", color: "#6d7f84", dxf: 8 }, UTILITIES: { name: "Сети", color: "#b4560f", dxf: 1 },
   ROOMS: { name: "Помещения", color: "#22343a", dxf: 3 }, DIMENSIONS: { name: "Размеры", color: "#5f7378", dxf: 2 },
@@ -38,7 +39,7 @@ export function planDrawing(data) {
     for (const [a, b] of solidSpans(wall, openings, 0.001)) shape("WALLS", corners(wallBox(wall, a, b, thickness)), { fill: DRAWING_LAYERS.WALLS.color });
   }
   for (const c of wallCorners(walls, settings)) shape("WALLS", corners({ ...c, rotation: 0 }), { fill: DRAWING_LAYERS.WALLS.color });
-  for (const o of openings) drawOpening(o, shape, line, items);
+  for (const o of openings) drawOpening(o, shape, line, items, insideOf(o, data));
   for (const o of data.objects) {
     const box = corners(o);
     const top = topOf(o);
@@ -59,9 +60,17 @@ export function planDrawing(data) {
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-function drawOpening(o, shape, line, items) {
+function drawOpening(o, shape, line, items, inside) {
   const half = o.width / 2;
   const at = (t, across = 0) => pointAt(o, o.at + t, across);
+  if (o.sections) {
+    for (const s of sectionsOf(o)) shape(s.door ? "DOORS" : "WINDOWS", [at(s.from, -0.08), at(s.to, -0.08), at(s.to, 0.08), at(s.from, 0.08)]);
+    for (const [hinge, ...arc] of blockSweeps(o, inside)) {
+      line("DOORS", hinge, arc.at(-1));
+      items.push({ kind: "polyline", layer: "DOORS", points: arc, closed: false });
+    }
+    return;
+  }
   if (o.kind === "window") {
     shape("WINDOWS", [at(-half, -0.08), at(half, -0.08), at(half, 0.08), at(-half, 0.08)]);
     line("WINDOWS", at(-half), at(half));
@@ -100,6 +109,4 @@ function drawDimensions(data, line, text) {
   }
 }
 
-/** План в масштабе 1:50: при печати 2 см на листе равны метру. */
-export const svgFile = (data) => svgOf(planDrawing(data), DRAWING_LAYERS, bounds(data.rooms), { title: data.meta?.title ?? "План" });
 export const dxfFile = (data) => dxfOf(planDrawing(data), DRAWING_LAYERS, bounds(data.rooms));

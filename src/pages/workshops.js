@@ -3,6 +3,7 @@ import { fmt, uid } from "../core/utils.js";
 import { openMaterials } from "../components/dialogs/material-dialog.js";
 import { openCabinet } from "../components/workshop/cabinet-workshop.js";
 import { openCeiling } from "../components/workshop/ceiling-workshop.js";
+import { blockFrom, openGlazing } from "../components/workshop/glazing-workshop.js";
 import { openKitchen } from "../components/workshop/kitchen-workshop.js";
 import { openWorktop } from "../components/workshop/worktop-workshop.js";
 import { CABINET_MATS, CABINET_PRESETS } from "../data/cabinet-options.js";
@@ -17,7 +18,9 @@ import { materialAt } from "../services/finishing.js";
 import { buildOf, furnish, topOf } from "../services/furnish.js";
 import { outline } from "../services/geometry.js";
 import { wallSlot } from "../services/slots.js";
-import { roomsBeside } from "../services/walls.js";
+import { sashesOf } from "../services/openings.js";
+import { BLOCK_TEMPLATES, GLAZING_TEMPLATES } from "../services/sections.js";
+import { allWalls, glazing, insideOf, onWall, roomsBeside, wallThickness } from "../services/walls.js";
 import { zoneParts } from "../services/zones.js";
 import { kitchenWorktops, presetWorktop, rectWorktop, scaled } from "../services/worktop.js";
 
@@ -214,6 +217,30 @@ export class Workshops {
         } });
       },
       onSave: (over) => edits.setCeiling(selected.id, over),
+    });
+  }
+  // --- окна и балконы ------------------------------------------------------------
+
+  /** Блок в стене комнаты или остекление стены балкона. */
+  editGlazing() {
+    const { store, edits } = this.studio;
+    const { selection, selected } = store;
+    const { data } = this;
+    const { wallHeight } = data.settings;
+    const own = selection.kind === "opening";
+    const wall = own ? allWalls(data).find((w) => onWall(selected, w)) : selected;
+    const source = own ? selected : glazing({ ...data, openings: [] }).find((o) => o.glazing === wall.id);
+    const inside = insideOf(source, data, wall);
+    const { a, b } = roomsBeside(wall, data);
+    const { sections, width, height, fit, mats } = source;
+    openGlazing({
+      dialog: this.studio.dialog, title: own ? "Окно и балконный блок" : "Остекление балкона", inside, thickness: wallThickness(wall, data.settings), fixed: !own,
+      value: sections ? { sections, width, height, ...(fit && { fit }), ...(mats && { mats }) } : blockFrom(source, sashesOf(source), inside),
+      templates: own ? BLOCK_TEMPLATES : GLAZING_TEMPLATES, maxHeight: wallHeight, maxWidth: Math.min(6, wall.end - wall.start - 0.1),
+      wall: wallSlot(wall, inside > 0 ? "finishB" : "finishA", (inside > 0 ? b : a) ?? a ?? b),
+      pickMaterial: (row, done) => this.#pickFor(row.label, row.purpose, row, done),
+      onSave: (value) => (own ? edits.setBlock(selected.id, value) : edits.setGlass(wall, value)),
+      onReset: !own && wall.glass ? () => edits.setGlass(wall, null) : null,
     });
   }
   #worktop(options) {

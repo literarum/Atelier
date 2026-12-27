@@ -6,11 +6,12 @@ import { WALL } from "../core/constants.js";
 import { clamp, round, sum } from "../core/utils.js";
 import { contains, corners, outline } from "./geometry.js";
 import { endpoints, frame, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
+import { passagesOf } from "./sections.js";
 import { clipConvex, edgesOf, triangulate, unionArea } from "./polygon.js";
 import { isBalcony, isOutdoor, roomArea, shellOf } from "./zones.js";
 
 /** Поля, которые пользователь задаёт отдельной стене. */
-export const WALL_PROPS = ["thickness", "material", "bearing", "status", "finishA", "finishB", "note", "infill"];
+export const WALL_PROPS = ["thickness", "material", "bearing", "status", "finishA", "finishB", "note", "infill", "glass"];
 
 const NO_WALLS = Object.freeze([]);
 /** Кэш — только для опубликованных состояний: черновик правки меняется на месте, и старый результат был бы неверен. */
@@ -71,6 +72,9 @@ export function glazing(data) {
     const at = round(middleOf(wall), 4);
     if (data.openings.some((o) => onWall(o, wall))) return [];
     const sill = shell.glass === "french" ? 0.08 : shell.sill;
+    const line = { glazing: wall.id, kind: "window", axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }), at, width, confidence: "estimated" };
+    // Своя схема стены важнее общей настройки балкона.
+    if (wall.glass) return [{ ...line, id: `glazing:${wall.id}`, style: "block", sill: 0, height: round(wallHeight - 0.07, 3), ...wall.glass, fit: { shift: 50, board: 0.02, boardW: 0, ...wall.glass.fit } }];
     return [{
       id: `glazing:${wall.id}`, glazing: wall.id, kind: "window", style: GLAZING[shell.glass], axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }), at, width,
       sill, height: round(wallHeight - sill - 0.07, 3), confidence: "estimated",
@@ -185,7 +189,7 @@ export function wallBox(wall, a, b, thickness) {
 /** Сплошные блоки стены. Проёмы от пола вырезаются, если предмет ниже их верха. */
 export function wallBlocks(wall, data, height = 0) {
   const thickness = wallThickness(wall, data.settings);
-  const passages = data.openings.filter((o) => o.sill <= 0 && o.height >= height);
+  const passages = data.openings.filter((o) => o.sill <= 0 && o.height >= height).flatMap(passagesOf);
   return solidSpans(wall, passages).map(([a, b]) => wallBox(wall, a, b, thickness));
 }
 
@@ -244,4 +248,10 @@ export function roomsBeside(wall, data) {
     return data.rooms.find((r) => contains(r, x, y)) ?? null;
   };
   return { a: at(-1), b: at(1) };
+}
+/** С какой стороны стены комната: 1 или −1 поперёк стены. Балкон считается улицей, кроме его собственного остекления. */
+export function insideOf(o, data, wall = allWalls(data).find((w) => !w.balconyExterior && onWall(o, w))) {
+  if (!wall) return 1;
+  const { b } = roomsBeside(wall, data);
+  return b && !isOutdoor(b) && !(o.glazing === undefined && isBalcony(b)) ? 1 : -1;
 }

@@ -17,6 +17,7 @@ import { buildCeiling } from "./ceiling.js";
 import { buildModel } from "./models/index.js";
 import { buildDoor } from "./models/doors.js";
 import { buildRailing } from "./models/railing.js";
+import { buildBlock } from "./models/window-block.js";
 import { buildWindow } from "./models/windows.js";
 import { buildLanding } from "./landing.js";
 import { NetworkLayer } from "./network.js";
@@ -243,7 +244,7 @@ export class Stage {
       const indoor = (r) => r && !isOutdoor(r) && !(o.glazing === undefined && isBalcony(r));
       const inside = indoor(beside.b) ? 1 : -1;
       const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
-      const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : buildWindow(o, t, inside)));
+      const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : (o.sections ? buildBlock : buildWindow)(o, t, inside)));
       const [x, z] = pointAt(wall, placeOn(wall, o));
       const room = this.roomOf.get((inside > 0 ? beside.b : beside.a)?.id) ?? this.outside;
       const both = o.kind === "door" ? (this.roomOf.get((o.flip ? beside.b : beside.a)?.id) ?? room) : room;
@@ -452,7 +453,9 @@ export class Stage {
     return busy;
   }
   isOpen(key) {
-    return this.motions.get(key)?.some((m) => m.goal > 0.5 && !m.part.motion.inside) ?? true;
+    const list = this.motions.get(key)?.filter((m) => !m.part.motion.inside);
+    const doors = list?.filter((m) => m.part.motion.door);
+    return (doors?.length ? doors : list)?.some((m) => m.goal > 0.5) ?? true;
   }
 
   /** Включает свечение плафонов и экранов. */

@@ -23,5 +23,6 @@ export const DOOR_DESIGNS = Object.freeze([
 export const OPENING_SLOTS = Object.freeze({
   door: [["main", "Полотно", "front", "enamelmatt.white"], ["frame", "Коробка", "front", "enamelmatt.white"], ["casing", "Наличник", "front", "enamelmatt.white"], ["threshold", "Порог", "front", "enamelmatt.white"],
     ["handle", "Ручка и петли", "metal", "metal.steel"], ["glass", "Стекло", "glass", "glass.clear"]],
-  window: [["main", "Рама", "frame", "enamelmatt.white"], ["sill", "Подоконник", "top", "quartz.white"], ["drip", "Отлив", "metal", "coated.white"], ["handle", "Ручка", "metal", "metal.steel"]],
+  window: [["main", "Рама", "frame", "enamelmatt.white"], ["outer", "Рама со стороны улицы", "frame", "enamelmatt.white"], ["sill", "Подоконник", "top", "quartz.white"],
+    ["drip", "Отлив", "metal", "coated.white"], ["handle", "Ручка", "metal", "metal.steel"]],
 });

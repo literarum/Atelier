@@ -3,6 +3,7 @@ import { sum } from "../core/utils.js";
 import { DEFAULT_FINISH } from "../data/materials.js";
 import { contains, corners } from "./geometry.js";
 import { pointAt, project } from "./lines.js";
+import { cutouts } from "./sections.js";
 import { activeOpenings, activeWalls, onWall, placeOn, wallBox, wallThickness } from "./walls.js";
 import { zoneKey } from "./zones.js";
 
@@ -63,7 +64,7 @@ export function wallFaces(data) {
       const key = side < 0 ? "finishA" : "finishB";
       return [{
         wall, side, room, spans, key, length: sum(spans, ([a, b]) => b - a),
-        openings: openings.filter((o) => onWall(o, wall)).map((o) => ({ ...o, at: placeOn(wall, o) })),
+        openings: openings.filter((o) => onWall(o, wall)).flatMap((o) => cutouts({ ...o, at: placeOn(wall, o) })),
         finish: wall[key] ?? room.finish ?? DEFAULT_FINISH,
       }];
     });

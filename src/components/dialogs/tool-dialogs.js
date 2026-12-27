@@ -8,7 +8,8 @@ import { bestScale, PAGES, SCALES, SHEETS } from "../plan/print-sheet.js";
 import { act, check, number, read, select, text } from "./form-parts.js";
 
 /** @param print (options) → Promise */
-export function printDialog(data, print) {
+/** @param vector вместо PDF — файлы SVG, по одному на лист */
+export function printDialog(data, print, vector = false) {
   const hint = () => {
     const sheet = SHEETS[$("printSheet").value];
     const best = bestScale(data, sheet);
@@ -20,16 +21,17 @@ export function printDialog(data, print) {
     $("printHint").textContent = messages.find(([matches]) => matches)[1];
   };
   return {
-    title: "PDF в масштабе",
-    action: "Скачать PDF",
+    title: vector ? "План SVG в масштабе" : "PDF в масштабе",
+    action: vector ? "Скачать SVG" : "Скачать PDF",
     onReady: hint,
     onChange: hint,
     body: html`
       <div class="field-pair">${select("printSheet", "Лист", [["A4", "A4, альбомный"], ["A3", "A3, альбомный"]], "A4")}
         ${select("printScale", "Масштаб", [["auto", "Самый крупный"], ...SCALES.map((s) => [s, `1:${s}`])], "auto")}</div>
       <p id="printHint" class="hint" role="status"></p>
-      <h3>Страницы</h3>
-      ${PAGES.map(([key, name], i) => check(`page-${key}`, name, i < 2 || (key === "utilities" && data.points.length > 0)))}
+      <h3>${vector ? "Листы, каждый в своём файле" : "Страницы"}</h3>
+      ${PAGES.map(([key, name], i) => check(`page-${key}`, name, i < (vector ? 1 : 2) || (!vector && key === "utilities" && data.points.length > 0)))}
+      ${vector && html`<p class="hint">Вектор: линии и надписи остаются чёткими при любом увеличении и правятся в Inkscape, Illustrator и Figma. Стены, мебель, сети и размеры лежат в отдельных слоях.</p>`}
       <p class="hint">Печатайте в натуральную величину, 100 %. Масштаб проверьте линейкой по отрезку в углу листа. Оформление упрощённое и не претендует на соответствие ГОСТ.</p>`,
     draft: false,
     onConfirm: async () => {

@@ -1,9 +1,10 @@
 /** Условные знаки дверей и окон. Начало координат — центр проёма, ось X — вдоль стены. */
 import { frame, openingCenter } from "../../services/lines.js";
+import { sectionsOf } from "../../services/sections.js";
 import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
 
 /** @param look {{palette, px, selected}} */
-export function drawOpening(ctx, o, { palette, px, selected, sweeps = true }) {
+export function drawOpening(ctx, o, { palette, px, selected, sweeps = true, inside = 1 }) {
   ctx.save();
   ctx.translate(...openingCenter(o));
   ctx.rotate(frame(o).radians);
@@ -19,11 +20,26 @@ export function drawOpening(ctx, o, { palette, px, selected, sweeps = true }) {
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   if (o.status === "demolish") ctx.setLineDash([4 * px, 3 * px]);
-  if (o.kind === "window") windowSymbol(ctx, o, palette, px);
+  if (o.sections) blockSymbol(ctx, o, { palette, px, sweeps, inside });
+  else if (o.kind === "window") windowSymbol(ctx, o, palette, px);
   else DOORS[doorFamily(o)](ctx, sweeps ? o : { ...o, quiet: true }, px);
   ctx.restore();
 }
 
+/** Блок из секций: окна знаком окна, двери — полотном и дугой открывания. inside — с какой стороны комната. */
+function blockSymbol(ctx, o, { palette, px, sweeps, inside }) {
+  const swing = o.fit?.outward ? -inside : inside;
+  for (const s of sectionsOf(o)) {
+    ctx.save();
+    ctx.translate((s.from + s.to) / 2, 0);
+    if (s.door && !["fix", "slide", "tilt", "top"].includes(s.open)) {
+      ctx.strokeStyle = ctx.fillStyle = palette.door;
+      const side = s.open.endsWith("left") === inside > 0 ? 1 : -1;
+      leafAndArc(ctx, { width: s.w, flip: swing > 0, quiet: !sweeps }, px, side, s.w - 0.06);
+    } else windowSymbol(ctx, { width: s.w }, palette, px);
+    ctx.restore();
+  }
+}
 function windowSymbol(ctx, o, palette, px) {
   const { width } = o;
   const half = width / 2;

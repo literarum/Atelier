@@ -1,5 +1,6 @@
 /** Прогулка целиком: камера, устройства ввода, экранные элементы и действия с тем, на что смотрит человек. */
 import { cssToken } from "../../core/dom.js";
+import { hasDoor } from "../../services/sections.js";
 import { contains } from "../../services/geometry.js";
 import { project as onLine } from "../../services/lines.js";
 import { planTour } from "../../services/tour.js";
@@ -195,7 +196,7 @@ export class WalkMode {
   }
   #shutDoors(data) {
     const { stage } = this.view.engine;
-    return stage ? data.openings.filter((o) => o.kind === "door" && !stage.isOpen(`opening:${o.id}`)).map((o) => o.id) : [];
+    return stage ? data.openings.filter((o) => hasDoor(o) && !stage.isOpen(`opening:${o.id}`)).map((o) => o.id) : [];
   }
 
   // --- действия -----------------------------------------------------------

@@ -12,11 +12,13 @@ export function tracePolygon(ctx, points) {
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
+/** Готовый контур: у векторного файла свой, у экрана — Path2D. */
+export const newPath = (ctx) => ctx.createPath?.() ?? new Path2D();
 const paths = new WeakMap();
 /** Контуры плиток зоны одной линией. Те же плитки лежат в 3D и считаются в смете. */
-function tilePath(data, room) {
+function tilePath(ctx, data, room) {
   const box = bounds(zoneParts(data.rooms, room));
-  const key = JSON.stringify([room.floor, room.lay, box, data.settings.wallThickness]);
+  const key = JSON.stringify([room.floor, room.lay, box, data.settings.wallThickness, Boolean(ctx.createPath)]);
   const saved = paths.get(room);
   if (saved?.key === key) return saved;
   const info = finishInfo(room.floor, room.lay);
@@ -25,7 +27,7 @@ function tilePath(data, room) {
   const tiles = info.laid ? tilesOver(info, shape) : null;
   let path = null;
   if (tiles) {
-    path = new Path2D();
+    path = newPath(ctx);
     for (const points of tiles) {
       points.forEach(([x, y], i) => (i ? path.lineTo(x + ox, y + oy) : path.moveTo(x + ox, y + oy)));
       path.closePath();
@@ -38,7 +40,7 @@ function tilePath(data, room) {
 
 export function drawFloorPattern(ctx, data, room, palette, scale) {
   if (!room.floor || room.floor === "plain") return;
-  const { path, least } = tilePath(data, room);
+  const { path, least } = tilePath(ctx, data, room);
   if (!path || least * scale < MIN_TILE_PX) return;
   ctx.save();
   tracePolygon(ctx, outline(room));
