@@ -49,7 +49,7 @@ export class Updates {
     });
     serviceWorker.addEventListener("message", ({ data }) => {
       // Последнее «готово 100 %» может прийти уже после установки: оно не должно прятать кнопку обновления.
-      if (data?.type === "progress" && hadController && !this.waiting) this.#set({ name: "loading", progress: data.done / data.total });
+      if (data?.type === "progress" && this.registration?.installing && hadController && !this.waiting) this.#set({ name: "loading", progress: data.done / data.total });
     });
     serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registration) => {
       this.registration = registration;
@@ -63,7 +63,10 @@ export class Updates {
       offer(registration.waiting);
       registration.addEventListener("updatefound", () => {
         const worker = registration.installing;
-        worker?.addEventListener("statechange", () => worker.state === "installed" && offer(worker));
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed") offer(worker);
+          else if (worker.state === "redundant" && this.state.name === "loading") this.#set({ name: "offline", error: navigator.onLine ? "загрузка оборвалась" : "нет сети" });
+        });
       });
     }).catch((error) => console.info("Режим без сети недоступен:", error.message));
   }

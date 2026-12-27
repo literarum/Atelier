@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "67280a07802e";
+const VERSION = "310b7856abc7";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -337,7 +337,7 @@ const FILES = {
   "src/components/budget/budget-view.js": "3dd5febc3c54",
   "src/services/budget-files.js": "02bd816aa063",
   "src/services/pdf.js": "86a2d6f559b4",
-  "src/pages/offline.js": "c969c800489b",
+  "src/pages/offline.js": "c2b5c94c3db6",
   "src/components/dialogs/update-dialog.js": "2bad2d6b762a",
   "src/data/release.js": "608067735bd6",
   "src/services/updates.js": "57c8a76d10ca",
@@ -382,7 +382,7 @@ async function install() {
     headers.set("x-mark", mark);
     return new Response(await response.blob(), { status: 200, headers });
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  const loader = async () => {
     while (queue.length) {
       const [file, mark] = queue.shift();
       await cache.put(file, await load(file, mark));
@@ -390,7 +390,15 @@ async function install() {
       // Страница версии 9.0.0 принимала последнее сообщение за незаконченную загрузку, поэтому конец не объявляется: о нём говорит само состояние воркера.
       if (done % 10 === 0 && total - done > 20) await report();
     }
-  }));
+  };
+  try {
+    await Promise.all(Array.from({ length: AT_ONCE }, loader));
+  } catch (error) {
+    // Обрыв: остальные загрузки останавливаются, недособранная версия не занимает место.
+    queue.length = 0;
+    await caches.delete(CACHE);
+    throw error;
+  }
 }
 self.addEventListener("install", (event) => event.waitUntil(install()));
 

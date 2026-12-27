@@ -84,6 +84,12 @@ test("оборванная загрузка обновления не ломае
     const registration = await navigator.serviceWorker.getRegistration();
     return !registration.installing && !registration.waiting;
   });
+  await page.waitForFunction(async () => (await caches.keys()).filter((key) => key.startsWith("atelier8-")).length === 1);
+  const stuck = await inStudio(page, async (studio) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    return studio.updates.state.name;
+  });
+  assert.equal(stuck, "offline", "окно не должно вечно показывать загрузку");
   await page.reload();
   await ready(page);
   assert.equal(await version(page), old);
