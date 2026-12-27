@@ -3,6 +3,7 @@
  * Запись: [ключ, подпись, варианты, виды kind, у которых настройка есть] — список, [ключ, подпись] — переключатель, [ключ, подпись, {min, max, step, unit, k}] — число.
  */
 import { FRONTS, HANDLES } from "./cabinet-options.js";
+import { SMALL } from "./options-small.js";
 
 const legs = ["legs", "Опоры", [["wood", "Деревянные"], ["metal", "Металлические"], ["block", "Низкие бруски"], ["none", "Скрытые"]]];
 const cm = (min, max, step = 0.01) => ({ min, max, step, unit: "м" });
@@ -25,6 +26,7 @@ const PILLOWS = ["pillowStyle", "Набор подушек", [["plain", "Гла�
 const COVER = ["cover", "Одеяло", [["made", "Заправлено до подушек"], ["turn", "Верх отвёрнут"], ["open", "Откинут угол"], ["none", "Без одеяла"]]];
 
 export const OPTIONS = Object.freeze({
+  ...SMALL,
   sofa: [
     FOLD,
     ["arm", "Подлокотники", [["box", "Прямые"], ["slim", "Узкие"], ["soft", "Мягкие"], ["roll", "Валиком"], ["pillow", "Подушкой"], ["none", "Без подлокотников"]]],
@@ -86,7 +88,97 @@ export const OPTIONS = Object.freeze({
   basin: [["kind", "Вид", [["inset", "Встроенная"], ["vessel", "Накладная"], ["pedestal", "На пьедестале"]]], ["round", "Круглая"], ["square", "Прямоугольная"]],
   faucet: [["kind", "Вид", [["basin", "Для раковины"], ["arc", "Высокий излив"], ["wall", "Из стены"]]]],
   towelrail: [["kind", "Вид", [["ladder", "Лесенка"], ["snake", "Змеевик"]]], ["towel", "С полотенцем"]],
-  boiler: [["flat", "Плоский корпус"]],
+  boiler: [
+    ["kind", "Вид", [["tank", "Накопительный бак"], ["instant", "Проточный электрический"], ["indirect", "Косвенного нагрева"], ["geyser", "Газовая колонка"], ["wallgas", "Газовый настенный котёл"], ["floorgas", "Газовый напольный котёл"],
+      ["electric", "Электрокотёл"]]],
+    ["front", "Лицевая панель", [["plain", "Гладкая"], ["flat", "С острым краем"], ["soft", "Скруглённая"], ["ribs", "С рёбрами"], ["glass", "Чёрное стекло"]]],
+    ["control", "Управление", [["screen", "Дисплей и кнопки"], ["dials", "Ручки"], ["touch", "Сенсорное"], ["none", "Скрыто"]]],
+    ["flue", "Дымоход", [["coax", "Коаксиальный в стену"], ["up", "Труба вверх"], ["left", "Влево"], ["right", "Вправо"], ["none", "Нет"]], ["wallgas", "floorgas", "geyser"]],
+    ["window", "Окно с пламенем", undefined, ["wallgas", "geyser"], true], ["pipes", "Подводка с кранами", undefined, undefined, true], ["flat", "Плоский корпус", undefined, ["tank"]], ["lying", "Горизонтальный", undefined, ["tank"]],
+  ],
+  bathware: [
+    ["form", "Вид", [["open", "Открытый"], ["lid", "С крышкой"], ["shelf", "С полкой"], ["double", "На два рулона"], ["recessed", "Встроенный"], ["stand", "Напольная стойка"]], ["paper"]],
+    ["form", "Вид", [["glass", "Стекло"], ["wire", "Решётка"], ["wood", "Дерево"], ["corner", "Угловая"]], ["shelf"]], ["tiers", "Ярусов", { min: 1, max: 4, step: 1 }, ["shelf"]], ["rail", "Бортик", undefined, ["shelf"], true], ["stuff", "Флаконы и мыло", undefined, ["shelf"], true],
+    ["form", "Вид", [["round", "Круглый"], ["square", "Квадратный"], ["wall", "На стене"]], ["brush"]], ["form", "Вид", [["woven", "Плетёная"], ["plain", "Гладкая"], ["box", "Прямая"], ["frame", "Мешки на раме"]], ["hamper"]],
+    ["bags", "Мешков", { min: 1, max: 4, step: 1 }, ["hamper"]], ["form", "Вид", [["round", "Круглый"], ["square", "Квадратный"], ["clear", "Прозрачный"], ["wall", "На стене"]], ["dispenser"]], ["n", "Количество", { min: 1, max: 4, step: 1 }, ["dispenser"]],
+    ["form", "Вид", [["dish", "Чаша"], ["wood", "Рейки"], ["wire", "Проволочная"]], ["soapdish"]], ["n", "Крючков", { min: 1, max: 14, step: 1 }, ["hooks"]],
+    ["hook", "Крючок", [["single", "Одинарный"], ["double", "Двойной"], ["knob", "Кнопка"], ["peg", "Колышек"], ["square", "Прямой"]], ["hooks"]], ["size", "Размер крючков", { min: 0.6, max: 2, step: 0.1 }, ["hooks"]], ["wood", "Деревянная планка", undefined, ["hooks"]],
+    ["bar", "Общая планка", undefined, ["hooks"], true], ["n", "Штанг", { min: 1, max: 3, step: 1 }, ["rail"]], ["grab", "Опорный поручень", undefined, ["rail"]], ["ring", "Кольцо", undefined, ["rail"]], ["towel", "Полотенце", undefined, ["rail"]],
+    ["form", "Вид", [["plain", "Гладкий с дверцей"], ["slide", "Раздвижной"], ["panel", "С филёнками"], ["slat", "Реечный"], ["tile", "Под плитку"]], ["screen"]], ["form", "Вид", [["pile", "Ворсовый"], ["round", "Круглый"], ["wood", "Рейки"]], ["mat"]],
+    ["rose", "Накладка", [["round", "Круглая"], ["square", "Квадратная"], ["slim", "Тонкая"]], ["paper", "shelf", "brush", "hooks", "rail"]],
+  ],
+  cleaning: [
+    ["form", "Что стоит", [["set", "Набор"], ["spray", "Спрей"], ["jug", "Канистра"], ["bottle", "Флакон"], ["duck", "Гель под ободок"], ["powder", "Порошок"], ["pods", "Капсулы"], ["sponges", "Губки"]], ["goods"]], ["n", "Количество", { min: 1, max: 14, step: 1 }, ["goods"]],
+    ["caddy", "Переноска", undefined, ["goods"]], ["form", "Вид", [["pail", "С ручкой"], ["wring", "С отжимом"], ["spin", "С центрифугой"], ["basin", "Таз"]], ["pail"]], ["water", "Налита вода", undefined, ["pail"]],
+    ["form", "Вид", [["pedal", "С педалью"], ["square", "Прямоугольное"], ["sensor", "Сенсорное"], ["swing", "Качающаяся крышка"], ["mesh", "Сетка"], ["sort", "Раздельный сбор"], ["wheels", "На колёсах"]], ["trash"]], ["n", "Секций", { min: 1, max: 4, step: 1 }, ["trash"]],
+    ["bag", "Пакет", undefined, ["trash"], true], ["form", "Вид", [["stand", "Стоит на пятке"], ["flat", "Стоит на подошве"], ["station", "Со станцией"]], ["iron"]],
+    ["form", "Насадка", [["flat", "Плоская"], ["string", "Верёвочная"], ["broom", "Щётка"], ["squeegee", "Сгон"]], ["mop"]], ["pan", "Совок", undefined, ["mop"]], ["form", "Вид", [["tower", "Башня"], ["wall", "Настенная"]], ["airer"]], ["tiers", "Ярусов", { min: 1, max: 5, step: 1 }, ["airer"]],
+    ["linen", "Бельё", undefined, ["airer"]],
+  ],
+  ornament: [
+    ["form", "Силуэт", [["classic", "Классический"], ["bottle", "Бутыль"], ["amphora", "Амфора"], ["cylinder", "Цилиндр"], ["cone", "Конус"], ["bubble", "Сферы"], ["ball", "Шар"], ["tulip", "Тюльпан"]], ["vase"]],
+    ["relief", "Рельеф", [["smooth", "Гладкая"], ["ribs", "Рёбра"], ["rings", "Кольца"]], ["vase"]], ["handles", "Ручки", undefined, ["vase"]],
+    ["bouquet", "Букет", [["none", "Пустая"], ["pampas", "Пампасная трава"], ["eucalyptus", "Эвкалипт"], ["tulips", "Тюльпаны"], ["cotton", "Хлопок"], ["daisies", "Ромашки"]], ["vase"]],
+    ["form", "Вид", [["pillar", "Столбики"], ["twist", "Витые"], ["jar", "В стакане"], ["stick", "Подсвечник"], ["menorah", "Канделябр"]], ["candle"]], ["n", "Количество", { min: 1, max: 7, step: 1 }, ["candle", "wallart"]], ["lit", "Горит", undefined, ["candle"], true],
+    ["form", "Фигура", [["elephant", "Слон"], ["cat", "Кошка"], ["bird", "Птица"], ["deer", "Олень"], ["head", "Бюст"], ["knot", "Узел"], ["chain", "Цепь"], ["arches", "Арки"]], ["figure"]],
+    ["form", "Вид", [["box", "Прямая"], ["round", "Круглая"], ["chest", "Сундучок"]], ["casket"]], ["metal", "Металлические уголки", undefined, ["casket"], true],
+    ["form", "Вид", [["alarm", "Будильник"], ["sun", "Солнце"], ["pendulum", "С маятником"], ["flip", "Перекидные"], ["hourglass", "Песочные"]], ["clock"]],
+    ["form", "Вид", [["macrame", "Макраме"], ["plates", "Тарелки"], ["dream", "Ловец снов"], ["mask", "Маска"], ["relief", "Рельеф"]], ["wallart"]],
+    ["form", "Вид", [["diffuser", "Диффузор"], ["stone", "Диффузор керамический"], ["incense", "Благовония"], ["globe", "Снежный шар"], ["ship", "Парусник"], ["plane", "Биплан"], ["vinyl", "Пластинки"]], ["curio"]],
+  ],
+  fitness: [
+    ["form", "Вид", [["hex", "Гексагональные"], ["vinyl", "Виниловые"], ["round", "Разборные"]], ["dumbbell"]], ["n", "Количество", { min: 1, max: 6, step: 1 }, ["dumbbell", "kettlebell"]], ["form", "Вид", [["floor", "На полу"], ["rack", "На стойках"]], ["barbell"]],
+    ["plates", "Блинов на сторону", { min: 1, max: 6, step: 1 }, ["barbell"]], ["form", "Нагрузка", [["fan", "Воздушная"], ["water", "Водяная"]], ["rower"]], ["form", "Мяч", [["basket", "Баскетбольный"], ["football", "Футбольный"], ["med", "Медбол"], ["rack", "Стойка"]], ["balls"]],
+    ["form", "Доска", [["skate", "Скейтборд"], ["ski", "Лыжи"], ["snow", "Сноуборд"], ["surf", "Сёрфборд"], ["sup", "Сапборд"], ["racket", "Ракетки"]], ["boards"]],
+    ["form", "Вид", [["balance", "Балансборд"], ["pullup", "Турник"], ["step", "Степ-платформа"], ["wheel", "Ролик для пресса"], ["bands", "Эспандеры"], ["rope", "Скакалка"], ["roller", "Массажный ролик"], ["mats", "Коврики"]], ["gear"]],
+  ],
+  workshop: [
+    ["form", "Инструмент", [["hammer", "Молоток"], ["driver", "Отвёртка"], ["pliers", "Плоскогубцы"], ["wrench", "Ключ"], ["saw", "Ножовка"], ["level", "Уровень"], ["tape", "Рулетка"], ["knife", "Нож"]], ["hand"]],
+    ["form", "Инструмент", [["drill", "Шуруповёрт"], ["grinder", "Болгарка"], ["jigsaw", "Лобзик"], ["rotary", "Перфоратор"], ["sander", "Шлифмашина"]], ["power"]], ["empty", "Без инструментов", undefined, ["board"]], ["drawers", "Ящиков", { min: 0, max: 9, step: 1 }, ["bench", "chest"]],
+    ["vice", "Тиски", undefined, ["bench"], true], ["lamp", "Лампа", undefined, ["bench"]], ["form", "Вид", [["step", "Стремянка"], ["lean", "Приставная"]], ["ladder"]], ["steps", "Ступеней", { min: 1, max: 9, step: 1 }, ["ladder"]], ["rail", "Поручень", undefined, ["ladder"]],
+    ["form", "Вид", [["tray", "Валик и кисти"], ["cans", "Банки"], ["sack", "Мешки"]], ["paint"]], ["n", "Количество", { min: 1, max: 8, step: 1 }, ["paint"]], ["form", "Вид", [["vac", "Пылесос"], ["compressor", "Компрессор"], ["welder", "Сварка"]], ["machine"]],
+  ],
+  digital: [
+    ["dock", "На подставке", undefined, ["phone"]], ["off", "Экран выключен", undefined, ["phone"]], ["lens", "Камер", { min: 1, max: 3, step: 1 }, ["phone"]], ["keys", "Клавиатура", undefined, ["tablet"]], ["stand", "Подставка", undefined, ["tablet", "headphones"]],
+    ["form", "Вид", [["digits", "С цифрами"], ["slim", "Тонкий"]], ["remote"]], ["form", "Раскладка", [["mech", "Компактная"], ["full", "С цифровым блоком"], ["low", "Низкие клавиши"]], ["keyboard"]], ["glow", "Подсветка", undefined, ["keyboard"]],
+    ["form", "Вид", [["air", "Беспроводная"], ["wired", "Проводная"]], ["mouse"]], ["pad", "Коврик", undefined, ["mouse"]], ["pad", "Сенсорная панель", undefined, ["gamepad"], true],
+    ["form", "Вид", [["smart", "Умная"], ["tube", "Портативная"], ["shelf", "Полочные"], ["show", "С экраном"]], ["speaker"]], ["n", "Количество", { min: 1, max: 5, step: 1 }, ["speaker"]], ["n", "Розеток", { min: 2, max: 10, step: 1 }, ["strip"]], ["usb", "Гнёзда USB", undefined, ["strip"]],
+    ["wall", "Крепление", undefined, ["strip"]], ["form", "Вид", [["coil", "Бухта"], ["reel", "Катушка"], ["bundle", "Провода"]], ["wires"]], ["form", "Прибор", [["dryer", "Фен"], ["styler", "Выпрямитель"], ["brush", "Зубная щётка"]], ["beauty"]],
+    ["form", "Прибор", [["router", "Роутер"], ["mesh", "Меш-система"], ["projector", "Проектор"], ["printer", "Принтер"]], ["box"]], ["n", "Антенн или модулей", { min: 1, max: 8, step: 1 }, ["box"]],
+  ],
+  plush: [
+    ["kind", "Зверь", [["bear", "Медведь"], ["bunny", "Заяц"], ["cat", "Кот"], ["dog", "Пёс"], ["fox", "Лиса"], ["panda", "Панда"], ["elephant", "Слон"], ["unicorn", "Единорог"], ["octopus", "Осьминог"], ["shark", "Акула"], ["dino", "Динозавр"], ["duck", "Утка"]]],
+    ["bow", "Бант", undefined, ["bear", "bunny", "cat", "dog", "fox", "panda", "elephant", "unicorn"], true],
+  ],
+  pet: [
+    ["form", "Вид", [["ring", "Круглая"], ["sofa", "Диван"], ["mat", "Матрас"], ["house", "Домик"], ["hang", "Гамак на радиатор"]], ["bed"]], ["levels", "Ярусов", { min: 1, max: 7, step: 1 }, ["tree"]], ["den", "Домик внизу", undefined, ["tree"], true],
+    ["top", "Верхняя площадка", [["nest", "Гнездо"], ["flat", "Полка"]], ["tree"]], ["hammock", "Гамак", undefined, ["tree"]], ["ramp", "Лесенка", undefined, ["tree"]], ["form", "Вид", [["hood", "Закрытый"], ["open", "Открытый"], ["auto", "Автоматический"]], ["litter"]],
+    ["n", "Мисок", { min: 1, max: 4, step: 1 }, ["bowls"]], ["form", "Миски", [["steel", "Стальные"], ["ceramic", "Керамические"]], ["bowls"]], ["form", "Вид", [["dry", "Кормушка"], ["fountain", "Фонтан"]], ["feeder"]],
+    ["form", "Вид", [["hard", "Пластиковая"], ["bag", "Сумка"], ["crate", "Клетка"]], ["carrier"]], ["form", "Вид", [["box", "Ящик с игрушками"], ["food", "Корм"], ["wheel", "Беговое колесо"]], ["toys"]],
+  ],
+  aquarium: [
+    ["form", "Форма", [["tank", "Прямоугольный"], ["bowl", "Круглый"]]], ["lid", "Крышка", [["hood", "Со светильником"], ["none", "Открытый со светильником"]]], ["deco", "Оформление", [["plants", "Растения"], ["reef", "Кораллы"], ["castle", "Замок"]]],
+    ["fish", "Рыб", { min: 0, max: 30, step: 1 }], ["air", "Пузырьки", undefined, undefined, true],
+  ],
+  scooter: [
+    ["wheel", "Колёса", [[0.13, "5 дюймов"], [0.14, "5,5 дюйма"], [0.165, "6,5 дюйма"], [0.203, "8 дюймов"], [0.216, "8,5 дюйма"], [0.254, "10 дюймов"], [0.279, "11 дюймов"], [0.305, "12 дюймов"], [0.33, "13 дюймов"]]],
+    ["tyre", "Шины", [["air", "Надувные дорожные"], ["knobby", "Внедорожные"], ["solid", "Цельнолитые"]]], ["drive", "Мотор", [["rear", "В заднем колесе"], ["front", "В переднем колесе"], ["both", "Два мотора"]]],
+    ["brake", "Тормоз", [["disc", "Дисковый"], ["none", "Электронный"]]], ["grip", "Покрытие деки", [["ribs", "Рифлёное"], ["dots", "Точки"]]], ["screen", "Экран", [["small", "Компактный"], ["big", "Широкий"]]],
+    ["folded", "Сложен"], ["dual", "Широкая дека и двойная подвеска"], ["spring", "Подвеска"], ["glow", "Подсветка деки"], ["seat", "Сиденье"], ["basket", "Корзина"], ["bag", "Сумка на руле"], ["mirrors", "Зеркала"], ["three", "Три колеса"],
+    ["kids", "Детская дека"],
+  ],
+  pipework: [
+    ["pipe", "Материал труб", [["pp", "Полипропилен"], ["steel", "Сталь"], ["copper", "Медь"], ["pex", "Сшитый полиэтилен"], ["inox", "Нержавейка"], ["sewer", "Канализационная"]], ["pipe", "elbow", "riser", "waternode"]],
+    ["n", "Количество", { min: 1, max: 12, step: 1 }, ["pipe", "manifold", "filter"]], ["step", "Шаг муфт", cm(0.3, 4, 0.05), ["pipe"]], ["wrap", "Утеплитель", undefined, ["pipe"]], ["valve", "Кран", undefined, ["pipe"]],
+    ["clamps", "Хомуты", undefined, ["pipe"], true], ["lines", "Линий воды", { min: 1, max: 4, step: 1 }, ["waternode"]], ["reducer", "Редукторы с манометром", undefined, ["waternode"], true],
+    ["long", "Длина счётчика", [[0.08, "80 мм"], [0.11, "110 мм"]], ["waternode"]], ["handle", "Ручки кранов", [["lever", "Рычаг"], ["wing", "Бабочка"]], ["waternode", "gasvalve"]], ["hot", "Для горячей воды", undefined, ["watermeter"]],
+    ["sensor", "Датчик утечки", undefined, ["gasvalve"], true], ["door", "Дверца", [["tile", "Под плитку, нажимная"], ["lift", "Съёмная под покраску"], ["metal", "Металлическая с замком"], ["plastic", "Пластиковая"]], ["hatch"]],
+    ["tiles", "Плиток по ширине", { min: 1, max: 8, step: 1 }, ["hatch"]], ["door", "Дверца", [["solid", "Глухая"], ["none", "Без дверцы"]], ["manifold"]], ["pump", "Насос", undefined, ["manifold"], true],
+    ["rows", "Рядов модулей", { min: 1, max: 6, step: 1 }, ["shield"]], ["meter", "Счётчик внутри", undefined, ["shield"]], ["door", "Дверца", [["solid", "Глухая"], ["smoke", "Тонированная"], ["none", "Без дверцы"]], ["shield"]],
+    ["round", "Скруглённый профиль", undefined, ["cableduct"]], ["corners", "Заглушки", undefined, ["cableduct"], true], ["face", "Лицо", [["slats", "Жалюзи"], ["mesh", "Сетка"], ["disc", "Анемостат"]], ["grille"]],
+    ["face", "Крышка", [["rings", "Решётка"], ["flat", "Плоская панель"]], ["fan"]], ["face", "Сечение", [["round", "Круглый"], ["rect", "Прямоугольный"], ["flex", "Гофра"]], ["duct"]],
+    ["face", "Вид", [["bottle", "Бутылочный"], ["pipe", "Трубный"], ["chrome", "Хромированный"]], ["siphon"]], ["face", "Колбы", [["clear", "Прозрачные"], ["steel", "Стальные"]], ["filter"]],
+  ],
   tv: [["stand", "На подставке"], ["frame", "Рамка-картина"]],
   monitor: [["wide", "Широкоформатный"]],
   pc: [["rgb", "Подсветка"]],
@@ -150,8 +242,13 @@ export const OPTIONS = Object.freeze({
   ],
 });
 
+/** Вид модели: у посуды и мелочей он записан в what. */
+export const kindOf = (params = {}) => params.kind ?? params.what;
 /** Настройки модели с учётом её вида: у балки и арки они разные. */
 export const optionsOf = (name, kind) => (OPTIONS[name] ?? []).filter(([, , , kinds]) => !kinds || kinds.includes(kind));
+
+/** Что включено, пока пользователь не выключил: пятое поле записи. */
+export const usualOf = (name, kind, key) => optionsOf(name, kind).find(([k]) => k === key)?.[4];
 
 /** Подписи частей и назначение материала: [подпись, для чего подбирать]. */
 export const SLOTS = Object.freeze({

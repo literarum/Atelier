@@ -119,7 +119,6 @@ export const SMALL = Object.freeze([
     ["suitcase_small", "Чемодан для салона", 0.38, 0.22, 0.55, "plastic.grey", { what: "suitcase" }],
     ["parcel", "Посылка", 0.4, 0.3, 0.25, "paperplain.white", { what: "parcel" }],
     ["stroller", "Коляска детская", 0.6, 0.95, 1.05, "linen.grey", { what: "stroller" }],
-    ["scooter", "Электросамокат", 1.1, 0.45, 1.15, "coated.graphite", { what: "scooter" }],
     ["bicycle", "Велосипед", 1.7, 0.6, 1, "coated.black", { what: "bicycle" }, { room: "Балкон" }],
     ["extinguisher", "Огнетушитель", 0.13, 0.13, 0.4, "enamelgloss.burgundy", { what: "extinguisher" }],
     ["extension", "Удлинитель на пять розеток", 0.3, 0.06, 0.05, "plastic.white", { what: "extension" }, { room: "Гостиная" }],

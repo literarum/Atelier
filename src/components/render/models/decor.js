@@ -1,4 +1,5 @@
 /** Зеркала, картины, книги и мелочи. */
+import { run } from "./carcass.js";
 import { throwPillow } from "./pillows.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { spray } from "./plants.js";
@@ -126,7 +127,7 @@ export function decor(k, o, p) {
     case "books": {
       let x = -w / 2;
       let n = 0;
-      while (x < w / 2 - 0.05) {
+      while (x < w / 2 - 0.05 && (!p.n || n < p.n)) {
         const t = 0.016 + rnd() * 0.026;
         book(k, x + t / 2, 0, 0, t, h * (0.76 + 0.24 * rnd()), d * (0.8 + 0.2 * rnd()), n++);
         x += t + 0.0006;
@@ -135,8 +136,9 @@ export function decor(k, o, p) {
     }
     case "stack": {
       let y = 0;
-      for (let i = 0; i < 4; i++) {
-        const t = h / 4 - 0.001;
+      const count = p.n ?? 4;
+      for (let i = 0; i < count; i++) {
+        const t = h / count - 0.001;
         k.at([0, y + t / 2, 0], () => book(k, 0, -d * (0.44 - i * 0.02), 0, t, d * (0.88 - i * 0.04), w * (0.98 - i * 0.05), i + 1), { rz: -90, ry: 90 + i * 5 });
         y += t;
       }
@@ -165,6 +167,21 @@ export function decor(k, o, p) {
         k.tube("main", ellipse(r * 0.78, h * 0.39, 64).map(([x, y]) => [x, y + h * 0.44, 0]), r * 0.2, { closed: true, sides: 28 });
         k.cyl("main", [0, h * 0.82, 0], r * 0.16, h * 0.18, { sides: 32 });
       } else k.lathe("main", [0, 0, 0], forms[p.form ?? "tall"], { sides: 72, smooth: 6 });
+      if (p.flowers) {
+        // Букет: стебли из горла, головки разной высоты, листья на стеблях.
+        const [n, tint] = [p.flowers === "tulips" ? 9 : 7, { tulips: "pipered", roses: "bloom", daisies: "ceramic" }[p.flowers]];
+        for (let i = 0; i < n; i++) {
+          const [a, q] = [i * 2.4, 0.03 + 0.09 * Math.sqrt(i / n)];
+          const tip = [Math.cos(a) * q, h * 1.5 + (i % 3) * 0.035 - q * 0.4, Math.sin(a) * q];
+          k.curve("stem", [[0, h * 0.5, 0], [tip[0] * 0.3, h * 1.05, tip[2] * 0.3], tip], 0.0022, { sides: 7 });
+          k.at([tip[0] * 0.6, h * 1.25, tip[2] * 0.6], () => k.ball("leaf", [0.02, 0.012, 0], [0.032, 0.0025, 0.011], { sides: 12, rows: 7 }), { ry: -a * 57 + 40, rz: 48, order: "YXZ" });
+          k.at(tip, () => {
+            if (p.flowers === "tulips") for (let j = 0; j < 6; j++) k.at([0, 0, 0], () => k.ball(i % 3 ? tint : "wax", [0.009, 0.02, 0], [0.007, 0.022, 0.013], { sides: 14, rows: 9 }), { ry: j * 60 });
+            else if (p.flowers === "roses") { k.ball(tint, [0, 0.014, 0], [0.018, 0.019, 0.018], { sides: 20 }); for (let j = 0; j < 9; j++) k.at([0, 0.006, 0], () => k.ball(tint, [0.017, 0.007, 0], [0.006, 0.016, 0.017], { sides: 12, rows: 8 }), { ry: j * 137, rz: -10 - (j % 3) * 14, order: "YXZ" }); }
+            else { k.ball("uiamber", [0, 0.003, 0], [0.01, 0.006, 0.01], { sides: 16 }); for (let j = 0; j < 14; j++) k.at([0, 0, 0], () => k.ball(tint, [0.021, 0, 0], [0.014, 0.0016, 0.0045], { sides: 10, rows: 6 }), { ry: j * 25.7 }); }
+          }, { rx: Math.sin(a) * 24, rz: -Math.cos(a) * 24 });
+        }
+      }
       if (p.branch)
         spray(k, 7, 71, (i, q) => {
           const a = i * 2.4;
@@ -183,10 +200,10 @@ export function decor(k, o, p) {
       break;
     }
     case "candles":
-      for (const [x, z, a] of [[-0.3, 0, 1], [0.05, 0.2, 0.7], [0.32, -0.12, 0.5]]) {
+      for (const [x, z, a] of [[-0.3, 0, 1], [0.05, 0.2, 0.7], [0.32, -0.12, 0.5], [0.02, -0.26, 0.86], [-0.16, 0.34, 0.4]].slice(0, p.n ?? 3)) {
         k.cyl("wax", [x * w, 0, z * d], w * 0.15, h * a - 0.02, { bevel: 0.004 });
         k.tube("dark", [[x * w, h * a - 0.022, z * d], [x * w + 0.001, h * a - 0.006, z * d]], 0.001, { sides: 6 });
-        k.lathe("flame", [x * w, h * a - 0.01, z * d], [[0, 0], [0.0045, 0.006], [0.0035, 0.016], [0, 0.028]], { sides: 16 });
+        if (p.lit !== false) k.lathe("flame", [x * w, h * a - 0.01, z * d], [[0, 0], [0.0045, 0.006], [0.0035, 0.016], [0, 0.028]], { sides: 16 });
       }
       break;
     case "bowl":
@@ -196,6 +213,7 @@ export function decor(k, o, p) {
         [[0, 0], [w * 0.2, 0], [w * 0.21, 0.006], [w * 0.4, h * 0.5], [w * 0.5, h * 0.98], [w * 0.49, h], [w * 0.38, h * 0.52], [w * 0.16, 0.014], [0, 0.012]],
         { sides: 72 },
       );
+      if (p.keys) { k.tube("steel", ellipse(0.02, 0.02, 24).map(([a, b]) => [a, h * 0.2, b]), 0.0014, { closed: true, sides: 6 }); for (let i = 0; i < 3; i++) k.at([0.02, h * 0.2, 0], () => k.box("steel", [0.026, 0, 0], [0.05, 0.002, 0.012], 0.0006), { ry: i * 24 }); }
       if (p.fruit)
         for (let i = 0; i < 6; i++) {
           const a = i * 1.257;
@@ -203,17 +221,24 @@ export function decor(k, o, p) {
         }
       break;
     case "clock":
-      k.cyl("main", [0, h / 2, -d / 2], w / 2, d * 0.7, { turn: [90, 0, 0], sides: 96, bevel: 0.003 });
-      k.cyl("paper", [0, h / 2, d * 0.2 - 0.0005], w * 0.46, 0.002, { turn: [90, 0, 0], sides: 96 });
+      if (p.form === "square") { k.box("main", [0, 0, -d * 0.15], [w, h, d * 0.7], 0.006); k.box("paper", [0, h * 0.04, d * 0.2 - 0.0005], [w * 0.92, h * 0.92, 0.002], 0.001); }
+      else if (p.form === "sun") { k.cyl("main", [0, h / 2, -d / 2], w * 0.26, d * 0.7, { turn: [90, 0, 0], sides: 72 }); k.cyl("paper", [0, h / 2, d * 0.2 - 0.0005], w * 0.24, 0.002, { turn: [90, 0, 0], sides: 72 }); for (let i = 0; i < 24; i++) k.at([0, h / 2, -d * 0.2], () => k.box("main", [0, w * 0.25, 0], [0.007, w * (i % 2 ? 0.17 : 0.25), 0.005], 0.0015), { rz: i * 15 }); }
+      else { k.cyl("main", [0, h / 2, -d / 2], w / 2, d * 0.7, { turn: [90, 0, 0], sides: 96, bevel: 0.003 }); k.cyl("paper", [0, h / 2, d * 0.2 - 0.0005], w * 0.46, 0.002, { turn: [90, 0, 0], sides: 96 }); }
       k.at([0, h / 2, d * 0.2 + 0.002], () => {
-        for (let i = 0; i < 12; i++) k.at([0, 0, 0], () => k.box("ink", [0, w * 0.38, 0], [i % 3 ? 0.003 : 0.006, w * 0.055, 0.0015], 0.0003), { rz: i * 30 });
-        k.at([0, 0, 0.002], () => k.box("ink", [0, -0.015, 0], [0.0075, w * 0.27, 0.002], 0.0006), { rz: 55 });
-        k.at([0, 0, 0.0045], () => k.box("ink", [0, -0.02, 0], [0.0048, w * 0.4, 0.002], 0.0006), { rz: -60 });
+        const own = p.form === "sun" ? w * 0.52 : w;
+        for (let i = 0; i < 12; i++) k.at([0, 0, 0], () => k.box("ink", [0, own * 0.38, 0], [i % 3 ? 0.003 : 0.006, own * 0.055, 0.0015], 0.0003), { rz: i * 30 });
+        if (p.minutes) for (let i = 0; i < 60; i++) if (i % 5) k.at([0, 0, 0], () => k.box("ink", [0, own * 0.42, 0], [0.0014, own * 0.016, 0.0012], 0), { rz: i * 6 });
+        if (p.second !== false) k.moves(run({ kind: "spin", axis: "z", speed: -0.105 }), [0, 0, 0.0066], () => k.box("pipered", [0, -own * 0.06, 0], [0.0018, own * 0.44, 0.001], 0.0002));
+        k.at([0, 0, 0.002], () => k.box("ink", [0, -0.015, 0], [0.0075, own * 0.27, 0.002], 0.0006), { rz: 55 });
+        k.at([0, 0, 0.0045], () => k.box("ink", [0, -0.02, 0], [0.0048, own * 0.4, 0.002], 0.0006), { rz: -60 });
         k.cyl("metal", [0, 0, 0], 0.008, 0.009, { turn: [90, 0, 0] });
       });
       break;
     case "sculpture":
-      k.box("base", [0, 0, 0], [w * 0.6, h * 0.1, d * 0.6], 0.003);
+      if (p.base !== false) { if (p.round) k.cyl("base", [0, 0, 0], w * 0.32, h * 0.1, { sides: 56 }); else k.box("base", [0, 0, 0], [w * 0.6, h * 0.1, d * 0.6], 0.003); }
+      if (p.form === "stones") { let y = h * 0.1; for (let i = 0; i < 5; i++) { const t = h * (0.2 - i * 0.022); k.ball("main", [(i % 2 ? 1 : -1) * w * 0.02, y + t / 2, 0], [w * (0.36 - i * 0.055), t / 2 + 0.002, d * (0.34 - i * 0.05)], { sides: 40 }); y += t - 0.003; } break; }
+      if (p.form === "ring") { k.tube("main", ellipse(w * 0.36, h * 0.4, 72).map(([a, b], i) => [a, h * 0.52 + b, Math.sin((i / 72) * Math.PI * 4) * d * 0.08]), (t) => Math.min(w, d) * (0.08 + 0.05 * Math.sin(t * Math.PI * 2)), { closed: true, sides: 24 }); break; }
+      if (p.form === "wave") { for (let i = 0; i < 9; i++) k.at([(i - 4) * w * 0.095, h * 0.1, 0], () => k.box("main", [0, 0, 0], [w * 0.035, h * (0.5 + 0.38 * Math.sin(i * 0.7)), d * 0.44], 0.004), { ry: i * 7 - 28 }); break; }
       k.curve(
         "main",
         [
@@ -231,6 +256,7 @@ export function decor(k, o, p) {
       );
       break;
     case "tray":
+      if (p.empty) { k.slab("main", [0, 0, 0], roundedRect(w, d, 0.04), 0.012, { r: 0.004 }); k.tube("main", roundedRect(w - 0.01, d - 0.01, 0.036).map(([x, z]) => [x, h * 0.4, z]), 0.006, { closed: true }); k.sheet("main", [0, 0, 0], (u, v) => { const q = roundedRect(w - 0.01, d - 0.01, 0.036); const m = q[Math.round(v * q.length) % q.length]; return [m[0], 0.006 + u * (h * 0.4 - 0.006), m[1]]; }, 1, 44, [0.03, 1.4]); break; }
       // На подносе — свеча в стакане, ваза с веткой и две книги.
       k.box("pipeblue", [w * 0.2, 0.012, d * 0.05], [0.13, 0.018, 0.17], 0.002, { turn: [0, 14, 0] });
       k.box("ivory", [w * 0.2, 0.03, d * 0.05], [0.115, 0.016, 0.15], 0.002, { turn: [0, 6, 0] });
@@ -260,6 +286,7 @@ export function decor(k, o, p) {
       break;
     case "basket": {
       const r = w / 2;
+      if (p.lid) k.moves({ kind: "slide", shift: [0, 0.1, d * 0.5] }, [0, h - 0.004, 0], () => { k.lathe("main", [0, 0, 0], [[r * 0.98, 0], [r * 0.9, 0.02], [r * 0.4, 0.032], [0, 0.034]], { sides: 56, sz: d / w }); k.ball("main", [0, 0.04, 0], 0.014); });
       for (let j = 0; j < 14; j++) {
         const y = 0.008 + (j / 13) * (h - 0.016);
         const q = r * (0.82 + 0.18 * Math.sin((j / 13) * Math.PI * 0.75));
@@ -275,7 +302,7 @@ export function decor(k, o, p) {
         );
       }
       k.cyl("main", [0, 0, 0], r * 0.8, 0.012, { sides: 48 });
-      for (const s of [-1, 1])
+      if (p.handles !== false) for (const s of [-1, 1])
         k.curve("main", [[s * r * 0.96, h * 0.9, -0.05], [s * r * 1.04, h * 1.02, -0.03], [s * r * 1.04, h * 1.02, 0.03], [s * r * 0.96, h * 0.9, 0.05]], 0.007);
       if (p.blanket) k.cushion("accent", [0, h * 0.5, 0], [w * 0.7, h * 0.66, d * 0.7], { r: 0.08, puff: [0.02, 0.03, 0.02], wrinkle: 0.009 });
       break;
@@ -292,6 +319,8 @@ export function decor(k, o, p) {
         48,
         [d * 1.2, w * 1.2],
       );
+      // Бахрома или кант по коротким краям.
+      if (p.edge === "fringe") for (let i = 0; i < Math.round(w / 0.016); i++) for (const s of [-1, 1]) k.curve("fringe", [[-w / 2 + (i + 0.5) * 0.016, 0.02, s * d * 0.49], [-w / 2 + (i + 0.5) * 0.016 + 0.002, 0.012, s * (d * 0.49 + 0.03)], [-w / 2 + (i + 0.5) * 0.016 - 0.002 * s, 0.004, s * (d * 0.49 + 0.06)]], 0.0018, { sides: 5 });
       break;
     case "partition": {
       const n = p.n ?? 3;
@@ -302,24 +331,30 @@ export function decor(k, o, p) {
           () => {
             for (const s of [-1, 1]) k.box("legs", [s * (pw / 2 - 0.018), 0, 0], [0.036, h, 0.026], 0.004, { grain: "y" });
             for (const y of [0.08, h * 0.5, h - 0.05]) k.box("legs", [0, y, 0], [pw - 0.07, 0.04, 0.026], 0.004, { grain: "x" });
-            if (p.cane) k.box("cane", [0, 0.12, 0], [pw - 0.068, h - 0.17, 0.006], 0.001);
-            else for (let j = 0; j < 9; j++) k.box("legs", [-pw / 2 + 0.06 + (j * (pw - 0.12)) / 8, 0.12, 0], [0.012, h - 0.17, 0.014], 0.003, { grain: "y" });
+            for (const y of [0.3, h - 0.3]) if (i) k.cyl("metal", [-pw / 2, y, 0], 0.006, 0.07, { sides: 16 });
+            if (p.fill === "cloth") k.box("sheet", [0, 0.12, 0], [pw - 0.068, h - 0.17, 0.004], 0.001);
+            else if (p.fill === "solid") k.box("main", [0, 0.12, 0], [pw - 0.068, h - 0.17, 0.012], 0.002, { grain: "y" });
+            else if (p.fill === "cane" || (p.cane && !p.fill)) k.box("cane", [0, 0.12, 0], [pw - 0.068, h - 0.17, 0.006], 0.001);
+            else for (let j = 0; j < (p.bars ?? 9); j++) k.box("legs", [-pw / 2 + 0.06 + (j * (pw - 0.12)) / ((p.bars ?? 9) - 1), 0.12, 0], [0.012, h - 0.17, 0.014], 0.003, { grain: "y" });
           },
           { ry: i % 2 ? 16 : -16 },
         );
       break;
     }
     case "slats": {
-      const n = Math.max(2, Math.round(w / 0.04));
-      for (let i = 0; i < n; i++) k.box("main", [-w / 2 + (w * (i + 0.5)) / n, 0, 0], [0.021, h, d], 0.002, { grain: "y" });
+      const n = p.n ?? Math.max(2, Math.round(w / 0.04));
+      for (let i = 0; i < n; i++) k.box("main", [-w / 2 + (w * (i + 0.5)) / n, 0, 0], [Math.min(0.021, (w / n) * 0.6), h, d * (p.wave ? 0.6 + 0.4 * Math.sin(i * 0.5) ** 2 : 1)], p.round ? 0.009 : 0.002, { grain: "y" });
       if (p.back !== false) k.box("dark", [0, 0, -d / 2 + 0.003], [w, h, 0.006], 0.001);
       break;
     }
     case "shelfledge":
       k.box("main", [0, 0, 0], [w, h, d], 0.0025, { grain: "x" });
+      if (p.items) for (let i = 0; i < Math.min(4, Math.floor(w / 0.22)); i++) k.at([-w / 2 + 0.13 + i * 0.24, h, -d * 0.2], () => { k.box("dark", [0, 0, 0], [0.18, 0.24 - (i % 2) * 0.05, 0.012], 0.002); k.box("paper", [0, 0.012, 0.0062], [0.156, 0.216 - (i % 2) * 0.05, 0.001], 0); k.box(["bloom", "uisky", "leaf", "lid"][i], [0, 0.05, 0.0068], [0.09, 0.13 - (i % 2) * 0.05, 0.001], 0); }, { rx: -7 });
       if (p.lip) k.box("main", [0, h * 0.6, d / 2 - 0.006], [w, h * 0.9, 0.012], 0.002, { grain: "x" });
       break;
     case "bracketshelf":
+      if (p.brackets === "solid") for (const s of [-1, 1]) k.plate("metal", [s * w * 0.36 - 0.002, h - 0.03, 0], [[-0.012, 0], [0.012, 0], [0.012, -0.004], [-0.012, -0.004]], 0.004);
+      if (p.items) { for (let i = 0; i < 4; i++) k.box(["accent", "ink", "pipeblue", "paper"][i], [-w * 0.3 + i * 0.027, h, -d * 0.1], [0.024, 0.2 - i * 0.012, d * 0.6], 0.002); k.lathe("ceramic", [w * 0.24, h, 0], [[0, 0], [0.034, 0], [0.05, 0.05], [0.02, 0.1], [0.024, 0.12], [0.018, 0.12], [0.014, 0.1]], { sides: 32, smooth: 3 }); }
       k.box("main", [0, h - 0.03, 0], [w, 0.03, d], 0.004, { grain: "x" });
       for (const s of [-1, 1])
         k.pipe("metal", [[s * w * 0.36, 0, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, -d / 2 + 0.006], [s * w * 0.36, h - 0.034, d / 2 - 0.02]], 0.0062, 0.012);
@@ -327,7 +362,7 @@ export function decor(k, o, p) {
     case "moss":
       k.box("leaf", [0, 0, -d * 0.3], [w, h, d * 0.3], 0.002);
       spray(k, Math.min(900, Math.round(w * h * 900)), 83, (i, q) =>
-        k.ball("leaf", [(q() - 0.5) * (w - 0.04), 0.02 + q() * (h - 0.04), -d * 0.1], [0.03 + q() * 0.034, 0.028 + q() * 0.032, d * (0.2 + q() * 0.34)], { sides: 12, rows: 7 }),
+        k.ball(p.mix && i % 4 === 0 ? "stem" : p.mix && i % 7 === 0 ? "grass" : "leaf", [(q() - 0.5) * (w - 0.04), 0.02 + q() * (h - 0.04), -d * 0.1], [0.03 + q() * 0.034, 0.028 + q() * 0.032, d * (0.2 + q() * 0.34)], { sides: 12, rows: 7 }),
       );
       break;
     default:

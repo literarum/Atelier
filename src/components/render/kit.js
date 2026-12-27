@@ -5,6 +5,8 @@ import * as Soft from "./soft.js";
 import { SEE_THROUGH } from "./material-library.js";
 
 const DEGREE = Math.PI / 180;
+/** Какие отрезки горят у цифры: верх, справа сверху и снизу, низ, слева снизу и сверху, середина. */
+const SEGMENTS = { 1: [1, 2], 2: [0, 1, 6, 4, 3], 4: [5, 6, 1, 2], 5: [0, 5, 6, 2, 3] };
 
 export class Kit {
   constructor() {
@@ -77,7 +79,35 @@ export class Kit {
   /** Брусок: x, z — середина, y — низ. */
   box(slot, [x, y, z], [w, h, d], r = 0.003, options = {}) {
     if (w <= 0 || h <= 0 || d <= 0) return this;
+    if (slot === "screen" && !options.plain) return this.#display([x, y, z], [w, h, d], options);
     return this.add(slot, G.roundedBox(w, h, d, r, options), [x, y + h / 2, z], options.turn);
+  }
+  /** Дисплей прибора: тёмное стекло и светящиеся цифры из семи отрезков на самой тонкой стороне. */
+  #display([x, y, z], [w, h, d], options) {
+    const thin = Math.min(w, h, d);
+    const flat = thin === d ? 0 : thin === h ? 1 : 2;
+    const [wide, tall] = [[w, h], [w, d], [d, h]][flat];
+    const text = wide / tall > 1.9 ? "12:45" : wide / tall > 0.8 ? "21" : "5";
+    const digit = Math.min(tall * 0.6, (wide * 0.8) / (text.length * 0.66));
+    if (digit < 0.0045) return this.add("screen", G.roundedBox(w, h, d, 0, {}), [x, y + h / 2, z], options.turn);
+    this.box("tv", [x, y, z], [w, h, d], Math.min(thin * 0.4, 0.002), options);
+    const [t, step] = [digit * 0.13, digit * 0.66];
+    const print = (side) => [...text].forEach((c, i) => {
+      const own = (i - (text.length - 1) / 2) * step;
+      const mark = (a, b, sw, sh) => {
+        const [u, v] = [own + a, b];
+        const at = [[u, v, d / 2], [u, h / 2, -v], [side * (w / 2), v, -side * u]][flat];
+        const size = [[sw, sh, 0.0004], [sw, 0.0004, sh], [0.0004, sh, sw]][flat];
+        this.at([x, y + h / 2, z], () => this.add("screen", G.roundedBox(...size, 0, {}), at), { rx: options.turn?.[0], ry: options.turn?.[1], rz: options.turn?.[2] });
+      };
+      if (c === ":") return [-1, 1].forEach((s) => mark(0, s * digit * 0.2, t, t));
+      const [a, b] = [digit * 0.2, digit * 0.25];
+      const segments = [[0, 2 * b, 1], [a, b, 0], [a, -b, 0], [0, -2 * b, 1], [-a, -b, 0], [-a, b, 0], [0, 0, 1]];
+      return segments.forEach(([p, q, lying], k) => SEGMENTS[c].includes(k) && mark(p, q, lying ? digit * 0.36 : t, lying ? t : digit * 0.42));
+    });
+    print(1);
+    if (flat === 2) print(-1);
+    return this;
   }
   cushion(slot, [x, y, z], [w, h, d], options = {}) {
     if (options.piping) {
@@ -110,6 +140,10 @@ export class Kit {
   }
   slab(slot, at, outline, h, options = {}) {
     return this.add(slot, G.slab(outline, h, options), at, options.turn);
+  }
+  /** Стоячая пластина: контур задан в осях x и y, толщина уходит вперёд по z. */
+  plate(slot, at, outline, t, options = {}) {
+    return this.slab(slot, at, outline.map(([x, y]) => [x, -y]), t, { ...options, turn: [90, 0, 0] });
   }
   /** Одна грань w × d, обращённая вниз. */
   panel(slot, at, w, d) {

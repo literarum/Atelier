@@ -43,7 +43,7 @@ export const materialRow = (label, target, { id, color, name }, slot = "") => ht
   <span class="row__text"><span class="row__title">${label}</span><span class="row__meta">${name}</span></span><span class="row__action">${icon("chevron")}</span></button></li>`;
 
 /** Настройка исполнения по описанию из data/options.js. usual — значение из каталога. */
-export function optionField([key, label, spec], value, usual, prefix = "param") {
+export function optionField([key, label, spec, , on], value, usual = on, prefix = "param") {
   const control = `${prefix}-${key}`;
   if (!spec) return checkField(label, control, Boolean(value ?? usual));
   const current = value ?? usual;

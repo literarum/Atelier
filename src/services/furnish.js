@@ -2,7 +2,7 @@
 import { finite, isHexColor } from "../core/utils.js";
 import { CATALOG_MAP, shapeOf } from "../data/catalog.js";
 import { CABINET_MATS } from "../data/cabinet-options.js";
-import { optionsOf } from "../data/options.js";
+import { kindOf, optionsOf } from "../data/options.js";
 import { POINT_MODELS } from "../data/point-models.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { autoCabinet } from "./cabinet-auto.js";
@@ -58,7 +58,7 @@ const same = (names, mats) => names.map((name) => [name, mats]);
 const USUAL = new Map([
   ...same(["fridge", "washer", "dishwasher", "stove", "hood", "microwave", "conditioner", "radiator", "boiler", "breezer", "appliancebox", "device", "oven"], { main: "enamelmatt.white" }),
   ...same(["toilet", "bidet", "basin", "bathtub", "cornerbath", "shower"], { main: "porcelain.white" }),
-  ...same(["faucet", "showerset", "drainlinear", "towelrail", "bathextra", "sink"], { main: "metal.chrome" }),
+  ...same(["faucet", "showerset", "drainlinear", "towelrail", "bathware", "sink"], { main: "metal.chrome" }),
   ...same(["kettle", "coffeemaker", "toaster", "mixer", "multicooker", "airfryer", "tv", "monitor", "laptop", "pc", "speaker", "projector"], { main: "plastic.black" }),
   ...same(["table", "nesting", "cornerdesk", "vanity", "crib", "bunk", "changing", "chair", "stool", "coatrack", "hangers", "shoerack", "console_"], { main: "solid.oak" }),
   ...same(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"], { main: "coated.black" }),
@@ -68,7 +68,7 @@ const USUAL = new Map([
   ...same(["picture"], { frame: "solid.oak" }),
   ...same(["plant"], { main: "porcelainmatt.white" }),
   // Цветные детали мелких вещей и техники — пластик, а не ткань.
-  ...same(["smallware", "gadget", "cleaner"], { accent: "plastic.terracotta", accent2: "plastic.sage" }),
+  ...same(["smallware", "gadget", "cleaner", "digital"], { accent: "plastic.terracotta", accent2: "plastic.sage" }),
 ]);
 
 /** Генератор модели и его настройки: из каталога, поверх них — выбранные пользователем. */
@@ -87,7 +87,7 @@ export function paramsValid(o) {
   if (o.params === undefined) return true;
   if (!o.params || typeof o.params !== "object" || Array.isArray(o.params)) return false;
   const [name, usual] = modelOf({ ...o, params: undefined });
-  const list = optionsOf(name, o.params.kind ?? usual.kind);
+  const list = optionsOf(name, o.params.kind ?? kindOf(usual));
   return Object.entries(o.params).every(([key, value]) => {
     const option = list.find(([k]) => k === key);
     return option && KNOWN(value, option);

@@ -166,7 +166,7 @@ export const MODEL_SLOTS = Object.freeze({
   stove: "main metal glass", hob: "metal", oven: "metal glass", hood: "main metal", sink: "main metal", dishwasher: "main metal", microwave: "main metal glass plate", kettle: "main metal",
   coffeemaker: "main metal", toaster: "main metal", mixer: "main metal", multicooker: "main metal", airfryer: "main", worktop: "main metal", stool: "main legs metal",
   bathtub: "main metal panel", cornerbath: "main panel", shower: "metal glass", showerset: "metal", drainlinear: "metal", toilet: "main metal plate panel", bidet: "main metal",
-  basin: "main metal", faucet: "metal", towelrail: "metal towel", washer: "main metal sheet", boiler: "main metal", bathextra: "metal glass main sheet",
+  basin: "main metal", faucet: "metal", towelrail: "metal towel", washer: "main metal sheet", boiler: "main metal", bathware: "metal glass main sheet",
   decor: "main metal accent accent2 base glass legs", shoerack: "metal", coatrack: "main legs metal accent accent2 main2", umbrella: "main legs accent", cornerdesk: "main legs",
   officechair: "main legs metal accent", tv: "metal frame", projector: "main", monitor: "metal", laptop: "metal", pc: "main", console_: "main metal accent", speaker: "main metal",
   radiator: "main plate metal", household: "main metal plate accent accent2 main2 legs", conditioner: "main plate", fan: "main legs metal", breezer: "main", appliancebox: "main metal accent",

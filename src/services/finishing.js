@@ -4,6 +4,7 @@ import { CATALOG_MAP } from "../data/catalog.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { ZONE_FINISH, itemOf, setWallProp } from "./editing.js";
 import { furnish, modelOf } from "./furnish.js";
+import { usualOf } from "../data/options.js";
 import { finishOf } from "./finish.js";
 import { roomSlots, objectSlots, openingSlots, pointSlots } from "./slots.js";
 import { centred, onPlan, worktopBox } from "./worktop.js";
@@ -50,7 +51,8 @@ export function materialAt(data, selection, item, target, slot) {
 
 /** Настройка исполнения: значение из каталога в проект не записывается. */
 export function setParam(o, key, value) {
-  const usual = modelOf({ ...o, params: undefined })[1][key];
+  const [name, own] = modelOf({ ...o, params: undefined });
+  const usual = own[key] ?? usualOf(name, { ...own, ...o.params }.kind, key);
   const params = { ...o.params };
   if (value === "" || value === usual || (value === false && usual === undefined)) delete params[key];
   else params[key] = value;

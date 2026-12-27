@@ -3,6 +3,11 @@ import { BATH } from "./catalog/bath.js";
 import { BEDROOM } from "./catalog/bedroom.js";
 import { BUILD } from "./catalog/build.js";
 import { DECOR } from "./catalog/decor.js";
+import { ENGINEERING } from "./catalog/engineering.js";
+import { MOBILITY } from "./catalog/mobility.js";
+import { UPKEEP } from "./catalog/upkeep.js";
+import { ORNAMENTS } from "./catalog/ornaments.js";
+import { LEISURE } from "./catalog/leisure.js";
 import { KITCHEN } from "./catalog/kitchen.js";
 import { LIGHTS } from "./catalog/lights.js";
 import { LIVING } from "./catalog/living.js";
@@ -15,7 +20,7 @@ import { SURFACE_MAP } from "./surfaces.js";
 
 /** Какую часть модели красит основной материал; для остальных моделей — main, у корпусной мебели — front. */
 const TINT = {
-  cabinet: "front", kitchenrun: "front", faucet: "metal", showerset: "metal", towelrail: "metal", drainlinear: "metal", bathextra: "metal", mirror: "frame", picture: "frame", glowlamp: "metal",
+  cabinet: "front", kitchenrun: "front", faucet: "metal", showerset: "metal", towelrail: "metal", drainlinear: "metal", bathware: "metal", mirror: "frame", picture: "frame", glowlamp: "metal",
 };
 const LAMP_TINT = {
   pendant: { globe: "metal", ring: "metal", rings: "metal", bar: "metal", cluster: "metal", sputnik: "metal", candles: "metal", drum: "shade", paper: "shade" },
@@ -44,7 +49,7 @@ const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map
     ...(gen === "decor" && (own.z ?? common.z) === 0.75 && { on: PLACES.Мелочи }), ...(sub === "Настольные" && { on: PLACES.Настольные }),
   });
 });
-export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD].flatMap(expand));
+export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY, ...UPKEEP, ...ORNAMENTS, ...LEISURE].flatMap(expand));
 
 /** Свой предмет: название и форму хранит сам предмет, поэтому проект открывается и на чужом устройстве. */
 export const CUSTOM_ITEM = Object.freeze({ type: "custom", name: "Свой предмет", group: "Мои предметы", sub: "Мои предметы", room: "Гостиная", w: 1, d: 0.6, h: 0.75, color: "#b5afa3", icon: "box", free: true });

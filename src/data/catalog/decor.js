@@ -90,13 +90,6 @@ export const DECOR = Object.freeze([
     ["piano_white", "Цифровое пианино", 1.4, 0.42, 0.85, "enamelmatt.white", { kind: "piano" }, { shape: "piano" }],
     ["guitar", "Гитара", 0.4, 0.32, 1.05, "solid.oakhoney", { kind: "guitar" }],
   ] },
-  { group: "Питомцы", sub: "Для животных", room: "Гостиная", shape: "box", icon: "paw", gen: "pet", items: [
-    ["pet_bed", "Лежанка", 0.7, 0.55, 0.22, "boucle.grey", { kind: "bed" }],
-    ["pet_tree", "Когтеточка-домик", 0.6, 0.5, 1.4, "boucle.beige", { kind: "tree" }],
-    ["pet_litter", "Лоток закрытый", 0.42, 0.55, 0.42, "plastic.white", { kind: "litter" }, { room: "С/У" }],
-    ["pet_bowls", "Миски на подставке", 0.42, 0.22, 0.16, "solid.oak", { kind: "bowls" }, { room: "Кухня" }],
-    ["aquarium", "Аквариум с тумбой", 1, 0.42, 1.25, "enamelmatt.white", {}],
-  ] },
   { group: "Балкон", sub: "Мебель и уголки", room: "Балкон", shape: "box", icon: "box", gen: "outdoor", free: true, items: [
     ["hammock", "Гамак на раме", 2.2, 0.9, 1, "linen.ecru", { kind: "hammock" }],
     ["swing", "Кресло подвесное", 1, 1, 1.95, "rattan.natural", { kind: "swing" }, { shape: "armchair", mats: { accent: "linen.ecru", metal: "coated.black" } }],

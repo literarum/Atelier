@@ -1,6 +1,7 @@
 /** Хозяйственные вещи, музыка, камины. */
 
-import { bin, hollow, run } from "./carcass.js";
+import { bin, grate, hollow, knob, run } from "./carcass.js";
+import { ellipse, roundedRect } from "../geometry.js";
 import { fill } from "./stuff.js";
 
 const TAU = Math.PI * 2;
@@ -22,12 +23,24 @@ export function household(k, o, p) {
           return [x, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.76 * d * 0.5 * (x > 0 ? 1 - 0.6 * (x / (w / 2)) ** 2 : 1)];
         });
         k.slab("main", [0, h - 0.035, 0], outline, 0.035, { r: 0.014, steps: 5 });
+        k.slab("metal", [0, h - 0.041, 0], outline.map(([a, b]) => [a * 0.94, b * 0.9]), 0.007, { r: 0.002 });
+        if (p.rest !== false) k.at([-w * 0.5 - 0.09, h - 0.045, 0], () => { grate(k, "metal", [0, 0.004, 0], [0.2, d * 0.62], 0.03, 0.0026); k.pipe("metal", [[0.1, 0.004, -d * 0.31], [-0.1, 0.004, -d * 0.31], [-0.1, 0.004, d * 0.31], [0.1, 0.004, d * 0.31]], 0.005, 0.02); });
+        if (p.sleeve) k.at([-w * 0.24, h, 0], () => { k.slab("main", [0.02, 0.07, 0], roundedRect(0.46, 0.1, 0.045), 0.022, { r: 0.009 }); k.box("metal", [-0.14, 0, 0], [0.012, 0.072, 0.05], 0.004); });
       }, () => {
         for (const s of [-1, 1]) for (const z of [-1, 1]) k.tube("metal", [[-s * w * 0.32, 0.01, z * d * 0.38], [s * w * 0.26, h - 0.04, z * d * 0.2]], 0.0105);
         for (const s of [-1, 1]) k.tube("metal", [[s * w * 0.32, 0.01, -d * 0.4], [s * w * 0.32, 0.01, d * 0.4]], 0.0105);
       });
       break;
     case "dryer":
+      if (p.wings || p.laundry) folding(k, h * 0.92, () => {
+        if (p.wings) for (const s of [-1, 1]) k.at([(s * w) / 2, h * 0.92, 0], () => { k.pipe("metal", [[0, 0, -d * 0.46], [s * 0.42, 0, -d * 0.46], [s * 0.42, 0, d * 0.46], [0, 0, d * 0.46]], 0.0065, 0.03); for (let i = 0; i < 6; i++) k.tube("metal", [[s * (0.06 + i * 0.062), 0, -d * 0.46], [s * (0.06 + i * 0.062), 0, d * 0.46]], 0.0024, { sides: 6 }); }, { rz: s * 26 });
+        // Бельё перекинуто через прутья: короткая и длинная половины свисают волной.
+        if (p.laundry) for (const [i, slot] of ["sheet", "accent", "accent2", "towel"].entries()) k.sheet(slot, [w * (-0.34 + i * 0.22), h * 0.924, -d * 0.44 + (d * 0.88 * (2 + i * 2)) / 10], (u, v) => {
+          const [t, x] = [(u - 0.5) * 2, (v - 0.5) * w * 0.19];
+          const down = Math.max(0, Math.abs(t) - 0.03);
+          return [x + 0.004 * Math.sin(t * 5), -down * h * (t < 0 ? 0.42 : 0.5), Math.sign(t) * Math.min(0.012, Math.abs(t) * 0.3) + 0.007 * Math.sin(v * 13 + i) * Math.min(1, down * 3)];
+        }, 30, 16, [h, 0.2]);
+      }, () => {});
       folding(k, h * 0.92, () => {
         for (let i = 0; i < 11; i++)
           k.tube("metal", [[-w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10], [w / 2, h * 0.92, -d * 0.44 + (i * d * 0.88) / 10]], 0.0024, { sides: 6 });
@@ -39,8 +52,8 @@ export function household(k, o, p) {
       break;
     case "ceilingdryer":
       // Рейки опускаются на шнурах по одной, чтобы развесить бельё.
-      for (let i = 0; i < 6; i++) {
-        const z = -d * 0.44 + (i * d * 0.88) / 5;
+      for (let i = 0, n = p.n ?? 6; i < n; i++) {
+        const z = -d * 0.44 + (i * d * 0.88) / Math.max(1, n - 1);
         k.moves({ kind: "slide", shift: [0, -0.75, 0], group: `rail${i}` }, [0, 0, z], () => k.tube("metal", [[-w / 2, 0, 0], [w / 2, 0, 0]], 0.0065));
         k.moves({ kind: "size", to: [1, (h + 0.75) / h, 1], group: `rail${i}` }, [0, h, z], () => {
           for (const s of [-1, 1]) k.tube("cord", [[s * w * 0.42, -h, 0], [s * w * 0.42, 0, 0]], 0.0011, { sides: 5 });
@@ -49,6 +62,14 @@ export function household(k, o, p) {
       for (const s of [-1, 1]) k.box("plate", [s * w * 0.42, h - 0.02, 0], [0.05, 0.02, d], 0.004);
       break;
     case "bin":
+      if (p.form === "square" || p.form === "double") {
+        // Прямоугольное ведро: корпус, отсеки и крышка на петле у стены.
+        const n = p.form === "double" ? 2 : 1;
+        k.box("dark", [0, 0, 0], [w * 0.98, 0.02, d * 0.98], 0.004); hollow(k, "main", [0, 0.018, 0], [w, h * 0.86, d], 0.004, { lining: "dark" }); k.box("main", [0, 0.018, d / 2 - 0.002], [w, h * 0.86, 0.004], 0.0015);
+        for (let i = 0; i < n; i++) k.moves({ kind: "turn", axis: "x", angle: -80, group: `lid${i}` }, [(i - (n - 1) / 2) * (w / n), h * 0.88, -d / 2 + 0.006], () => { k.box("main", [0, 0, d / 2 - 0.006], [w / n - 0.002, h * 0.1, d], 0.01, { steps: 4 }); });
+        for (let i = 0; i < n; i++) k.moves({ kind: "turn", axis: "x", angle: 12, group: `lid${i}` }, [(i - (n - 1) / 2) * (w / n), 0.012, d / 2], () => k.box("metal", [0, 0, 0.018], [Math.min(0.09, (w / n) * 0.6), 0.01, 0.05], 0.004));
+        break;
+      }
       k.lathe("main", [0, 0.01, 0], [[0, 0], [w * 0.46, 0], [w * 0.48, 0.006], [w * 0.49, h * 0.86], [w * 0.5, h * 0.87]], { sides: 64, sz: d / w });
       k.moves({ kind: "turn", axis: "x", angle: -82, group: "lid" }, [0, h * 0.885, -d * 0.48], () => k.lathe("main", [0, 0, d * 0.48], [[w * 0.5, 0], [w * 0.5, h * 0.03], [w * 0.36, h * 0.1], [0, h * 0.115]], {
         sides: 64, sz: d / w }));
@@ -60,16 +81,23 @@ export function household(k, o, p) {
       bin(k, "main", [0, 0, 0], [w, h * 0.84, d], 0.012);
       k.inside(() => fill(k, "clothes", { x: 0, y: 0.014, z: 0, w: w - 0.04, h: h * 0.8, d: d - 0.04 }));
       k.moves({ kind: "slide", shift: [0, 0.2, d * 0.5] }, [0, h * 0.83, 0], () => k.box("main", [0, 0, 0], [w + 0.006, h * 0.17, d + 0.006], 0.01, { steps: 4 }));
-      for (const s of [-1, 1]) k.box("accent", [s * w * 0.503, h * 0.48, 0], [0.004, 0.022, 0.09], 0.0015);
+      if (p.grip === "metal") { k.box("metal", [0, h * 0.4, d / 2 + 0.002], [0.09, 0.05, 0.003], 0.001); k.box("paper", [0, h * 0.4 + 0.008, d / 2 + 0.0036], [0.07, 0.034, 0.0006], 0); }
+      if (p.grip === "rope") for (const s of [-1, 1]) k.curve("rope", [[s * w * 0.5, h * 0.62, -0.07], [s * (w * 0.5 + 0.03), h * 0.48, -0.03], [s * (w * 0.5 + 0.03), h * 0.48, 0.03], [s * w * 0.5, h * 0.62, 0.07]], 0.006);
+      if ((p.grip ?? "tab") === "tab") for (const s of [-1, 1]) k.box("accent", [s * w * 0.503, h * 0.48, 0], [0.004, 0.022, 0.09], 0.0015);
       break;
     case "ladder":
       for (const s of [-1, 1]) {
         k.tube("metal", [[s * w * 0.46, 0, d / 2], [s * w * 0.36, h, 0]], 0.0145);
         k.tube("metal", [[s * w * 0.46, 0, -d / 2], [s * w * 0.36, h, -0.02]], 0.0125);
       }
-      for (let i = 1; i <= Math.round(h / 0.24); i++) {
-        const t = (i * 0.24) / h;
+      const step = p.steps ? h / p.steps : 0.24;
+      for (const s of [-1, 1]) { k.box("rubber", [s * w * 0.46, 0, d / 2 - 0.004], [0.036, 0.03, 0.036], 0.006); k.box("rubber", [s * w * 0.46, 0, -d / 2 + 0.004], [0.032, 0.028, 0.032], 0.006); k.tube("metal", [[s * w * 0.42, h * 0.42, d * 0.29], [s * w * 0.42, h * 0.42, -d * 0.29]], 0.004); }
+      if (p.rail) k.pipe("metal", [[-w * 0.36, h, 0], [-w * 0.34, h + 0.45, -0.02], [w * 0.34, h + 0.45, -0.02], [w * 0.36, h, 0]], 0.0125, 0.06);
+      if (p.shelf) k.box("dark", [0, h + 0.2, -0.05], [w * 0.62, 0.03, 0.2], 0.008);
+      for (let i = 1; i <= Math.round(h / step); i++) {
+        const t = (i * step) / h;
         if (t < 1.01) k.box("main", [0, t * h - 0.022, (d / 2) * (1 - t)], [w * (0.88 - 0.18 * t), 0.022, 0.085], 0.004);
+        if (t < 1.01) for (let q = 0; q < 4; q++) k.box("rubber", [0, t * h - 0.0002, (d / 2) * (1 - t) - 0.03 + q * 0.02], [w * (0.84 - 0.18 * t), 0.0016, 0.005], 0.0004);
       }
       break;
     case "safe":
@@ -82,16 +110,25 @@ export function household(k, o, p) {
       for (const y of [0.16, 0.76]) k.cyl("metal", [-w / 2 + 0.013, h * y, d / 2 - 0.009], 0.007, h * 0.1, { sides: 18 });
       k.moves({ kind: "turn", axis: "y", angle: -95 }, [-w / 2 + 0.01, 0.012, d / 2 - 0.006], () => {
         k.box("main", [w / 2 - 0.01, 0, 0], [w - 0.02, h - 0.024, 0.02], 0.004);
-        k.box("dark", [w * 0.62, h * 0.5, 0.01], [0.09, 0.11, 0.005], 0.002);
-        k.cyl("metal", [w * 0.62, h * 0.32, 0.01], 0.022, 0.026, { turn: [90, 0, 0] });
+        if (p.lock === "dial") { k.cyl("steel", [w * 0.62, h * 0.52, 0.01], 0.036, 0.018, { turn: [90, 0, 0], sides: 56 }); for (let i = 0; i < 40; i++) k.at([w * 0.62, h * 0.52, 0.0282], () => k.box("ink", [0, 0.027, 0], [0.0008, i % 5 ? 0.004 : 0.007, 0.0004], 0), { rz: i * 9 }); }
+        else {
+          k.box("dark", [w * 0.62, h * 0.5, 0.01], [0.09, 0.13, 0.005], 0.002); k.box("screen", [w * 0.62, h * 0.5 + 0.094, 0.0128], [0.07, 0.024, 0.0008], 0);
+          for (let i = 0; i < 12; i++) k.box("print", [w * 0.62 + ((i % 3) - 1) * 0.024, h * 0.5 + 0.068 - Math.floor(i / 3) * 0.02, 0.0128], [0.017, 0.014, 0.0018], 0.0006);
+        }
+        k.cyl("metal", [w * 0.62, h * 0.28, 0.01], 0.022, 0.026, { turn: [90, 0, 0] }); k.box("metal", [w * 0.62, h * 0.28 - 0.006, 0.034], [0.062, 0.012, 0.009], 0.003);
       });
       break;
     case "scale":
-      k.box("blackglass", [0, 0.012, 0], [w, h - 0.012, d], 0.004);
+      k.box(p.glass === false ? "main" : "blackglass", [0, 0.012, 0], [w, h - 0.012, d], 0.004);
+      for (const s of [-1, 1]) for (const q of [-1, 1]) k.box("steel", [s * w * 0.28, h - 0.0004, q * d * 0.06 + d * 0.08], [w * 0.2, 0.0008, 0.005], 0);
+      if (p.tick) for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.box("print", [s * w * 0.28, h - 0.0004, d * (0.2 + i * 0.035)], [w * 0.16, 0.0006, 0.002], 0);
       k.legs(w, d, () => k.cyl("dark", [0, 0, 0], 0.02, 0.013), 0.04);
       k.box("screen", [0, h - 0.0005, -d * 0.32], [0.1, 0.001, 0.045], 0.0003);
       break;
     case "sewing":
+      for (const [x, y] of [[0.36, 0.72], [0.36, 0.5], [0.12, 0.78]]) k.at([w * x, h * y, d * (x > 0.3 ? 0.36 : 0.31)], () => { knob(k, "metal", [0, 0, 0], 0.017, { angle: 60, deep: 0.012 }); for (let i = 0; i < 9; i++) k.at([0, 0, 0], () => k.box("ink", [0, 0.0215, 0.0004], [0.0008, 0.003, 0.0004], 0), { rz: i * 30 - 120 }); });
+      k.box("screen", [w * 0.12, h * 0.84, d * 0.31], [0.07, 0.022, 0.0012], 0); k.pipe("dark", [[-w * 0.24, h * 0.95, 0], [-w * 0.24, h + 0.02, 0], [w * 0.14, h + 0.02, 0], [w * 0.14, h * 0.95, 0]], 0.008, 0.02);
+      if (p.cloth) k.sheet("accent", [-w * 0.18, 0.062, 0.02], (u, v) => [(v - 0.5) * w * 0.44, v > 0.02 ? 0.002 + 0.004 * Math.sin(v * 11) * u - Math.max(0, u - 0.62) * 0.15 : 0.002, (u - 0.36) * d * 1.3], 16, 24, [0.4, 0.4]);
       k.box("main", [0, 0, 0], [w, 0.06, d], 0.014, { steps: 5 });
       k.box("main", [w * 0.36, 0.05, 0], [w * 0.24, h - 0.06, d * 0.72], 0.022, { steps: 6 });
       k.box("main", [-w * 0.05, h * 0.62, 0], [w * 0.78, h * 0.34, d * 0.62], 0.026, { steps: 6 });
@@ -106,6 +143,9 @@ export function household(k, o, p) {
       for (const x of [0.02, 0.16]) { k.cyl("metal", [w * x, h * 0.95, 0], 0.002, 0.06); k.cyl(x > 0.1 ? "pipered" : "pipeblue", [w * x, h * 0.955, 0], 0.012, 0.045); }
       break;
     case "piano":
+      for (const [i, slot] of ["metal", "metal", "metal"].entries()) k.box(slot, [(i - 1) * 0.07, 0.03, d * 0.16], [0.022, 0.008, 0.09], 0.003);
+      if (p.stool !== false) k.at([0, 0, d * 0.5 + 0.34], () => { k.cushion("leather", [0, 0.47, 0], [0.56, 0.06, 0.34], { r: 0.024, puff: [0.003, 0.008, 0.003] }); k.box("main", [0, 0.44, 0], [0.55, 0.035, 0.33], 0.004); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("main", [x * 0.24, 0, z * 0.13], [0.04, 0.445, 0.04], 0.004); });
+      if (p.lamp) { k.pipe("metal", [[0, h, -d * 0.1], [0, h + 0.14, -d * 0.1], [0, h + 0.14, d * 0.1]], 0.007, 0.05); k.cyl("metal", [-0.13, h + 0.135, d * 0.1], 0.022, 0.26, { turn: [0, 0, -90], sides: 32 }); k.box("glow", [0, h + 0.112, d * 0.1], [0.22, 0.003, 0.02], 0.001); k.light([0, h + 0.1, d * 0.12], { power: 260, kelvin: 2700, down: true }); }
       k.box("main", [0, 0, -d * 0.18], [w, h, d * 0.6], 0.006);
       k.box("main", [0, h * 0.5, d * 0.24], [w, 0.045, d * 0.5], 0.006);
       for (const s of [-1, 1]) k.box("main", [s * (w / 2 - 0.025), 0, d * 0.4], [0.05, h * 0.62, 0.07], 0.008);
@@ -118,7 +158,7 @@ export function household(k, o, p) {
         k.moves({ kind: "slide", shift: [0, -h * 0.012, d * 0.3] }, [0, h * 0.578, d * 0.02], () => k.box("main", [0, 0, 0], [w - 0.09, 0.014, d * 0.33], 0.004));
         for (let i = 0; i < n - 1; i++) if (![2, 6].includes((i + 5) % 7)) k.box("black", [-w / 2 + 0.05 + kw * (i + 1), h * 0.56, d * 0.25], [kw * 0.55, 0.018, d * 0.19], 0.0016, { steps: 2 });
       }
-      k.at([0, h * 0.62, d * 0.12], () => k.box("main", [0, 0, 0], [w * 0.6, h * 0.24, 0.012], 0.004), { rx: -12 });
+      k.at([0, h * 0.62, d * 0.12], () => { k.box("main", [0, 0, 0], [w * 0.6, h * 0.24, 0.012], 0.004); if (p.notes !== false) for (const s of [-1, 1]) { k.box("paper", [s * 0.106, 0.012, 0.0075], [0.21, 0.27, 0.0015], 0.0003); for (let i = 0; i < 6; i++) for (let q = 0; q < 5; q++) k.box("ink", [s * 0.106, 0.05 + i * 0.037 + q * 0.004, 0.0084], [0.17, 0.0005, 0.0002], 0); } }, { rx: -12 });
       break;
     case "guitar":
       k.at(
@@ -132,6 +172,10 @@ export function household(k, o, p) {
           });
           k.slab("main", [0, 0.25, 0.05], body, 0.1, { r: 0.006, turn: [90, 0, 0].map((v, i) => (i ? v : -90)) });
           k.cyl("dark", [0, 0.32, 0.051], 0.049, 0.001, { turn: [90, 0, 0], sides: 56 });
+          for (const r of [0.054, 0.058]) k.tube("ivory", ellipse(r, r, 60).map(([a, b]) => [a, 0.32 + b, 0.0506]), 0.0011, { closed: true, sides: 5 });
+          for (let i = 1; i < 17; i++) { const y = 0.18 + (h - 0.35) * 2 ** (-i / 12) * 0.98 + 0.0; if (y > 0.45) { k.box("steel", [0, y, 0.0742], [0.05, 0.0018, 0.0014], 0.0004); if ([3, 5, 7, 9].includes(i)) k.cyl("ivory", [0, y + 0.012, 0.0739], 0.0032, 0.0006, { turn: [90, 0, 0], sides: 14 }); } }
+          for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { k.cyl("steel", [s * 0.034, h - 0.145 + i * 0.045, 0.053], 0.0035, 0.018 * s, { turn: [0, 0, -90], sides: 12 }); k.ball("ivory", [s * 0.058, h - 0.145 + i * 0.045, 0.053], [0.009, 0.007, 0.005], { sides: 16 }); }
+          if (p.guard !== false) k.sheet("dark", [0.052, 0.29, 0.0512], (u, v) => { const a = v * Math.PI * 1.1 - 0.9; return [Math.cos(a) * 0.048 * u + 0.012, Math.sin(a) * 0.07 * u - 0.02, 0]; }, 3, 20, [0.1, 0.1]);
           k.box("legs", [0, 0.44, 0.052], [0.052, h - 0.58, 0.022], 0.005);
           k.box("legs", [0, h - 0.17, 0.045], [0.068, 0.15, 0.016], 0.004);
           for (let i = 0; i < 6; i++)
@@ -140,10 +184,14 @@ export function household(k, o, p) {
         },
         { rx: -8 },
       );
-      for (const s of [-1, 1])
+      if (p.stand !== false) for (const s of [-1, 1])
         k.pipe("metal", [[s * 0.02, 0.42, -0.1], [s * 0.1, 0.1, -0.04], [s * 0.12, 0.012, 0.14]], 0.008, 0.05);
       break;
     case "fireplace":
+      if (p.style === "classic") for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) k.box("main", [s * w * 0.37 + (i - 1.5) * w * 0.028, h * 0.14, d / 2 + 0.026], [w * 0.014, h * 0.52, 0.006], 0.0028); k.box("main", [s * w * 0.37, 0, d / 2 + 0.02], [w * 0.15, h * 0.11, 0.03], 0.004); k.lathe("main", [s * w * 0.37, h * 0.8, d / 2 + 0.026], [[w * 0.05, 0], [w * 0.05, 0.004], [w * 0.03, 0.01], [w * 0.026, 0.004], [0, 0.007]], { sides: 40, turn: [90, 0, 0] }); }
+      if (p.screen) k.at([0, 0, d / 2 + 0.16], () => { for (const s of [-1, 0, 1]) k.at([s * w * 0.28, 0, Math.abs(s) * -0.05], () => { k.pipe("iron", [[-w * 0.13, 0.01, 0], [-w * 0.13, h * 0.58, 0], [w * 0.13, h * 0.58, 0], [w * 0.13, 0.01, 0]], 0.006, 0.02); k.box("mesh", [0, 0.02, 0], [w * 0.255, h * 0.56, 0.0015], 0); }, { ry: s * -24 }); });
+      if (p.tools) k.at([w * 0.5 + 0.14, 0, d * 0.3], () => { k.cyl("iron", [0, 0, 0], 0.08, 0.012, { sides: 40 }); k.cyl("iron", [0, 0.01, 0], 0.007, 0.6, { sides: 16 }); for (let i = 0; i < 3; i++) k.at([0, 0.02, 0], () => { k.tube("iron", [[0.05, 0.04, 0], [0.05, 0.52, 0]], 0.004); k.ball("metal", [0.05, 0.535, 0], 0.012, { sides: 18 }); if (i === 0) k.box("iron", [0.05, 0, 0], [0.004, 0.1, 0.07], 0.002); if (i === 1) k.cyl("grass", [0.05, 0, 0], 0.024, 0.09, { top: 0.014, sides: 20 }); }, { ry: i * 120 }); });
+      if (p.decor) { for (const [i, tall] of [0.2, 0.14, 0.1].entries()) { k.cyl("wax", [-w * 0.36 + i * 0.08, h + 0.01, 0], 0.028, tall, { sides: 32, bevel: 0.004 }); } k.lathe("ceramic", [w * 0.34, h + 0.01, 0], [[0, 0], [0.05, 0], [0.085, 0.1], [0.05, 0.2], [0.03, 0.25], [0.042, 0.27], [0.034, 0.27], [0.02, 0.24]], { sides: 44, smooth: 4 }); }
       // Портал с нишей: внутри огнеупорная стенка, решётка, поленья и языки пламени в три ряда.
       k.box("main", [0, h - 0.04, 0.03], [w + 0.1, 0.05, d + 0.08], 0.006);
       for (const s of [-1, 1]) k.box("main", [s * w * 0.405, 0, 0], [w * 0.19, h - 0.035, d], 0.004);
@@ -165,6 +213,8 @@ export function household(k, o, p) {
       k.light([0, 0.3, d / 2 + 0.2], { power: 500, kelvin: 1900 });
       break;
     case "stoveburn":
+      if (p.logs !== false) k.at([w * 0.62, 0, 0], () => { k.pipe("iron", [[-0.12, 0.5, 0.1], [-0.12, 0.01, 0.1], [0.12, 0.01, 0.1], [0.12, 0.5, 0.1]], 0.007, 0.03); k.pipe("iron", [[-0.12, 0.5, -0.1], [-0.12, 0.01, -0.1], [0.12, 0.01, -0.1], [0.12, 0.5, -0.1]], 0.007, 0.03); for (let j = 0; j < 5; j++) for (let i = 0; i < 3 - (j % 2); i++) { const [x, y] = [(i - (2 - (j % 2)) / 2) * 0.074, 0.055 + j * 0.066]; k.cyl("bark", [x, y, -0.15], 0.036, 0.3, { turn: [90, 0, 0], sides: 20 }); k.cyl("lid", [x, y, 0.1502], 0.032, 0.0008, { turn: [90, 0, 0], sides: 20 }); } });
+      if (p.plate !== false) k.box("blackglass", [0, 0, 0.06], [w * 1.5, 0.006, d * 1.5], 0.002);
       // Топка: корпус без передней части, внутри огнеупор и поленья; дверца со стеклом открывается.
       k.lathe("iron", [0, 0.06, 0], [[0, 0], [w * 0.46, 0], [w * 0.46, h * 0.07], [0, h * 0.07]], { sides: 72 });
       k.lathe("iron", [0, 0.06 + h * 0.33, 0], [[0, 0], [w * 0.46, 0], [w * 0.46, h * 0.09], [0, h * 0.09]], { sides: 72 });

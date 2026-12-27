@@ -71,10 +71,15 @@ export function reveal(list) {
 }
 /** Двигает одну часть к её цели. @returns {number} 0 — стоит, 1 — крутится без конца, 2 — идёт к цели */
 export function advance(m, seconds) {
-  if (m.part.motion.kind === "spin") {
+  const { loop } = m.part.motion;
+  if (loop || m.part.motion.kind === "spin") {
     m.speed = (m.speed ?? 0) + (m.goal - (m.speed ?? 0)) * (1 - Math.exp(-seconds * 1.5));
     if (!m.goal && m.speed < 0.01) m.speed = 0;
-    m.state = (m.state + m.speed * m.part.motion.speed * seconds) % (Math.PI * 2);
+    if (loop) {
+      // Качание: маятник ходит в обе стороны, ползун — от начала до конца хода.
+      m.phase = ((m.phase ?? 0) + m.speed * loop * seconds) % (Math.PI * 2);
+      m.state = m.part.motion.kind === "turn" ? Math.sin(m.phase) : 0.5 - 0.5 * Math.cos(m.phase);
+    } else m.state = (m.state + m.speed * m.part.motion.speed * seconds) % (Math.PI * 2);
     return m.speed > 0 ? 1 : 0;
   }
   const rest = m.goal - m.state;

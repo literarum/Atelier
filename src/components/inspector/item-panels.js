@@ -5,7 +5,7 @@ import { fmt, millimetres } from "../../core/utils.js";
 import { CATALOG_MAP, KITCHEN_MODULES } from "../../data/catalog.js";
 import { DOOR_FIT, WINDOW_FIT } from "../../data/fit-options.js";
 import { DOOR_DESIGNS } from "../../data/opening-options.js";
-import { optionsOf } from "../../data/options.js";
+import { kindOf, optionsOf } from "../../data/options.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { objectWarnings } from "../../services/diagnostics.js";
 import { foldout } from "../../services/foldout.js";
@@ -92,7 +92,7 @@ const slotsSection = (rows, target) => rows.length > 0 && html`<section><h3 clas
 
 function optionsSection(o, { model: [name] }) {
   const usual = modelOf({ ...o, params: undefined })[1];
-  const list = optionsOf(name, o.params?.kind ?? usual.kind);
+  const list = optionsOf(name, o.params?.kind ?? kindOf(usual));
   const field = (option) => optionField(option, o.params?.[option[0]], usual[option[0]]);
   // У собранного в мастерской шкафа фасады и ручки задаются там же.
   const look = o.build ? [] : list.filter(([, , spec]) => !spec?.light);

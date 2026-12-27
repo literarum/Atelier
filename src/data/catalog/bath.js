@@ -62,11 +62,4 @@ export const BATH = Object.freeze([
     ["boiler", "Водонагреватель", 0.45, 0.45, 0.9, "enamelmatt.white", {}, { gen: "boiler", shape: "boiler", icon: "boiler", z: 1.2 }],
     ["boiler_flat", "Водонагреватель плоский", 0.5, 0.28, 0.95, "enamelmatt.white", { flat: true }, { gen: "boiler", shape: "box", icon: "boiler", z: 1.2 }],
   ] },
-  { group: "Санузел", sub: "Мелочи", room: "С/У", shape: "box", icon: "box", gen: "bathextra", mats: { metal: "metal.chrome" }, items: [
-    ["paperholder", "Держатель бумаги", 0.16, 0.11, 0.12, "metal.chrome", { kind: "paper" }, { z: 0.7 }],
-    ["bathshelf", "Полка в душ", 0.3, 0.12, 0.08, "metal.chrome", { kind: "shelf" }, { z: 1.1 }],
-    ["toiletbrush", "Ёршик", 0.1, 0.1, 0.38, "metal.steel", { kind: "brush" }, { free: true }],
-    ["hamper", "Корзина для белья", 0.42, 0.32, 0.6, "rattan.natural", { kind: "hamper" }],
-    ["soap", "Дозатор для мыла", 0.07, 0.07, 0.18, "porcelainmatt.white", { kind: "dispenser" }, { z: 0.86, free: true }],
-  ] },
 ]);
