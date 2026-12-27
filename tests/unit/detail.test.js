@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildModel } from "../../src/components/render/models/index.js";
+import { freeSpot } from "../../src/components/render/room-light.js";
+import { cornerReach, shutEnds, wallGeometry } from "../../src/components/render/shell.js";
 import { FULL_DETAIL, coarsely, detail, facets, straighten } from "../../src/components/render/tessellation.js";
 import { CATALOG } from "../../src/data/catalog.js";
 import { newObject } from "../../src/services/editing.js";
 import { furnish } from "../../src/services/furnish.js";
+import { distanceToBox } from "../../src/services/geometry.js";
 
 /** Наибольший сдвиг края мягкой детали. Чем он больше, тем дальше отодвигается подмена, поэтому на экране его не видно. */
 const EDGE = 0.014;
@@ -47,4 +50,31 @@ test("точность возвращается после упрощения д
   assert.ok(facets(0.5, 96) > facets(0.01, 96));
   assert.equal(facets(0.5, 12), 12);
   assert.deepEqual(straighten([[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]), [[0, 0], [2, 0], [2, 2]]);
+});
+
+test("торцы стен не строятся там, где их закрывает продолжение стены или угол", () => {
+  const settings = { wallThickness: 0.14, wallHeight: 2.5 };
+  const wall = (id, axis, coord, start, end) => ({ id, axis, coord, start, end });
+  const [left, right, side] = [wall("a", "h", 0, 0, 2), wall("b", "h", 0, 2, 4), wall("c", "v", 4, 0, 3)];
+  const reach = cornerReach([left, right, side], settings);
+  const full = new Map([[left, 2.5], [right, 2.5], [side, 2.5]]);
+  const ends = (heights, w) => shutEnds(heights, w, settings, reach.get(w));
+  assert.deepEqual(ends(full, left), { "-1": false, 1: true });
+  assert.deepEqual(ends(full, right), { "-1": true, 1: true });
+  // Соседний участок срезан: торец высокого участка виден, низкого — нет.
+  const cut = new Map([[left, 0.13], [right, 2.5], [side, 2.5]]);
+  assert.equal(ends(cut, right)[-1], false);
+  assert.equal(ends(cut, left)[1], true);
+  const quads = (shut) => wallGeometry(right, [], settings, 2.5, { shut }).body.index.count;
+  assert.equal(quads() - quads(ends(full, right)), 12);
+});
+
+test("отражения снимаются со свободного места, а не изнутри шкафа", () => {
+  const room = { id: "r", x: 0, y: 0, w: 4, d: 3 };
+  const wardrobe = { x: 2, y: 1.5, w: 1.8, d: 0.6, h: 2.3, z: 0, rotation: 90 };
+  const gap = ([x, z]) => distanceToBox(wardrobe, x, z);
+  assert.deepEqual(freeSpot([room], [], 1.35), [2, 1.5]);
+  assert.deepEqual(freeSpot([room], [{ ...wardrobe, h: 0.5 }], 1.35), [2, 1.5]);
+  const spot = freeSpot([room], [wardrobe], 1.35);
+  assert.ok(gap(spot) > 0.5 && spot[0] > 0.15 && spot[0] < 3.85, String(spot));
 });

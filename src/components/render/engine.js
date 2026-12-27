@@ -2,7 +2,9 @@
 import {
   Color,
   DirectionalLight,
+  Frustum,
   HalfFloatType,
+  Matrix4,
   NoToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
@@ -34,7 +36,7 @@ export const TIERS = Object.freeze({
   high: { texture: 1024, large: 2048, keep: 90, memory: 5e8, shadow: 4096, lamps: 4, lampShadow: 1024, samples: 4, occlusion: true, bloom: true, still: 48, pixels: 3.2e6, ratio: 2, reflect: 256, mirror: 1, budget: 20 },
   mid: { texture: 512, large: 1024, keep: 60, memory: 1.8e8, shadow: 2048, lamps: 3, lampShadow: 512, samples: 4, occlusion: true, bloom: true, still: 20, pixels: 1.8e6, ratio: 1.75, reflect: 128, mirror: 0.6,
     budget: 12 },
-  low: { texture: 256, large: 512, keep: 40, memory: 6e7, shadow: 1024, lamps: 0, lampShadow: 0, samples: 4, occlusion: false, bloom: false, still: 0, pixels: 7e5, ratio: 1.5, reflect: 64, mirror: 0, budget: 40 },
+  low: { texture: 256, large: 512, keep: 40, memory: 6e7, shadow: 1024, lamps: 0, lampShadow: 0, samples: 4, occlusion: false, bloom: false, still: 8, pixels: 7e5, ratio: 1.5, reflect: 64, mirror: 0.6, budget: 40 },
 });
 const SUN = 24;
 /** Лампы в сцене ярче, чем по отношению к солнцу в жизни: глаз привыкает к полумраку, а экран — нет. */
@@ -351,7 +353,7 @@ export class Engine {
     if (this.captures.length && !moving) {
       const room = this.captures.shift();
       this.#aimSun(0);
-      baker.capture(room, stage.scene);
+      baker.capture(room, stage.scene, stage.data.objects);
       this.library.refreshRoom(room);
       this.pipeline.restart();
       if (!this.captures.length) stage.sweep();
@@ -403,10 +405,11 @@ export class Engine {
     return true;
   }
 
-  /** Настоящее отражение в ближайшем зеркале. */
+  /** Настоящее отражение в ближайшем зеркале из тех, что попали в кадр. */
   #mirrors() {
     const { tier, stage, camera, renderer } = this;
-    if (!tier.mirror) return;
+    camera.updateMatrixWorld();
+    const sight = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const list = [];
     stage.groups.items.traverse((node) => node.isMesh && node.material.userData.mirror && list.push(node));
     const seen = list
@@ -414,10 +417,10 @@ export class Engine {
         mesh.geometry.computeBoundingSphere();
         const at = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld);
         const normal = new Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
-        return { mesh, at, normal, front: normal.dot(camera.position.clone().sub(at)), far: camera.position.distanceTo(at) };
+        return { mesh, at, normal, front: normal.dot(camera.position.clone().sub(at)), far: camera.position.distanceTo(at), shown: mesh.layers.test(camera.layers) && sight.intersectsObject(mesh) };
       })
       .sort((a, b) => a.far - b.far);
-    const nearest = seen.find((m) => m.front > 0.02 && m.far < 9);
+    const nearest = seen.find((m) => m.shown && m.front > 0.02 && m.far < 9);
     for (const { mesh } of seen) mesh.material.userData.mirror.mirrorOn.value = mesh === nearest?.mesh ? 1 : 0;
     if (!nearest) return;
     const { x, y } = this.pipeline.size;

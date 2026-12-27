@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "a103dbcd2fd7";
+const VERSION = "41782a2c1f70";
 const FILES = {
   "./": "e662d8f259d9",
   "index.html": "e662d8f259d9",
@@ -147,7 +147,7 @@ const FILES = {
   "src/services/shell.js": "100a8f38c67d",
   "src/components/scene/scene-module.js": "4a5f944c9464",
   "src/components/render/ar-model.js": "deaeeb7eab04",
-  "vendor/three.js": "d205a8491328",
+  "vendor/three.js": "b1d72d26b6ac",
   "src/components/render/detail.js": "589d51333383",
   "src/components/render/models/index.js": "19df58440357",
   "src/components/render/kit.js": "4eec47545450",
@@ -200,16 +200,16 @@ const FILES = {
   "src/services/arrange.js": "1e97251244ca",
   "src/services/utilities.js": "beeb94afea41",
   "src/components/pointer-gestures.js": "4e921aeae197",
-  "src/components/render/engine.js": "888550e6d6b7",
+  "src/components/render/engine.js": "a4c074557959",
   "src/services/sight.js": "1912f132790d",
   "src/components/render/device.js": "59e47f235bc7",
   "src/components/render/frame-queue.js": "57422acf76f0",
   "src/components/render/pipeline.js": "b0595cd37694",
-  "src/components/render/room-light.js": "e9fd7b3b493a",
+  "src/components/render/room-light.js": "edb32ee4d922",
   "src/components/render/sky.js": "662c7c52781f",
   "src/components/render/landing.js": "331de43e68dd",
   "src/components/render/stage-parts.js": "f94bba7328f2",
-  "src/components/render/stage.js": "e204f7bba5c9",
+  "src/components/render/stage.js": "837162d673f9",
   "src/services/slots.js": "e9d2bb84ade2",
   "src/data/model-slots.js": "aa95a6cc355e",
   "src/components/scene/scene-walls.js": "6f6fe081f1b9",
@@ -224,7 +224,7 @@ const FILES = {
   "src/components/render/network.js": "677b5a68f97f",
   "src/services/mounting.js": "ae8aac385755",
   "src/components/render/pose.js": "60fb8b6553c2",
-  "src/components/render/shell.js": "7f1e35bdacbe",
+  "src/components/render/shell.js": "bdfb08b8f45f",
   "src/components/scene/fallback-view.js": "07058a6dfa87",
   "src/components/scene/lighting.js": "99a9fe6c3ba6",
   "src/components/scene/math3d.js": "7b87bc2b6243",
@@ -346,7 +346,7 @@ const FILES = {
   "src/services/pdf.js": "86a2d6f559b4",
   "src/pages/offline.js": "c2b5c94c3db6",
   "src/components/dialogs/update-dialog.js": "2bad2d6b762a",
-  "src/data/release.js": "7d70e6c60c70",
+  "src/data/release.js": "98dff0fd1909",
   "src/services/updates.js": "57c8a76d10ca",
   "src/pages/project-files.js": "acb58ef9d7e1",
   "src/data/templates.js": "debc60b4cad6",

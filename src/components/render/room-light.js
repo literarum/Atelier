@@ -17,7 +17,7 @@ import {
   mergeGeometries,
 } from "../../../vendor/three.js";
 import { clamp } from "../../core/utils.js";
-import { bounds, contains } from "../../services/geometry.js";
+import { bounds, contains, distanceToBox } from "../../services/geometry.js";
 import { ROOM_LAMPS, patchMaterial, roomUniforms } from "./material-patch.js";
 
 const PASSES = 3;
@@ -41,6 +41,26 @@ function insideZone(parts, x, z) {
     }
     const far = Math.hypot(p[0] - x, p[1] - z);
     if (far < near) [near, best] = [far, p];
+  }
+  return best;
+}
+
+/**
+ * Откуда снимать отражения: свободное место на высоте eye, ближе к середине зоны. Изнутри шкафа в зеркале были бы одни полки.
+ * @param items предметы проекта {x, y, w, d, h, z, rotation}
+ */
+export function freeSpot(parts, items, eye) {
+  const box = bounds(parts);
+  const [cx, cz] = insideZone(parts, box.x + box.w / 2, box.y + box.d / 2);
+  const near = items.filter((o) => (o.z ?? 0) < eye + 0.3 && (o.z ?? 0) + o.h > eye - 0.3 && distanceToBox(o, box.x + box.w / 2, box.y + box.d / 2) < Math.hypot(box.w, box.d));
+  let [best, top] = [[cx, cz], -Infinity];
+  const steps = (side) => Math.min(24, Math.max(2, Math.ceil(side / 0.2)));
+  const [nx, nz] = [steps(box.w), steps(box.d)];
+  for (let i = -1; i < nx * nz; i++) {
+    const [x, z] = i < 0 ? [cx, cz] : insideZone(parts, box.x + (((i % nx) + 0.5) * box.w) / nx, box.y + ((Math.floor(i / nx) + 0.5) * box.d) / nz);
+    const room = Math.min(0.7, ...near.map((o) => distanceToBox(o, x, z)));
+    const score = room - 0.12 * Math.hypot(x - cx, z - cz);
+    if (score > top + 1e-6) [best, top] = [[x, z], score];
   }
   return best;
 }
@@ -214,8 +234,12 @@ export class Baker {
     return "ready";
   }
   /** Снимок настоящей комнаты для отражений. */
-  capture(room, scene) {
+  capture(room, scene, items) {
     this.done++;
+    if (room.parts) {
+      const { value: at } = room.uniforms.boxPos;
+      [at.x, at.z] = freeSpot(room.parts, items, at.y);
+    }
     this.camera.position.copy(room.uniforms.boxPos.value);
     this.camera.updateMatrixWorld();
     this.camera.update(this.renderer, scene);

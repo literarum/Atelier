@@ -21,7 +21,7 @@ import { buildLanding } from "./landing.js";
 import { NetworkLayer } from "./network.js";
 import { advance, linked, poseMatrix, reveal } from "./pose.js";
 import { RoomLight, boxProxy, tint } from "./room-light.js";
-import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, wallFaces, wallGeometry } from "./shell.js";
+import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, shutEnds, wallFaces, wallGeometry } from "./shell.js";
 import { applySight, faceStrip, groundShadow, placeGround, pointSpec } from "./stage-parts.js";
 import { trims } from "./trims.js";
 import { roomUniforms } from "./material-patch.js";
@@ -158,8 +158,9 @@ export class Stage {
     if (!s.walls) return;
     const cap = library.surface(this.outside, "paintmatt.white", { color: COLORS.wall });
     const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
-    const heights = new Map();
     const solid = this.walls.filter((w) => !w.balconyExterior);
+    const cutHere = (w) => isCut(w, this.area, view.cutSides) || view.hidden.has(w.id);
+    const heights = new Map(solid.map((w) => [w, cutHere(w) ? CUT_HEIGHT : s.wallHeight]));
     const reach = cornerReach(solid, s);
     for (const wall of this.walls) {
       if (wall.balconyExterior) {
@@ -169,13 +170,12 @@ export class Stage {
         this.#place(group, model, { room: this.outside, matrix: this.#wallMatrix(wall, x, z), mats: { railing: "coated.graphite", plinth: "enamelmatt.white" }, tag: { kind: "wall", id: wall.id } });
         continue;
       }
-      const cut = isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id);
-      const height = cut ? CUT_HEIGHT : s.wallHeight;
-      heights.set(wall, height);
+      const height = heights.get(wall);
+      const cut = height === CUT_HEIGHT;
       const beside = roomsBeside(wall, data);
       const inner = this.roomOf.get((!isOutdoor(beside.a) && beside.a?.id) || beside.b?.id) ?? this.outside;
       const origins = Object.fromEntries([-1, 1].map((side) => [side, faces.get(`${wall.id}:${side}`)?.spans[0][0]]));
-      const g = wallGeometry(wall, this.openings, s, height, { origins, reach: reach.get(wall), tips: openTips(solid, wall) });
+      const g = wallGeometry(wall, this.openings, s, height, { origins, reach: reach.get(wall), tips: openTips(solid, wall), shut: shutEnds(heights, wall, s, reach.get(wall)) });
       const tag = { kind: "wall", id: wall.id };
       for (const side of [-1, 1]) {
         const face = faces.get(`${wall.id}:${side}`);
@@ -199,7 +199,7 @@ export class Stage {
     const posts = (!view.closed || jointed) && cornerPosts([...heights.keys()], s, (w) => heights.get(w));
     if (posts) this.#mesh(group, posts, cap, { cast: !view.closed });
     if (view.closed) {
-      const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03);
+      const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03, true);
       if (full) this.#mesh(casters, full, casterMaterial, { receive: false });
     }
     if (s.phase === "plan") this.#ghosts(data, ghosts);

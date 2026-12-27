@@ -35,9 +35,10 @@ function pieces(wall, openings, height) {
 
 /**
  * Стена высотой height. @returns {{faces: {"-1", "1"}, body}} грани сторон и нейтральное тело: верх, торцы, откосы.
- * origins — откуда отсчитывать рисунок на каждой стороне; reach — насколько грань заходит за угол; tips — открытые торцы, которые красятся как стена.
+ * origins — откуда отсчитывать рисунок на каждой стороне; reach — насколько грань заходит за угол; tips — открытые торцы, которые красятся как стена;
+ * shut — торцы, закрытые продолжением стены: их не строят, иначе при косом взгляде они пробиваются сквозь отделку пунктиром.
  */
-export function wallGeometry(wall, openings, settings, height, { origins, reach, tips } = {}) {
+export function wallGeometry(wall, openings, settings, height, { origins, reach, tips, shut } = {}) {
   const t = wallThickness(wall, settings) / 2;
   const { across, along } = frame(wall);
   const faces = { "-1": new Quads(), 1: new Quads() };
@@ -64,6 +65,7 @@ export function wallGeometry(wall, openings, settings, height, { origins, reach,
   }
   for (const end of [wall.start, wall.end]) {
     const sign = end === wall.start ? -1 : 1;
+    if (shut?.[sign]) continue;
     // Торец чуть уже стены: на стыке с соседним участком он не должен просвечивать полоской.
     const open = tips?.[sign];
     const i = open ? t : t - LAP;
@@ -121,22 +123,31 @@ export function openTips(walls, wall) {
   return { "-1": free(wall.start), 1: free(wall.end) };
 }
 
-/** Заполнение углов: столбики на стыках стен. Прячутся за отделкой и видны только на срезе. */
-export function cornerPosts(walls, settings, heightOf) {
+/** Концы, которых не видно: та же стена идёт дальше и не ниже или угол закрыт столбиком и гранью. @param heights Map стена → высота @param reach заход граней за угол */
+export function shutEnds(heights, wall, settings, reach = { "-1": [0, 0], 1: [0, 0] }) {
+  const next = (sign) => [...heights].some(([w, high]) => w !== wall && w.axis === wall.axis && w.axis !== "s" && Math.abs(w.coord - wall.coord) < 0.001 && high >= heights.get(wall) &&
+    Math.abs(sign < 0 ? w.end - wall.start : w.start - wall.end) < 0.001 && wallThickness(w, settings) === wallThickness(wall, settings));
+  const corner = (k) => reach[-1][k] > 0 || reach[1][k] > 0;
+  return { "-1": corner(0) || next(-1), 1: corner(1) || next(1) };
+}
+
+/** Заполнение углов: столбики на стыках стен. Прячутся за отделкой, поэтому боковины у них есть только выше самой низкой из стен. @param whole боковины до пола: для тени */
+export function cornerPosts(walls, settings, heightOf, whole = false) {
   const q = new Quads();
   const top = (joined) => Math.max(...joined.map(heightOf)) - 0.0008;
-  const post = (outline, h) => {
+  const post = (outline, h, from = 0) => {
     const n = outline.length;
     outline.forEach(([x, z], i) => {
+      if (h - from < 0.01) return;
       const [u, v] = outline[(i + 1) % n];
       const length = Math.hypot(u - x, v - z);
-      q.add([[x, 0, z], [u, 0, v], [u, h, v], [x, h, z]], [(v - z) / length, 0, (x - u) / length], [[0, 0], [length, 0], [length, h], [0, h]]);
+      q.add([[x, from, z], [u, from, v], [u, h, v], [x, h, z]], [(v - z) / length, 0, (x - u) / length], [[0, from], [length, from], [length, h], [0, h]]);
     });
     for (let i = 1; i < n - 1; i++) q.add([outline[0], outline[i], outline[i + 1]].map(([x, z]) => [x, h, z]), [0, 1, 0], [outline[0], outline[i], outline[i + 1]]);
   };
   for (const { x, y, w, d, walls: joined } of wallCorners(walls, settings)) {
     const [a, b] = [w / 2 - 0.002, d / 2 - 0.002];
-    post([[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]], top(joined));
+    post([[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]], top(joined), whole ? 0 : Math.min(...joined.map(heightOf)) - LAP);
   }
   for (const { x, y, radius, walls: joined } of wallJoints(walls, settings))
     post(Array.from({ length: 24 }, (_, i) => [x + Math.cos((i * Math.PI) / 12) * radius, y + Math.sin((i * Math.PI) / 12) * radius]), top(joined));
