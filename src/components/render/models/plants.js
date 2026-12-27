@@ -19,6 +19,8 @@ function pot(k, kind, r, h, slot = "main") {
 
 /** Лист: изогнутая пластина с продольной складкой. */
 function leaf(k, length, width, { bend = 0.6, fold = 0.25, cut = 0, wave = 0, slot = "leaf", tip = 1.5 } = {}) {
+  // Узкому и мелкому листу частая сетка не нужна: на пальме их сотни.
+  const grid = cut ? [40, 6] : width < 0.02 ? [9, 2] : length < 0.07 ? [8, 4] : [12, 4];
   k.sheet(
     slot,
     [0, 0, 0],
@@ -30,8 +32,7 @@ function leaf(k, length, width, { bend = 0.6, fold = 0.25, cut = 0, wave = 0, sl
       const out = (length * Math.sin(a)) / (bend || 1);
       return [s * half, (length * (1 - Math.cos(a))) / -(bend || 1) + Math.abs(s) * half * fold + wave * Math.sin(u * 18 + s) * Math.abs(s), out];
     },
-    cut ? 40 : 14,
-    6,
+    ...grid,
     [length, width],
   );
 }
@@ -72,7 +73,7 @@ export function plant(k, o, p) {
       const a = i * 2.4;
       const long = h * (0.25 + 0.3 * rnd());
       const path = [
-        [Math.cos(a) * potR * 0.4, h * 0.45 + potH, Math.sin(a) * potR * 0.4],
+        [Math.cos(a) * potR * 0.4, h * 0.45 + potH - 0.024, Math.sin(a) * potR * 0.4],
         [Math.cos(a) * potR * 1.1, h * 0.45 + potH * 1.05, Math.sin(a) * potR * 1.1],
         [Math.cos(a) * potR * 1.35, h * 0.45 + potH - long * 0.5, Math.sin(a) * potR * 1.35],
         [Math.cos(a) * potR * 1.25, Math.max(0.01, h * 0.45 + potH - long), Math.sin(a) * potR * 1.25],
@@ -94,7 +95,7 @@ export function plant(k, o, p) {
     case "olive":
     case "tree": {
       const small = p.kind === "olive";
-      const trunk = [[0, top, 0], [0.02, top + tall * 0.2, 0.01], [-0.015, top + tall * 0.42, -0.01], [0.005, top + tall * 0.6, 0]];
+      const trunk = [[0, top, 0], [0.02, top + tall * 0.2, 0.01], [-0.015, top + tall * 0.42, -0.01], [0.005, top + tall * 0.73, 0]];
       k.curve("bark", trunk, (t) => 0.016 * (1.25 - 0.5 * t) * Math.max(0.8, h / 1.6));
       spray(k, 15, 11, (i, rnd) => {
         const a = i * 2.39996;
@@ -102,14 +103,16 @@ export function plant(k, o, p) {
         const reach = r * (0.55 + 0.42 * rnd()) * Math.cos((i / 15 - 0.35) * 1.4);
         const end = [Math.cos(a) * reach, y + tall * (0.16 + 0.14 * rnd()), Math.sin(a) * reach];
         const mid = [end[0] * 0.5, y + tall * 0.07, end[2] * 0.5];
-        k.curve("bark", [[0, y - 0.02, 0], mid, end], (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
+        // Ветка начинается внутри ствола: он слегка изогнут.
+        const bow = Math.min(1, Math.max(0, ((y - 0.02 - top) / tall - 0.42) / 0.31));
+        k.curve("bark", [[-0.015 + 0.02 * bow, y - 0.02, -0.01 * (1 - bow)], mid, end], (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
         for (let j = 0; j < (small ? 26 : 13); j++) {
           const t = 0.25 + 0.75 * rnd();
           // Лист держится черешком за ветку: точка на ветке, рядом с ней — основание листа.
           const from = [end[0] * t, y - 0.02 + (tall * 0.07 + 0.02) * 4 * t * (1 - t) + (end[1] - y + 0.02) * t * (2 * t - 1), end[2] * t];
           const q = from.map((v) => v + (rnd() - 0.5) * r * 0.24);
           k.tube("stem", [from, q], 0.0011, { sides: 3 });
-          k.at(q, () => leaf(k, small ? 0.055 : 0.105 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.052, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });
+          k.at(q, () => leaf(k, small ? 0.055 : 0.17 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.105, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });
         }
       });
       break;
@@ -213,7 +216,7 @@ export function plant(k, o, p) {
         const a = i * 2.39996;
         const q = Math.sqrt(i / n) * potR * 0.8;
         k.at(
-          [Math.cos(a) * q, top, Math.sin(a) * q],
+          [Math.cos(a) * q, top - 0.006, Math.sin(a) * q],
           () =>
             p.kind === "grass"
               ? k.at([0, 0, 0], () => leaf(k, tall * (0.7 + 0.5 * rnd()), 0.008, { bend: 0.22 + rnd() * 0.4 }), { rx: -78 })

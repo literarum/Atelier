@@ -5,11 +5,16 @@ import { hollow, run } from "./carcass.js";
 /** Включённый экран: заставка с крупной картинкой и рядом плиток. at — середина низа экрана, лицом к +z. */
 function picture(k, [x, y, z], w, h) {
   k.moves(run({ kind: "show" }), [x, y, z], () => {
-    k.box("screen", [0, 0, 0], [w, h, 0.0006], 0);
-    k.box("glowblue", [0, h * 0.4, 0.0006], [w * 0.9, h * 0.5, 0.0004], 0);
-    k.box("glow", [-w * 0.27, h * 0.5, 0.001], [w * 0.28, h * 0.05, 0.0003], 0);
-    k.box("glow", [-w * 0.33, h * 0.43, 0.001], [w * 0.16, h * 0.03, 0.0003], 0);
-    for (let i = 0; i < 5; i++) k.box(["glow", "glowred", "glowblue", "glow", "glowblue"][i], [(i - 2) * w * 0.184, h * 0.12, 0.0006], [w * 0.164, h * 0.2, 0.0004], 0);
+    // Заставка: небо и холмы с подписью, под ними ряд плиток.
+    k.box("ui", [0, 0, 0], [w, h, 0.0006], 0);
+    k.box("uisky", [0, h * 0.4, 0.0006], [w * 0.92, h * 0.53, 0.0004], 0);
+    const hill = (slot, base, rise, turns, z) => k.sheet(slot, [0, 0, z], (u, v) => [(v - 0.5) * w * 0.92, h * (0.4 + (base + rise * Math.sin(v * turns + base * 20)) * u), 0], 1, 32, [w, h]);
+    k.cyl("uiamber", [w * 0.24, h * 0.76, 0.0012], h * 0.05, 0.0002, { turn: [90, 0, 0], sides: 40 });
+    hill("glowblue", 0.26, 0.05, 7, 0.0016);
+    hill("uiteal", 0.15, 0.04, 9, 0.002);
+    k.box("uitext", [-w * 0.27, h * 0.8, 0.001], [w * 0.28, h * 0.045, 0.0003], 0);
+    k.box("uitext", [-w * 0.33, h * 0.74, 0.001], [w * 0.16, h * 0.025, 0.0003], 0);
+    for (let i = 0; i < 5; i++) k.box(["glowred", "uiteal", "glowblue", "uiamber", "uisky"][i], [(i - 2) * w * 0.188, h * 0.12, 0.0006], [w * 0.168, h * 0.2, 0.0004], 0);
   });
 }
 
@@ -31,6 +36,20 @@ export function tv(k, o, p) {
   else k.box("dark", [0, h * 0.3, -Math.min(d, 0.028) / 2 - 0.012], [w * 0.5, h * 0.4, 0.024], 0.003);
 }
 
+/** Изогнутый экран: два окна рядом и панель внизу. */
+function wideScreen(k, w, h) {
+  const part = (slot, x0, x1, y0, y1, lift) =>
+    k.sheet(slot, [0, 0, 0], (u, v) => {
+      const x = x0 + (x1 - x0) * v;
+      return [x * w, (y0 + (y1 - y0) * u) * h, 0.0216 + lift - 0.05 * (1 - (2 * x) ** 2)];
+    }, 2, 24, [1, 1]);
+  part("ui", -0.5, 0.5, -0.5, 0.5, 0);
+  part("glowblue", -0.47, -0.02, -0.38, 0.44, 0.0004);
+  part("uisky", 0.01, 0.47, -0.38, 0.44, 0.0004);
+  for (let i = 0; i < 7; i++) part("uitext", -0.45, -0.45 + 0.1 + ((i * 5) % 7) * 0.035, 0.36 - i * 0.1, 0.39 - i * 0.1, 0.0008);
+  for (let i = 0; i < 6; i++) part(["uiteal", "uiamber", "glowred"][i % 3], 0.04 + i * 0.07, 0.085 + i * 0.07, -0.32, -0.16 + ((i * 3) % 5) * 0.11, 0.0008);
+}
+
 export function monitor(k, o, p) {
   const { w, d, h } = o;
   const screen = w / (p.wide ? 2.3 : 1.72);
@@ -38,10 +57,10 @@ export function monitor(k, o, p) {
   k.sheet("black", [0, y + screen / 2, 0], (u, v) => [(v - 0.5) * w, (u - 0.5) * screen, 0.02 - (p.wide ? 0.05 : 0) * (1 - (2 * v - 1) ** 2)], 2, 24, [1, 1]);
   k.sheet("tv", [0, y + screen / 2, 0], (u, v) => [(v - 0.5) * (w - 0.014), (u - 0.5) * (screen - 0.014), 0.0216 - (p.wide ? 0.05 : 0) * (1 - (2 * v - 1) ** 2)], 2, 24, [1, 1]);
   if (!p.wide) picture(k, [0, y + 0.007, 0.022], w - 0.014, screen - 0.014);
-  else k.moves(run({ kind: "show" }), [0, y + screen / 2, 0.0006], () => k.sheet("screen", [0, 0, 0], (u, v) => [(v - 0.5) * (w - 0.016), (u - 0.5) * (screen - 0.016), 0.0216 - 0.05 * (1 - (2 * v - 1) ** 2)], 2,
-    24, [1, 1]));
-  k.box("dark", [0, p.wide ? y + screen * 0.16 : y, p.wide ? -0.058 : 0.002], [w * (p.wide ? 0.62 : 0.98), screen * (p.wide ? 0.68 : 1), 0.028], 0.008);
+  else k.moves(run({ kind: "show" }), [0, y + screen / 2, 0.0006], () => wideScreen(k, w - 0.016, screen - 0.016));
+  k.box("dark", [0, p.wide ? y + screen * 0.16 : y, p.wide ? -0.049 : 0.0035], [w * (p.wide ? 0.62 : 0.98), screen * (p.wide ? 0.68 : 1), p.wide ? 0.036 : 0.031], 0.008);
   k.box("metal", [0, 0.01, -0.05], [0.06, y + screen * 0.5, 0.018], 0.004);
+  if (!p.wide) k.box("metal", [0, y + screen * 0.34, -0.027], [0.09, 0.09, 0.034], 0.004);
   k.slab("metal", [0, 0, 0], roundedRect(w * 0.4, d, 0.03), 0.008, { r: 0.002 });
 }
 

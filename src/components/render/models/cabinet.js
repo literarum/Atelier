@@ -4,7 +4,7 @@ import { cabinetParts } from "../../../services/cabinet.js";
 import { hinge, runners } from "./carcass.js";
 import { microwaveFace, ovenFace } from "./cooking.js";
 import { hangers } from "./home.js";
-import { fill, HABITS } from "./stuff.js";
+import { fill, HABITS, lying } from "./stuff.js";
 
 const SOFT_EDGE = 0.0009;
 
@@ -158,9 +158,9 @@ function door(k, p, b, group) {
     {
       k.at(pivot.map((v) => -v), face);
       hinges();
-      if (p.tray) k.at(pivot.map((v) => -v), () => shoeTray(k, w, h, t));
     },
   );
+  if (p.tray) k.moves({ ...motion, group, inside: true }, at, () => k.at(pivot.map((v) => -v), () => shoeTray(k, w, h, t)));
   return null;
 }
 
@@ -186,7 +186,7 @@ function slidingDoor(k, p, count) {
 }
 
 /** Что лежит в шкафу, если не выбрано иное: у кухни — посуда, у гардероба — одежда, у книжного — книги. */
-const HABIT_OF = [["clothes", /ward|chest|dress|coupe|night/], ["kitchen", /kitchen|base|wall|tall|island|buffet/], ["books", /book|shelf/], ["bath", /bath|vanity|mirror/]];
+const HABIT_OF = [["clothes", /ward|chest|dress|coupe|nightstand/], ["kitchen", /base|wall|^tall|island|buffet|vitrine|^drawers/], ["books", /book|tvstand|open/], ["bath", /vanity|mirror|laundry/], ["shoes", /bench/]];
 const usualStuff = ({ auto = "" }, hasRod) => (hasRod ? "clothes" : (HABIT_OF.find(([, names]) => names.test(auto))?.[0] ?? "boxes"));
 
 /** @param o {{w, d, h, build}} @param p исполнение: stuff — содержимое */
@@ -236,20 +236,29 @@ export function cabinet(k, o, p = {}) {
   feet(k, o, b);
 }
 
-/** Вещи на полках за дверями и петли, которыми двери держатся. */
+/** Вещи на полках и петли, которыми двери держатся. Открытые полки видно всегда, остальное — только за открытой дверью. */
 function contents(k, b, cells, drawers, habit, reach) {
   cells.forEach((c, seed) => {
     const own = b.columns[c.column].cells[c.index];
-    if (own.front === "none" && !b.sliding) return;
-    if (c.fill === "rod") {
-      k.inside(() => k.at([c.x, c.y + c.h / 2 - 0.095, c.z], () => hangers(k, c.w - 0.12, 0, Math.max(2, Math.round(c.w / 0.09)))));
-      return;
-    }
-    if (c.fill !== "shelves" && c.fill !== "empty") return;
-    const n = c.fill === "shelves" ? own.n + 1 : 1;
-    k.inside(() => {
-      for (let i = 0; i < n; i++) fill(k, habit.shelf, { x: c.x, y: c.y - c.h / 2 + (c.h * i) / n + (i ? b.t / 2 : 0) + 0.0005, z: c.z - 0.01, w: c.w - 0.04, h: c.h / n - 0.03, d: c.d - 0.05 }, seed + i);
+    const open = (own.front === "none" && !b.sliding) || own.glass;
+    const put = (build) => (open ? build() : k.inside(build));
+    const n = Math.max(1, own.n);
+    if (c.fill === "rod") put(() => k.at([c.x, c.y + c.h / 2 - 0.06, c.z], () => hangers(k, c.w - 0.12, 0, Math.max(2, Math.round(c.w / 0.09)), c.h - 0.12)));
+    else if (c.fill === "wine") put(() => wine(k, c, seed));
+    else if (c.fill === "shoes") put(() => {
+      if (own.front === "none") for (let i = 0; i < n; i++) k.at([c.x, c.y - c.h / 2 + 0.09 + ((c.h - 0.06) * i) / n, c.z], () => fill(k, "shoes", { x: 0, y: b.t / 2, z: 0, w: c.w - 0.04, h: c.h / n - 0.06,
+        d: Math.min(c.d - 0.03, 0.34) - 0.03 },
+        seed + i), { rx: 18 });
     });
+    else if (c.fill === "shelves" || (c.fill === "empty" && !open)) put(() => {
+      const rows = c.fill === "shelves" ? own.n + 1 : 1;
+      for (let i = 0; i < rows; i++) fill(k, habit.shelf, { x: c.x, y: c.y - c.h / 2 + (c.h * i) / rows + (i ? b.t / 2 : 0) + 0.0005, z: c.z - 0.01, w: c.w - 0.04, h: c.h / rows - 0.03, d: c.d - 0.05 }, seed + i);
+    });
+    else if (c.fill === "basket") for (let i = 0; i < n; i++) {
+      const y = c.y - c.h / 2 + 0.04 + ((c.h - 0.06) * i) / n;
+      k.moves({ kind: "slide", shift: [0, 0, Math.min(0.36, c.d * 0.8)], group: `basket${c.column}-${c.index}-${i}` }, [0, 0, 0], () => fill(k, "clothes", { x: c.x, y: y + 0.003, z: c.z, w: c.w - 0.05,
+        h: Math.min(0.2, c.h / n - 0.03), d: c.d - 0.08 }, seed + i));
+    }
   });
   drawers.forEach((list, i) => {
     const bottom = list.find((p) => p.name === "Дно ящика");
@@ -257,11 +266,18 @@ function contents(k, b, cells, drawers, habit, reach) {
     if (!bottom) return;
     const [x, y, z] = bottom.at;
     const [w, , d] = bottom.size;
-    k.moves({ kind: "slide", shift: [0, 0, reach(front)], group: `drawer${i}` }, [0, 0, 0], () => fill(k, i === drawers.length - 1 || front.size[1] < 0.16 ? habit.first : habit.drawer, { x,
+    k.moves({ kind: "slide", shift: [0, 0, reach(front)], group: `drawer${i}`, inside: true }, [0, 0, 0], () => fill(k, i === drawers.length - 1 || front.size[1] < 0.16 ? habit.first : habit.drawer, { x,
       y: y + 0.004, z, w: w - 0.02, h: front.size[1] - 0.05, d: d - 0.03 }, i));
   });
 }
 
+/** Ячейки для вина и бутылки в них. */
+const grid = (c) => [Math.max(1, Math.round(c.w / 0.11)), Math.max(1, Math.round(c.h / 0.11))];
+function wine(k, c, seed) {
+  const [nx, ny] = grid(c);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i * 3 + j * 5 + seed) % 4) lying(k, [c.x - c.w / 2 + (c.w * (i + 0.5)) / nx, c.y - c.h / 2 + (c.h * j) / ny + (j ? 0.004 : 0) + 0.037, c.z],
+    c.d - 0.06, i + j);
+}
 function furnish(k, c, b) {
   const [left, right, bottom, top] = [c.x - c.w / 2, c.x + c.w / 2, c.y - c.h / 2, c.y + c.h / 2];
   if (c.fill === "rod") {
@@ -275,7 +291,7 @@ function furnish(k, c, b) {
       const y = bottom + 0.04 + ((c.h - 0.06) * i) / n;
       const [w, d, h] = [c.w - 0.03, c.d - 0.05, Math.min(0.16, (c.h / n) * 0.6)];
       runners(k, "metal", [c.x, y + h - 0.012, c.z], w + 0.004, d, 0.013);
-      k.moves({ kind: "slide", shift: [0, 0, Math.min(0.36, d - 0.04)] }, [c.x, y, c.z], () => {
+      k.moves({ kind: "slide", shift: [0, 0, Math.min(0.36, c.d * 0.8)], group: `basket${c.column}-${c.index}-${i}` }, [c.x, y, c.z], () => {
         for (const level of [0, h])
           k.pipe("metal", [[-w / 2, level, -d / 2], [w / 2, level, -d / 2], [w / 2, level, d / 2], [-w / 2, level, d / 2], [-w / 2, level, -d / 2]], 0.003, 0.02, { sides: 8 });
         for (let j = 0; j <= 10; j++)
@@ -289,7 +305,7 @@ function furnish(k, c, b) {
       });
     }
   } else if (c.fill === "wine") {
-    const [nx, ny] = [Math.max(1, Math.round(c.w / 0.11)), Math.max(1, Math.round(c.h / 0.11))];
+    const [nx, ny] = grid(c);
     for (let i = 1; i < nx; i++) k.box("inner", [left + (c.w * i) / nx, bottom, c.z], [0.008, c.h, c.d - 0.02], 0.0006);
     for (let i = 1; i < ny; i++) k.box("inner", [c.x, bottom + (c.h * i) / ny - 0.004, c.z], [c.w, 0.008, c.d - 0.02], 0.0006);
   } else if (c.fill === "oven" || c.fill === "microwave") {

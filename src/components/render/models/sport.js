@@ -88,7 +88,7 @@ export function gym(k, o, p) {
   if (p.kind === "bag") {
     k.cyl("metal", [0, h - 0.02, 0], 0.05, 0.02);
     for (let i = 0; i < 4; i++)
-      k.tube("metal", [[0, h - 0.02, 0], [Math.cos(i * 1.571) * w * 0.4, h * 0.82, Math.sin(i * 1.571) * w * 0.4]], 0.004);
+      k.tube("metal", [[0, h - 0.02, 0], [Math.cos(i * 1.571) * w * 0.36, 0.098 + h * 0.72, Math.sin(i * 1.571) * w * 0.36]], 0.004);
     return k.cyl("main", [0, 0.1, 0], w * 0.46, h * 0.72, { bevel: 0.03, sides: 64 });
   }
   k.box("main", [0, 0, 0], [w, h, d], 0.006);
@@ -118,7 +118,7 @@ export function pet(k, o, p) {
       k.box("accent", [w * 0.2, h * 0.2 + 0.012, 0], [0.09, 0.01, 0.12], 0.003);
       k.tube("accent", [[w * 0.2, h * 0.2 + 0.02, 0.05], [w * 0.2, h * 0.34, 0.16]], 0.008);
     });
-    return k.moves({ kind: "slide", shift: [0, h * 0.75, 0], group: "hood" }, [0, 0, 0], () => { k.box("main", [0, h * 0.36, 0], [w, h * 0.64, d], 0.05, { steps: 8 });
+    return k.moves({ kind: "slide", shift: [0, h * 0.75, 0], group: "hood" }, [0, 0, 0], () => { k.box("main", [0, h * 0.36 - 0.048, 0], [w, h * 0.64 + 0.048, d], 0.05, { steps: 8 });
       k.slab("dark", [0, h * 0.66, d / 2 + 0.001], roundedRect(w * 0.56, h * 0.52, 0.06).map(([x, y]) => [x, y * 0.9]), 0.002, { turn: [90, 0, 0] }); });
   }
   if (p.kind === "bowls") {
@@ -153,6 +153,7 @@ export function pet(k, o, p) {
 function aquarium(k, { w, d, h }) {
   // Крышка со светильником откидывается для кормления.
   k.box("dark", [0, 0, 0], [w, 0.03, d], 0.004);
+  for (const s of [-1, 1]) k.box("dark", [s * w * 0.36, h - 0.056, -d / 2 + 0.007], [0.04, 0.02, 0.014], 0.002);
   k.moves({ kind: "turn", axis: "x", angle: -70, group: "hood" }, [0, h - 0.05, -d / 2], () => { k.box("dark", [0, 0.003, d / 2], [w, 0.047, d], 0.004); k.box("glow", [0, 0, d / 2], [w * 0.86, 0.004, 0.03], 0.001); });
   for (const s of [-1, 1]) {
     k.box("glass", [0, 0.03, s * (d / 2 - 0.004)], [w - 0.004, h - 0.08, 0.008], 0.001);
@@ -177,8 +178,8 @@ export function outdoor(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "hammock") {
     for (const s of [-1, 1]) {
-      k.curve("legs", [[s * w * 0.48, h, 0], [s * w * 0.4, h * 0.4, 0], [s * w * 0.12, 0.05, 0], [0, 0.04, 0]], 0.028);
-      k.box("legs", [s * w * 0.18, 0, 0], [0.07, 0.05, d], 0.01, { steps: 3 });
+      k.curve("legs", [[s * w * 0.48, h, 0], [s * w * 0.4, h * 0.4, 0], [s * w * 0.12, 0.06, 0], [0, 0.06, 0]], 0.028);
+      k.box("legs", [s * w * 0.12, 0, 0], [0.07, 0.05, d], 0.01, { steps: 3 });
     }
     return k.sheet(
       "main",
@@ -225,17 +226,19 @@ export function outdoor(k, o, p) {
     // Крышка снимается за ручку; под ней решётка и нагреватель.
     k.inside(() => {
       grate(k, "steel", [0, h * 0.6 + 0.185, 0], [w * 0.62, w * 0.62], 0.022);
+      for (const at of [[1, 0], [0, 1]]) k.tube("steel", [-0.492, 0.492].map((s) => [at[0] * w * s, h * 0.6 + 0.184, at[1] * w * s]), 0.004, { sides: 8 });
       for (const r of [0.14, 0.22, 0.3]) k.tube("glowred", ellipse(w * r, w * r, 48).map(([x, z]) => [x, h * 0.6 + 0.14, z]), 0.005, { closed: true, sides: 8 });
       for (const at of [[1, 0], [0, 1]]) k.tube("steel", [at.map((v) => -v * w * 0.47), at.map((v) => v * w * 0.47)].map(([x, z]) => [x, h * 0.6 + 0.136, z]), 0.004, { sides: 8 });
-      for (const [x, z] of [[-0.12, 0.05], [0.1, -0.08], [0.06, 0.14]]) k.cushion("bark", [x * w * 1.6, h * 0.6 + 0.19, z * w * 1.4], [0.1, 0.025, 0.07], { r: 0.012, puff: [0.004, 0.004, 0.004], cells: 8 });
+      for (const [x, z] of [[-0.12, 0.05], [0.1, -0.08], [0.06, 0.14]]) k.cushion("bark", [x * w * 1.6, h * 0.6 + 0.19, z * w * 1.4], [0.1, 0.025, 0.07], { r: 0.0121, puff: [0.004, 0.004, 0.004], cells: 8 });
     });
+    k.box("steel", [0, h * 0.6 + 0.18, -w * 0.5], [0.09, 0.04, 0.016], 0.003);
     k.moves({ kind: "turn", axis: "x", angle: -82, group: "lid" }, [0, h * 0.6 + 0.21, -w * 0.48], () => k.at([0, -h * 0.6 - 0.21, w * 0.48], () => {
-    k.lathe("black", [0, h * 0.6 + 0.21, 0], [[w * 0.5, 0], [w * 0.46, 0.08], [w * 0.28, 0.17], [0, 0.2]], { sides: 64 });
-      k.pipe("legs", [[-0.05, h * 0.6 + 0.4, 0], [-0.05, h * 0.6 + 0.45, 0], [0.05, h * 0.6 + 0.45, 0], [0.05, h * 0.6 + 0.4, 0]], 0.009, 0.02);
+    k.lathe("black", [0, h * 0.6 + 0.2, 0], [[w * 0.5, 0], [w * 0.46, 0.08], [w * 0.28, 0.17], [0, 0.2]], { sides: 64 });
+      k.pipe("legs", [[-0.05, h * 0.6 + 0.386, 0], [-0.05, h * 0.6 + 0.45, 0], [0.05, h * 0.6 + 0.45, 0], [0.05, h * 0.6 + 0.386, 0]], 0.009, 0.02);
     }));
     for (let i = 0; i < 3; i++) {
       const a = i * 2.094 + 0.5;
-      k.tube("metal", [[Math.cos(a) * w * 0.28, h * 0.63, Math.sin(a) * w * 0.28], [Math.cos(a) * w * 0.46, 0.02, Math.sin(a) * w * 0.46]], 0.0105);
+      k.tube("metal", [[Math.cos(a) * w * 0.27, h * 0.63, Math.sin(a) * w * 0.27], [Math.cos(a) * w * 0.46, 0.02, Math.sin(a) * w * 0.46]], 0.0105);
     }
     return k;
   }

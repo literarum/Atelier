@@ -109,8 +109,8 @@ export function toilet(k, o, p) {
   });
   k.moves({ kind: "turn", axis: "x", angle: -96 }, [0, rim + 0.002, z + 0.06], () => k.add("seat", plate(ellipse(a * 0.99, b * 0.97, 72, 2.3), [ellipse(a * 0.66, b * 0.68, 72, 2.2)], 0.014, 0.003), [0, 0,
     zc - z - 0.05]));
-  k.moves(run({ kind: "show" }), [0, rim - 0.16, zc - 0.018], () => k.tube("water", Array.from({ length: 40 }, (_, i) => [Math.cos(i * 0.5) * a * (0.6 - i * 0.008), -i * 0.0012 + 0.08,
-    Math.sin(i * 0.5) * b * (0.6 - i * 0.008)]), 0.007, { sides: 8 }));
+  k.moves(run({ kind: "show" }), [0, rim - 0.16, zc - 0.018], () => k.tube("water", Array.from({ length: 40 }, (_, i) => [Math.cos(i * 0.5) * a * (0.65 - i * 0.008), -i * 0.0012 + 0.08,
+    Math.sin(i * 0.5) * b * (0.65 - i * 0.008)]), 0.007, { sides: 8 }));
   if (p.wall) {
     k.box("plate", [0, 1.0, -d / 2 + 0.004], [0.245, 0.165, 0.012], 0.004);
     for (const [x, r] of [[-0.05, 0.035], [0.055, 0.026]])
@@ -249,7 +249,7 @@ export function bathtub(k, o, p) {
         ),
       0.02,
     );
-  k.cyl("metal", [-a * 0.62, low + (free ? 0.062 : 0.112), 0], 0.026, 0.004);
+  k.cyl("metal", [free ? 0 : -a * 0.62, low + (free ? 0.058 : 0.112), 0], 0.03, 0.005);
   // Перелив лежит на стенке чаши: она наклонная, поэтому место считается по её профилю.
   const [y0, x0, y1, x1] = free ? [h * 0.5, a * 0.8, h - 0.008, a - wall - 0.01] : [0.2, a * 0.78, h - 0.03, a - wall - 0.02];
   k.at([-x0 - ((x1 - x0) * (h * 0.76 - y0)) / (y1 - y0) - 0.002, h * 0.76, 0], () => k.cyl("metal", [0, 0, 0], 0.03, 0.008), { rz: -90 + (Math.atan2(x1 - x0, y1 - y0) * 180) / Math.PI });
@@ -262,7 +262,11 @@ export function bathtub(k, o, p) {
   if (p.tap === "wall") {
     k.at([a * 0.55, h - 0.002, -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: h * 0.6 }));
   }
-  if (p.water) water(k, [0, h * 0.66, 0], a * 0.82, b * 0.78, power);
+  if (p.water) {
+    // Кромка воды заходит в стенку чаши на высоте налива.
+    const t = 0.16 / (0.5 - 0.008 / h);
+    water(k, [0, h * 0.66, 0], a * 0.8 + (a * 0.2 - wall - 0.01) * t + 0.008, b * 0.74 + (b * 0.26 - wall - 0.01) * t + 0.008, power);
+  }
 }
 
 /** Угловая ванна: четверть круга с чашей. */

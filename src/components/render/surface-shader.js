@@ -103,9 +103,9 @@ void surface(vec2 p, vec2 z, vec3 q){
 void surface(vec2 p, vec2 z, vec3 q){
   float w = (fbm(p, vec2(2., 5.), 3) - .5) * .05; vec2 u = vec2(p.x, p.y + w);
   float band = fbm(u, vec2(1.2, 26.), 4); float band2 = fbm(u, vec2(2.5, 90.), 2);
-  C = mix(A, B, clamp((band - .42) * 1.7 + (band2 - .5) * .35, 0., 1.)); C *= .95 + .1 * fbm(p, vec2(14.), 3);
-  float hole = smoothstep(.69, .78, fbm(u, vec2(34., 150.), 2)) * smoothstep(.45, .62, band);
-  C = mix(C, B * .5, hole * .75); H = -.0014 * hole; R = .3 * hole + .08 * (band2 - .5);
+  C = mix(A, B, .46 * smoothstep(.3, .78, band + (band2 - .5) * .22)); C *= .95 + .1 * fbm(p, vec2(14.), 3);
+  float hole = smoothstep(.7, .8, fbm(u, vec2(70., 190.), 2)) * smoothstep(.45, .62, band);
+  C = mix(C, B * .68, hole * .55); H = -.0011 * hole; R = .3 * hole + .08 * (band2 - .5);
 }`,
   slate: `
 void surface(vec2 p, vec2 z, vec3 q){
@@ -230,8 +230,8 @@ void surface(vec2 p, vec2 z, vec3 q){
 void surface(vec2 p, vec2 z, vec3 q){ vec4 c = cells(p, vec2(170.), 1.), d = cells(p + .2, vec2(70.), 1.); C = mix(A, B, .5 * step(.75, c.z) + .35 * step(.8, d.z));
   C *= .84 + .3 * c.w; float e = 1. - edge(c.y - c.x, .12); C *= 1. - .22 * e; H = -.0003 * e + .0003 * c.w; R = 0.; }`,
   metal: `
-void surface(vec2 p, vec2 z, vec3 q){ float a = vn(p, vec2(2.5, 1100.)), b = vn(p + .3, vec2(9., 700.)); float n = fbm(p, vec2(6.), 3); float m = (a * .6 + b * .4 - .5);
-  C = A * (.985 + .05 * m); H = .000004 * m; R = clamp(roughBase * 2., 0., .5) * m + .05 * (n - .5); }`,
+void surface(vec2 p, vec2 z, vec3 q){ float a = vn(p, vec2(2.5, 210.)), b = vn(p + .3, vec2(9., 130.)); float n = fbm(p, vec2(6.), 3); float m = (a * .6 + b * .4 - .5);
+  C = A * (.996 + .014 * m); H = .000003 * m; R = clamp(roughBase * .4, 0., .1) * m + .02 * (n - .5); }`,
 };
 
 /** Раскладки: по точке пола находят плитку, её середину, случайное число и расстояние до шва. */

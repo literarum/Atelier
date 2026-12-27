@@ -1,4 +1,5 @@
 /** Роботы-пылесосы со станциями и устройства умного дома. */
+import { plate } from "../plate.js";
 import { bin, run } from "./carcass.js";
 
 const TAU = Math.PI * 2;
@@ -17,7 +18,9 @@ function body(k, r, h, { form = "round", tower = true, mop, eye }) {
   k.slab("dark", [0, 0.022, 0], outline(form, r + 0.0015), 0.024, { r: 0.004 });
   // Крышка: под ней пылесборник, бак для воды и щётка.
   k.moves({ kind: "turn", axis: "x", angle: -75 }, [0, top - 0.012, -r * 0.9], () => {
-    k.slab("main", [0, 0, r * 0.9], outline(form, r, 0.006), 0.012, { r: 0.005, steps: 4 });
+    // В крышке вырез под башню лидара: башня стоит на корпусе и остаётся на месте.
+    const hole = tower ? [Array.from({ length: 48 }, (_, i) => [Math.cos((i / 48) * TAU) * r * 0.29, -r * 0.22 + Math.sin((i / 48) * TAU) * r * 0.29])] : [];
+    k.add("main", plate(outline(form, r, 0.006), hole, 0.012, 0.004), [0, 0, r * 0.9]);
     for (const x of [-0.022, 0.022]) k.cyl("screen", [x, 0.0115, r * 1.25], 0.008, 0.0012, { sides: 24 });
   });
   k.inside(() => {
@@ -26,7 +29,7 @@ function body(k, r, h, { form = "round", tower = true, mop, eye }) {
     k.box("pipeblue", [0, top - 0.013, -r * 0.25], [r * 0.9, 0.005, r * 0.4], 0.003);
   });
   if (tower) {
-    k.cyl("dark", [0, top - 0.001, -r * 0.22], r * 0.27, 0.019, { bevel: 0.003, sides: 56 });
+    k.cyl("dark", [0, top - 0.016, -r * 0.22], r * 0.27, 0.034, { bevel: 0.003, sides: 56 });
     k.moves(run({ kind: "spin", axis: "y", speed: 12 }), [0, top + 0.004, -r * 0.22], () => k.box("glowred", [0, 0, r * 0.26], [0.012, 0.004, 0.004], 0.001));
   }
   if (eye) k.box("blackglass", [0, 0.045, r * (form === "d" ? 0.94 : 1) - 0.002], [0.07, 0.018, 0.006], 0.003);
@@ -48,6 +51,7 @@ const STATIONS = {
   empty(k, w, z, h) {
     k.box("main", [0, 0, z], [w * 0.68, h, 0.17], 0.03, { steps: 6 });
     k.moves({ kind: "turn", axis: "x", angle: -80 }, [0, h - 0.002, z - 0.08], () => k.box("main", [0, 0, 0.08], [w * 0.66, 0.014, 0.16], 0.006));
+    k.cyl("main", [-w * 0.2, h - 0.014, z - 0.076], 0.012, w * 0.4, { turn: [0, 0, -90] });
     k.inside(() => k.box("paper", [0, h * 0.3, z], [w * 0.4, h * 0.7 - 0.004, 0.1], 0.02, { steps: 4 }));
     contacts(k, 0.03, z + 0.086);
   },
@@ -102,7 +106,7 @@ const DEVICES = {
   panel(k, { w, h, d }) {
     k.box("main", [0, 0, -d * 0.2], [w, h, d * 0.6], 0.006);
     k.box("blackglass", [0, 0.006, d * 0.12], [w - 0.012, h - 0.012, 0.004], 0.003);
-    for (let i = 0; i < 6; i++) k.box("screen", [((i % 3) - 1) * w * 0.28, h * (i < 3 ? 0.18 : 0.52), d * 0.12 + 0.0024], [w * 0.22, h * 0.26, 0.0005], 0.0002);
+    for (let i = 0; i < 6; i++) k.box(["uisky", "uiamber", "uiteal", "glowblue", "ui", "uisky"][i], [((i % 3) - 1) * w * 0.28, h * (i < 3 ? 0.18 : 0.52), d * 0.12 + 0.0024], [w * 0.22, h * 0.26, 0.0005], 0.0002);
   },
   thermostat(k, { w, d }) {
     k.cyl("main", [0, w / 2, -d / 2], w / 2, d * 0.69, { turn: [90, 0, 0], sides: 72, bevel: 0.004 });

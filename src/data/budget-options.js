@@ -84,11 +84,11 @@ export const WORK_BY_SUB = Object.freeze({
 /** Предметы, цена которых зависит от размера: ориентир умножается на ширину, площадь на полу или площадь полотна. */
 export const SCALED = Object.freeze({ "Хранение/Шкафы-купе": "w", "Текстиль/Ковры": "wd", "Текстиль/Шторы": "wh" });
 /** Модели, для которых ориентир в прайсах задан видом техники, а не разделом каталога. */
-export const PRICED_MODELS = Object.freeze(["fridge", "washer", "dishwasher", "hob", "oven", "hood", "stove", "microwave", "tv", "boiler", "bathtub", "shower", "toilet", "faucet", "towelrail"]);
-/** Предметы со своим ориентиром по коду каталога. */
+export const PRICED_MODELS = Object.freeze(["fridge", "washer", "dishwasher", "hob", "oven", "hood", "stove", "microwave", "tv", "boiler", "bathtub", "shower", "toilet", "faucet", "towelrail", "showerset"]);
 /** Модели, к которым ориентир раздела не относится: светильники особой формы, конструкции, мелочи. */
 export const UNPRICED_MODELS = new Set(["structure", "smallware", "terrace", "gizmo"]);
-export const PRICED_TYPES = Object.freeze(["aircon", "robot", "toilet", "blind_white", "shoe_tall", "shoerack", "shoerack_tall"]);
+/** Предметы со своим ориентиром по коду каталога. */
+export const PRICED_TYPES = Object.freeze(["aircon", "robot", "toilet", "blind_white", "blind_roman", "soundbar", "shoe_tall", "shoerack", "shoerack_tall"]);
 /** Стоят в том же разделе каталога, но устроены иначе, поэтому общий ориентир к ним не относится. */
 export const NO_GUIDE = new Set([
   "openwardrobe", "openwardrobe_dark", "vanity", "vanity_white", "changing", "arm_bag", "bench", "bartable", "bistro", "office_shell",

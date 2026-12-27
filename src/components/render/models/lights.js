@@ -37,7 +37,7 @@ export function pendant(k, o, p) {
       const profile = {
         cone: [[r, 0], [r * 0.16, tall]],
         dome: Array.from({ length: 13 }, (_, i) => {
-          const a = (i / 12) * 1.43;
+          const a = (i / 12) * 1.5;
           return [Math.cos(a) * r, Math.sin(a) * tall];
         }),
         bell: [[r, 0], [r * 0.9, tall * 0.14], [r * 0.66, tall * 0.42], [r * 0.42, tall * 0.66], [r * 0.18, tall * 0.9], [r * 0.12, tall]],
@@ -54,7 +54,7 @@ export function pendant(k, o, p) {
     case "drum": {
       const tall = Math.min(h * 0.6, r * 0.9);
       shade(k, "shade", 0, r, r * 0.94, tall);
-      k.cyl("glow", [0, 0.012, 0], r * 0.93, 0.003, { sides: 64, bevel: 0.0005 });
+      k.cyl("glow", [0, 0.012, 0], r - 0.0045, 0.003, { sides: 64, bevel: 0.0005 });
       cord(0, 0, tall - 0.008);
       for (let i = 0; i < 3; i++)
         k.at(
@@ -157,6 +157,7 @@ export function pendant(k, o, p) {
             k.lathe("metal", [r * 0.86, 0.055, 0], [[0, 0], [0.012, 0.002], [0.036, 0.014], [0.037, 0.018], [0.013, 0.012], [0.013, 0.02]], { sides: 32 });
             k.cyl("paper", [r * 0.86, 0.07, 0], 0.011, 0.075);
             k.lathe("glow", [r * 0.86, 0.145, 0], [[0, 0], [0.008, 0.002], [0.015, 0.018], [0.012, 0.036], [0.003, 0.058], [0, 0.06]], { sides: 24 });
+            if (p.crystal) for (let j = 0; j < 4; j++) k.tube("metal", [[r * (0.3 + j * 0.15), -0.022, 0], [r * (0.3 + j * 0.15), -0.055 - 0.02 * (j % 2), 0]], 0.0008, { sides: 5 });
             if (p.crystal) for (let j = 0; j < 4; j++) k.ball("crystal", [r * (0.3 + j * 0.15), -0.06 - 0.02 * (j % 2), 0], [0.009, 0.016, 0.009], { sides: 8, rows: 4 });
           },
           { ry: (i * 360) / n },

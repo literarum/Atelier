@@ -9,6 +9,7 @@ export function ovenFace(k, w, h, d = 0.42) {
   k.box("black", [0, h / 2 - panel, 0], [w, panel, 0.02], 0.002);
   k.box(DISPLAY, [0, h / 2 - panel * 0.72, 0.0095], [w * 0.2, panel * 0.44, 0.002], 0.0004);
   for (const s of [-1, 1]) knob(k, "metal", [s * w * 0.3, h / 2 - panel / 2, 0.01], Math.min(0.02, panel * 0.26), { angle: 120 });
+  k.box("dark", [0, h / 2 - panel - 0.004, -0.03], [w - 0.02, 0.012, 0.05], 0.001);
   const dh = h - panel - 0.004;
   const [cw, ch] = [w * 0.82, dh * 0.8];
   const y = -h / 2 + dh * 0.1;
@@ -55,6 +56,7 @@ export function microwaveFace(k, w, h, d = 0.3) {
   k.moves(run({ kind: "show" }), [x + cw * 0.36, ch * 0.2, -d + 0.0045], () => k.box("glow", [0, 0, 0], [0.05, 0.03, 0.004], 0.001));
   k.box(DISPLAY, [w * 0.37, h * 0.2, 0.0095], [w * 0.16, h * 0.14, 0.002], 0.0004);
   for (let i = 0; i < 2; i++) knob(k, "metal", [w * 0.37, h * 0.04 - i * h * 0.2, 0.01], Math.min(0.018, h * 0.07), { deep: 0.012 });
+  for (const s of [-1, 1]) k.box("steel", [-w / 2 + 0.011, s * h * 0.36 - 0.012, 0], [0.02, 0.024, 0.016], 0.001);
   k.moves({ kind: "turn", axis: "y", angle: -105 }, [-w / 2, 0, 0.006], () => {
     const own = cw + 0.012;
     const bar = 0.035;
@@ -100,7 +102,7 @@ export function stove(k, o, p) {
   k.box("main", [0, 0.195, -0.012], [w - 0.02, 0.008, deep], 0.001);
   burners(k, w, d, top, p.gas ? "gas" : "induction");
   k.at([0, (top + 0.2) / 2 + 0.01, d / 2 - 0.012], () => ovenFace(k, w - 0.004, top - 0.24, deep - 0.05));
-  k.box("main", [0, top - 0.03, d / 2 - 0.012], [w - 0.004, 0.028, 0.02], 0.002);
+  k.box(p.gas ? "main" : "black", [0, top - 0.03, d / 2 - 0.012], [w - 0.002, 0.031, 0.0235], 0.002);
   if (p.gas) for (let i = 0; i < 5; i++) knob(k, "metal", [-w * 0.34 + w * 0.17 * i, top - 0.016, d / 2 - 0.002], 0.012);
   k.moves({ kind: "slide", shift: [0, 0, d * 0.55] }, [0, 0.085, d / 2 - 0.01], () => {
     k.box("main", [0, 0, 0], [w - 0.004, 0.105, 0.018], 0.002);
@@ -108,6 +110,7 @@ export function stove(k, o, p) {
     for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.03), 0.008, -d * 0.36], [0.002, 0.06, d * 0.68], 0);
     k.lathe("iron", [-w * 0.16, 0.011, -d * 0.32], [[0, 0], [0.1, 0], [0.12, 0.035], [0.115, 0.035], [0.096, 0.004], [0, 0.004]], { sides: 40 });
   });
+  if (p.gas) for (const s of [-1, 1]) k.box("metal", [s * w * 0.36, top + 0.004, -d / 2 + 0.011], [0.05, 0.039, 0.018], 0.002);
   if (p.gas) k.moves({ kind: "turn", axis: "x", angle: -92 }, [0, top + 0.04, -d / 2 + 0.01], () => k.box("glass", [0, 0, d / 2 - 0.015], [w, 0.005, d - 0.03], 0.001));
 }
 export function hob(k, o, p) {
@@ -130,15 +133,17 @@ export function microwave(k, o) {
 }
 
 /** Съёмные жироуловители: откидываются вниз. */
-const filters = (k, w, d, z = 0) => {
+const filters = (k, w, d, z = 0, out = 0) => {
   const n = Math.max(1, Math.round(w / 0.32));
   for (let i = 0; i < n; i++) {
     const own = (w * 0.86) / n;
-    k.moves({ kind: "turn", axis: "x", angle: 70 }, [-w * 0.43 + own * (i + 0.5), 0.001, z - d * 0.38], () => {
+    k.moves({ kind: "steps", steps: [{ shift: [0, 0, out], axis: "x", angle: 70 }], group: "filters" }, [-w * 0.43 + own * (i + 0.5), 0.001, z - d * 0.38], () => {
       k.box("metal", [0, -0.004, d * 0.38], [own - 0.006, 0.006, d * 0.76], 0.001);
       for (let j = 0; j < 9; j++) k.box("dark", [0, -0.0046, d * 0.06 + (d * 0.64 * j) / 8], [own - 0.05, 0.001, 0.008], 0);
       k.box("dark", [0, -0.0062, d * 0.7], [0.05, 0.003, 0.012], 0.001);
     });
+    k.moves({ kind: "slide", shift: [0, 0, out], group: "filters" }, [0, 0, 0], () => { for (const s of [-1, 1]) k.box("steel", [-w * 0.43 + own * (i + 0.5) + s * own * 0.36, -0.003, z - d * 0.38], [0.02, 0.012,
+      0.012], 0.001); });
   }
 };
 export function hood(k, o, p) {
@@ -156,12 +161,13 @@ export function hood(k, o, p) {
         k.box("dark", [0, tall * 0.1, 0.0196], [w * 0.8, 0.012, 0.002], 0.0005);
       });
     }, { rx: 30 });
+    k.box("main", [0, tall * 0.5, z + 0.025 + tall * 0.145], [w * 0.3, tall * 0.06, 0.05 + tall * 0.29], 0.002);
     k.box("main", [0, tall * 0.52, z + d * 0.24], [w * 0.9, tall * 0.34, d * 0.34], 0.004);
     k.box("main", [0, tall * 0.8, z + 0.12], [0.25, h - tall * 0.8, 0.22], 0.003);
   } else if (p.kind === "built") {
     hollow(k, "main", [0, h / 2, 0], [w, h / 2, d], 0.004, { lining: "main" });
-    k.moves({ kind: "slide", shift: [0, 0, 0.12] }, [0, 0.004, 0], () => k.box("main", [0, 0, 0], [w, h * 0.5 - 0.005, d], 0.003));
-    filters(k, w, d);
+    k.moves({ kind: "slide", shift: [0, 0, 0.12], group: "filters" }, [0, 0.004, 0], () => k.box("main", [0, 0, 0], [w, h * 0.5 - 0.005, d], 0.003));
+    filters(k, w, d, 0, 0.12);
   } else if (p.kind === "island") {
     k.cyl("main", [0, 0, 0], w * 0.5, 0.09, { bevel: 0.006, sides: 64 });
     k.moves({ kind: "turn", axis: "x", angle: 60 }, [0, -0.002, -w * 0.38], () => k.cyl("dark", [0, 0, w * 0.38], w * 0.38, 0.004, { sides: 48 }));

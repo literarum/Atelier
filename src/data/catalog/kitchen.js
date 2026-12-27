@@ -110,7 +110,7 @@ export const KITCHEN = Object.freeze([
     ["chair_tub", "Полукресло", 0.58, 0.58, 0.78, "boucle.ecru", { kind: "tub", base: "wood" }],
     ["chair_tub_steel", "Полукресло на металле", 0.6, 0.58, 0.8, "leather.camel", { kind: "tub", base: "steel" }, { mats: { legs: "coated.black" } }],
     ["chair_sled", "Стул на полозьях", 0.5, 0.55, 0.82, "leather.black", { kind: "soft", base: "sled" }, { mats: { legs: "metal.chrome" } }],
-    ["chair_metal", "Стул металлический", 0.44, 0.48, 0.85, "coated.graphite", { kind: "metal" }],
+    ["chair_metal", "Стул металлический", 0.44, 0.48, 0.85, "coated.graphite", { kind: "metal" }, { mats: { legs: "coated.graphite" } }],
     ["chair_folding", "Стул складной", 0.45, 0.48, 0.8, "solid.beech", { kind: "folding" }],
     ["chair_arms", "Стул с подлокотниками", 0.58, 0.55, 0.84, "linen.beige", { kind: "soft", base: "wood", arms: true }],
     ["bench", "Скамья", 1.2, 0.35, 0.45, "solid.oak", { legs: "slabs" }, { gen: "table", shape: "table", icon: "table" }],

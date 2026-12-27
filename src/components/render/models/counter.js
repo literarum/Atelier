@@ -1,5 +1,5 @@
 /** Мелкая кухонная техника: у каждой открывается крышка, выдвигается чаша или бак. */
-import { bin, grate, knob, run, runners, stream } from "./carcass.js";
+import { bin, grate, hollow, knob, run, runners, stream } from "./carcass.js";
 
 const DISPLAY = "screen";
 const TAU = Math.PI * 2;
@@ -30,13 +30,14 @@ export function coffeemaker(k, o) {
   k.moves({ kind: "slide", shift: [0, 0, d * 0.3] }, [0, 0, d * 0.24], () => {
     bin(k, "dark", [0, 0, 0], [w, 0.04, d * 0.48]);
     for (let i = -5; i <= 5; i++) k.box("metal", [i * w * 0.075, 0.04, 0], [0.004, 0.003, d * 0.476], 0.0008);
+    k.lathe("ceramic", [0, 0.0425, 0], [[0, 0], [0.022, 0], [0.034, 0.03], [0.036, 0.058], [0.033, 0.058], [0.02, 0.008], [0, 0.006]], { sides: 32 });
+    k.tube("ceramic", [[0.034, 0.09, 0], [0.052, 0.088, 0], [0.052, 0.064, 0], [0.03, 0.06, 0]], 0.0036, { sides: 10 });
   });
   k.cyl("metal", [0, h * 0.52, d * 0.24], 0.032, h * 0.11);
   for (const s of [-1, 1]) k.cyl("metal", [s * 0.012, h * 0.47, d * 0.24], 0.006, h * 0.06, { sides: 16 });
   for (const s of [-1, 1]) k.moves(run({ kind: "grow" }), [s * 0.012, h * 0.47, d * 0.24], () => k.cyl("bark", [0, 0.08 - h * 0.47, 0], 0.0022, h * 0.47 - 0.08, { sides: 8 }));
   k.box(DISPLAY, [0, h * 0.76, d * 0.45], [w * 0.5, h * 0.12, 0.003], 0.001);
   knob(k, "metal", [w * 0.38, h * 0.82, d * 0.45], 0.014);
-  k.lathe("ceramic", [0, 0.045, d * 0.24], [[0, 0], [0.022, 0], [0.034, 0.03], [0.036, 0.058], [0.033, 0.058], [0.02, 0.008], [0, 0.006]], { sides: 32 });
 }
 export function toaster(k, o) {
   const { w, h, d } = o;
@@ -72,7 +73,7 @@ export function multicooker(k, o) {
   k.lathe("lid", [0, h * 0.14, 0], [[r * 0.8, h * 0.16], [r * 0.5, h * 0.18], [0, h * 0.17]], { sides: 40 });
   k.moves({ kind: "turn", axis: "x", angle: -88 }, [0, h * 0.7, -r * 0.92], () => {
     k.lathe("dark", [0, 0, r * 0.92], [[r * 0.95, 0], [r * 0.93, 0.02], [r * 0.5, h * 0.24], [0, h * 0.27]], { sides: 56 });
-    k.lathe("steel", [0, -0.002, r * 0.92], [[0, 0], [r * 0.8, 0], [r * 0.82, 0.006], [0, 0.008]], { sides: 48 });
+    k.lathe("steel", [0, 0.012, r * 0.92], [[0, 0], [r * 0.936, 0], [r * 0.93, 0.004], [0, 0.006]], { sides: 48 });
     k.box("metal", [0, h * 0.23, r * 0.92], [0.09, 0.016, 0.024], 0.007);
   });
   k.box(DISPLAY, [0, h * 0.26, r * 0.95], [r * 0.7, h * 0.26, 0.014], 0.004);
@@ -137,7 +138,13 @@ const KINDS = {
     knob(k, "metal", [0, h * 0.74, w * 0.55], 0.012);
   },
   cooler(k, { w, h, d }) {
-    k.box("main", [0, 0, 0], [w, h * 0.68, d], 0.02, { steps: 4 });
+    // Внизу шкафчик со стаканами и запасной водой.
+    const low = h * 0.34 + 0.075;
+    k.box("main", [0, low, 0], [w, h * 0.68 - low, d], 0.012, { steps: 4 });
+    hollow(k, "main", [0, 0, 0], [w, low + 0.004, d], 0.02, { lining: "lid", floor: 0.055 });
+    k.inside(() => {
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++) k.cyl(i ? "clearware" : "water", [s * w * 0.2, 0.055 + i * low * 0.34, 0], 0.036, low * 0.34, { bevel: 0.006, sides: 28 });
+    });
     k.lathe("water", [0, h * 0.68, 0], [[0.03, 0], [0.04, 0.02], [w * 0.42, 0.06], [w * 0.42, h * 0.28], [w * 0.34, h * 0.31], [0, h * 0.31]], { sides: 56 });
     k.box("dark", [0, h * 0.44, d / 2 - 0.03], [w * 0.7, h * 0.16, 0.064], 0.006);
     for (const [s, slot] of [[-1, "pipered"], [1, "pipeblue"]]) {
@@ -159,8 +166,12 @@ const KINDS = {
   },
   steamer(k, { w, h, d }) {
     k.box("main", [0, 0, 0], [w, h * 0.28, d], 0.03, { steps: 5 });
-    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.29 + 0.21 * i), 0], () => bin(k, "clearware", [0, 0, 0], [w * 0.92, h * 0.21, d * 0.92]));
-    k.moves({ kind: "slide", shift: [0, 0.34, 0] }, [0, h * 0.92, 0], () => k.box("clearware", [0, 0, 0], [w * 0.94, h * 0.08, d * 0.94], 0.02, { steps: 4 }));
+    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.28 + 0.21 * i), 0], () => {
+      bin(k, "clearware", [0, 0, 0], [w * 0.92, h * 0.21, d * 0.92]);
+      // Снизу картофель, выше брокколи, сверху рыба.
+      for (let j = 0; j < 10; j++) k.ball(["wax", "leaf", "bloom2"][i], [((j % 5) - 2) * w * 0.16, 0.022, (j < 5 ? -0.18 : 0.18) * d], i === 2 ? [0.028, 0.02, 0.036] : 0.022, { sides: 14, rows: 9 });
+    });
+    k.moves({ kind: "slide", shift: [0, 0.34, 0] }, [0, h * 0.91, 0], () => k.box("clearware", [0, 0, 0], [w * 0.94, h * 0.08, d * 0.94], 0.02, { steps: 4 }));
     knob(k, "metal", [0, h * 0.13, d / 2], 0.02);
   },
   grinder(k, { w, h }) {

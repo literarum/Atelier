@@ -1,4 +1,5 @@
 /** Стулья, табуреты, рабочие кресла. */
+import { crossed, foldingChair } from "./folding.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { barrel, tufts } from "./seating.js";
 
@@ -121,14 +122,7 @@ export function chair(k, o, p) {
     k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * 0.12, seat + (h - seat) * u, -d / 2 + 0.05 - 0.06 * u - 0.012 * Math.cos((v - 0.5) * Math.PI)], 12, 8, [0.4, 0.12]);
     return;
   }
-  if (kind === "folding") {
-    for (const s of [-1, 1]) {
-      k.tube("legs", [[s * (w / 2 - 0.02), 0.008, d / 2 - 0.03], [s * (w / 2 - 0.02), h, -d / 2 + 0.02]], 0.0105);
-      k.tube("legs", [[s * (w / 2 - 0.045), 0.008, -d / 2 + 0.03], [s * (w / 2 - 0.045), seat - 0.01, d / 2 - 0.08]], 0.0105);
-    }
-    k.cushion("main", [0, seat - 0.02, 0.02], [w - 0.08, 0.04, d - 0.12], { r: 0.018, puff: [0.002, 0.008, 0.002] });
-    k.at([0, h - 0.22, -d / 2 + 0.105], () => k.cushion("main", [0, 0, 0], [w - 0.05, 0.2, 0.03], { r: 0.014, puff: [0, 0, 0.008] }), { rx: -24 });
-  }
+  if (kind === "folding") foldingChair(k, o, seat);
 }
 
 /** Основания стульев и кресел. */
@@ -152,6 +146,7 @@ export function base(k, kind, w, d, h) {
         [0, 0, 0],
         () => {
           k.curve("legs", [[0.02, y + 0.05, 0], [0.12, y + 0.036, 0], [0.31, y + 0.008, 0]], (t) => 0.019 - 0.009 * t, { flat: 0.8 });
+          if (wheels) k.cyl("metal", [0.31, 0.026, 0], 0.0082, 0.042, { sides: 14 });
           if (wheels) for (const s of [-1, 1]) k.cyl("dark", [0.31, 0.028, s * 0.017 - 0.009], 0.028, 0.018, { turn: [90, 0, 0], sides: 28, bevel: 0.005 });
         },
         { ry: i * 72 + 18 },
@@ -166,6 +161,7 @@ export function stool(k, o, p) {
   const { w, d, h } = o;
   const bar = h > 0.6;
   const seat = p.back ? h - 0.24 : h;
+  if (p.kind === "folding") return crossed(k, o);
   if (p.kind === "wood") {
     k.slab("main", [0, seat - 0.034, 0], ellipse(w / 2, d / 2, 64), 0.034, { r: 0.012, steps: 4 });
     k.legs(w * 0.78, d * 0.78, (x, z) => k.at([0, 0, 0], () => k.lathe("legs", [0, 0, 0], taper(seat - 0.02, 0.019, 0.013), { sides: 24 }), { rx: -z * 7, rz: x * 7 }), 0.02);

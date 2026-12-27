@@ -67,6 +67,8 @@ const USUAL = new Map([
   ...same(["mirror"], { frame: "metal.steel" }),
   ...same(["picture"], { frame: "solid.oak" }),
   ...same(["plant"], { main: "porcelainmatt.white" }),
+  // Цветные детали мелких вещей и техники — пластик, а не ткань.
+  ...same(["smallware", "gadget", "cleaner"], { accent: "plastic.terracotta", accent2: "plastic.sage" }),
 ]);
 
 /** Генератор модели и его настройки: из каталога, поверх них — выбранные пользователем. */
@@ -96,12 +98,16 @@ export const matValid = (m) => (typeof m === "string" ? SURFACE_MAP.has(m) : Boo
 export const matsValid = (mats) => mats === undefined || Boolean(mats && typeof mats === "object" && !Array.isArray(mats) &&
   Object.entries(mats).length <= 16 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}\d?$/i.test(slot) && matValid(value)));
 
+/** У открытой мебели корпус виден целиком: он одного материала с фасадами, пока не назначен свой. */
+const OPEN_FRONT = new Set(["bookcase", "bookdoors", "vitrine", "wallopen", "openwardrobe", "wine", "bench"]);
+
 /** @returns {{model: [string, object], mats: object, size: {w, d, h, build, modules, upper}}} */
 export function furnish(o) {
   const item = CATALOG_MAP.get(o.type);
   const model = modelOf(o);
   const cabinet = model[0] === "cabinet" || model[0] === "kitchenrun";
   const mats = { ...(cabinet ? CABINET_MATS : USUAL.get(model[0])), ...item.mats };
+  if (OPEN_FRONT.has(model[1].auto) && !item.mats?.main) mats.main = mats.front;
   for (const [slot, value] of Object.entries(o.mats ?? {})) mats[slot] = value;
   const main = item.tint ?? (cabinet ? "front" : "main");
   // Цвет предмета красит основную часть, если для неё не выбран собственный материал.

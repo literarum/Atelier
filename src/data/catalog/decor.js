@@ -102,7 +102,7 @@ export const DECOR = Object.freeze([
     ["swing", "Кресло подвесное", 1, 1, 1.95, "rattan.natural", { kind: "swing" }, { shape: "armchair", mats: { accent: "linen.ecru", metal: "coated.black" } }],
     ["grill", "Гриль электрический", 0.6, 0.45, 0.95, "coated.black", { kind: "grill" }],
     ["planter", "Ящик с цветами", 0.8, 0.22, 0.45, "solid.larch", { kind: "box" }, { free: false }],
-    ["folding_set", "Столик складной", 0.6, 0.6, 0.72, "solid.teak", { shape: "round", legs: "cross" }, { gen: "table", shape: "roundtable", icon: "table", mats: { legs: "coated.black" } }],
+    ["folding_set", "Столик складной", 0.6, 0.6, 0.72, "solid.teak", { shape: "round", legs: "folding" }, { gen: "table", shape: "roundtable", icon: "table", mats: { legs: "solid.teak" } }],
     ["bench_outdoor", "Скамья садовая", 1.2, 0.5, 0.45, "solid.teak", { legs: "slabs", shelf: true }, { gen: "table", shape: "table", icon: "table", free: false, mats: { legs: "solid.teak" } }],
   ] },
 ]);

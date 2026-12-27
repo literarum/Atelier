@@ -12,7 +12,7 @@ export const TERRACE = Object.freeze([
     ["balcony_sofa", "Диванчик для балкона", 1.3, 0.65, 0.72, "linen.lightgrey", { arm: "slim", legs: "wood", n: 2, pillows: 2 }, { gen: "sofa", shape: "sofa", icon: "sofa", mats: { legs: "solid.teak" } }],
     ["balcony_chair", "Кресло плетёное", 0.65, 0.65, 0.8, "rattan.natural", { kind: "shell" }, { gen: "armchair", shape: "armchair", icon: "armchair", free: true }],
     ["balcony_desk", "Рабочее место на лоджии", 1, 0.5, 0.75, "solid.oak", { legs: "loft" }, { gen: "table", shape: "desk", icon: "desk" }],
-    ["balcony_stool", "Табурет складной", 0.38, 0.34, 0.45, "solid.teak", { kind: "wood", base: "wood" }, { gen: "stool", shape: "stool", icon: "chair", free: true }],
+    ["balcony_stool", "Табурет складной", 0.38, 0.34, 0.45, "solid.teak", { kind: "folding" }, { gen: "stool", mats: { legs: "solid.teak" }, shape: "stool", icon: "chair", free: true }],
   ] },
   { ...base, sub: "Сушка и хранение", items: [
     ["lift_dryer", "Сушилка «лиана»", 1.6, 0.5, 0.3, "metal.steel", { what: "liftdryer" }, { z: 2.18, free: true, mats: { metal: "coated.white" } }],

@@ -15,7 +15,7 @@ export function household(k, o, p) {
   switch (p.kind) {
     case "ironing":
       // Доска складывается: ножницы опор сходятся, столешница опускается на них.
-      folding(k, h - 0.04, () => {
+      folding(k, h - 0.033, () => {
         const outline = Array.from({ length: 72 }, (_, i) => {
           const a = (i / 72) * TAU;
           const x = Math.cos(a) * w * 0.5;
@@ -52,7 +52,7 @@ export function household(k, o, p) {
       k.lathe("main", [0, 0.01, 0], [[0, 0], [w * 0.46, 0], [w * 0.48, 0.006], [w * 0.49, h * 0.86], [w * 0.5, h * 0.87]], { sides: 64, sz: d / w });
       k.moves({ kind: "turn", axis: "x", angle: -82, group: "lid" }, [0, h * 0.885, -d * 0.48], () => k.lathe("main", [0, 0, d * 0.48], [[w * 0.5, 0], [w * 0.5, h * 0.03], [w * 0.36, h * 0.1], [0, h * 0.115]], {
         sides: 64, sz: d / w }));
-      k.inside(() => k.lathe("dark", [0, h * 0.5, 0], [[0, 0], [w * 0.4, 0.004], [w * 0.44, h * 0.36], [w * 0.47, h * 0.385]], { sides: 56, sz: d / w }));
+      k.inside(() => k.lathe("dark", [0, 0.024, 0], [[0, 0], [w * 0.4, 0.004], [w * 0.44, h * 0.6], [w * 0.47, h * 0.86], [w * 0.492, h * 0.862]], { sides: 56, sz: d / w }));
       k.lathe("dark", [0, 0, 0], [[0, 0], [w * 0.49, 0], [w * 0.49, 0.02], [0, 0.02]], { sides: 64, sz: d / w });
       k.moves({ kind: "turn", axis: "x", angle: 12, group: "lid" }, [0, 0.018, d * 0.5], () => k.box("metal", [0, -0.006, 0.018], [0.09, 0.011, 0.05], 0.004));
       break;
@@ -144,19 +144,24 @@ export function household(k, o, p) {
         k.pipe("metal", [[s * 0.02, 0.42, -0.1], [s * 0.1, 0.1, -0.04], [s * 0.12, 0.012, 0.14]], 0.008, 0.05);
       break;
     case "fireplace":
-      k.box("main", [0, 0, 0], [w, h, d], 0.004);
+      // Портал с нишей: внутри огнеупорная стенка, решётка, поленья и языки пламени в три ряда.
       k.box("main", [0, h - 0.04, 0.03], [w + 0.1, 0.05, d + 0.08], 0.006);
-      k.box("dark", [0, 0.12, d / 2 - 0.001], [w * 0.62, h * 0.56, 0.004], 0.001);
+      for (const s of [-1, 1]) k.box("main", [s * w * 0.405, 0, 0], [w * 0.19, h - 0.035, d], 0.004);
+      k.box("main", [0, 0, 0], [w * 0.63, 0.12, d], 0.003);
+      k.box("main", [0, 0.12 + h * 0.52, 0], [w * 0.63, h * 0.48 - 0.155, d], 0.003);
+      k.box("firebrick", [0, 0.12, -d / 2 + 0.02], [w * 0.62, h * 0.52, 0.03], 0.001);
+      for (const s of [-1, 1]) k.box("dark", [s * w * 0.307, 0.12, 0], [0.008, h * 0.52, d - 0.01], 0.001);
       for (const s of [-1, 1]) k.box("main", [s * w * 0.37, 0, d / 2 + 0.012], [w * 0.13, h - 0.05, 0.028], 0.005);
       k.box("main", [0, h * 0.72, d / 2 + 0.012], [w * 0.62, h * 0.16, 0.022], 0.005);
-      for (let i = 0; i < 5; i++) k.at([(i - 2) * w * 0.09, 0.17 + (i % 2) * 0.04, d / 2 + 0.03], () => k.cyl("bark", [0, 0, -0.1], 0.026, 0.24, { turn: [0, 0, 90], sides: 18 }), { ry: i * 13 - 26 });
-      for (let i = 0; i < 9; i++)
-        k.lathe(
-          "flame",
-          [(i - 4) * w * 0.055, 0.21, d / 2 + 0.03],
-          [[0, 0], [0.026, 0.03], [0.02, 0.09], [0.006, 0.14 + 0.05 * ((i * 5) % 4)], [0, 0.17 + 0.05 * ((i * 5) % 4)]],
-          { sides: 20, sz: 0.4 },
-        );
+      for (const z of [-0.05, 0.05]) k.tube("iron", [[-w * 0.24, 0.124, z], [-w * 0.24, 0.16, z], [w * 0.24, 0.16, z], [w * 0.24, 0.124, z]], 0.006);
+      for (let i = 0; i < 5; i++) k.at([(i % 2 ? 0.03 : -0.03) * w, 0.19 + Math.floor(i / 3) * 0.044, (i < 3 ? i - 1 : i - 3.5) * 0.05], () => k.cyl("bark", [-w * 0.19, 0, 0], 0.025, w * 0.38, { turn: [0, 0,
+        -90], sides: 18 }), { ry: i * 7 - 14 });
+      for (let i = 0; i < 3; i++)
+        k.sheet(i === 1 ? "flame" : i ? "uiamber" : "glowred", [0, 0.2, (i - 1) * 0.036], (u, v) => {
+          const x = (v - 0.5) * w * (0.44 - i * 0.05);
+          const rise = h * (0.34 - i * 0.08) * Math.sin(Math.PI * v) ** 0.6 * (0.55 + 0.45 * Math.abs(Math.sin(v * 15 + i * 1.3)) ** 0.8);
+          return [x + Math.sin(u * 4 + v * 9 + i) * 0.012 * u, rise * u, Math.sin(v * 14 + u * 3) * 0.01];
+        }, 8, 72, [1, 1]);
       k.light([0, 0.3, d / 2 + 0.2], { power: 500, kelvin: 1900 });
       break;
     case "stoveburn":
@@ -165,7 +170,7 @@ export function household(k, o, p) {
       k.lathe("iron", [0, 0.06 + h * 0.33, 0], [[0, 0], [w * 0.46, 0], [w * 0.46, h * 0.09], [0, h * 0.09]], { sides: 72 });
       for (const [r, slot] of [[0.46, "iron"], [0.43, "firebrick"]])
         k.sheet(slot, [0, 0.06 + h * 0.07, 0], (u, v) => { const a = 0.62 + u * 5.04; return [Math.sin(a) * w * r, v * h * 0.26, Math.cos(a) * w * r]; }, 56, 2, [2, 0.3]);
-      for (let i = 0; i < 3; i++) k.cyl("bark", [-w * 0.2, 0.085 + h * 0.07 + (i === 1 ? 0.045 : 0), (i - 1) * 0.045], 0.026, w * 0.4, { turn: [0, 0, -90], sides: 18 });
+      for (let i = 0; i < 3; i++) k.cyl("bark", [-w * 0.2, 0.085 + h * 0.07 + (i === 1 ? 0.024 : 0), (i - 1) * 0.045], 0.026, w * 0.4, { turn: [0, 0, -90], sides: 18 });
       k.legs(w * 0.7, d * 0.7, () => k.cyl("iron", [0, 0, 0], 0.014, 0.07), 0.02);
       k.cyl("iron", [0, h * 0.44, 0], 0.075, h * 0.56, { sides: 48 });
       k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w * 0.29, 0.06 + h * 0.068, w * 0.375], () => {

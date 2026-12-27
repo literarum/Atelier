@@ -29,15 +29,18 @@ function supports(k, w, d, h, kind) {
   return k.each(middle, () => foot(0, 0));
 }
 
-/** Каретная стяжка: пуговицы в углублениях ромбической сетки. */
+/** Каретная стяжка: ромбы набивки с заломами между ними, в углах ромбов — пуговицы. h — высота поля, z — уровень заломов. */
 export function tufts(k, w, h, z, step = 0.16, slot = "main") {
   const [nx, ny] = [Math.max(2, Math.round(w / step)), Math.max(2, Math.round(h / (step * 0.8)))];
-  for (let j = 0; j < ny; j++) {
-    for (let i = 0; i < nx - (j % 2); i++) {
-      const x = -w / 2 + (w * (i + 0.5 + (j % 2) * 0.5)) / nx;
-      k.ball(slot, [x, h * ((j + 0.5) / ny), z], [0.012, 0.012, 0.006], { sides: 16, rows: 8 });
-    }
-  }
+  const puff = Math.min(0.026, step * 0.17);
+  const edge = (t) => Math.min(1, Math.min(t, 1 - t) * 14) ** 0.6;
+  k.sheet(slot, [0, 0, 0], (u, v) => {
+    const [a, b] = [v * nx - 0.5, (u * ny - 0.5) / 2];
+    const swell = Math.abs(Math.sin(Math.PI * (a + b)) * Math.sin(Math.PI * (a - b))) ** 0.4;
+    return [(v - 0.5) * w, u * h, z - 0.02 + (0.02 + puff * swell) * Math.min(edge(u), edge(v))];
+  }, ny * 9, nx * 14, [h, w]);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx - (j % 2); i++)
+    k.ball(slot, [-w / 2 + (w * (i + 0.5 + (j % 2) * 0.5)) / nx, h * ((j + 0.5) / ny), z + 0.002], [0.013, 0.013, 0.006], { sides: 16, rows: 8 });
 }
 
 function arm(k, style, x, w, h, d, y) {
@@ -75,14 +78,16 @@ export function sofa(k, o, p) {
   }
   k.cushion("main", [0, legs, 0.005], [w - 0.012, deck, d - 0.02], { r: 0.02, puff: [0.003, 0, 0.004], wrinkle: 0.0008 });
   for (const s of arms) arm(k, p.arm ?? "box", s * (w / 2 - armW / 2), armW, armH, d, legs);
-  k.cushion("main", [mid, legs + 0.02, -d / 2 + backD / 2], [inner + 0.02, h - legs - (p.loose === false ? 0.02 : 0.12), backD], { r: 0.045, puff: [0.004, 0.012, 0.01] });
+  // У каретной стяжки спинка цельная: подушки закрыли бы её.
+  const loose = p.loose ?? !p.tufted;
+  k.cushion("main", [mid, legs + 0.02, -d / 2 + backD / 2], [inner + 0.02, h - legs - (loose ? 0.12 : 0.02), backD], { r: 0.045, puff: [0.004, 0.012, 0.01] });
   const cw = inner / n;
   const depth = d - backD - 0.005;
   for (let i = 0; i < n; i++) {
     const x = mid - inner / 2 + cw * (i + 0.5);
     const size = [cw - 0.006, 0.17, depth];
     k.cushion("main", [x, legs + deck - 0.005, backD / 2], size, { r: 0.045, puff: [0.004, 0.03, 0.014], cells: 20, piping: p.piping });
-    if (p.loose !== false) {
+    if (loose) {
       k.at(
         [x, legs + deck + 0.14, -d / 2 + backD + 0.06],
         () => {
@@ -92,7 +97,7 @@ export function sofa(k, o, p) {
       );
     }
   }
-  if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner, h - legs - deck - 0.24, 0));
+  if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner - 0.02, h - legs - deck - 0.21, 0));
   for (const [i, x] of [-1, 1, -0.55, 0.55, -0.12, 0.2].slice(0, p.pillows === true ? 2 : (p.pillows ?? 0)).entries()) {
     k.at([x * (inner / 2 - 0.24), legs + deck + 0.14, -d / 2 + backD + 0.2], () => k.cushion(i % 2 ? "accent" : "accent2", [0, 0, 0], [0.45, 0.43, 0.13], { r: 0.055, puff: [0.004, 0.004, 0.055], wrinkle: 0.003 }), {
       rx: -18,
@@ -189,7 +194,7 @@ export function armchair(k, o, p) {
   if (p.kind === "wing") {
     sofa(k, { w, d, h: h * 0.94 }, { n: 1, arm: "roll", armW: 0.14, backD: 0.15, loose: false, leg: 0.16, ...p, kind: undefined });
     for (const s of [-1, 1]) k.at([s * (w / 2 - 0.1), 0.6, -d / 2 + 0.2], () => k.cushion("main", [0, 0, 0], [0.075, h - 0.66, 0.3], { r: 0.035, puff: [0.012, 0.01, 0.01] }), { ry: s * 12 });
-    if (p.tufted) k.at([0, 0.56, -d / 2 + 0.165], () => tufts(k, w - 0.34, h - 0.7, 0, 0.12));
+    if (p.tufted) k.at([0, 0.56, -d / 2 + 0.165], () => tufts(k, w - 0.3, h - 0.68, 0, 0.12));
     return k;
   }
   if (p.kind === "egg" || p.kind === "shell") {
@@ -306,5 +311,5 @@ export function pouf(k, o, p) {
   supports(k, w, d, 0.1, p.legs ? "wood" : "none");
   k.cushion("main", [0, 0.1, 0], [w, h - 0.1, d], { r: 0.05, puff: [0.006, 0.022, 0.006], cells: 22 });
   if (p.tufted)
-    for (let i = 0; i < Math.round(w / 0.2); i++) for (const z of [-0.22, 0.22]) k.ball("main", [-w / 2 + (w * (i + 0.5)) / Math.round(w / 0.2), h + 0.012, z * d], [0.012, 0.006, 0.012], { sides: 16, rows: 8 });
+    for (let i = 0; i < Math.round(w / 0.2); i++) for (const z of [-0.22, 0.22]) k.ball("main", [-w / 2 + (w * (i + 0.5)) / Math.round(w / 0.2), h + 0.014, z * d], [0.012, 0.006, 0.012], { sides: 16, rows: 8 });
 }

@@ -1,4 +1,7 @@
 /** Строительные элементы: балки, ригели, колонны, арки, пандусы, ступени, подиумы, короба, ниши и перегородки. */
+import { runners } from "./carcass.js";
+import { fill } from "./stuff.js";
+
 const BLOCK = { steps: 1 };
 const ring = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2));
 
@@ -68,7 +71,9 @@ function arch(k, { w, h, d }, { vault = "round", post = 0.12, rise, keystone }) 
   }, 1, 56, [h - base, 2 * half]);
   k.sheet("main", [0, 0, 0], (u, v) => [(1 - 2 * v) * half, y(1 - 2 * v), (0.5 - u) * d], 1, 56, [d, 2 * half + lift]);
   k.box("main", [0, h - 0.002, 0], [2 * half, 0.002, d], 0.0004, BLOCK);
-  if (keystone) k.box("main", [0, y(0) - 0.03, 0], [0.16, h - y(0) + 0.03, d + 0.05], 0.006, { steps: 3 });
+  if (keystone) k.box("main", [0, y(0) - 0.04, 0], [0.13, Math.min(0.3, h - y(0)) + 0.02, d + 0.03], 0.006, { steps: 3 });
+  // Замковый камень клинчатый: по бокам — два скошенных соседа.
+  if (keystone) for (const s of [-1, 1]) k.at([s * 0.1, y(0) - 0.025, 0], () => k.box("main", [0, 0, 0], [0.07, Math.min(0.27, h - y(0) - 0.01), d + 0.018], 0.005, { steps: 3 }), { rz: -s * 7 });
 }
 
 function rail(k, [x0, y0], [x1, y1], z, slot = "metal") {
@@ -113,17 +118,28 @@ function steps(k, { w, h, d }, { n = 3, open, rails, lit }) {
 function platform(k, { w, h, d }, { drawers = 0, lit, round }) {
   if (round) k.at([0, 0, 0], () => k.cyl("main", [0, 0, 0], w / 2, h, { sides: 72, bevel: 0.003 }), { s: [1, 1, d / w] });
   else {
-    k.box("base", [0, 0, 0], [w - 0.03, h - 0.022, d - 0.03], 0.002, BLOCK);
+    // С ящиками подиум пустотелый: рама с перегородками, внутрь которой они задвигаются.
+    if (drawers) {
+      k.box("base", [0, 0, -d / 2 + 0.024], [w - 0.03, h - 0.022, 0.018], 0.002);
+      for (let i = 0; i <= drawers; i++) k.box("base", [(w - 0.048) * (i / drawers - 0.5), 0, -0.002], [0.018, h - 0.022, d - 0.034], 0.001);
+      k.box("base", [0, 0, 0], [w - 0.03, 0.012, d - 0.034], 0.001);
+    } else k.box("base", [0, 0, 0], [w - 0.03, h - 0.022, d - 0.03], 0.002, BLOCK);
     k.box("main", [0, h - 0.022, 0], [w, 0.022, d], 0.004, { steps: 3, grain: "x" });
   }
   if (lit) k.box("glow", [0, h - 0.03, d / 2 - 0.012], [w - 0.06, 0.006, 0.006], 0.001);
   const own = w / Math.max(1, drawers);
-  for (let i = 0; i < drawers; i++) k.moves({ kind: "slide", shift: [0, 0, Math.min(0.6, d * 0.6)] }, [-w / 2 + own * (i + 0.5), 0.03, d / 2 - 0.012], () => {
+  const long = Math.min(0.65, d * 0.65);
+  for (let i = 0; i < drawers; i++) runners(k, "steel", [-w / 2 + own * (i + 0.5), h * 0.3, d / 2 - 0.012 - long / 2], own - 0.05, long, 0.018);
+  for (let i = 0; i < drawers; i++) {
+    const [motion, at] = [{ kind: "slide", shift: [0, 0, long - 0.08], group: `drawer${i}` }, [-w / 2 + own * (i + 0.5), 0.03, d / 2 - 0.012]];
+    k.moves(motion, at, () => {
     k.box("base", [0, 0, 0], [own - 0.02, h - 0.07, 0.018], 0.002);
-    k.box("base", [0, 0.01, -Math.min(0.65, d * 0.65) / 2], [own - 0.06, 0.012, Math.min(0.65, d * 0.65)], 0.001);
-    for (const s of [-1, 1]) k.box("base", [s * (own / 2 - 0.03), 0.01, -Math.min(0.65, d * 0.65) / 2], [0.012, (h - 0.07) * 0.75, Math.min(0.65, d * 0.65)], 0.001);
+    k.box("base", [0, 0.01, -long / 2], [own - 0.06, 0.012, long], 0.001);
+    for (const s of [-1, 1]) k.box("base", [s * (own / 2 - 0.03), 0.01, -long / 2], [0.012, (h - 0.07) * 0.75, long], 0.001);
     k.box("dark", [0, h - 0.1, 0.006], [0.14, 0.018, 0.008], 0.004);
-  });
+    });
+    k.moves({ ...motion, inside: true }, at, () => fill(k, i % 2 ? "boxes" : "clothes", { x: 0, y: 0.022, z: -long / 2, w: own - 0.09, h: h - 0.09, d: long - 0.06 }, i));
+  }
 }
 /** Стенка с нишами: rows × n проёмов, глухая задняя часть. */
 function niches(k, { w, h, d }, { n = 2, rows = 2, lit, deep = 0.8, arched }) {

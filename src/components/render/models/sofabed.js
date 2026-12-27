@@ -63,7 +63,7 @@ function leans(k, f, n, d) {
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.025), f.leg + 0.05, hinge[2]], [0.02, base - f.leg - 0.04, 0.09], 0.003);
   // Стойка держит петлю спинки, пластина качается вместе с ней.
   const axis = f.seat - f.backD;
-  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), f.leg + 0.05, back + f.backD * 0.6], [0.02, axis - f.leg - 0.06, 0.06], 0.003);
+  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), f.leg + 0.05, back + f.backD * 0.6], [0.02, axis - f.leg - 0.045, 0.06], 0.003);
   k.moves(move([{ axis: "x", angle: -90, at: [0, f.seat, back + f.backD], from: 0.2, to: 0.95 }]), [0, 0, 0], () => {
     for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), axis, back + f.backD * 0.6], [0.012, f.backD + 0.04, 0.05], 0.002);
   });
@@ -83,6 +83,8 @@ function accordion(k, f, n, d) {
   k.moves(move([{ sway: f.rise * 2 - f.backD, angle: 90 }, { axis: "x", angle: -90, at: [0, f.seat, back + f.backD] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half * 1.5], own));
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.014), f.leg, back + 0.05], [0.028, f.seat - f.leg - f.backD, 0.06], 0.002);
   k.box("ply", [0, f.leg, back + 0.014], [f.inner, f.seat - f.leg - f.backD - 0.005, 0.018], 0.001);
+  // Пластины петли держат нижнее звено спинки за тыльную сторону.
+  for (const s of [-1, 1]) k.box("metal", [s * f.inner * 0.36, f.leg + 0.01, back + 0.004], [0.05, f.seat - f.leg + 0.05, 0.008], 0.001);
   // Выдвижные направляющие связывают задние опоры с уехавшим вперёд сиденьем.
   const [mid, len] = [back + d / 2, d - 0.08];
   rails(k, f, mid, len, f.leg + 0.02);
@@ -98,7 +100,8 @@ function under(k, f, n, d, mode) {
   const thick = Math.max(0.1, Math.min(0.15, base - 0.07));
   const low = base - thick - 0.015;
   row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] });
-  k.box("ply", [0, f.leg, back + 0.02], [f.inner, base - f.leg, 0.018], 0.001);
+  // Задняя стенка заходит за подлокотники и держит спинку.
+  k.box("ply", [0, f.leg, back + 0.02], [f.inner + 0.05, f.seat - f.leg + 0.02, 0.018], 0.001);
   rails(k, f, mid, f.seatD - 0.04, low - 0.025);
   for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.004), low - 0.025, mid - 0.02], [0.012, base - low + 0.028, f.seatD - 0.08], 0.001);
   const lift = f.seat - low - thick;
@@ -157,12 +160,11 @@ function cot(k, f, n, d) {
   link(y0, true);
   k.moves(move([second]), [0, 0, 0], () => link(ya, false));
   k.moves(move([second, third]), [0, 0, 0], () => link(yb, true));
-  const foot = (chain, y, z, up) => k.moves(move([...chain, { axis: "x", angle: up ? -90 : 90, at: [0, y, z], from: 0.7, to: 0.95 }]), [0, 0, 0], () => {
-    const h = y0 + 0.01;
+  const foot = (chain, y, z, up, h) => k.moves(move([...chain, { axis: "x", angle: up ? -90 : 90, at: [0, y, z], from: 0.7, to: 0.95 }]), [0, 0, 0], () => {
     k.tube("metal", [[-w / 2 + 0.03, y, z], [-w / 2 + 0.03, y, z + (up ? -h : h)], [w / 2 - 0.03, y, z + (up ? -h : h)], [w / 2 - 0.03, y, z]], 0.01, { sides: 12 });
   });
-  foot([second], ya + pad, z0 + 0.02, false);
-  foot([second, third], yb, z1 - 0.02, true);
+  foot([second], ya + pad, z0 + 0.02, false, y0 - 0.004);
+  foot([second, third], yb, z1 - 0.02, true, y0 - 0.01);
 }
 /** Раскладная часть дивана между подлокотниками. */
 export function foldingSofa(k, o, p, n) {

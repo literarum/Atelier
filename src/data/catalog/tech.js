@@ -11,7 +11,7 @@ export const TECH = Object.freeze([
     ["desk_white", "Стол белый", 1.2, 0.6, 0.75, "enamelmatt.white", { legs: "hairpin" }],
     ["desk_trestle", "Стол на козлах", 1.5, 0.75, 0.74, "solid.birch", { legs: "trestle" }, { mats: { legs: "solid.birch" } }],
   ] },
-  { group: "Кабинет", sub: "Рабочие кресла", room: "Кабинет", shape: "chair", icon: "chair", gen: "officechair", free: true, mats: { metal: "coated.black" }, items: [
+  { group: "Кабинет", sub: "Рабочие кресла", room: "Кабинет", shape: "chair", icon: "chair", gen: "officechair", free: true, mats: { metal: "coated.black", legs: "coated.black" }, items: [
     ["office", "Кресло рабочее", 0.65, 0.65, 1.1, "microfiber.graphite", {}],
     ["office_mesh", "Кресло сетчатое", 0.66, 0.66, 1.25, "microfiber.grey", { mesh: true, head: true }],
     ["office_leather", "Кресло руководителя", 0.68, 0.7, 1.25, "leather.black", { head: true }],

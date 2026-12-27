@@ -1,4 +1,5 @@
 /** Столы всех видов: столешница и основание выбираются независимо. */
+import { crossed } from "./folding.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { buildWorktop } from "./worktop.js";
 
@@ -38,7 +39,8 @@ export function legsOf(k, kind, w, d, h, slot = "legs") {
           k.at(
             [0, 0, 0],
             () =>
-              k.lathe(slot, [0, 0, 0], [[0, 0], [0.013, 0], [0.015, 0.004], [0.028, h * 0.94], [0.029, h], [0, h]], { sides: 32 }),
+              // Наклонная ножка длиннее высоты: так её торец доходит до столешницы.
+              k.lathe(slot, [0, 0, 0], [[0, 0], [0.013, 0], [0.015, 0.004], [0.028, h * 0.95], [0.029, h * 1.011], [0, h * 1.011]], { sides: 32 }),
             { rx: -z * 6, rz: x * 6 },
           ),
         inset + 0.03,
@@ -189,6 +191,7 @@ export function table(k, o, p) {
     for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, 0.02, 0], [0.066, h - t - 0.12, 0.076], 0.003); k.box("legs", [s * w * 0.36, 0, 0], [0.075, 0.025, d * 0.88], 0.006); }
     return;
   }
+  if (kind === "folding" && !o.worktop) return crossed(k, o, { t, round: ["round", "oval"].includes(p.shape) });
   if (o.worktop) buildWorktop(k, o.worktop, { y: h - o.worktop.t, drop: h - o.worktop.t, slot: "main" });
   else top(k, p.shape, w, d, h - t, t, "main", p.edge);
   if (["straight", "turned"].includes(kind)) {
@@ -197,7 +200,9 @@ export function table(k, o, p) {
       k.box("legs", [s * (w / 2 - 0.052), h - t - 0.075, 0], [0.018, 0.075, d - 0.15], 0.002, { grain: "z" });
     }
   }
-  legsOf(k, kind, w, d, h - t, kind === "slabs" ? "main" : "legs");
+  // У круглого стола ножки стоят под столешницей, а не в углах описанного прямоугольника.
+  const round = ["round", "oval"].includes(p.shape) && ["straight", "taper", "turned", "hairpin"].includes(kind) ? 0.78 : 1;
+  legsOf(k, kind, w * round, d * round, h - t, kind === "slabs" ? "main" : "legs");
   if (p.shelf) top(k, p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
   if (p.drawers) {
     const n = p.drawers;

@@ -7,14 +7,21 @@ import { buildModel } from "../../src/components/render/models/index.js";
 import { CATALOG } from "../../src/data/catalog.js";
 import { newObject } from "../../src/services/editing.js";
 import { furnish } from "../../src/services/furnish.js";
+import { close } from "./triangles.js";
 
 /** Просвет, который глаз ещё не видит, и касание пола, стены или потолка, м. */
 const GAP = 0.004;
 const REST = 0.006;
 
-/** Что держится не на соседней детали: у открытого предмета — столько снятых крышек и баков, а пламя и клавиша смыва — всегда. */
-const LIFTED = { breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, humidifier: 1 };
-const ALWAYS = { toilet_wall: "plate", toilet_black: "plate", fireplace: "flame" };
+/** Что держится не на соседней детали: у открытого предмета — столько снятых крышек и баков, а пламя, пар, воск в лампе и клавиша смыва — всегда. */
+const LIFTED = { breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, vacuum: 1, toilet: 1, trap: 1, pet_litter: 1 };
+const ALWAYS = { toilet_wall: "plate", toilet_black: "plate", fireplace: "flame", humidifier: "smoke", table_lava: "glow" };
+
+const HANGING = new Set(["pendant", "ceilinglamp"]);
+const HOOKED = new Set(["gym_bag", "swing", "ceilingdryer", "lift_dryer", "fan_ceiling", "aircon_cassette", "plant_hanging"]);
+/** Стоят на полу, но верхние шкафы и душевая стойка закреплены на стене. */
+const WALLED = new Set(["kitchenrun", "shower"]);
+const supportOf = (type, spec) => (HANGING.has(spec.model[0]) || HOOKED.has(type) ? "ceiling" : spec.size.z > 0 || WALLED.has(spec.model[0]) ? "wall" : "floor");
 
 const near = (a, b) => [0, 1, 2].every((d) => a[d] - GAP <= b[d + 3] && b[d] - GAP <= a[d + 3]);
 const grow = (box, other) => [0, 1, 2].forEach((d) => {
@@ -58,6 +65,7 @@ function pieces(source, matrix) {
       grow(box, [...p, ...p]);
     }
     const key = root(id[i]);
+    box.corners = [0, 1, 2].flatMap((v) => [...array.subarray(corner(i + v) * 3, corner(i + v) * 3 + 3)]);
     if (found.has(key)) {
       found.get(key).faces.push(box);
       grow(found.get(key).box, box);
@@ -68,10 +76,10 @@ function pieces(source, matrix) {
 function touch(a, b) {
   if (!near(a.box, b.box)) return false;
   const others = b.faces.filter((face) => near(face, a.box));
-  return a.faces.some((face) => near(face, b.box) && others.some((other) => near(face, other)));
+  return a.faces.some((face) => near(face, b.box) && others.some((other) => near(face, other) && close(face.corners, other.corners, GAP)));
 }
 /** Группы деталей, которые не касаются ни остального предмета, ни пола, ни стены, ни потолка. */
-function floating(model, share, ceiling) {
+function floating(model, share, support = "floor") {
   const list = [...model.still].flatMap(([slot, geometry]) => pieces(geometry).map((piece) => ({ ...piece, slot })));
   for (const part of model.moving) {
     if (!shownAt(part, share)) continue;
@@ -89,8 +97,10 @@ function floating(model, share, ceiling) {
   });
   const all = [...groups.values()];
   const [low, back, high] = [Math.min(...all.map((g) => g.box[1])), Math.min(...all.map((g) => g.box[2])), Math.max(...all.map((g) => g.box[4]))];
-  const main = all.reduce((best, group) => (group.n > best.n ? group : best));
-  return all.filter((g) => g !== main && g.box[1] >= low + REST && g.box[2] >= back + REST && !(ceiling && g.box[4] > high - REST));
+  // Стоящий предмет опирается только на пол, подвешенный — только на потолок, а настенный и настольный — на стену либо на столешницу.
+  const held = { floor: (g) => g.box[1] < low + REST, ceiling: (g) => g.box[4] > high - REST, wall: (g) => g.box[1] < low + REST || g.box[2] < back + REST }[support];
+  const main = all.some(held) ? null : all.reduce((best, group) => (group.n > best.n ? group : best));
+  return all.filter((g) => g !== main && !held(g));
 }
 
 test("У каждого предмета каталога все детали держатся друг за друга, за пол, стену или потолок", { timeout: 600000 }, () => {
@@ -99,7 +109,7 @@ test("У каждого предмета каталога все детали д
     const spec = furnish(newObject(type));
     const model = buildModel(spec.size, spec.model);
     for (const share of [0, 1]) {
-      const loose = floating(model, share, spec.at === "ceiling").filter(({ slots }) => !slots.has(ALWAYS[type]));
+      const loose = floating(model, share, supportOf(type, spec)).filter(({ slots }) => !slots.has(ALWAYS[type]));
       if (loose.length > (share ? (LIFTED[type] ?? 0) : 0))
         for (const { box, slots } of loose) wrong.push(`${type}, ${share ? "открыт" : "закрыт"}: ${[...slots].join("+")} ${box.map((v) => v.toFixed(3)).join(" ")}`);
     }
@@ -111,7 +121,7 @@ test("Проверка замечает деталь, поднятую на са
     const kit = new Kit();
     kit.box("main", [0, 0, 0], [1, 0.5, 1], 0.004);
     kit.at([0, 0.5 + y, 0], () => kit.cyl("ceramic", [0, 0, 0], 0.04, 0.1));
-    return floating(kit.finish(), 0, false).length;
+    return floating(kit.finish(), 0).length;
   };
   assert.equal(cup(0), 0);
   assert.equal(cup(0.01), 1);

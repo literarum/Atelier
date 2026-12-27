@@ -58,9 +58,10 @@ export function fridge(k, o, p) {
     if (pull) hollow(k, "main", [cx * w, y, -door / 2 - 0.002], [w * share, full * tall, body], 0.034, { lining: "ceramic" });
     if (pull) runners(k, "steel", [cx * w, y + 0.045 + dh * 0.5, -door / 2 - 0.002], dw - 0.09, body - 0.05, 0.0145, 0.03);
     else chamber(k, cx * w, y, -door / 2 - 0.002, w * share, full * tall, body, ice);
+    if (from) k.box("main", [cx * w, y - 0.012, -door / 2 - 0.002], [w * share, 0.014, body], 0.001);
     const pivot = pull ? 0 : (sign * dw) / 2;
     // Петля сверху двери: пластина прикручена к корпусу и держит дверь за ось.
-    if (!pull) k.box("steel", [cx * w + pivot - sign * 0.018, y + dh + 0.0005, d / 2 - door + 0.004], [0.032, 0.003, 0.07], 0.0008);
+    if (!pull) k.box("steel", [cx * w + pivot - sign * 0.018, y + dh + (p.retro ? -0.014 : 0.0005), d / 2 - door + 0.004], [0.032, p.retro ? 0.0175 : 0.003, 0.07], 0.0008);
     k.moves(pull ? { kind: "slide", shift: [0, 0, 0.4] } : { kind: "turn", axis: "y", angle: sign * 105 }, [cx * w + pivot, y, d / 2 - door / 2], () => {
       k.box("main", [-pivot, 0, 0], [dw, dh, door], p.retro ? 0.025 : 0.007, { steps: p.retro ? 6 : 3 });
       k.box("ceramic", [-pivot, 0.01, -door / 2 - 0.003], [dw - 0.05, dh - 0.02, 0.008], 0.002);
@@ -92,7 +93,7 @@ export function washer(k, o, p) {
   const z = d / 2 - 0.012;
   const r = Math.min(w * 0.31, h * 0.24);
   const cy = h * 0.49;
-  hollow(k, "main", [0, 0.012, -0.012], [w, h - 0.012, d - 0.024], 0.006, { lining: "dark" });
+  hollow(k, "main", [0, 0.012, -0.006], [w, h - 0.012, d - 0.012], 0.006, { lining: "dark" });
   k.legs(w, d, () => k.cyl("dark", [0, 0, 0], 0.018, 0.014), 0.06);
   holed(k, "main", [0, 0.012, z], [w, h * 0.85 - 0.012], [0, cy - 0.012], r * 0.96);
   k.box("main", [0, h * 0.862, z - 0.004], [w, h * 0.138, 0.012], 0.002);
@@ -117,11 +118,12 @@ export function washer(k, o, p) {
   k.moves({ kind: "turn", axis: "x", angle: 80 }, [-w * 0.32, h * 0.035, z + 0.001], () => k.box("main", [0, 0, 0], [0.12, 0.1, 0.004], 0.002));
   k.cyl("dark", [-w * 0.32, h * 0.035 + 0.05, z - 0.03], 0.034, 0.026, { turn: [90, 0, 0] });
   k.at([0, cy, z + 0.004], () => {
-    k.lathe("steel", [0, 0, 0.001], [[r * 1.0, 0], [r * 1.14, 0], [r * 1.14, 0.004], [r * 1.05, 0.007]], { sides: 64, turn: [90, 0, 0] });
+    k.lathe("steel", [0, 0, 0.001], [[r * 0.99, -0.007], [r * 1.14, -0.007], [r * 1.14, 0.004], [r * 1.0, 0.007]], { sides: 64, turn: [90, 0, 0] });
+    k.box("steel", [-r * 1.08, -0.035, 0.006], [0.022, 0.07, 0.012], 0.002);
     k.moves({ kind: "turn", axis: "y", angle: -115 }, [-r * 1.05, 0, 0.004], () => {
       k.lathe(p.dark ? "dark" : "steel", [r * 1.05, 0, 0], [[r * 0.72, 0.004], [r * 0.74, 0.012], [r * 0.78, 0.026], [r * 0.9, 0.03], [r * 1.02, 0.02], [r * 1.04, 0.004], [r * 1.0, 0]], { sides: 64, turn: [90, 0, 0] });
       k.lathe("smoke", [r * 1.05, 0, 0], [[r * 0.74, 0.01], [r * 0.7, -0.05], [r * 0.4, -0.075], [0, -0.08]], { sides: 56, turn: [90, 0, 0] });
-      k.box("dark", [r * 1.94, -0.05, 0.012], [0.012, 0.1, 0.018], 0.004);
+      k.box("dark", [r * 1.94, -0.05, 0.026], [0.014, 0.1, 0.018], 0.004);
     });
   });
 }
@@ -129,6 +131,8 @@ export function washer(k, o, p) {
 /** Корзина посудомойки с тарелками или чашками. */
 function rack(k, w, d, cups) {
   wireBasket(k, "print", [0, 0, 0], [w, 0.09, d], 0.045);
+  // Продольный пруток держит тарелки за нижний край.
+  if (!cups) k.tube("print", [[-w / 2, 0.004, d * 0.12], [w / 2, 0.004, d * 0.12]], 0.004, { sides: 8 });
   const n = Math.floor((w - 0.08) / (cups ? 0.1 : 0.036));
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + 0.05 + i * (cups ? 0.1 : 0.036);

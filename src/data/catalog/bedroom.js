@@ -54,7 +54,7 @@ export const BEDROOM = Object.freeze([
     ["changing", "Пеленальный комод", 0.9, 0.55, 0.95, "enamelmatt.white", {}, { gen: "changing", shape: "cabinet", icon: "cabinet" }],
   ] },
   { group: "Детская", sub: "Мебель", room: "Детская", shape: "cabinet", icon: "cabinet", gen: "cabinet", items: [
-    ["kid_shelf", "Стеллаж для игрушек", 1.2, 0.35, 0.9, "enamelmatt.white", { auto: "bookcase" }, { shape: "shelf", icon: "shelf" }],
+    ["kid_shelf", "Стеллаж для игрушек", 1.2, 0.35, 0.9, "enamelmatt.white", { auto: "bookcase", stuff: "toys" }, { shape: "shelf", icon: "shelf" }],
     ["kid_wardrobe", "Шкаф детский", 1, 0.5, 1.9, "enamelmatt.powder", { auto: "wardrobe", handle: "knob" }, { shape: "wardrobe", icon: "wardrobe" }],
     ["kid_desk", "Стол ученический", 1.1, 0.6, 0.72, "solid.birch", { legs: "taper", drawers: 1 }, { gen: "table", shape: "desk", icon: "desk", mats: { legs: "enamelmatt.white" } }],
     ["kid_table", "Детский столик", 0.6, 0.6, 0.48, "solid.birch", { shape: "round", legs: "taper" }, { gen: "table", shape: "roundtable", icon: "table", free: true }],

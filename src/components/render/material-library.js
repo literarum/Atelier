@@ -49,7 +49,11 @@ const PLAIN = {
   lid: ["#d8c7a8", 0.6, 0],
   mesh: ["#26292b", 0.9, 0],
 };
-const GLOW = { glow: ["#ffe3bd", 1], screen: ["#9fd4ff", 0.35], glowblue: ["#5aa7ff", 0.6], glowred: ["#ff4a3a", 0.5], flame: ["#ff9a3d", 1.4] };
+/** Светящиеся части: [свет, сила, цвет выключенной]. Экран тёмный сам по себе — иначе при включении картинка белёсая. */
+const GLOW = {
+  glow: ["#ffe3bd", 1, "#f5efe4"], screen: ["#6fbfff", 0.6, "#0a1017"], glowblue: ["#3f8dff", 0.7, "#0c1b33"], glowred: ["#ff3b26", 0.7, "#3a0f0b"], flame: ["#ff8a2b", 1.5, "#4a2008"],
+  ui: ["#1d4f86", 0.6, "#0a121c"], uisky: ["#4f9fd8", 0.6, "#0f2436"], uiteal: ["#2fb09a", 0.6, "#0c2925"], uiamber: ["#ffab3d", 0.6, "#3a2609"], uitext: ["#e6eef6", 0.6, "#1a2027"],
+};
 /** Плёнки и абажуры, сквозь которые виден свет. */
 const THIN = { tulle: ["#f7f4ec", 0.5], shade: ["#f1e6d2", 0.97], mesh: ["#26292b", 0.86], net: ["#6f7577", 0.3] };
 const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], clearware: ["#e9f1f3", 0.2, 0.05], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0], smoke: ["#16191b", 0.62, 0.05] };
@@ -195,8 +199,8 @@ export class MaterialLibrary {
     if (ready) return ready;
     if (CLEAR[name]) return this.#keep(key, room, this.#clear(room, [color ?? CLEAR[name][0], ...CLEAR[name].slice(1)]));
     if (GLOW[name]) {
-      const [tint, power] = GLOW[name];
-      const material = new MeshStandardMaterial({ color: "#f5efe4", roughness: 0.4, emissive: new Color(tint), emissiveIntensity: 0 });
+      const [tint, power, off] = GLOW[name];
+      const material = new MeshStandardMaterial({ color: off, roughness: 0.4, emissive: new Color(tint), emissiveIntensity: 0 });
       material.userData.glow = power;
       material.userData.lamp = name === "glow";
       return this.#keep(key, room, patchMaterial(material, room.uniforms));

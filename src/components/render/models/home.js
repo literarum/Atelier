@@ -2,6 +2,7 @@
 import { plate } from "../plate.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { faucet } from "./bath.js";
+import { fill } from "./stuff.js";
 
 const TAU = Math.PI * 2;
 
@@ -87,24 +88,27 @@ export function coatrack(k, o, p) {
     );
 }
 
-/** Одежда на плечиках. */
-export function hangers(k, w, y, n) {
+/** Одежда на плечиках. y — ось штанги: крючок ложится на неё сверху; room — сколько места под штангой. */
+export function hangers(k, w, y, n, room = Infinity) {
   for (let i = 0; i < n; i++)
     k.at([-w / 2 + (w * (i + 0.5)) / n, y, 0], () => {
-      k.pipe("metal", [[0, 0.012, 0.016], [0, 0.032, 0], [0, 0.012, -0.016], [0, -0.03, 0]], 0.0018, 0.014, { sides: 6 });
-      k.curve("legs", [[0, -0.08, -0.2], [0, -0.04, -0.08], [0, -0.03, 0], [0, -0.04, 0.08], [0, -0.08, 0.2]], 0.0062);
-      const long = [0.72, 0.9, 0.66, 0.8, 1.0][i % 5];
+      const hook = Array.from({ length: 9 }, (_, j) => [0, Math.sin(-0.4 + j * 0.44) * 0.0145, Math.cos(-0.4 + j * 0.44) * 0.0145]);
+      k.tube("metal", [...hook, [0, -0.018, -0.003], [0, -0.03, 0]], 0.0018, { sides: 6 });
+      k.curve("legs", [[0, -0.08, -0.2], [0, -0.04, -0.08], [0, -0.03, 0], [0, -0.04, 0.08], [0, -0.08, 0.2]], 0.0062, { steps: 4, sides: 10 });
+      const long = Math.min(room - 0.09, [0.72, 0.9, 0.66, 0.8, 1.0][i % 5]);
       k.sheet(
         ["accent", "main2", "accent2", "ink"][i % 4],
         [0, 0, 0],
         (u, v) => {
           const a = v * TAU;
-          const half = 0.21 * (0.35 + 0.65 * Math.min(1, u * 7) ** 0.5) * (1 + 0.06 * u);
-          const thick = 0.024 + 0.012 * Math.sin(u * 3 + i);
-          return [Math.sin(a) * thick + 0.006 * Math.sin(Math.cos(a) * 14 + i), -0.04 - long * u - 0.03 * Math.abs(Math.cos(a)) * (1 - u), Math.cos(a) * half];
+          const z = Math.cos(a) * 0.206 * (1 + 0.05 * u);
+          const thick = 0.004 + (0.021 + 0.012 * Math.sin(u * 3 + i)) * Math.min(1, u * 5);
+          // Верхний край лежит на плечиках и повторяет их скат.
+          const slope = 0.032 + 0.1 * Math.min(0.08, Math.abs(z)) + 0.33 * Math.max(0, Math.abs(z) - 0.08);
+          return [Math.sin(a) * thick + 0.006 * Math.min(1, u * 5) * Math.sin(Math.cos(a) * 14 + i), -slope * (1 - 0.6 * u) - long * u, z];
         },
+        12,
         24,
-        32,
         [long, 0.9],
       );
     });
@@ -118,6 +122,7 @@ export function shoerack(k, o, p) {
     for (const s of [-1, 1]) k.tube("metal", [[s * (o.w / 2 - 0.012), y, -o.d / 2 + 0.012], [s * (o.w / 2 - 0.012), y, o.d / 2 - 0.012]], 0.0065, { sides: 12 });
     for (let j = 0; j < 7; j++)
       k.tube("metal", [[-o.w / 2 + 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6], [o.w / 2 - 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6]], 0.0052, { sides: 10 });
+    if (i < n - 1 || n === 1) fill(k, "shoes", { x: 0, y: y + 0.005, z: 0, w: o.w - 0.06, h: 0.2, d: o.d - 0.03 }, i);
   }
 }
 

@@ -52,7 +52,9 @@ export function showable(list = []) {
       return [linked(list, i)];
     });
   };
-  return { fronts: groups((m) => !m.inside && m.group !== "run"), inner: groups((m) => m.inside && m.kind === "slide"), run: list.filter((m) => m.part.motion.group === "run") };
+  // Вещи в ящике едут вместе с ним, отдельно их не выдвигают.
+  const doors = new Set(list.map((m) => m.part.motion).filter((m) => !m.inside && m.group).map((m) => m.group));
+  return { fronts: groups((m) => !m.inside && m.group !== "run"), inner: groups((m) => m.inside && m.kind === "slide" && !doors.has(m.group)), run: list.filter((m) => m.part.motion.group === "run") };
 }
 /** Дверца или ящик: то, что открывает внутренности. */
 const opens = ({ part: { motion } }) => !motion.inside && motion.group !== "run" && motion.kind !== "stay";
