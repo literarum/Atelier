@@ -63,6 +63,25 @@ const AIR = {
   conditioner: { top: 0.1, why: "блоку нечем забирать воздух" },
   boiler: { top: 0.05, below: 0.5, why: "бак не снять с крюков" },
 };
+/**
+ * Настенный кондиционер рядом с проёмом. Инструкции изготовителей не разрешают вешать блок над дверью и окном
+ * и просят от 12 см до боковой стены; монтажники советуют от 30 см до проёма, чтобы не было конденсата и сквозняка.
+ */
+const AIRCON = { opening: 0.3, side: 0.12 };
+export function checkAircon(o, data) {
+  const a = (o.rotation * Math.PI) / 180;
+  const beside = activeOpenings(data).flatMap((p) => {
+    const [x, y] = openingCenter(p);
+    const [dx, dy] = [x - o.x, y - o.y];
+    const across = -dx * Math.sin(a) + dy * Math.cos(a);
+    return Math.abs(across) < o.d / 2 + 0.3 ? [{ p, gap: Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - (p.width + o.w) / 2 }] : [];
+  }).sort((p, q) => p.gap - q.gap)[0];
+  if (beside?.gap < 0) return "висит над проёмом: конденсат и холодный поток попадут на тех, кто проходит под блоком";
+  if (beside?.gap < AIRCON.opening - 0.001) return `до проёма меньше ${cm(AIRCON.opening)} см, возможны конденсат и сквозняк`;
+  const probe = { ...o, w: o.w + 2 * AIRCON.side - 0.01, d: o.d * 0.4 };
+  const walls = activeWalls(data).flatMap((w) => wallBlocks(w, data, 1));
+  return walls.some((b) => obbOverlap(b, probe, 0.005)) ? `сбоку меньше ${cm(AIRCON.side)} см, блок не снять и не обслужить` : "";
+}
 /** @returns {{severity, text, id?}[]} */
 export function checkComfort(data) {
   const findings = [];
@@ -87,6 +106,8 @@ export function checkComfort(data) {
     const room = air && !o.params?.kind && data.rooms.find((r) => contains(r, o.x, o.y));
     if (!room || (o.z ?? 0) < 0.3) continue;
     if (ceilingHeight(data.settings, room) - (o.z ?? 0) - o.h < air.top - 0.001) add(`${itemName(o)}: до потолка меньше ${cm(air.top)} см, ${air.why}`, o.id);
+    const bad = modelOf(o)[0] === "conditioner" && checkAircon(o, data);
+    if (bad) add(`${itemName(o)}: ${bad}`, o.id);
     if (air.below && data.objects.some((q) => q !== o && (q.z ?? 0) + q.h > o.z - air.below && (q.z ?? 0) < o.z && contains(footprint(q), o.x,
       o.y))) add(`${itemName(o)}: снизу меньше ${cm(air.below)} см, бак не обслужить`, o.id);
   }

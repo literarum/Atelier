@@ -359,4 +359,17 @@ test("вывод канализации встаёт на высоту приб�
   assert.equal(air(), 0);
   put("washer", {});
   assert.equal(air(), 1);
+  // Кондиционер: над проёмом, вплотную к проёму, у боковой стены, на свободном месте.
+  data.rooms = [{ ...room, id: "one", x: 0, y: 0, w: 5, d: 4 }];
+  data.objects = [];
+  data.openings = [{ id: "w1", kind: "window", axis: "h", coord: 0, at: 1.5, width: 1, height: 1.4, sill: 0.8 }];
+  put("aircon", { y: data.settings.wallThickness / 2 + 0.1, z: 2 });
+  const advice = (x) => {
+    data.objects[0].x = x;
+    return checkComfort(data).map((f) => f.text).filter((t) => /Кондиционер/.test(t)).join();
+  };
+  assert.match(advice(1.8), /над проёмом/);
+  assert.match(advice(2.6), /до проёма меньше 30 см/);
+  assert.match(advice(4.45), /сбоку меньше 12 см/);
+  assert.equal(advice(3.4), "");
 });

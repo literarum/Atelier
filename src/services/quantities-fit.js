@@ -79,7 +79,7 @@ export function trimGoods(room) {
   }
   if (cornice) {
     const { name, suffix } = trimTitle(`Карниз: ${low(title(CORNICES, cornice.form))}`, cornice, [usual.corniceH, usual.corniceD]);
-    result.cornice = { article: `s:cornice:${cornice.form}${suffix}`, name };
+    result.cornice = { form: cornice.form, article: `s:cornice:${cornice.form}${suffix}`, name };
   }
   return result;
 }

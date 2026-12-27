@@ -1,17 +1,9 @@
 /** Детали мебели: у каждой настоящие скругления и развёртка в метрах, поэтому текстуры ложатся в натуральную величину. */
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, ShapeUtils, Vector2, Vector3 } from "../../../vendor/three.js";
+import { detail, facets, needed, offset, straighten } from "./tessellation.js";
 
 const TAU = Math.PI * 2;
 const AXES = { x: 0, y: 1, z: 2 };
-
-/** Наибольшее отступление грани от настоящей окружности, м. Тоньше глаз не различит, а лишние треугольники рисуются каждый кадр. */
-const CHORD = 0.0001;
-/** Сколько граней нужно кругу радиуса r, но не больше заказанного. */
-const facets = (r, wanted) => Math.min(wanted, Math.max(8, 2 * Math.ceil(Math.PI / Math.acos(1 - Math.min(1, CHORD / Math.max(r, 1e-5))) / 2)));
-/** Фаска тоньше этого — просто острое ребро. */
-const SHARP = 0.0006;
-/** До такого радиуса скруглению хватает одной ступени: разница меньше четверти миллиметра. */
-const FINE = 0.003;
 
 /** Шаг, к которому притягиваются вершины: около микрометра и точен в float32. Соседние грани сходятся побитно, и между ними не просвечивает фон. */
 const GRID = 2 ** 20;
@@ -35,9 +27,15 @@ class Surface {
       for (let j = 0; j < cols; j++) {
         const a = first + i * (cols + 1) + j;
         const [b, c, d] = [a + 1, a + cols + 1, a + cols + 2];
-        this.index.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+        // У полюса шара и в середине донца сторона клетки сжимается в точку: такой треугольник ничего не рисует.
+        if (!this.same(a, b)) this.index.push(...(flip ? [a, c, b] : [a, b, c]));
+        if (!this.same(c, d)) this.index.push(...(flip ? [b, c, d] : [b, d, c]));
       }
     }
+  }
+  same(a, b) {
+    const { points: p } = this;
+    return p[a * 3] === p[b * 3] && p[a * 3 + 1] === p[b * 3 + 1] && p[a * 3 + 2] === p[b * 3 + 2];
   }
   /** @param open у поверхности видна изнанка: это не замкнутое тело, а ткань, чаша или абажур */
   build(open = false) {
@@ -89,13 +87,47 @@ function faceUv(p, n, grain) {
 }
 const longest = (size) => size.indexOf(Math.max(...size));
 
+/** Брусок с узкой фаской: шесть граней, полоски по рёбрам и уголки. Нормали плавно идут от грани к грани, поэтому ребро блестит как скруглённое. */
+function bevelled(size, radius, grain) {
+  const s = new Surface();
+  const half = size.map((v) => v / 2);
+  // Точка грани n у угла sign: грань доходит до начала фаски.
+  const put = (n, sign, map = n) => {
+    const p = sign.map((v, k) => v * (k === n ? half[k] : half[k] - radius));
+    return s.vertex(p, sign.map((v, k) => (k === n ? v : 0)), faceUv(p, map, grain));
+  };
+  const face = (ids, out) => {
+    const [a, b, c] = ids.map((i) => s.points.slice(i * 3, i * 3 + 3));
+    const [u, v] = [b.map((q, k) => q - a[k]), c.map((q, k) => q - a[k])];
+    const turn = (u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2];
+    const ring = turn > 0 ? ids : ids.toReversed();
+    for (let i = 2; i < ring.length; i++) s.index.push(ring[0], ring[i - 1], ring[i]);
+  };
+  const corner = (axes, signs) => axes.reduce((all, k, i) => ((all[k] = signs[i]), all), [0, 0, 0]);
+  const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (const { n, sign, a, b } of FACES) {
+    face(ring.map(([i, j]) => put(n, corner([n, a, b], [sign, i, j]))), corner([n], [sign]));
+  }
+  for (const n of [0, 1, 2]) {
+    const [a, b] = [(n + 1) % 3, (n + 2) % 3];
+    // Полоска вдоль оси n между гранями a и b; развёртка продолжает грань a.
+    for (const [i, j] of ring) {
+      const at = (k) => corner([n, a, b], [k, i, j]);
+      face([put(a, at(-1)), put(a, at(1)), put(b, at(1), a), put(b, at(-1), a)], corner([a, b], [i, j]));
+    }
+  }
+  for (const x of [-1, 1]) for (const [y, z] of ring) face([0, 1, 2].map((n) => put(n, [x, y, z], 0)), [x, y, z]);
+  return s.build();
+}
+
 /** Брусок с фаской радиуса r: середина грани остаётся плоской, дополнительные точки только на скруглениях. */
 export function roundedBox(w, h, d, r = 0.003, { steps: wanted = 2, grain } = {}) {
   const size = [w, h, d];
   const limit = Math.min(r, w / 2, h / 2, d / 2);
-  const radius = limit < SHARP ? 0 : limit;
-  const steps = !radius ? 0 : radius <= FINE ? 1 : wanted;
+  const radius = limit < detail().sharp ? 0 : limit;
   const g = grain === undefined ? longest(size) : AXES[grain];
+  if (radius && radius <= detail().fine) return bevelled(size, radius, g);
+  const steps = radius ? wanted : 0;
   const s = new Surface();
   const line = (length) => {
     if (!steps) return [[-length / 2, 0], [length / 2, 0]];
@@ -150,7 +182,7 @@ export function cushion(w, h, d, { r = SOFT.r, puff = SOFT.puff, wrinkle = SOFT.
   const body = softBody(size, r, puff, wrinkle);
   const s = new Surface();
   for (const { n, sign, a, b } of FACES) {
-    const count = (k) => Math.max(6, Math.min(cells, Math.round(size[k] / 0.035)));
+    const count = (k) => Math.ceil(Math.max(Math.min(6, cells), Math.min(cells, Math.round(size[k] / 0.035))) * detail().cells);
     s.grid(count(a), count(b), (i, j) => {
       const p = [0, 0, 0];
       p[n] = (sign * size[n]) / 2;
@@ -175,7 +207,7 @@ export function lathe(points, { sides: wanted = 40, sx = 1, sz = 1, smooth = 0 }
   const sides = facets(Math.max(...points.map((p) => p[0])) * Math.max(sx, sz), wanted);
   // Сглаженная линия не опускается ниже первой точки: иначе дно вазы уходило бы под стол.
   const floor = Math.min(...points.map((p) => p[1]));
-  const profile = smooth ? curve(points, smooth).map(([r, y]) => [r, Math.max(floor, y)]) : points;
+  const profile = smooth ? straighten(curve(points, smooth).map(([r, y]) => [r, Math.max(floor, y)])) : points;
   const s = new Surface();
   let run = 0;
   for (let i = 1; i < profile.length; i++) {
@@ -216,7 +248,9 @@ export function lathe(points, { sides: wanted = 40, sx = 1, sz = 1, smooth = 0 }
 }
 export const cylinder = (r, h, { top = r, bevel = 0.002, sides = 40, ...rest } = {}) => {
   const b = Math.min(bevel, h / 2, Math.max(r, top) * 0.9);
-  return lathe([[0, 0], [Math.max(0, r - b), 0], [r - b * 0.29, b * 0.29], [r, b], [top, h - b], [top - b * 0.29, h - b * 0.29], [Math.max(0, top - b), h], [0, h]], { sides, ...rest });
+  // На узкой фаске средняя точка не видна: блик создают нормали.
+  const [low, high] = b <= detail().fine ? [[], []] : [[[r - b * 0.29, b * 0.29]], [[top - b * 0.29, h - b * 0.29]]];
+  return lathe([[0, 0], [Math.max(0, r - b), 0], ...low, [r, b], [top, h - b], ...high, [Math.max(0, top - b), h], [0, h]], { sides, ...rest });
 };
 export function sphere(rx, ry = rx, rz = rx, { from = 0, to = 1, sides: around = 40, rows: high = 24 } = {}) {
   const sides = facets(Math.max(rx, ry, rz), around);
@@ -250,7 +284,8 @@ export function curve(points, steps = 10, closed = false) {
 }
 /** Труба вдоль ломаной. radius — число или функция доли длины; flat — сплющивание сечения. */
 export function tube(path, radius, { sides: wanted = 14, closed = false, flat = 1, caps = true } = {}) {
-  const points = path.map((p) => new Vector3(...p));
+  // Точки прямых участков нужны, только если толщина меняется по длине.
+  const points = (typeof radius === "function" || closed ? path : straighten(path)).map((p) => new Vector3(...p));
   const n = points.length;
   const size = typeof radius === "function" ? radius : () => radius;
   const sides = typeof radius === "function" ? wanted : facets(radius, wanted);
@@ -310,7 +345,9 @@ export function bentPath(points, r = 0.04, steps = 7) {
 }
 
 /** Плита произвольного контура без самопересечений (план x, z) со скруглённой кромкой. */
-export function slab(outline, h, { r = 0.003, steps = 3 } = {}) {
+export function slab(contour, h, { r = 0.003, steps: wanted = 3 } = {}) {
+  const outline = contour.length > 8 ? straighten(contour) : contour;
+  const steps = r <= detail().fine ? 1 : wanted;
   const n = outline.length;
   const area = outline.reduce((sum, [x, z], i) => sum + x * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * z, 0);
   const ring = area > 0 ? outline : outline.toReversed();
@@ -374,7 +411,14 @@ export function panel(w, d) {
 /** Произвольная гладкая поверхность: f(u, v) → точка. Изнанку добавляет merge. */
 export function sheet(f, rows = 24, cols = 24, scale = [1, 1]) {
   const s = new Surface();
-  s.grid(rows, cols, (u, v) => [f(u, v), [0, 1, 0], [u * scale[0], v * scale[1]]]);
+  const net = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: cols + 1 }, (_, j) => f(i / rows, j / cols)));
+  // Ряд или столбец сетки уходит целиком, если вся его ткань и так лежит на прямых между соседними.
+  const down = needed(rows + 1, (i, a, b) => Math.max(...net[i].map((p, j) => offset(p, net[a][j], net[b][j], (i - a) / (b - a)))));
+  const over = needed(cols + 1, (j, a, b) => Math.max(...down.map((i) => offset(net[i][j], net[i][a], net[i][b], (j - a) / (b - a)))));
+  s.grid(down.length - 1, over.length - 1, (u, v) => {
+    const [i, j] = [down[Math.round(u * (down.length - 1))], over[Math.round(v * (over.length - 1))]];
+    return [net[i][j], [0, 1, 0], [(i / rows) * scale[0], (j / cols) * scale[1]]];
+  });
   return smoothNormals(s.build(true));
 }
 

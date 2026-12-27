@@ -96,11 +96,14 @@ export class ProjectFiles {
       this.studio.notify("Файл больше 14 МБ — импорт отклонён");
       return;
     }
+    await this.importText(await file.text(), file.name);
+  }
+  /** Текст проекта или скана; name — имя файла, из которого он взят. */
+  async importText(text, name) {
     try {
-      const text = await file.text();
-      const scan = parseScan(text, file.name);
+      const scan = parseScan(text, name);
       if (scan) {
-        this.#importScan(scan, file.name);
+        this.#importScan(scan, name);
         return;
       }
       const project = await extractImage(parseProject(text));

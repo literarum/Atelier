@@ -1,5 +1,6 @@
 /** Предмет или вся квартира как обычная модель с картинками вместо шейдеров: для AR и файла USDZ. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, Group, Matrix4, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, USDZExporter, Vector3, Box3, mergeGeometries } from "../../../vendor/three.js";
+import { restore } from "./detail.js";
 
 const SIDE = 512;
 /** Служебные слои сцены в модель не попадают. */
@@ -108,6 +109,7 @@ export function arModel({ renderer, stage }, id, scale = 1) {
   const chosen = id && [...stage.items.values()].find((entry) => entry.item.id === id);
   const roots = id ? [chosen?.holder] : [...LAYERS.map((name) => stage.groups[name]), ...[...stage.items.values()].map((entry) => entry.holder)];
   const byMaterial = new Map();
+  restore(chosen ? [chosen] : stage.items.values());
   for (const root of roots.filter(Boolean)) {
     root.updateMatrixWorld(true);
     shownIn(root, (node) => {

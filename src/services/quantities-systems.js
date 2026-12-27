@@ -107,6 +107,7 @@ function mountLines(data) {
   for (const { o, mount } of mountRows(data)) kinds.set(mount.fastener, { o, n: (kinds.get(mount.fastener)?.n ?? 0) + mount.points.length });
   return [...kinds].map(([name, { o, n }]) => ({
     key: `mount:${name}`, article: `x:${name.toLowerCase()}`, kind: "material", section: "other", room: "", ref: { kind: "object", id: o.id }, place: "крепление мебели, техники и света", waste: 0, name, net: n,
+      ...(name.startsWith("Дюбель 6×40") && { guide: "c:dowel" }),
       unit: "шт.",
   }));
 }

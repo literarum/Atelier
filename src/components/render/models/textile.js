@@ -64,7 +64,7 @@ export function curtain(k, o, p) {
         const loose = 0.72 + 0.5 * u;
         return [from + (to - from) * v + Math.sin(a * 2) * pitch * 0.1, y, z + Math.sin(a + 0.35 * Math.sin(u * 4 + v * 9)) * amp * loose + 0.004 * Math.sin(u * 7 + v * 31)];
       },
-      22,
+      10,
       n * 14,
       [rod - low, (to - from) * 1.9],
     );
@@ -102,7 +102,7 @@ export function curtain(k, o, p) {
   } else if (kind === "roman") {
     const n = Math.max(4, Math.round(h / 0.24));
     k.moves({ kind: "size", to: [1, 0.24, 1] }, [0, h - 0.03, 0], () => k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * w, -(h - 0.06) * u,
-      0.03 * Math.abs(Math.sin(u * n * Math.PI)) ** 0.7 * (0.3 + u) + 0.002 * Math.sin(v * 20)], n * 10, 20, [h, w]));
+      0.03 * Math.abs(Math.sin(u * n * Math.PI)) ** 0.7 * (0.3 + u) + 0.002 * Math.sin(v * 20)], n * 14, 20, [h, w]));
     k.box("main", [0, h - 0.05, -0.01], [w, 0.05, 0.03], 0.003);
   } else if (kind === "roller") {
     k.cyl("main", [-w / 2 + 0.012, h - 0.035, 0], 0.024, w - 0.024, { turn: [0, 0, -90], sides: 40 });

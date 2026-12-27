@@ -5,6 +5,7 @@ import { render } from "../core/html.js";
 import { itemName } from "../data/catalog.js";
 import { downloadBlob } from "../services/download.js";
 import { roomFromContour } from "../services/scan.js";
+import { onLidar, shellInfo, startLidar } from "../services/shell.js";
 
 const FILE = "ar/model.usdz";
 
@@ -16,6 +17,10 @@ export class Ar {
       const { act } = target.closest("[data-act]")?.dataset ?? {};
       if (act) this.session?.act(act);
     });
+    onLidar(({ json, error }) => {
+      if (json) studio.files.importText(json, "Скан квартиры.json");
+      else studio.notify(`Скан не получен: ${error ?? "приложение не передало данные"}`);
+    });
   }
   async open() {
     const { studio } = this;
@@ -26,13 +31,17 @@ export class Ar {
     const quickLook = document.createElement("a").relList?.supports?.("ar") ?? false;
     this.window = arDialog({
       item: this.item && itemName(this.item),
-      support: { quickLook, webxr },
+      support: { quickLook, webxr, shell: shellInfo() },
       state: () => this.state,
       set: (patch) => this.#set({ ...patch, ready: null, error: null }),
       prepare: () => this.#prepare(),
       save: () => downloadBlob(this.state.what === "item" ? "atelier8-predmet.usdz" : "atelier8-kvartira.usdz", this.blob),
       place: () => this.#start(this.model.group),
       measure: () => this.#start(null),
+      lidar: () => {
+        studio.dialog.close();
+        startLidar();
+      },
       pick: () => {
         studio.dialog.close();
         $("fileInput").click();

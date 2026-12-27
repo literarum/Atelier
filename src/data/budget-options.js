@@ -35,7 +35,7 @@ export const TILED = Object.freeze("woodtile marble60 marble120 marblematt beton
   .concat(" square15 square30 hex hexmarble hexsmall mosaic penny scales pebble cementtile chess clinker brickstretch ledger").split(" "));
 export const FLOOR_WORK = new Map([
   ...each("w:laminate", "laminateboard"), ...each("w:spc", "spc stonevinyl"), ...each("w:parquet", "board solidboard herring english basket cork"), ...each("w:linoleum", "linoleum"),
-  ...each("w:carpet", "loop plush sisal"), ...each("w:screed", "screed"), ...each("w:tilefloor", `${TILED.join(" ")} granite marbleslab`), ...each(null, "microcement"),
+  ...each("w:carpet", "loop plush sisal"), ...each("w:screed", "screed"), ...each("w:deck", "deck"), ...each("w:tilefloor", `${TILED.join(" ")} granite marbleslab`), ...each(null, "microcement"),
 ]);
 export const WALL_WORK = new Map([
   ...each("w:paint", "paintmatt paintsatin paintchalk limewash"), ...each("w:paper", "paperplain paperlinen paperstripe papergeo paperleaf paperdamask paperdots papergrid"),
@@ -49,7 +49,7 @@ export const WORK_NAMES = Object.freeze({
   "w:laminate": "Укладка ламината", "w:spc": "Укладка кварцвинила", "w:parquet": "Укладка паркета", "w:linoleum": "Укладка линолеума", "w:carpet": "Укладка ковролина",
   "w:screed": "Стяжка или наливной пол", "w:tilefloor": "Укладка плитки на пол", "w:tilewall": "Облицовка стен плиткой", "w:floor": "Укладка пола", "w:wall": "Отделка стен", "w:ceiling": "Отделка потолка",
   "w:paint": "Покраска стен", "w:paintceiling": "Покраска потолка", "w:paper": "Поклейка обоев", "w:deco": "Нанесение штукатурки", "w:venetian": "Венецианская штукатурка",
-  "w:close": "Закладка проёма", "w:slat": "Монтаж реек", "w:plinth": "Монтаж плинтуса", "w:cove": "Монтаж карниза", 
+  "w:close": "Закладка проёма", "w:slat": "Монтаж реек", "w:deck": "Монтаж террасной доски", "w:plinth": "Монтаж плинтуса", "w:cove": "Монтаж карниза", 
   "w:level": "Выравнивание стен", "w:primer": "Грунтование стен", "w:stripfloor": "Снятие старого пола", "w:stripwall": "Снятие старых обоев",
   "w:cut": "Пробивка проёма", "w:rubbish": "Вывоз строительного мусора", "w:door": "Установка двери", "w:window": "Установка окна",
   "w:point": "Монтаж точки", "w:panel": "Сборка щита", "w:pipe": "Разводка труб", "w:lowpoint": "Монтаж слаботочной точки", "w:device": "Монтаж устройства",
@@ -94,7 +94,7 @@ export const NO_GUIDE = new Set([
   "openwardrobe", "openwardrobe_dark", "vanity", "vanity_white", "changing", "arm_bag", "bench", "bartable", "bistro", "office_shell",
   "bath_free", "bath_stone", "bath_black", "bath_claw", "toilet_black", "shower_walkin", "shower_black", "shower_bronze", "dryer",
   "ceil_spot", "ceil_spot_black", "ceil_tube", "ceil_strip", "ceil_track", "ceil_track_white", "garland", "doormat", "bathmat",
-  "curtain_tulle", "blind_roman", "blind_roller", "blind_wood", "blind_vertical", "mirror_wall", "mirror_floor",
+  "vitrine", "vitrine_black", "vitrine_low", "buffet", "buffet_cane", "buffet_blue", "bookwall", "curtain_tulle", "blind_roman", "blind_roller", "blind_wood", "blind_vertical", "mirror_wall", "mirror_floor",
 ]);
 
 /** Коллекция фасада → группа цены кухни и фасадов. */

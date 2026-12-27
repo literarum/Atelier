@@ -10,6 +10,7 @@ import { openingMats } from "../../services/slots.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { activeOpenings, activeWalls, allWalls, onWall, placeOn, roomsBeside, wallThickness } from "../../services/walls.js";
 import { floorLevel, isBalcony, isOutdoor, shellOf, zoneKey, zoneParts } from "../../services/zones.js";
+import { geometriesOf } from "./detail.js";
 import { isCut } from "../scene/scene-walls.js";
 import { buildCeiling } from "./ceiling.js";
 import { buildModel } from "./models/index.js";
@@ -338,7 +339,7 @@ export class Stage {
     if (old) release(old.holder);
     const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
     const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: item.open ? 1 : 0, cast: !LIGHTS.has(spec.model[0]) });
-    this.items.set(key, { holder, look, lights: model.lights, item, spec, room });
+    this.items.set(key, { holder, look, model, lights: model.lights, item, spec, room });
   }
   /** Оставляет в кадре видимые предметы. @param sees проверка из services/sight.js; null — видны все. @returns {boolean} изменился ли набор */
   show(sees) {
@@ -470,16 +471,15 @@ export class Stage {
       geometries.add(node.geometry);
     });
     this.library.sweep(materials);
-    const idle = [...this.models].filter(([, { model }]) => ![...model.still.values(), ...model.moving.flatMap((m) => [...m.parts.values()])].some((g) => geometries.has(g)));
+    const idle = [...this.models].filter(([, { model }]) => !geometriesOf(model).some((g) => geometries.has(g)));
     for (const [key, { model }] of idle.sort((a, b) => a[1].used - b[1].used).slice(0, Math.max(0, idle.length - 24))) {
-      model.still.forEach((g) => g.dispose());
-      model.moving.forEach((m) => m.parts.forEach((g) => g.dispose()));
+      geometriesOf(model).forEach((g) => g.dispose());
       this.models.delete(key);
     }
   }
   dispose() {
     Object.values(this.groups).forEach(release);
-    this.models.forEach(({ model }) => [...model.still.values(), ...model.moving.flatMap((m) => [...m.parts.values()])].forEach((g) => g.dispose()));
+    this.models.forEach(({ model }) => geometriesOf(model).forEach((g) => g.dispose()));
     this.rooms.forEach((r) => r.dispose());
     this.ground.geometry.dispose();
     this.ground.material.dispose();

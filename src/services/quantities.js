@@ -109,8 +109,11 @@ function trimLines(room, base, norms, work) {
     if (plinth.lit) lines.push({ ...own, article: "s:plinthlit", name: "Лента подсветки пола с профилем", key: `plinth:${room.key}:lit` });
   }
   if (cornice) {
-    lines.push({ ...base, kind: "material", place: PLACES.cornice, article: cornice.article, name: cornice.name, key: `cornice:${room.key}:${cornice.article.slice(10)}`, net: room.perimeter, waste: 10, unit: "м" },
-      ...work("cornice", "w:cove", room.perimeter, "м"));
+    // Теневой и парящий профили в прайсах стоят сразу с установкой.
+    const profile = { shadow: "f:edge:shadow", light: "f:edge:float" }[cornice.form];
+    lines.push({ ...base, kind: "material", place: PLACES.cornice, article: cornice.article, guide: profile ?? "s:cornice", name: cornice.name, key: `cornice:${room.key}:${cornice.article.slice(10)}`,
+      net: room.perimeter, waste: 10, unit: "м" },
+      ...(profile ? [] : work("cornice", "w:cove", room.perimeter, "м")));
   }
   return lines;
 }

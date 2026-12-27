@@ -1,0 +1,35 @@
+// swift-tools-version: 5.9
+import AppleProductTypes
+import PackageDescription
+
+let package = Package(
+    name: "Atelier8",
+    platforms: [.iOS("17.0")],
+    products: [
+        .iOSApplication(
+            name: "Atelier8",
+            targets: ["App"],
+            displayVersion: "1.0",
+            bundleVersion: "1",
+            supportedDeviceFamilies: [.pad, .phone],
+            supportedInterfaceOrientations: [
+                .portrait,
+                .landscapeRight,
+                .landscapeLeft,
+                .portraitUpsideDown(.when(deviceFamilies: [.pad]))
+            ],
+            capabilities: [
+                .camera(purposeString: "Камера и лидар измеряют комнаты и показывают мебель в вашей квартире.")
+            ]
+        )
+    ],
+    targets: [
+        .executableTarget(
+            name: "App",
+            path: ".",
+            exclude: ["README.md"],
+            sources: ["Sources"],
+            resources: [.copy("Resources")]
+        )
+    ]
+)

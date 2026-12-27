@@ -12,11 +12,11 @@ const along = ({ x, w }, step, build) => {
 };
 
 const fold = (k, x, y, z, w, d, n, seed) => {
-  for (let i = 0; i < n; i++) k.cushion(pick(CLOTH, seed + i), [x + ((i * 7) % 3) * 0.003, y + i * 0.032, z], [w, 0.034, d], { r: 0.012, puff: [0.004, 0.003, 0.006], wrinkle: 0.002, cells: 8 });
+  for (let i = 0; i < n; i++) k.cushion(pick(CLOTH, seed + i), [x + ((i * 7) % 3) * 0.003, y + i * 0.032, z], [w, 0.034, d], { r: 0.012, puff: [0.004, 0.003, 0.006], wrinkle: 0.002, cells: 5 });
 };
 /** Стопка вложенных тарелок: каждая лежит дном в предыдущей. */
 export const plates = (k, [x, y, z], n, r = 0.11, slot = "ceramic") => {
-  for (let j = 0; j < n; j++) k.lathe(slot, [x, y + j * 0.004, z], [[0, 0], [r * 0.545, 0], [r, 0.013], [r * 0.99, 0.016], [r * 0.527, 0.004], [0, 0.004]], { sides: 36 });
+  for (let j = 0; j < n; j++) k.lathe(slot, [x, y + j * 0.004, z], [[0, 0], [r * 0.545, 0], [r, 0.013], [r * 0.99, 0.016], [r * 0.527, 0.004], [0, 0.004]], { sides: 28 });
 };
 /** Стопка пиал: ножка верхней стоит в чаше нижней. */
 const bowls = (k, [x, y, z], n, h) => {
@@ -91,7 +91,7 @@ const KINDS = {
     for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
       const at = x - w / 2 + (w * (i + 0.5)) / n + (j - 2) * 0.007;
       k.box("steel", [at, y + 0.0005 + j * 0.0018, z + 0.02], [0.007, 0.002, 0.13], 0.001);
-      k.ball("steel", [at, y + 0.0025 + j * 0.0018, z - 0.06], [0.011, 0.003, i % 2 ? 0.022 : 0.028], { sides: 14, rows: 8 });
+      k.ball("steel", [at, y + 0.0025 + j * 0.0018, z - 0.06], [0.011, 0.003, i % 2 ? 0.022 : 0.028], { sides: 10, rows: 5 });
     }
   },
   sundries(k, box, seed) {

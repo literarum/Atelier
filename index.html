@@ -130,36 +130,22 @@
   <link rel="modulepreload" href="src/services/cable-size.js">
   <link rel="modulepreload" href="src/services/scan-dxf.js">
   <link rel="modulepreload" href="src/services/scan-faces.js">
+  <link rel="modulepreload" href="src/services/shell.js">
   <link rel="modulepreload" href="src/components/scene/scene-module.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/ar-model.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="vendor/three.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/ar-session.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/light-panel.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/scene/scene-view.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/plan/plan-drags.js">
-  <link rel="modulepreload" href="src/services/arrange.js">
-  <link rel="modulepreload" href="src/services/utilities.js">
-  <link rel="modulepreload" href="src/components/pointer-gestures.js">
-  <link rel="modulepreload" href="src/components/render/engine.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/services/sight.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/device.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/frame-queue.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/detail.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/tessellation.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/material-library.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/material-patch.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/texture-baker.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/surface-shader.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/landing.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/quads.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/models/index.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/kit.js" media="(min-width: 700px)">
-  <link rel="modulepreload" href="src/components/render/geometry.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/bath.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/plate.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/quads.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/carcass.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/beds.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/seating.js" media="(min-width: 700px)">
@@ -192,6 +178,23 @@
   <link rel="modulepreload" href="src/components/render/models/tech.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/terrace.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/models/textile.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/ar-session.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/light-panel.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/services/sun.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/scene/scene-view.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/plan/plan-drags.js">
+  <link rel="modulepreload" href="src/services/arrange.js">
+  <link rel="modulepreload" href="src/services/utilities.js">
+  <link rel="modulepreload" href="src/components/pointer-gestures.js">
+  <link rel="modulepreload" href="src/components/render/engine.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/services/sight.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/device.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/frame-queue.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/pipeline.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/landing.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/stage-parts.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/stage.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/slots.js">
   <link rel="modulepreload" href="src/data/model-slots.js">
@@ -224,6 +227,7 @@
   <link rel="modulepreload" href="src/data/tour-options.js">
   <link rel="modulepreload" href="src/services/cost.js">
   <link rel="modulepreload" href="src/data/prices.js">
+  <link rel="modulepreload" href="src/data/price-sources.js">
   <link rel="modulepreload" href="src/services/quantities.js">
   <link rel="modulepreload" href="src/services/estimate.js">
   <link rel="modulepreload" href="src/services/quantities-fit.js">

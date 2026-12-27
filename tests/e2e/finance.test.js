@@ -94,7 +94,7 @@ scenario("окно строки: область цены, ссылка, опла
   assert.ok(paid > 0);
   assert.equal(await page.locator(".cost-line__badge").first().textContent(), "Оплачено");
   // Без цены оплату подтвердить нельзя: сумму взять неоткуда.
-  await find(page, "известковая");
+  await find(page, "картина горизонтальная");
   await page.locator('.cost-line [data-act="line"]').first().click();
   await page.locator("#cost-status").selectOption("paid");
   await page.locator("#dialogConfirm").click();

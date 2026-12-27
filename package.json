@@ -1,6 +1,6 @@
 {
   "name": "atelier-8",
-  "version": "9.3.0",
+  "version": "9.4.0",
   "description": "Редактор планировки квартиры в 2D и 3D без сервера",
   "private": true,
   "type": "module",
@@ -17,6 +17,7 @@
     "slots": "node scripts/build-slots.mjs",
     "vendor": "node scripts/build-vendor.mjs",
     "build": "node scripts/build-standalone.mjs",
+    "ios": "node scripts/build-ios.mjs",
     "release": "npm run preload && node scripts/build-standalone.mjs --release"
   },
   "devDependencies": {

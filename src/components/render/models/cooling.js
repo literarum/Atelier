@@ -26,7 +26,7 @@ function chamber(k, x, y, z, w, h, d, ice) {
       const tall = Math.min(step - 0.02, 0.2);
       bin(k, "clearware", [0, 0, 0], [iw, tall, id - 0.02]);
       k.box("plate", [0, tall * 0.7, id / 2 - 0.006], [iw, tall * 0.3, 0.012], 0.003);
-      for (let j = 0; j < 4; j++) k.ball(FOOD[(i + j) % 5], [-iw * 0.36 + iw * 0.24 * j, 0.042, id * (j % 2 ? 0.1 : -0.12)], 0.036, { sides: 18, rows: 10 });
+      for (let j = 0; j < 4; j++) k.ball(FOOD[(i + j) % 5], [-iw * 0.36 + iw * 0.24 * j, 0.042, id * (j % 2 ? 0.1 : -0.12)], 0.036, { sides: 12, rows: 7 });
     });
     if (i > 0) k.inside(() => shelf(k, [x, at, front], [iw, id], step, i, ice));
   }

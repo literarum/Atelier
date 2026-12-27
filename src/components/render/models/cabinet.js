@@ -84,7 +84,7 @@ export function handle(k, kind, vertical, length = 0.16) {
     },
     { rz: turn },
   );
-  if (kind === "cup") k.at([0, 0, 0.002], () => k.ball("metal", [0, 0, 0], [0.045, 0.022, 0.024], { from: 0.42, to: 1, sides: 32 }));
+  if (kind === "cup") k.at([0, 0, 0.002], () => k.ball("metal", [0, 0, 0], [0.045, 0.022, 0.024], { from: 0.42, to: 1, sides: 20 }));
   if (kind === "edge") k.box("metal", [0, vertical ? -length * 0.8 : -0.004, 0.004], vertical ? [0.004, length * 1.6, 0.03] : [length * 1.6, 0.004, 0.03], 0.001);
 }
 

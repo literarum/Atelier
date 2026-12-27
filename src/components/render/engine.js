@@ -18,6 +18,7 @@ import {
 import { clamp } from "../../core/utils.js";
 import { sightFrom } from "../../services/sight.js";
 import { sunPosition } from "../../services/sun.js";
+import { refine } from "./detail.js";
 import { checkCompiler, detectTier } from "./device.js";
 import { FrameQueue } from "./frame-queue.js";
 import { MaterialLibrary } from "./material-library.js";
@@ -260,6 +261,9 @@ export class Engine {
     // Шейдеры отдаются драйверу разом: пока считается свет, он собирает их параллельно.
     if (waiting && !stage.pending.length) pipeline.warm(stage.scene, this.camera);
     this.#light(moving, covered ? COVERED_MS : moving ? 5 : 16);
+    // Уровни подбираются до первого показа и дальше при каждой смене точки зрения.
+    const rough = !waiting && (pipeline.count === 0 || this.rough) && refine(stage.items, this.camera, pipeline.size.y, covered ? COVERED_MS : 6);
+    this.rough = rough;
     if (covered && !this.ready) return true;
     const motion = stage.animate(seconds);
     const swinging = motion > 1;
@@ -304,7 +308,7 @@ export class Engine {
     });
     this.frames++;
     this.queue.push();
-    return !this.ready || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+    return !this.ready || rough || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
   }
   /** Видеокарта ещё занята прежними кадрами. */
   get busy() {

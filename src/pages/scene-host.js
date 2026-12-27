@@ -49,7 +49,8 @@ export class SceneHost {
     const end = performance.now() + 60000;
     while (performance.now() < end) {
       const { engine } = this.view ?? {};
-      if (!engine) return null;
+      // У запасного рендера без видеокарты сцены из сеток нет.
+      if (!engine?.stage) return null;
       if (engine.stage.data === this.studio.store.data && !engine.stage.pending.length) {
         // Для макета нужны все стены, даже те, что вид убирает со стороны камеры, и открытый верх.
         engine.sync(this.studio.store.data, { cutSides: [], hidden: new Set(), walking: false, ceiling: false }, null);

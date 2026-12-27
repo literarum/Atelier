@@ -10,7 +10,7 @@ function loft(k, slot, sections, at = [0, 0, 0], sides = 72) {
     const f = (q) => Math.sign(q) * Math.abs(q) ** (2 / (s[4] ?? 2));
     return [f(Math.cos(a)) * s[1], s[0], f(Math.sin(a)) * s[2] + (s[3] ?? 0)];
   };
-  const steps = 6;
+  const steps = 4;
   const gap = (j) => (sections[j] && sections[j + 1] ? Math.sqrt(Math.max(1e-6, Math.hypot(...[0, 1, 2].map((q) => sections[j][q] - sections[j + 1][q])))) : 1e-3);
   k.sheet(
     slot,

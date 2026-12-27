@@ -9,7 +9,7 @@ export const PRICE_GROUPS = Object.freeze([
 ]);
 const fronts = (prefix, title, unit) => Object.entries(FRONT_NAMES).map(([kind, name]) => [`${prefix}${kind}`, `${title}: ${name}`, unit]);
 export const PRICE_NAMES = Object.freeze([
-  ["c:glue", "Плиточный клей", "кг"], ["c:grout", "Затирка", "кг"], ["c:underlay", "Подложка", "м²"], ["c:paste", "Клей для обоев, пачка на 58 м²", "шт."],
+  ["c:glue", "Плиточный клей", "кг"], ["c:grout", "Затирка", "кг"], ["c:underlay", "Подложка", "м²"], ["c:dowel", "Дюбель 6 × 40", "шт."], ["c:paste", "Клей для обоев, пачка на 58 м²", "шт."],
   ["r:plaster", "Стена из гипсовых плит", "м²"], ["r:block", "Стена из газоблока", "м²"], ["r:drywall", "Стена из гипсокартона", "м²"], ["r:brick", "Стена из кирпича", "м²"],
     ["r:concrete", "Монолитная стена", "м²"], ["r:wood", "Стена на деревянном каркасе", "м²"],
   ["o:swing", "Дверь распашная", "шт."], ["o:sliding", "Дверь раздвижная", "шт."], ["o:entry", "Дверь входная", "шт."],
@@ -29,6 +29,6 @@ export const PRICE_NAMES = Object.freeze([
 ]);
 /** Работы, которые считают не поштучно. */
 export const WORK_UNITS = Object.freeze({
-  "м²": "laminate spc parquet linoleum carpet screed tilefloor tilewall floor wall ceiling paint paintceiling paper deco venetian slat level primer stripfloor stripwall".split(" "),
+  "м²": "laminate spc parquet linoleum carpet screed tilefloor tilewall floor wall ceiling paint paintceiling paper deco venetian slat deck level primer stripfloor stripwall".split(" "),
   "м": "plinth cove kitchen topedge pipe cornice".split(" "), "м³": ["rubbish"],
 });
