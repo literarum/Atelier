@@ -130,7 +130,7 @@ src/
     quantities.js  quantities-items.js  cost.js         что посчитать и сколько это стоит
     quantities-systems.js  quantities-fit.js  price-list.js   сети и потолки, фурнитура, прайс
     budget-edit.js  budget-files.js                     правки сметы, проверка, CSV
-    wiring.js  route.js  mounting.js                    линии щита, трассы кабеля и труб, крепёж
+    wiring.js  cable-size.js  route.js  mounting.js               линии щита, трассы кабеля и труб, крепёж
     ceiling.js  fit.js  gaps.js  foldout.js             потолок и его свет, настройка проёмов, зазоры, раскладывание
     repair.js  stages.js  tour.js                       снос и отделка, этапы, маршрут автообзора
     scan.js  scan-faces.js  scan-dxf.js  updates.js     сканы с телефона, проверка обновлений

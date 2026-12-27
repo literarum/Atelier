@@ -1,6 +1,7 @@
 /** Корпусная мебель по расчёту services/cabinet.js: каждая деталь стоит там же, где в деталировке. */
 import { buildWorktop } from "./worktop.js";
 import { cabinetParts } from "../../../services/cabinet.js";
+import { hinge, runners } from "./carcass.js";
 import { microwaveFace, ovenFace } from "./cooking.js";
 import { hangers } from "./home.js";
 import { fill, HABITS } from "./stuff.js";
@@ -91,7 +92,9 @@ export function handle(k, kind, vertical, length = 0.16) {
 function shoeTray(k, w, h, t) {
   const deep = 0.13;
   for (const s of [-1, 1]) k.box("inner", [s * (w / 2 - 0.03), -h / 2 + 0.02, -t / 2 - deep / 2], [0.012, h - 0.08, deep], 0.002);
-  const rows = h > 0.36 ? 2 : 1;
+  const rows = h > 0.5 ? 2 : 1;
+  // Обувь по высоте умещается в свой ряд, иначе она торчала бы сквозь крышку.
+  const fit = Math.min(1, ((h - 0.06) / rows - 0.012) / 0.21);
   const pairs = Math.max(1, Math.floor((w - 0.08) / 0.23));
   for (let r = 0; r < rows; r++) {
     const y = -h / 2 + 0.03 + ((h - 0.06) * r) / rows;
@@ -100,20 +103,22 @@ function shoeTray(k, w, h, t) {
       const x = -((pairs - 0.5) * 0.23) / 2 + Math.floor(i / 2) * 0.23 + (i % 2 ? 0.1 : 0) - 0.05 + 0.0575;
       const slot = ["leather", "ink", "ceramic", "accent"][(Math.floor(i / 2) + r) % 4];
       // Обувь стоит носком вниз, как и держат её узкие обувницы.
-      k.ball(slot, [x, y + 0.075, -t / 2 - 0.055], [0.043, 0.07, 0.032], { sides: 18, rows: 10 });
-      k.lathe(slot, [x, y + 0.1, -t / 2 - 0.062], [[0, 0], [0.036, 0], [0.038, 0.05], [0.034, 0.105], [0.03, 0.105], [0.03, 0.01], [0, 0.01]], { sides: 24, sz: 1.2 });
+      k.ball(slot, [x, y + 0.075 * fit + 0.005, -t / 2 - 0.055], [0.043, 0.07 * fit, 0.032], { sides: 18, rows: 10 });
+      k.lathe(slot, [x, y + 0.1 * fit, -t / 2 - 0.062], [[0, 0], [0.036, 0], [0.038, 0.05 * fit], [0.034, 0.105 * fit], [0.03, 0.105 * fit], [0.03, 0.01], [0, 0.01]], { sides: 24, sz: 1.2 });
     }
   }
 }
-function door(k, p, b) {
+function door(k, p, b, group) {
   const [w, h, t] = p.size;
   const { kind } = p.door ?? {};
   const [x, y, z] = p.at;
+  // У фасада с рамкой середина утоплена: ручка садится на филёнку, а не повисает перед ней.
+  const sunk = h >= 0.1 && !p.glass && ["shaker", "cane"].includes(b.style) && b.handle !== "edge" ? t * 0.47 : 0;
   const face = () => {
     facade(k, w, h, t, b.style, { glass: p.glass, grain: p.grain });
     if (p.handle === "drawer") {
       const top = h > 0.24 ? h / 2 - 0.05 : 0;
-      k.at([0, b.handle === "edge" ? h / 2 : top, t / 2], () => handle(k, b.handle, false, Math.min(0.32, Math.max(0.1, w * 0.34))));
+      k.at([0, b.handle === "edge" ? h / 2 : top, t / 2 - (top ? 0 : sunk)], () => handle(k, b.handle, false, Math.min(0.32, Math.max(0.1, w * 0.34))));
     } else if (kind === "up" || kind === "down") k.at([0, (kind === "up" ? -1 : 1) * (h / 2 - 0.04), t / 2], () => handle(k, b.handle, false, Math.min(0.32, w * 0.34)));
     else if (kind !== "slide") {
       const side = kind === "left" ? 1 : -1;
@@ -133,6 +138,12 @@ function door(k, p, b) {
     down: [{ kind: "turn", axis: "x", angle: p.tray ? 40 : 85 }, [0, -h / 2, t / 2]],
   };
   const [motion, pivot] = motions[kind];
+  const at = [x + pivot[0], y + pivot[1], z + pivot[2]];
+  if (kind === "left" || kind === "right") {
+    const n = h > 1.6 ? 4 : h > 0.9 ? 3 : 2;
+    const s = kind === "left" ? 1 : -1;
+    hinge(k, group, at, [0, 0, 0.048], () => { for (let i = 0; i < n; i++) k.box("steel", [s * 0.019, -h / 2 + 0.092 + ((h - 0.2) * i) / (n - 1), -0.066], [0.026, 0.016, 0.09], 0.002); });
+  } else hinge(k, group, at, [0, 0, 0.06], () => { for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.021), kind === "up" ? -b.t - 0.005 : b.t - 0.003, -0.06], [0.032, 0.008, 0.08], 0.001); });
   const hinges = () => {
     if (kind !== "left" && kind !== "right") return;
     const s = kind === "left" ? 1 : -1;
@@ -143,7 +154,7 @@ function door(k, p, b) {
       k.box("steel", [s * 0.02, at - 0.008, -t - 0.012], [0.03, 0.016, 0.02], 0.003);
     }
   };
-  k.moves(motion, [x + pivot[0], y + pivot[1], z + pivot[2]], () =>
+  k.moves({ ...motion, group }, at, () =>
     {
       k.at(pivot.map((v) => -v), face);
       hinges();
@@ -192,7 +203,7 @@ export function cabinet(k, o, p = {}) {
       const list = drawers.get(p.drawer) ?? [];
       drawers.set(p.drawer, [...list, p]);
     } else if (p.door?.kind === "slide") slidingDoor(k, p, b.sliding);
-    else if (p.facade) door(k, p, b);
+    else if (p.facade) door(k, p, b, `door${k.moving.length}`);
     else {
       const [x, y, z] = p.at;
       const turn = p.tilt ? [p.tilt, 0, 0] : undefined;
@@ -237,7 +248,7 @@ function contents(k, b, cells, drawers, habit, reach) {
     if (c.fill !== "shelves" && c.fill !== "empty") return;
     const n = c.fill === "shelves" ? own.n + 1 : 1;
     k.inside(() => {
-      for (let i = 0; i < n; i++) fill(k, habit.shelf, { x: c.x, y: c.y - c.h / 2 + (c.h * i) / n + 0.01, z: c.z - 0.01, w: c.w - 0.04, h: c.h / n - 0.03, d: c.d - 0.05 }, seed + i);
+      for (let i = 0; i < n; i++) fill(k, habit.shelf, { x: c.x, y: c.y - c.h / 2 + (c.h * i) / n + (i ? b.t / 2 : 0) + 0.0005, z: c.z - 0.01, w: c.w - 0.04, h: c.h / n - 0.03, d: c.d - 0.05 }, seed + i);
     });
   });
   drawers.forEach((list, i) => {
@@ -263,7 +274,8 @@ function furnish(k, c, b) {
     for (let i = 0; i < n; i++) {
       const y = bottom + 0.04 + ((c.h - 0.06) * i) / n;
       const [w, d, h] = [c.w - 0.03, c.d - 0.05, Math.min(0.16, (c.h / n) * 0.6)];
-      k.moves({ kind: "slide", shift: [0, 0, 0.36] }, [c.x, y, c.z], () => {
+      runners(k, "metal", [c.x, y + h - 0.012, c.z], w + 0.004, d, 0.013);
+      k.moves({ kind: "slide", shift: [0, 0, Math.min(0.36, d - 0.04)] }, [c.x, y, c.z], () => {
         for (const level of [0, h])
           k.pipe("metal", [[-w / 2, level, -d / 2], [w / 2, level, -d / 2], [w / 2, level, d / 2], [-w / 2, level, d / 2], [-w / 2, level, -d / 2]], 0.003, 0.02, { sides: 8 });
         for (let j = 0; j <= 10; j++)

@@ -1,5 +1,5 @@
 /** Мелкая кухонная техника: у каждой открывается крышка, выдвигается чаша или бак. */
-import { bin, grate, knob, run, stream } from "./carcass.js";
+import { bin, grate, knob, run, runners, stream } from "./carcass.js";
 
 const DISPLAY = "screen";
 const TAU = Math.PI * 2;
@@ -29,7 +29,7 @@ export function coffeemaker(k, o) {
   for (let i = 0; i < 26; i++) k.ball("bark", [((i % 7) - 3) * w * 0.08, h + 0.002, d * (0.06 + 0.05 * Math.floor(i / 7))], [0.006, 0.004, 0.005], { sides: 10, rows: 6 });
   k.moves({ kind: "slide", shift: [0, 0, d * 0.3] }, [0, 0, d * 0.24], () => {
     bin(k, "dark", [0, 0, 0], [w, 0.04, d * 0.48]);
-    for (let i = -5; i <= 5; i++) k.box("metal", [i * w * 0.075, 0.04, 0], [0.004, 0.003, d * 0.44], 0.0008);
+    for (let i = -5; i <= 5; i++) k.box("metal", [i * w * 0.075, 0.04, 0], [0.004, 0.003, d * 0.476], 0.0008);
   });
   k.cyl("metal", [0, h * 0.52, d * 0.24], 0.032, h * 0.11);
   for (const s of [-1, 1]) k.cyl("metal", [s * 0.012, h * 0.47, d * 0.24], 0.006, h * 0.06, { sides: 16 });
@@ -83,9 +83,10 @@ export function airfryer(k, o) {
   k.box("main", [0, 0.01, -d * 0.44], [w, h * 0.6, d * 0.1], 0.02, { steps: 4 });
   for (const s of [-1, 1]) k.box("main", [s * w * 0.46, 0.01, 0], [w * 0.08, h * 0.6, d * 0.96], 0.02, { steps: 4 });
   k.box("dark", [0, 0, 0], [w * 0.86, 0.014, d * 0.9], 0.003);
+  runners(k, "dark", [0, h * 0.16, 0], w * 0.784, d * 0.9, w * 0.032, 0.01);
   k.moves({ kind: "slide", shift: [0, 0, d * 0.75] }, [0, 0.018, 0], () => {
     k.box("black", [0, 0, d / 2 - 0.01], [w * 0.83, h * 0.54, 0.018], 0.007);
-    bin(k, "iron", [0, 0.01, -0.01], [w * 0.78, h * 0.42, d * 0.8]);
+    bin(k, "iron", [0, 0.01, d * 0.05 - 0.02], [w * 0.78, h * 0.42, d * 0.9]);
     grate(k, "iron", [0, h * 0.08, -0.01], [w * 0.74, d * 0.76], 0.018);
     for (let i = 0; i < 18; i++) k.at([((i % 6) - 2.5) * w * 0.11, h * 0.09 + (i % 3) * 0.008, (Math.floor(i / 6) - 1) * d * 0.2], () => k.box("bloom2", [0, 0, 0], [0.06, 0.009, 0.009], 0.001), { ry: i * 47 });
     k.box("dark", [0, h * 0.14, d / 2 + 0.03], [0.04, 0.09, 0.07], 0.012, { steps: 4 });
@@ -97,7 +98,8 @@ const jar = (k, slot, y, r, h) => k.lathe(slot, [0, y, 0], [[0, 0], [r * 0.7, 0]
 const KINDS = {
   blender(k, { w, h }) {
     k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.46, 0], [w * 0.48, 0.01], [w * 0.34, h * 0.3], [w * 0.33, h * 0.33], [0, h * 0.33]], { sides: 48 });
-    jar(k, "glass", h * 0.34, w * 0.36, h * 0.56);
+    jar(k, "glass", h * 0.33, w * 0.36, h * 0.57);
+    k.cyl("steel", [0, h * 0.33, 0], 0.008, h * 0.03 + 0.011, { sides: 16 });
     k.moves(run({ kind: "spin", axis: "y", speed: 26 }), [0, h * 0.36, 0], () => [0, 90].forEach((a) => k.at([0, 0.01, 0], () => k.box("steel", [0, 0, 0], [0.05, 0.003, 0.01], 0.001, { turn: [0, 0, 12] }), { ry: a })));
     k.moves({ kind: "slide", shift: [0, 0.12, 0] }, [0, h * 0.9, 0], () => k.lathe("dark", [0, 0, 0], [[0, 0], [w * 0.36, 0], [w * 0.35, 0.018], [0.03, 0.024], [0.03, h * 0.1], [0, h * 0.1]], { sides: 40 }));
     knob(k, "metal", [0, h * 0.13, w * 0.41], 0.018);
@@ -136,7 +138,7 @@ const KINDS = {
   },
   cooler(k, { w, h, d }) {
     k.box("main", [0, 0, 0], [w, h * 0.68, d], 0.02, { steps: 4 });
-    k.lathe("water", [0, h * 0.69, 0], [[0.03, 0], [0.04, 0.02], [w * 0.42, 0.06], [w * 0.42, h * 0.28], [w * 0.34, h * 0.31], [0, h * 0.31]], { sides: 56 });
+    k.lathe("water", [0, h * 0.68, 0], [[0.03, 0], [0.04, 0.02], [w * 0.42, 0.06], [w * 0.42, h * 0.28], [w * 0.34, h * 0.31], [0, h * 0.31]], { sides: 56 });
     k.box("dark", [0, h * 0.44, d / 2 - 0.03], [w * 0.7, h * 0.16, 0.064], 0.006);
     for (const [s, slot] of [[-1, "pipered"], [1, "pipeblue"]]) {
       k.box(slot, [s * w * 0.16, h * 0.57, d / 2 + 0.012], [0.03, 0.018, 0.04], 0.005);
@@ -157,7 +159,7 @@ const KINDS = {
   },
   steamer(k, { w, h, d }) {
     k.box("main", [0, 0, 0], [w, h * 0.28, d], 0.03, { steps: 5 });
-    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.29 + 0.21 * i), 0], () => bin(k, "clearware", [0, 0, 0], [w * 0.92, h * 0.2, d * 0.92]));
+    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.29 + 0.21 * i), 0], () => bin(k, "clearware", [0, 0, 0], [w * 0.92, h * 0.21, d * 0.92]));
     k.moves({ kind: "slide", shift: [0, 0.34, 0] }, [0, h * 0.92, 0], () => k.box("clearware", [0, 0, 0], [w * 0.94, h * 0.08, d * 0.94], 0.02, { steps: 4 }));
     knob(k, "metal", [0, h * 0.13, d / 2], 0.02);
   },

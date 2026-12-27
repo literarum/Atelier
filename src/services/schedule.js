@@ -56,7 +56,8 @@ export function networkCsv(data) {
   const { lines } = wiringPlan(data);
   const comma = (v) => String(v).replace(".", ",");
   return csv([
-    ["Линия", "Точек", "Мощность, кВт", "Ток, А", "Автомат, А", "Кабель", "Длина, м", "Потери, %"], ...lines.map((l) => [l.name, l.points.length, comma(l.kw), comma(l.amps), l.breaker || "", l.cable,
+    ["Линия", "Точек", "Мощность, кВт", "Ток, А", "Автомат, А", "Кабель", "Выдержит, А", "Длина, м", "Потери, %"], ...lines.map((l) => [l.name, l.points.length, comma(l.kw), comma(l.amps), l.breaker || "",
+      l.cable, comma(l.holds || ""),
       comma(l.length), comma(l.drop)]),
     [], ["Труба", "Диаметр, мм", "Длина, м", "Перепад, м"], ...pipePlan(data).rows.map((r) => [r.name, r.size, comma(r.length), comma(r.fall ?? "")]),
     [], ["Предмет", "Вес, кг", "Точек", "На точку, кг", "Крепёж", "Высота, м", "Как крепить"], ...mountRows(data).map(({ o, mount: m }) => [itemName(o), comma(m.mass), m.points.length, comma(m.each), m.fastener,

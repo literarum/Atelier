@@ -2,7 +2,7 @@
 import { html, icon } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { itemName } from "../../data/catalog.js";
-import { CIRCUIT_COLORS, PIPE_COLORS, ROUTES } from "../../data/electric-options.js";
+import { AREAS, BREAKERS, CIRCUIT_COLORS, LAYS, NEARBY_NAMES, PIPE_COLORS, ROUTES } from "../../data/electric-options.js";
 import { mountRows } from "../../services/mounting.js";
 import { pointSchedule } from "../../services/utilities.js";
 import { missingPoints, pipePlan, wiringOf, wiringPlan } from "../../services/wiring.js";
@@ -15,14 +15,15 @@ const notices = (list) => list.length > 0 && html`<div class="findings">${list.m
     <span class="row__action">${icon("chevron")}</span></button>`
   : html`<p class="notice notice--warning">${icon("warning")}<span>${w.text}</span></p>`))}</div>`;
 
-/** @param actions {{data(), setWiring(patch), setLayer(key, on), addPoints(list), show(ref), csv(), refresh(body)}} */
+/** @param actions {{data(), setWiring(patch), setLine(key, patch), setLayer(key, on), addPoints(list), show(ref), csv(), refresh(body)}} */
 export function networkDialog(actions, start = "cables") {
   let tab = start;
+  let line = "";
   const body = () => {
     const data = actions.data();
     return html`<div class="segment segment--wide" role="group" aria-label="Раздел сетей">${TABS.map(([key, name]) => html`
         <button type="button" data-act="tab" data-id="${key}" aria-pressed="${key === tab}">${name}</button>`)}</div>
-      ${VIEWS[tab](data)}`;
+      ${VIEWS[tab](data, line)}`;
   };
   return {
     title: "Инженерные сети",
@@ -40,6 +41,11 @@ export function networkDialog(actions, start = "cables") {
       if (id === "netRoute") actions.setWiring({ route: value });
       if (id === "netSpare") actions.setWiring({ spare: Number(value) / 100 });
       if (id === "netLevel") actions.setWiring({ level: Number(value) / 1000 });
+      if (id === "netLay") actions.setWiring({ lay: value });
+      if (id === "netNear") actions.setWiring({ near: Number(value) });
+      if (id === "netLine") line = value;
+      const edit = { netKw: "kw", netBreaker: "breaker", netArea: "area" }[id];
+      if (edit) actions.setLine(line, { [edit]: Number(value) > 0 ? Number(value) : undefined });
       if (id === "netWiring") actions.setLayer("wiring", checked);
       if (id === "netMounts") actions.setLayer("mounts", checked);
       actions.refresh(body());
@@ -48,9 +54,18 @@ export function networkDialog(actions, start = "cables") {
 }
 
 const VIEWS = { cables, points, pipes, mounts };
-function cables(data) {
+/** Правка выбранной линии: по шильдику прибора или по проекту электрика. */
+function lineEditor(lines, key) {
+  const real = lines.filter((l) => l.breaker);
+  const l = real.find((v) => v.key === key);
+  const pick = (id, label, list, unit, own) => select(id, label, [["", "Подобрать"], ...list.map((n) => [n, `${fmt(n)} ${unit}`])], own ?? "");
+  return html`${select("netLine", "Настроить линию", [["", "Выберите линию"], ...real.map((v) => [v.key, v.name])], key)}
+    ${l && html`<div class="field-pair">${number("netKw", "Мощность по шильдику, кВт", l.edited.kw ?? "", { min: 0, step: 0.1, placeholder: fmt(l.usualKw, 2) })}
+      ${pick("netBreaker", "Автомат", BREAKERS, "А", l.edited.breaker)}${pick("netArea", "Сечение", AREAS, "мм²", l.edited.area)}</div>`}`;
+}
+function cables(data, line) {
   const plan = wiringPlan(data);
-  const { route, spare, level } = wiringOf(data);
+  const { route, spare, level, lay, near } = wiringOf(data);
   const total = plan.lines.reduce((v, l) => v + l.length, 0);
   const lack = missingPoints(data).length;
   return html`
@@ -59,16 +74,20 @@ function cables(data) {
       ${act("add", "plus", "Добавить недостающее")}`}
     ${plan.lines.length > 0 && html`<dl class="stats"><div><dt>Линий</dt><dd>${plan.lines.length}</dd></div><div><dt>Кабеля всего</dt><dd>${fmt(total, 0)} м</dd></div>
         <div><dt>Мощность техники</dt><dd>${fmt(plan.load, 1)} кВт</dd></div><div><dt>Мест в щите</dt><dd>${plan.slots}</dd></div></dl>
-      ${table("Линии щита", ["№", "Линия", "Точек", "Мощность", "Ток", "Автомат", "Кабель", "Длина", "Потери"], plan.lines.map((l, i) => [
+      ${table("Линии щита", ["№", "Линия", "Точек", "Мощность", "Ток", "Автомат", "Кабель", "Выдержит", "Длина", "Потери"], plan.lines.map((l, i) => [
         mark(CIRCUIT_COLORS[i % CIRCUIT_COLORS.length], i + 1), l.name, l.points.length, l.breaker ? `${fmt(l.kw, 2)} кВт` : "—", l.breaker ? `${fmt(l.amps, 1)} А` : "—",
-        l.breaker ? `${l.breaker} А${l.kind === "light" ? "" : ", УЗО 30 мА"}` : "—", l.cable, l.length ? `${fmt(l.length, 1)} м` : "нет щита", l.drop ? `${fmt(l.drop, 1)} %` : "—",
-      ]))}`}
+        l.breaker ? `${l.breaker} А${l.kind === "light" ? "" : ", УЗО 30 мА"}` : "—", l.cable, l.holds ? `${fmt(l.holds, 1)} А` : "—", l.length ? `${fmt(l.length, 1)} м` : "нет щита", l.drop ? `${fmt(l.drop,
+          1)} %` : "—",
+      ]))}
+      ${lineEditor(plan.lines, line)}`}
     ${notices(plan.warnings)}
     ${check("netWiring", "Показать кабели и трубы на плане и в 3D", data.settings.wiring)}
+    <div class="field-pair">${select("netLay", "Как проложен кабель", LAYS, lay)}${select("netNear", "Соседние кабели", NEARBY_NAMES, near)}</div>
     <div class="field-pair">${select("netRoute", "Где вести кабель", ROUTES, route)}${number("netSpare", "Запас на разделку, %", Math.round(spare * 100), { min: 0, step: 5 })}
       ${route === "ceiling" && number("netLevel", "Трасса ниже потолка, мм", Math.round(level * 1000), { min: 20, step: 10 })}</div>
     ${act("csv", "upload", "Скачать таблицу CSV")}
-    <p class="hint">Мощность — обычная для такой техники, сечения и автоматы — распространённая практика: освещение 1,5 мм² и 10 А, розетки 2,5 мм² и 16 А, плита 6 мм² и 32 А.
+    <p class="hint">Сечение подобрано так, чтобы автомат отключился раньше, чем перегреется кабель: токи из таблицы B.52.2 ГОСТ Р 50571.5.52, медь, 30 °C, 230 В.
+      Мощность — обычная для такой техники: точную с шильдика впишите в настройках линии.
       Трасса идёт по прямым углам и не учитывает арматуру и пустоты плит. Это заготовка для разговора с электриком, а не проект.</p>`;
 }
 function points(data) {

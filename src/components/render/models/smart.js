@@ -16,7 +16,10 @@ function body(k, r, h, { form = "round", tower = true, mop, eye }) {
   k.slab("main", [0, 0.012, 0], outline(form, r), top - 0.024, { r: 0.012, steps: 5 });
   k.slab("dark", [0, 0.022, 0], outline(form, r + 0.0015), 0.024, { r: 0.004 });
   // Крышка: под ней пылесборник, бак для воды и щётка.
-  k.moves({ kind: "turn", axis: "x", angle: -75 }, [0, top - 0.012, -r * 0.9], () => k.slab("main", [0, 0, r * 0.9], outline(form, r, 0.006), 0.012, { r: 0.005, steps: 4 }));
+  k.moves({ kind: "turn", axis: "x", angle: -75 }, [0, top - 0.012, -r * 0.9], () => {
+    k.slab("main", [0, 0, r * 0.9], outline(form, r, 0.006), 0.012, { r: 0.005, steps: 4 });
+    for (const x of [-0.022, 0.022]) k.cyl("screen", [x, 0.0115, r * 1.25], 0.008, 0.0012, { sides: 24 });
+  });
   k.inside(() => {
     k.box("dark", [0, top - 0.0135, r * 0.1], [r * 1.2, 0.002, r * 1.1], 0.001);
     k.box("clearware", [0, top - 0.013, r * 0.35], [r * 0.9, 0.006, r * 0.5], 0.003);
@@ -26,7 +29,6 @@ function body(k, r, h, { form = "round", tower = true, mop, eye }) {
     k.cyl("dark", [0, top - 0.001, -r * 0.22], r * 0.27, 0.019, { bevel: 0.003, sides: 56 });
     k.moves(run({ kind: "spin", axis: "y", speed: 12 }), [0, top + 0.004, -r * 0.22], () => k.box("glowred", [0, 0, r * 0.26], [0.012, 0.004, 0.004], 0.001));
   }
-  for (const x of [-0.022, 0.022]) k.cyl("screen", [x, top - 0.0005, r * 0.35], 0.008, 0.0012, { sides: 24 });
   if (eye) k.box("blackglass", [0, 0.045, r * (form === "d" ? 0.94 : 1) - 0.002], [0.07, 0.018, 0.006], 0.003);
   for (const s of [-1, 1]) k.box("dark", [s * r * 0.62, 0, 0], [0.02, 0.05, 0.065], 0.009, { steps: 3 });
   k.cyl("dark", [0, 0.012, r * 0.1], 0.018, r * 1.0, { turn: [0, 0, 90], sides: 20 });
@@ -63,6 +65,7 @@ const STATIONS = {
     for (const [s, slot] of [[-1, "water"], [1, "smoke"]]) k.moves({ kind: "slide", shift: [0, h * 0.42, 0], inside: true }, [s * w * 0.3, h * 0.55, mid], () => {
       bin(k, "clearware", [0, 0, 0], [w * 0.54, h * 0.42, deep * 0.8]);
       k.box(slot, [0, 0.006, 0], [w * 0.52, h * 0.26, deep * 0.76], 0.002);
+      k.box("main", [0, h * 0.4, 0], [w * 0.54, h * 0.025, 0.05], 0.002);
       k.pipe("main", [[-0.05, h * 0.41, 0], [-0.05, h * 0.43, 0], [0.05, h * 0.43, 0], [0.05, h * 0.41, 0]], 0.006, 0.01);
     });
     k.box("screen", [0, h * 0.545, mid + deep / 2], [0.05, 0.008, 0.002], 0.0005);
@@ -129,7 +132,10 @@ const DEVICES = {
   lock(k, { w, h, d }) {
     face(k, w, h, d * 0.5, 0.01);
     for (let i = 0; i < 12; i++) k.cyl("screen", [((i % 3) - 1) * w * 0.26, h * (0.85 - Math.floor(i / 3) * 0.1), d * 0.25], 0.005, 0.0008, { turn: [90, 0, 0] });
-    k.moves({ kind: "turn", axis: "z", angle: -40 }, [0, h * 0.24, d * 0.28], () => k.box("metal", [w * 0.7, -0.01, d * 0.2], [w * 2, 0.02, 0.014], 0.006));
+    k.moves({ kind: "turn", axis: "z", angle: -40 }, [0, h * 0.24, d * 0.28], () => {
+      k.cyl("metal", [0, 0, -d * 0.05], 0.009, d * 0.3, { turn: [90, 0, 0], sides: 24 });
+      k.box("metal", [w * 0.7, -0.01, d * 0.2], [w * 2, 0.02, 0.014], 0.006);
+    });
   },
   station(k, { w, h, d }) {
     face(k, w, h, d, 0.02);
@@ -182,8 +188,8 @@ const VACS = {
   canister(k, { w, h, d }) {
     k.box("main", [0, 0.03, -d * 0.12], [w * 0.8, h * 0.62, d * 0.6], 0.07, { steps: 8 });
     for (const s of [-1, 1]) k.cyl("dark", [s * w * 0.4 - 0.015, 0.09, -d * 0.26], 0.09, 0.03, { turn: [0, 0, -90], sides: 40 });
-    k.moves({ kind: "turn", axis: "x", angle: -70 }, [0, h * 0.62, -d * 0.36], () => k.box("dark", [0, 0, d * 0.24], [w * 0.6, 0.02, d * 0.44], 0.01));
-    k.inside(() => k.cushion("paper", [0, h * 0.4, -d * 0.12], [w * 0.5, h * 0.2, d * 0.36], { r: 0.04, puff: [0.01, 0.02, 0.02] }));
+    k.moves({ kind: "turn", axis: "x", angle: -70 }, [0, h * 0.62, -d * 0.36], () => k.box("dark", [0, 0, d * 0.24], [w * 0.6, 0.036, d * 0.44], 0.01));
+    k.inside(() => k.cushion("paper", [0, h * 0.4, -d * 0.12], [w * 0.5, h * 0.22 + 0.03, d * 0.36], { r: 0.04, puff: [0.01, 0.02, 0.02] }));
     k.curve("dark", [[0, h * 0.4, d * 0.16], [w * 0.3, h * 0.7, d * 0.4], [w * 0.5, h * 0.95, d * 0.1], [w * 0.46, h * 0.98, -d * 0.2]], 0.019, { steps: 14 });
     k.tube("metal", [[w * 0.46, h * 0.98, -d * 0.2], [w * 0.4, 0.04, d * 0.36]], 0.017);
     k.box("dark", [w * 0.4, 0, d * 0.4], [0.27, 0.035, 0.09], 0.012);

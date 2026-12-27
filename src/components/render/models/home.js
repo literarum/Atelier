@@ -115,6 +115,7 @@ export function shoerack(k, o, p) {
   for (const s of [-1, 1]) for (const z of [-1, 1]) k.cyl("metal", [s * (o.w / 2 - 0.012), 0, z * (o.d / 2 - 0.012)], 0.009, o.h);
   for (let i = 0; i < n; i++) {
     const y = 0.09 + ((o.h - 0.12) * i) / Math.max(1, n - 1);
+    for (const s of [-1, 1]) k.tube("metal", [[s * (o.w / 2 - 0.012), y, -o.d / 2 + 0.012], [s * (o.w / 2 - 0.012), y, o.d / 2 - 0.012]], 0.0065, { sides: 12 });
     for (let j = 0; j < 7; j++)
       k.tube("metal", [[-o.w / 2 + 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6], [o.w / 2 - 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6]], 0.0052, { sides: 10 });
   }
@@ -124,7 +125,7 @@ export function umbrella(k, o) {
   k.lathe("main", [0, 0, 0], [[0, 0], [o.w * 0.42, 0], [o.w * 0.44, 0.005], [o.w * 0.5, o.h * 0.8], [o.w * 0.48, o.h * 0.8]], { sides: 56 });
   for (const [x, z, t] of [[-0.03, 0, 3], [0.03, 0.02, -4]])
     k.at(
-      [x, 0.02, z],
+      [x, -0.046, z],
       () => {
         k.lathe("accent", [0, 0.05, 0], [[0.004, 0], [0.024, 0.2], [0.026, 0.5], [0.006, 0.58]], { sides: 24 });
         k.curve("legs", [[0, 0.6, 0], [0, 0.78, 0], [0.025, 0.83, 0], [0.05, 0.8, 0], [0.05, 0.76, 0]], 0.0085);
@@ -163,7 +164,7 @@ export function toy(k, o, p) {
     side(90);
     side(180);
     side(270);
-    return k.cushion("accent", [0, 0, 0], [w * 0.84, 0.05, d * 0.84], { r: 0.024, puff: [0.01, 0.02, 0.01] });
+    return k.cushion("accent", [0, 0.02, 0], [w * 0.84, 0.05, d * 0.84], { r: 0.024, puff: [0.01, 0.02, 0.01] });
   }
   if (p.kind === "blocks")
     return [
@@ -174,7 +175,7 @@ export function toy(k, o, p) {
     ].forEach(([x, y, z, slot]) => k.box(slot, [x * w, y * h * 0.5, z * d], [w * 0.4, h * 0.5, w * 0.4], 0.006, { steps: 4 }));
   if (p.kind === "horse") {
     for (const s of [-1, 1]) {
-      k.curve("legs", [[s * w * 0.32, 0.1, -d * 0.5], [s * w * 0.32, 0.018, -d * 0.18], [s * w * 0.32, 0.018, d * 0.18], [s * w * 0.32, 0.1, d * 0.5]], 0.0155);
+      k.curve("legs", [[s * w * 0.32, 0.1, -d * 0.5], [s * w * 0.32, 0.026, -d * 0.18], [s * w * 0.32, 0.026, d * 0.18], [s * w * 0.32, 0.1, d * 0.5]], 0.0155);
       for (const z of [-1, 1])
         k.tube("legs", [[s * w * 0.32, 0.03, z * d * 0.22], [s * w * 0.16, h * 0.48, z * d * 0.16]], 0.0155);
     }

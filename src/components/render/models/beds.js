@@ -1,6 +1,6 @@
 /** Кровати, матрасы и постель. Изголовье — со стороны −z. */
 import { roundedRect } from "../geometry.js";
-import { bin } from "./carcass.js";
+import { bin, runners } from "./carcass.js";
 import { fill } from "./stuff.js";
 
 /** Матрас, подушки и одеяло со складками. */
@@ -34,7 +34,7 @@ export function bedding(k, w, d, y, { pillows = w >= 1.2 ? 2 : 1, blanket = 0.62
         const soft = 0.026 * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
         const wave = down ? 0 : 0.0052 * (Math.sin(s * 11 + zz * 5) + Math.sin(zz * 13 - s * 6));
         const hem = v < 0.03 ? (0.03 - v) * 0.8 : !foot && v > 0.965 ? (v - 0.965) * 0.6 : 0;
-        return [Math.sign(s) * (Math.min(Math.abs(s), half) + (over ? fold + 0.02 * over : 0)), top + lift + 0.012 + soft + wave - down - hem, zz + (below ? fold + 0.02 * below : 0)];
+        return [Math.sign(s) * (Math.min(Math.abs(s), half) + (over ? fold + 0.02 * over : 0)), top + lift + 0.0085 + soft + wave - down - hem, zz + (below ? fold + 0.02 * below : 0)];
       },
       96,
       72,
@@ -104,7 +104,7 @@ const HEADBOARDS = {
 
 /** Матрас без кровати: стёганые верх и низ, кант по краям и тканевый борт с ручками. */
 function mattress(k, { w, d, h }) {
-  k.cushion("sheet", [0, 0, 0], [w, h, d], { r: 0.04, puff: [0.003, 0.01, 0.003], wrinkle: 0.0012, cells: 30 });
+  k.cushion("sheet", [0, 0.01, 0], [w, h - 0.02, d], { r: 0.04, puff: [0.003, 0.01, 0.003], wrinkle: 0.0012, cells: 30 });
   for (const y of [0.028, h - 0.028]) k.tube("accent2", rounded(w + 0.004, d + 0.004, 0.045).map(([x, z]) => [x, y, z]), 0.005, { closed: true, sides: 10 });
   for (const s of [-1, 1]) for (const z of [-d * 0.22, d * 0.22]) k.box("accent2", [s * (w / 2 + 0.002), h * 0.42, z], [0.006, 0.03, 0.2], 0.002);
 }
@@ -150,7 +150,10 @@ export function bed(k, o, p) {
     if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
     else bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, plaid: !p.noplaid });
   };
-  if (!p.lift) return top();
+  if (!p.lift) {
+    if (slot !== "main") slats(k, w - 0.056, dress[1] + 0.05, dress[2] - 0.021, zc);
+    return top();
+  }
   // Основание с матрасом поворачивается у изголовья: изножье уходит вверх.
   const hinge = [0, rail - 0.03, -d / 2 + thick + 0.12];
   return k.moves({ kind: "turn", axis: "x", angle: -38 }, hinge, () => k.at(hinge.map((v) => -v), () => {
@@ -264,11 +267,12 @@ export function changing(k, o) {
   for (const y of [0.1, 0.45]) k.box("main", [0, y, 0], [o.w - 0.036, 0.018, o.d - 0.01], 0.001);
   // Внизу два ящика с пелёнками, наверху открытая полка.
   k.box("main", [0, 0.12, -o.d / 2 + 0.008], [o.w - 0.036, 0.33, 0.006], 0.001);
+  for (const i of [0, 1]) runners(k, "metal", [0, 0.17 + i * 0.165, 0], o.w - 0.074, o.d - 0.03, 0.019);
   for (const i of [0, 1]) k.moves({ kind: "slide", shift: [0, 0, o.d * 0.62] }, [0, 0.12 + i * 0.165, 0], () => {
     const wide = o.w - 0.044;
     k.box("main", [0, 0.002, o.d / 2 - 0.009], [wide, 0.16, 0.018], 0.002);
     k.cyl("metal", [0, 0.085, o.d / 2], 0.012, 0.02, { turn: [90, 0, 0] });
-    bin(k, "inner", [0, 0.012, -0.01], [wide - 0.03, 0.115, o.d - 0.06], 0.002);
+    bin(k, "inner", [0, 0.012, -0.004], [wide - 0.03, 0.115, o.d - 0.028], 0.002);
     for (let j = 0; j < 4; j++) k.cushion(j % 2 ? "sheet" : "accent", [(j - 1.5) * wide * 0.23, 0.02, 0], [wide * 0.2, 0.08, o.d * 0.6], { r: 0.02, puff: [0, 0.006, 0] });
   });
   k.slab("accent", [0, 0.878, 0.01], roundedRect(o.w - 0.08, o.d - 0.08, 0.06), 0.05, { r: 0.022, steps: 6 });

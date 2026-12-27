@@ -1,5 +1,5 @@
 /** Плиты, духовки, вытяжки, микроволновки. Лицевая сторона смотрит на +z, начало координат — середина пола под предметом. */
-import { grate, hollow, knob, run } from "./carcass.js";
+import { grate, hinge, hollow, knob, run } from "./carcass.js";
 
 const DISPLAY = "screen";
 
@@ -25,10 +25,12 @@ export function ovenFace(k, w, h, d = 0.42) {
     for (let i = 0; i < 6; i++) k.at([0, 0, 0], () => k.box("dark", [0, 0.02, 0], [0.016, Math.min(0.07, ch * 0.2), 0.003], 0.001), { rz: i * 60 });
   });
   k.moves(run({ kind: "show" }), [0, 0, 0], () => {
-    for (const at of [y + ch - 0.012, y + 0.008]) k.pipe("glowred", [[-cw * 0.4, at, -0.06], [-cw * 0.4, at, -d + 0.08], [cw * 0.4, at, -d + 0.08], [cw * 0.4, at, -0.06]], 0.004, 0.03);
-    k.cyl("glow", [cw * 0.4, y + ch * 0.86, -d + 0.03], 0.016, 0.008, { turn: [90, 0, 0] });
+    for (const at of [y + ch - 0.005, y + 0.005]) k.pipe("glowred", [[-cw * 0.4, at, -0.06], [-cw * 0.4, at, -d + 0.08], [cw * 0.4, at, -d + 0.08], [cw * 0.4, at, -0.06]], 0.004, 0.03);
+    k.cyl("glow", [cw * 0.4, y + ch * 0.86, -d + 0.019], 0.016, 0.008, { turn: [90, 0, 0] });
   });
-  k.moves({ kind: "turn", axis: "x", angle: 86 }, [0, -h / 2, 0], () => {
+  hinge(k, "ovendoor", [0, -h / 2, 0], [0, 0, 0.07], () => { for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.045), 0.007, -0.09], [0.008, 0.012, 0.1], 0.001); });
+  k.moves({ kind: "turn", axis: "x", angle: 86, group: "ovendoor" }, [0, -h / 2, 0], () => {
+    for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.045), dh * 0.05, -0.014], [0.012, dh * 0.1, 0.008], 0.001);
     const [bar, foot] = [w * 0.1, dh * 0.15];
     for (const s of [-1, 1]) k.box("black", [s * (w / 2 - bar / 2), 0, 0], [bar, dh, 0.022], 0.002);
     k.box("black", [0, 0, 0], [w - 2 * bar, foot, 0.022], 0.002);
@@ -45,12 +47,12 @@ export function microwaveFace(k, w, h, d = 0.3) {
   k.box("black", [w / 2 - (w - cw) / 2 + 0.006, -h / 2, 0], [w - cw - 0.012, h, 0.02], 0.002);
   hollow(k, "ceramic", [x, -ch / 2, -d / 2 - 0.01], [cw, ch, d], 0.012);
   for (const s of [-1, 1]) k.box("black", [x, s > 0 ? ch / 2 : -h / 2, -0.004], [cw + 0.016, (h - ch) / 2, 0.012], 0.001);
-  k.moves(run({ kind: "spin", axis: "y", speed: 0.7 }), [x, -ch / 2 + 0.02, -d / 2 - 0.01], () => {
+  k.moves(run({ kind: "spin", axis: "y", speed: 0.7 }), [x, -ch / 2 + 0.0165, -d / 2 - 0.01], () => {
     k.cyl("glass", [0, 0, 0], Math.min(cw, d) * 0.42, 0.006, { sides: 56, bevel: 0.002 });
     for (let i = 0; i < 3; i++) k.at([0, -0.004, 0], () => k.box("plate", [0, 0, 0.05], [0.012, 0.004, 0.09], 0.001), { ry: i * 120 });
     k.lathe("ceramic", [0.03, 0.006, 0.02], [[0, 0], [0.03, 0], [0.05, 0.04], [0.052, 0.06], [0.048, 0.06], [0.028, 0.008], [0, 0.006]], { sides: 32 });
   });
-  k.moves(run({ kind: "show" }), [x + cw * 0.36, ch * 0.2, -d + 0.02], () => k.box("glow", [0, 0, 0], [0.05, 0.03, 0.004], 0.001));
+  k.moves(run({ kind: "show" }), [x + cw * 0.36, ch * 0.2, -d + 0.0045], () => k.box("glow", [0, 0, 0], [0.05, 0.03, 0.004], 0.001));
   k.box(DISPLAY, [w * 0.37, h * 0.2, 0.0095], [w * 0.16, h * 0.14, 0.002], 0.0004);
   for (let i = 0; i < 2; i++) knob(k, "metal", [w * 0.37, h * 0.04 - i * h * 0.2, 0.01], Math.min(0.018, h * 0.07), { deep: 0.012 });
   k.moves({ kind: "turn", axis: "y", angle: -105 }, [-w / 2, 0, 0.006], () => {
@@ -60,6 +62,7 @@ export function microwaveFace(k, w, h, d = 0.3) {
     for (const at of [-h / 2, h / 2 - bar]) k.box("black", [own / 2, at, 0.006], [own - 2 * bar, bar, 0.018], 0.001);
     k.box("smoke", [own / 2, -h / 2 + bar, 0.006], [own - 2 * bar, h - 2 * bar, 0.006], 0.001);
     k.box("metal", [own - 0.018, -h * 0.34, 0.034], [0.012, h * 0.68, 0.012], 0.004);
+    for (const s of [-1, 1]) k.box("metal", [own - 0.018, s * h * 0.28 - 0.006, 0.022], [0.01, 0.012, 0.016], 0.001);
   });
 }
 
@@ -111,7 +114,7 @@ export function hob(k, o, p) {
   burners(k, o.w, o.d, 0, p.gas ? "gas" : "induction", p.n ?? 4);
   k.box("dark", [0, -0.045, 0], [o.w - 0.05, 0.045, o.d - 0.04], 0.002);
   const n = p.n ?? 4;
-  if (p.gas) for (let i = 0; i < n; i++) k.at([-o.w * 0.3 + (o.w * 0.6 * i) / Math.max(1, n - 1), 0.012, o.d * 0.43], () => knob(k, "metal", [0, 0, 0], 0.017), { rx: -90 });
+  if (p.gas) for (let i = 0; i < n; i++) k.at([-o.w * 0.3 + (o.w * 0.6 * i) / Math.max(1, n - 1), 0.0055, o.d * 0.43], () => knob(k, "metal", [0, 0, 0], 0.017), { rx: -90 });
 }
 export function oven(k, o) {
   k.at([0, o.h / 2, o.d / 2 - 0.012], () => ovenFace(k, o.w, o.h, o.d - 0.03));
@@ -157,7 +160,7 @@ export function hood(k, o, p) {
     k.box("main", [0, tall * 0.8, z + 0.12], [0.25, h - tall * 0.8, 0.22], 0.003);
   } else if (p.kind === "built") {
     hollow(k, "main", [0, h / 2, 0], [w, h / 2, d], 0.004, { lining: "main" });
-    k.moves({ kind: "slide", shift: [0, 0, 0.12] }, [0, 0.004, 0], () => k.box("main", [0, 0, 0], [w, h * 0.42, d], 0.003));
+    k.moves({ kind: "slide", shift: [0, 0, 0.12] }, [0, 0.004, 0], () => k.box("main", [0, 0, 0], [w, h * 0.5 - 0.005, d], 0.003));
     filters(k, w, d);
   } else if (p.kind === "island") {
     k.cyl("main", [0, 0, 0], w * 0.5, 0.09, { bevel: 0.006, sides: 64 });
@@ -173,12 +176,12 @@ export function hood(k, o, p) {
       k.sheet("main", [0, 0.053, 0], (u, v) => [s * (a[0] + (b[0] - a[0]) * u - 0.002 * (1 - u)), rise * u ** 1.4, (v - 0.5) * s * -2 * (a[1] + (b[1] - a[1]) * u) + side(u)], 16, 4, [rise, d]);
       k.sheet("main", [0, 0.053, 0], (u, v) => [(v - 0.5) * s * 2 * (a[0] + (b[0] - a[0]) * u), rise * u ** 1.4, s * (a[1] + (b[1] - a[1]) * u) + side(u)], 16, 4, [rise, w]);
     }
-    k.box("main", [0, rise + 0.04, z + 0.13], [0.26, h - rise - 0.04, 0.24], 0.003);
+    k.box("main", [0, rise + 0.034, z + 0.13], [0.26, h - rise - 0.034, 0.24], 0.003);
     filters(k, w, d);
     for (let i = -2; i <= 2; i++) k.cyl("metal", [i * 0.035, 0.028, d / 2], 0.007, 0.005, { turn: [90, 0, 0], sides: 20 });
   }
   // У наклонной вытяжки светильники стоят в дне короба, у остальных — в нижней плоскости.
   const [under, lampZ] = slant ? [Math.min(h * 0.62, 0.5) * 0.52, z + d * 0.24] : [-0.006, 0];
-  k.moves(run({ kind: "show" }), [0, 0, 0], () => k.box("glow", [0, under - 0.0015, slant ? lampZ + 0.05 : d * 0.42], [w * 0.5, 0.002, 0.008], 0.0005));
-  for (const s of [-1, 1]) k.cyl("glow", [s * w * 0.3, under - 0.002, lampZ], 0.024, 0.003, { sides: 24 });
+  k.moves(run({ kind: "show" }), [0, 0, 0], () => k.box("glow", [0, under - 0.0015, slant ? lampZ + 0.05 : d * 0.42], [w * 0.5, 0.0085, 0.008], 0.0005));
+  for (const s of [-1, 1]) k.cyl("glow", [s * w * 0.3, under - 0.002, lampZ], 0.024, 0.0095, { sides: 24 });
 }

@@ -1,5 +1,5 @@
 /** Холодильники, винные шкафы, стиральные, сушильные и посудомоечные машины — вместе с тем, что внутри. */
-import { bin, bottle, holed, hollow, knob, run, wireBasket } from "./carcass.js";
+import { bin, bottle, holed, hollow, knob, run, runners, wireBasket } from "./carcass.js";
 
 const DISPLAY = "screen";
 const LAYOUTS = {
@@ -56,8 +56,11 @@ export function fridge(k, o, p) {
     const pull = side === "drawer";
     const sign = side === "right" ? 1 : -1;
     if (pull) hollow(k, "main", [cx * w, y, -door / 2 - 0.002], [w * share, full * tall, body], 0.034, { lining: "ceramic" });
+    if (pull) runners(k, "steel", [cx * w, y + 0.045 + dh * 0.5, -door / 2 - 0.002], dw - 0.09, body - 0.05, 0.0145, 0.03);
     else chamber(k, cx * w, y, -door / 2 - 0.002, w * share, full * tall, body, ice);
     const pivot = pull ? 0 : (sign * dw) / 2;
+    // Петля сверху двери: пластина прикручена к корпусу и держит дверь за ось.
+    if (!pull) k.box("steel", [cx * w + pivot - sign * 0.018, y + dh + 0.0005, d / 2 - door + 0.004], [0.032, 0.003, 0.07], 0.0008);
     k.moves(pull ? { kind: "slide", shift: [0, 0, 0.4] } : { kind: "turn", axis: "y", angle: sign * 105 }, [cx * w + pivot, y, d / 2 - door / 2], () => {
       k.box("main", [-pivot, 0, 0], [dw, dh, door], p.retro ? 0.025 : 0.007, { steps: p.retro ? 6 : 3 });
       k.box("ceramic", [-pivot, 0.01, -door / 2 - 0.003], [dw - 0.05, dh - 0.02, 0.008], 0.002);
@@ -129,8 +132,8 @@ function rack(k, w, d, cups) {
   const n = Math.floor((w - 0.08) / (cups ? 0.1 : 0.036));
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + 0.05 + i * (cups ? 0.1 : 0.036);
-    if (cups) for (const s of [-1, 1]) k.lathe("ceramic", [x, 0.012, s * d * 0.24], [[0.034, 0], [0.038, 0.05], [0.03, 0.078], [0, 0.08]], { sides: 24 });
-    else k.lathe("ceramic", [x, 0.12, d * 0.12], [[0, 0], [0.07, 0.002], [0.115, 0.014], [0.114, 0.017], [0.068, 0.005], [0, 0.004]], { sides: 36, turn: [0, 0, 80] });
+    if (cups) for (const s of [-1, 1]) k.lathe("ceramic", [x, 0.002, s * d * 0.24], [[0.034, 0], [0.038, 0.05], [0.03, 0.078], [0, 0.08]], { sides: 24 });
+    else k.lathe("ceramic", [x, 0.113, d * 0.12], [[0, 0], [0.07, 0.002], [0.115, 0.014], [0.114, 0.017], [0.068, 0.005], [0, 0.004]], { sides: 36, turn: [0, 0, 80] });
   }
 }
 export function dishwasher(k, o) {
@@ -142,10 +145,14 @@ export function dishwasher(k, o) {
     k.box("print", [0, 0, 0], [iw * 0.8, 0.014, 0.03], 0.006, { steps: 3 });
     k.cyl("print", [0, -0.01, 0], 0.03, 0.03);
   });
+  // Лопасти сидят на подводе воды: нижняя — в поддоне, верхняя — на трубке от задней стенки.
+  k.cyl("print", [0, 0.11, -0.01], 0.02, 0.013);
+  k.tube("print", [[0, h * 0.5 - 0.013, -d / 2 + 0.02], [0, h * 0.5 - 0.013, 0]], 0.007, { sides: 14 });
+  for (const at of [0.205, h * 0.53 + 0.05, h - 0.122]) runners(k, "steel", [0, at, -0.01], iw, id, 0.0135, 0.014);
   [[0.16, false], [h * 0.53, true]].forEach(([at, cups]) => k.moves({ kind: "slide", shift: [0, 0, d * 0.72], inside: true }, [0, at, -0.01], () => rack(k, iw, id, cups)));
   k.moves({ kind: "slide", shift: [0, 0, d * 0.6], inside: true }, [0, h - 0.13, -0.01], () => {
     bin(k, "print", [0, 0, 0], [iw, 0.03, id]);
-    for (let i = 0; i < 14; i++) k.box("metal", [-iw / 2 + 0.03 + i * 0.034, 0.008, i % 2 ? -0.05 : 0.05], [0.012, 0.003, 0.18], 0.001);
+    for (let i = 0; i < 14; i++) k.box("metal", [-iw / 2 + 0.03 + i * 0.034, 0.0035, i % 2 ? -0.05 : 0.05], [0.012, 0.003, 0.18], 0.001);
   });
   k.moves({ kind: "turn", axis: "x", angle: 88 }, [0, 0.1, d / 2 - 0.02], () => {
     k.box("main", [0, 0, 0.008], [w - 0.004, h - 0.105, 0.022], 0.003);
@@ -165,14 +172,17 @@ export function winecooler(k, o) {
   const across = Math.max(1, Math.floor((w - 0.08) / 0.092));
   for (let i = 0; i < n; i++) k.moves({ kind: "slide", shift: [0, 0, d * 0.45] }, [0, 0.07 + ((h - 0.12) * i) / n, -0.02], () => {
     for (const z of [-0.36, -0.12, 0.12, 0.36]) k.box("legs", [0, 0, z * (d - 0.12)], [w - 0.07, 0.014, 0.03], 0.002, { grain: "x" });
+    for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.05), 0.003, 0], [0.02, 0.011, d - 0.12], 0.001, { grain: "z" });
     k.box("legs", [0, 0, (d - 0.12) / 2], [w - 0.07, 0.03, 0.016], 0.002, { grain: "x" });
     for (let j = 0; j < across; j++) k.at([-(across - 1) * 0.046 + j * 0.092, 0.05, -(d - 0.14) / 2], () => bottle(k, j % 3 ? "leaf" : "pipered", [0, 0, 0], Math.min(0.31, d - 0.16), 0.037), { rx: 90 });
   });
   k.box("glowblue", [0, h - 0.034, 0], [w * 0.6, 0.003, 0.02], 0.001);
+  for (const y of [0.026, h - 0.003]) k.box("metal", [-w / 2 + 0.012, y, d / 2 - 0.03], [0.024, y > 0.1 ? 0.003 : 0.006, 0.05], 0.001);
   k.moves({ kind: "turn", axis: "y", angle: -105 }, [-w / 2, 0.03, d / 2 - 0.02], () => {
     for (const x of [0.02, w - 0.02]) k.box("main", [x, 0, 0], [0.04, h - 0.03, 0.036], 0.003);
     for (const y of [0, h - 0.07]) k.box("main", [w / 2, y, 0], [w - 0.08, 0.04, 0.036], 0.002);
     k.box("smoke", [w / 2, 0.04, 0], [w - 0.08, h - 0.11, 0.016], 0.001);
     k.box("metal", [w - 0.02, h * 0.3, 0.04], [0.014, h * 0.35, 0.014], 0.004);
+    for (const s of [0.32, 0.62]) k.box("metal", [w - 0.02, h * s, 0.026], [0.01, 0.014, 0.018], 0.001);
   });
 }

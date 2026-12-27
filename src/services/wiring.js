@@ -4,8 +4,9 @@
  */
 import { round, sum } from "../core/utils.js";
 import { itemName, isLight } from "../data/catalog.js";
-import { CABLES, LINE_NAMES, LOADS } from "../data/electric-options.js";
+import { LAYS, LINE_NAMES, LOADS, NEARBY } from "../data/electric-options.js";
 import { POINT_MAP } from "../data/utilities.js";
+import { lineFaults, overrideValid, sizeLine } from "./cable-size.js";
 import { overOf } from "./ceiling.js";
 import { modelOf } from "./furnish.js";
 import { contains, footprint } from "./geometry.js";
@@ -23,9 +24,12 @@ const VOLTS = 230;
 /** Одновременно работает не всё: доля нагрузки обычной розеточной линии. */
 const DEMAND = 0.6;
 const LUMENS_PER_WATT = 90;
-export const WIRING_USUAL = Object.freeze({ route: "ceiling", spare: 0.1, level: 0.2 });
+export const WIRING_USUAL = Object.freeze({ route: "ceiling", spare: 0.1, level: 0.2, lay: "pipe", near: 1, lines: Object.freeze({}) });
+const LINES_MAX = 200;
+const linesValid = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length <= LINES_MAX && Object.values(v).every(overrideValid);
 export const wiringOf = (data) => ({ ...WIRING_USUAL, ...data.wiring });
 export const wiringValid = (v) => Boolean(v) && typeof v === "object" && Object.keys(v).every((k) => k in WIRING_USUAL) && ["ceiling", "floor"].includes(v.route ?? "ceiling") &&
+  LAYS.some(([key]) => key === (v.lay ?? "pipe")) && Object.hasOwn(NEARBY, v.near ?? 1) && linesValid(v.lines ?? {}) &&
   [["spare", 0, 0.5], ["level", 0.02, 1]].every(([k, a, b]) => v[k] === undefined || (Number.isFinite(v[k]) && v[k] >= a && v[k] <= b));
 
 const roomOf = (data, p) => {
@@ -113,15 +117,16 @@ function lightLoad(data, rooms) {
 }
 const amps = (kw) => (kw * 1000) / VOLTS;
 function finish(line, panel, settings, wiring) {
-  const usual = CABLES[line.kind];
   const level = wiring.route === "floor" ? 0.02 : round(settings.wallHeight - wiring.level, 3);
   const { segments, length } = panel && line.points.length ? route(panel, line.points, level) : { segments: [], length: 0 };
   const total = round((length + line.points.length * 0.15 + (panel ? 0.4 : 0)) * (1 + wiring.spare), 1);
-  const current = round(amps(line.kw), 1);
-  return {
-    ...line, ...usual, segments, length: line.points.length ? total : 0, amps: current, drop: usual.area ? round(((2 * COPPER * total * current) / usual.area / VOLTS) * 100, 1) : 0,
-    over: usual.breaker > 0 && current > usual.breaker,
-  };
+  const own = Object.hasOwn(wiring.lines, line.key) ? wiring.lines[line.key] : {};
+  const kw = own.kw ?? line.kw;
+  const current = round(amps(kw), 1);
+  const size = sizeLine(line.kind, current, wiring, own);
+  const drop = size.area ? round(((2 * COPPER * total * current) / size.area / VOLTS) * 100, 1) : 0;
+  const done = { ...line, ...size, kw, usualKw: line.kw, edited: own, segments, length: line.points.length ? total : 0, amps: current, drop };
+  return { ...done, faults: size.breaker ? lineFaults(done, wiring) : [] };
 }
 
 /** Полный расчёт сети квартиры. */
@@ -170,10 +175,7 @@ export function wiringPlan(data) {
 function warningsOf(data, panel, lines, missing) {
   const list = [];
   if (!panel && data.points.length) list.push({ text: "Нет электрощита: поставьте его, и программа проложит трассы и посчитает кабель." });
-  for (const l of lines) {
-    if (l.over) list.push({ id: l.points[0]?.id, text: `${l.name}: ток ${l.amps} А больше автомата ${l.breaker} А. Разделите линию.` });
-    if (l.drop > 4) list.push({ id: l.points[0]?.id, text: `${l.name}: потери напряжения ${l.drop} %, линия слишком длинная.` });
-  }
+  for (const l of lines) for (const text of l.faults) list.push({ id: l.points[0]?.id, text });
   for (const c of missing) list.push({ object: c.o.id, text: `${c.name}: рядом нет ${c.own ? "отдельной розетки" : "свободной розетки"} (${POINT_MAP.get(c.kind).name.toLowerCase()}).` });
   const wet = wetZones(data);
   for (const p of data.points.filter((q) => SOCKETS.has(q.kind))) {

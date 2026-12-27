@@ -34,7 +34,7 @@ export function mirror(k, o, p) {
   const shape = outline();
   const lean = p.floor ? -5 : 0;
   k.at(
-    [0, h / 2, -d / 2 + 0.004],
+    [0, h / 2, -d / 2 + 0.004 + (p.floor ? h * 0.0436 : 0)],
     () => {
       k.slab("mirror", [0, 0, 0.012], shape.map(([x, y]) => [x * 0.995, -y * 0.995]), 0.005, { r: 0.001, turn: [90, 0, 0] });
       if (p.frame !== false)
@@ -268,7 +268,7 @@ export function decor(k, o, p) {
       break;
     }
     case "pillow":
-      k.at([0, 0, 0], () => k.cushion("main", [0, 0, 0], [w, h, d], { r: Math.min(d * 0.42, 0.055), puff: [0.004, 0.004, d * 0.36], wrinkle: 0.003, cells: 26 }), { rx: -12 });
+      k.at([0, 0.012, h * 0.1], () => k.cushion("main", [0, 0, 0], [w, h, d], { r: Math.min(d * 0.42, 0.055), puff: [0.004, 0.004, d * 0.36], wrinkle: 0.003, cells: 26 }), { rx: -12 });
       break;
     case "plaid":
       k.sheet(

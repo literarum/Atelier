@@ -1,5 +1,5 @@
 /** Тренажёры, питомцы, балкон. */
-import { ellipse, roundedRect } from "../geometry.js";
+import { curve, ellipse, roundedRect } from "../geometry.js";
 import { bin, grate, hollow, run } from "./carcass.js";
 
 export function treadmill(k, o) {
@@ -33,9 +33,11 @@ export function bike(k, o) {
     k.cyl("metal", [-0.03, 0, 0], d * 0.2, 0.06, { turn: [0, 0, -90], sides: 88, bevel: 0.012 });
     for (let i = 0; i < 6; i++) k.at([0, 0, 0], () => k.box("dark", [0, d * 0.1, 0], [0.0615, d * 0.05, 0.03], 0.002), { rx: i * 60 });
   });
-  k.tube("main", [[0, 0.32, 0.08 * d], [0, h * 0.72, 0.24 * d]], 0.024);
+  k.tube("main", [[0, 0.32, 0.08 * d], [0, h * 0.72 + 0.03, 0.24 * d]], 0.024);
   k.cushion("dark", [0, h * 0.72, 0.26 * d], [0.16, 0.07, 0.26], { r: 0.034, puff: [0.004, 0.01, 0.006] });
-  k.tube("main", [[0, 0.34, -0.1 * d], [0, h * 0.86, -0.24 * d]], 0.026);
+  k.tube("main", [[0, 0.34, -0.1 * d], [0, h * 0.88, -0.24 * d]], 0.026);
+  k.box("dark", [0, h * 0.86, -0.255 * d], [0.05, 0.09, 0.05], 0.008);
+  k.cyl("metal", [-0.09, 0.32, 0.02 * d], 0.014, 0.18, { turn: [0, 0, -90], sides: 24 });
   k.pipe("dark", [[-w * 0.4, h * 0.94, -0.06 * d], [-w * 0.36, h * 0.88, -0.24 * d], [w * 0.36, h * 0.88, -0.24 * d], [w * 0.4, h * 0.94, -0.06 * d]], 0.0155, 0.06);
   k.at([0, h * 0.9, -0.28 * d], () => k.box("tv", [0, 0, 0], [0.26, 0.17, 0.02], 0.006), { rx: -24 });
   for (const s of [-1, 1]) {
@@ -71,12 +73,12 @@ export function gym(k, o, p) {
     return k.tube("metal", [[0, h - 0.13, d * 0.3], [0, h - 0.13, -d * 0.22]], 0.026);
   }
   if (p.kind === "dumbbells") {
-    for (const z of [-1, 1]) k.box("metal", [0, h * 0.55, z * d * 0.24], [w, 0.03, 0.03], 0.003);
+    for (const z of [-1, 1]) k.box("metal", [0, h * 0.55, z * 0.105], [w, 0.03, 0.03], 0.003);
     for (const s of [-1, 1])
       k.pipe("metal", [[s * w * 0.44, 0.012, -d * 0.45], [s * w * 0.44, h * 0.58, -d * 0.24], [s * w * 0.44, h * 0.58, d * 0.24], [s * w * 0.44, 0.012, d * 0.45]], 0.014, 0.03);
     const n = Math.round(w / 0.17);
     for (let i = 0; i < n; i++)
-      k.at([-w / 2 + (w * (i + 0.5)) / n, h * 0.55 + 0.07, 0], () => {
+      k.at([-w / 2 + (w * (i + 0.5)) / n, h * 0.55 + 0.028 + (0.032 + (0.03 * i) / n) * 0.866, 0], () => {
         const r = 0.032 + (0.03 * i) / n;
         k.tube("metal", [[0, 0, -0.1], [0, 0, 0.1]], 0.0145);
         for (const s of [-1, 1]) k.cyl("dark", [0, 0, s * 0.105 - 0.028], r, 0.056, { turn: [90, 0, 0], sides: 6, bevel: 0.008 });
@@ -97,7 +99,7 @@ export function pet(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "bed") {
     k.tube("main", ellipse(w * 0.41, d * 0.41, 64).map(([x, z]) => [x, h * 0.5, z]), Math.min(w, d) * 0.11, { closed: true, sides: 28 });
-    return k.cushion("accent", [0, 0, 0], [w * 0.72, h * 0.55, d * 0.72], { r: 0.05, puff: [0.02, 0.02, 0.02], wrinkle: 0.005 });
+    return k.cushion("accent", [0, 0.021, 0], [w * 0.72, h * 0.55, d * 0.72], { r: 0.05, puff: [0.02, 0.02, 0.02], wrinkle: 0.005 });
   }
   if (p.kind === "tree") {
     k.box("main", [0, 0, 0], [w, 0.04, d], 0.008);
@@ -133,7 +135,8 @@ export function pet(k, o, p) {
     k.inside(() => {
       k.cyl("dark", [-w * 0.24, 0.02, 0], Math.min(0.09, d * 0.28), low * 0.5, { bevel: 0.01 });
       k.curve("smoke", [[-w * 0.2, low * 0.5, 0], [-w * 0.16, low * 0.75, -d * 0.2], [-w * 0.1, low - 0.03, -d * 0.36]], 0.009);
-      k.box("main", [w * 0.24, low * 0.5, 0], [w * 0.46, 0.014, d - 0.05], 0.001);
+      k.box("main", [0, 0.018, 0], [0.016, low - 0.036, d - 0.05], 0.001, { grain: "y" });
+      k.box("main", [w * 0.25 - 0.005, low * 0.5, 0], [w * 0.5 - 0.026, 0.014, d - 0.05], 0.001);
       for (let i = 0; i < 3; i++) k.cyl(["accent", "leaf", "pipeblue"][i], [w * (0.12 + i * 0.12), low * 0.5 + 0.014, 0], 0.032, 0.11, { sides: 28 });
       k.box("accent2", [w * 0.24, 0.02, 0], [w * 0.3, 0.16, d * 0.5], 0.006);
     });
@@ -162,7 +165,7 @@ function aquarium(k, { w, d, h }) {
     const z = ((i * 0.38) % 1) - 0.5;
     k.curve(
       "leaf",
-      [[x * w * 0.9, 0.06, z * d * 0.7], [x * w * 0.9 + 0.012, 0.06 + h * 0.24, z * d * 0.7], [x * w * 0.9 - 0.012, 0.06 + h * (0.35 + (0.25 * ((i * 7) % 5)) / 5), z * d * 0.7]],
+      [[x * w * 0.9, 0.034, z * d * 0.7], [x * w * 0.9 + 0.012, 0.06 + h * 0.24, z * d * 0.7], [x * w * 0.9 - 0.012, 0.06 + h * (0.35 + (0.25 * ((i * 7) % 5)) / 5), z * d * 0.7]],
       0.004,
       { flat: 0.3, sides: 8 },
     );
@@ -198,19 +201,22 @@ export function outdoor(k, o, p) {
           k.curve("main", [[0, -h * 0.34, 0], [w * 0.4, -h * 0.24, 0], [w * 0.46, h * 0.05, 0], [w * 0.3, h * 0.3, 0], [0, h * 0.38, 0]], 0.0058, { sides: 9 }),
         { ry: 90 + (i - 8.5) * 13.5 + 90 },
       );
+    // Кольца лежат на прутьях: радиус и высота берутся с той же кривой.
+    const ribs = curve([[0, -h * 0.34, 0], [w * 0.4, -h * 0.24, 0], [w * 0.46, h * 0.05, 0], [w * 0.3, h * 0.3, 0], [0, h * 0.38, 0]], 10);
     for (let j = 0; j < 8; j++) {
       const t = j / 7;
-      const r = w * (0.2 + 0.26 * Math.sin(0.4 + t * 2.2));
+      const r = ribs[Math.round(2 + t * 34)];
       k.tube(
         "main",
         Array.from({ length: 32 }, (_, i) => {
           const a = Math.PI + (i / 31 - 0.5) * Math.PI * 1.32 + Math.PI / 2 + Math.PI;
-          return [Math.cos(a) * r, h * (0.2 + 0.62 * t), Math.sin(a) * r];
+          return [Math.cos(a) * r[0], h * 0.5 + r[1], Math.sin(a) * r[0]];
         }),
         0.0052,
         { sides: 8 },
       );
     }
+    k.slab("main", [0, h * 0.175, 0], ellipse(w * 0.27, w * 0.27, 40), h * 0.045, { r: 0.01 });
     k.cushion("accent", [0, h * 0.2, 0], [w * 0.66, 0.14, d * 0.6], { r: 0.06, puff: [0.02, 0.03, 0.02] });
     return k.tube("metal", [[0, h * 0.88, 0], [0, h, 0]], 0.006);
   }
@@ -220,6 +226,7 @@ export function outdoor(k, o, p) {
     k.inside(() => {
       grate(k, "steel", [0, h * 0.6 + 0.185, 0], [w * 0.62, w * 0.62], 0.022);
       for (const r of [0.14, 0.22, 0.3]) k.tube("glowred", ellipse(w * r, w * r, 48).map(([x, z]) => [x, h * 0.6 + 0.14, z]), 0.005, { closed: true, sides: 8 });
+      for (const at of [[1, 0], [0, 1]]) k.tube("steel", [at.map((v) => -v * w * 0.47), at.map((v) => v * w * 0.47)].map(([x, z]) => [x, h * 0.6 + 0.136, z]), 0.004, { sides: 8 });
       for (const [x, z] of [[-0.12, 0.05], [0.1, -0.08], [0.06, 0.14]]) k.cushion("bark", [x * w * 1.6, h * 0.6 + 0.19, z * w * 1.4], [0.1, 0.025, 0.07], { r: 0.012, puff: [0.004, 0.004, 0.004], cells: 8 });
     });
     k.moves({ kind: "turn", axis: "x", angle: -82, group: "lid" }, [0, h * 0.6 + 0.21, -w * 0.48], () => k.at([0, -h * 0.6 - 0.21, w * 0.48], () => {

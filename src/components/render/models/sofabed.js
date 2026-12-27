@@ -25,10 +25,11 @@ function linen(k, f, d, top) {
 }
 const wheels = (k, f, z, y = 0) => {
   for (const s of [-1, 1]) k.cyl("dark", [s * (f.inner / 2 - 0.08) - 0.012, y + 0.022, z], 0.022, 0.024, { turn: [0, 0, -90], sides: 24 });
+  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.08), y + 0.022, z], [0.03, 0.05, 0.02], 0.002);
 };
 /** Рельсы и рычаги видны в разложенном виде. */
 const rails = (k, f, z, len, y) => {
-  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.03), y, z], [0.012, 0.03, len], 0.002);
+  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.004), y, z], [0.012, 0.03, len], 0.002);
 };
 
 /** Спинка падает вперёд на место сиденья: еврокнижка и пантограф. */
@@ -80,13 +81,13 @@ function accordion(k, f, n, d) {
   const own = { puff: [0.003, 0.008, 0.008], r: 0.03 };
   k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half / 2], own));
   k.moves(move([{ sway: f.rise * 2 - f.backD, angle: 90 }, { axis: "x", angle: -90, at: [0, f.seat, back + f.backD] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half * 1.5], own));
-  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.03), f.leg, back + 0.05], [0.025, f.seat - f.leg - f.backD, 0.06], 0.002);
+  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.014), f.leg, back + 0.05], [0.028, f.seat - f.leg - f.backD, 0.06], 0.002);
   k.box("ply", [0, f.leg, back + 0.014], [f.inner, f.seat - f.leg - f.backD - 0.005, 0.018], 0.001);
   // Выдвижные направляющие связывают задние опоры с уехавшим вперёд сиденьем.
   const [mid, len] = [back + d / 2, d - 0.08];
   rails(k, f, mid, len, f.leg + 0.02);
   k.moves(move([{ sway: f.rise - f.backD / 2, angle: 90 }]), [0, 0, 0], () => {
-    for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.045), f.leg + 0.022, mid], [0.012, 0.026, len], 0.002);
+    for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.016), f.leg + 0.022, mid], [0.014, 0.026, len], 0.002);
   });
 }
 /** Второе спальное место спрятано под сиденьем. mode: dolphin — блок выдвигают и поднимают, иначе сиденье уезжает, а блок встаёт на его место. */
@@ -99,6 +100,7 @@ function under(k, f, n, d, mode) {
   row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] });
   k.box("ply", [0, f.leg, back + 0.02], [f.inner, base - f.leg, 0.018], 0.001);
   rails(k, f, mid, f.seatD - 0.04, low - 0.025);
+  for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.004), low - 0.025, mid - 0.02], [0.012, base - low + 0.028, f.seatD - 0.08], 0.001);
   const lift = f.seat - low - thick;
   if (mode === "dolphin") {
     row(k, n, [f.inner, T, f.seatD], [0, base, mid]);
@@ -121,7 +123,8 @@ function under(k, f, n, d, mode) {
     k.box("main", [0, 0.05, d / 2 - 0.02], [f.inner - 0.006, base - 0.05, 0.03], 0.01);
     for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.02), 0.06, mid], [0.022, base - 0.06, f.seatD - 0.05], 0.002);
     if (mode !== "puma") for (const z of [mid - f.seatD * 0.36, mid + f.seatD * 0.36]) wheels(k, f, z);
-    else k.box("metal", [0, 0.01, d / 2 - 0.07], [f.inner - 0.1, 0.03, 0.03], 0.003);
+    for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.016), low - 0.02, mid - f.seatD * 0.35], [0.014, 0.03, f.seatD * 0.5], 0.002);
+    if (mode === "puma") k.box("metal", [0, 0.01, d / 2 - 0.07], [f.inner - 0.03, 0.06, 0.03], 0.003);
   });
   k.moves(move([{ shift: [0, lift, 0], from: 0.62, to: 1 }]), [0, 0, 0], () => row(k, n, [f.inner - 0.05, thick, f.seatD - 0.01], [0, low, mid], { puff: [0.004, 0.004, 0.006] }));
 }
@@ -133,6 +136,8 @@ function cot(k, f, n, d) {
   const w = f.inner - 0.06;
   const base = f.seat - T;
   row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] });
+  k.box("ply", [0, f.leg, back + f.backD / 2], [f.inner, 0.018, f.backD], 0.001);
+  k.box("ply", [0, f.leg, back + 0.02], [f.inner, f.seat - f.leg + 0.02, 0.018], 0.001);
   // Подушки сиденья снимают и ставят к спинке.
   k.moves(move([{ axis: "x", angle: -78, at: [0, f.seat, back + f.backD + 0.02], from: 0, to: 0.3, arc: 0.12 }, { shift: [0, 0, -0.02], from: 0, to: 0.3 }]), [0, 0, 0], () => row(k, n, [f.inner, T, f.seatD], [0,
     base, back + f.backD + f.seatD / 2]));

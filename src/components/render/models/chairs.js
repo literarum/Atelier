@@ -123,8 +123,8 @@ export function chair(k, o, p) {
   }
   if (kind === "folding") {
     for (const s of [-1, 1]) {
-      k.tube("legs", [[s * (w / 2 - 0.02), 0, d / 2 - 0.03], [s * (w / 2 - 0.02), h, -d / 2 + 0.02]], 0.0105);
-      k.tube("legs", [[s * (w / 2 - 0.045), 0, -d / 2 + 0.03], [s * (w / 2 - 0.045), seat - 0.01, d / 2 - 0.08]], 0.0105);
+      k.tube("legs", [[s * (w / 2 - 0.02), 0.008, d / 2 - 0.03], [s * (w / 2 - 0.02), h, -d / 2 + 0.02]], 0.0105);
+      k.tube("legs", [[s * (w / 2 - 0.045), 0.008, -d / 2 + 0.03], [s * (w / 2 - 0.045), seat - 0.01, d / 2 - 0.08]], 0.0105);
     }
     k.cushion("main", [0, seat - 0.02, 0.02], [w - 0.08, 0.04, d - 0.12], { r: 0.018, puff: [0.002, 0.008, 0.002] });
     k.at([0, h - 0.22, -d / 2 + 0.105], () => k.cushion("main", [0, 0, 0], [w - 0.05, 0.2, 0.03], { r: 0.014, puff: [0, 0, 0.008] }), { rx: -24 });
@@ -136,7 +136,7 @@ export function base(k, kind, w, d, h) {
   if (kind === "wood" || kind === "steel") {
     const r = kind === "wood" ? [0.017, 0.011] : [0.0095, 0.0075];
     k.legs(w * 0.72, d * 0.72, (x, z) => k.at([x * 0.06, 0, z * 0.05], () => k.lathe("legs", [0, 0, 0], taper(h, ...r), { sides: 22 }), { rx: -z * 9, rz: x * 9 }), 0.03);
-    k.box("dark", [0, h - 0.012, 0], [w * 0.5, 0.014, d * 0.5], 0.004);
+    k.box("dark", [0, h - 0.012, 0], [w * 0.58, 0.044, d * 0.58], 0.004);
   } else if (kind === "sled") {
     for (const s of [-1, 1])
       k.pipe("legs", [[s * w * 0.3, h, d * 0.3], [s * w * 0.4, 0.008, d * 0.4], [s * w * 0.4, 0.008, -d * 0.4], [s * w * 0.3, h, -d * 0.3]], 0.0078, 0.03);
@@ -189,6 +189,8 @@ export function stool(k, o, p) {
       ));
     swivel(() => k.cushion("main", [0, seat - 0.075, 0], [w * 0.95, 0.08, d * 0.92], { r: 0.038, puff: [0.008, 0.014, 0.008] }));
     base(k, p.base ?? "disc", w, d, seat - 0.07);
+    if (p.back) swivel(() => k.box("metal", [0, seat - 0.05, -d * 0.45], [0.07, 0.1, 0.012], 0.003));
+    if (bar && (p.base ?? "disc") === "disc") for (const s of [-1, 1]) k.tube("legs", [[0, 0.26, 0], [s * w * 0.36, 0.26, 0.03]], 0.0065, { sides: 12 });
     if (bar && (p.base ?? "disc") === "disc")
       k.tube("legs", ellipse(w * 0.36, d * 0.36, 48).map(([x, z]) => [x, 0.26, z + 0.03]), 0.0085, { closed: true });
     if (bar && p.base === "sled")
@@ -226,8 +228,8 @@ function officeseat(k, { w, d, h }, p) {
       return [x * w * 0.37 * (1 - 0.16 * u ** 3), 0.56 + back * (p.head ? 0.76 : 1) * u, -d * 0.36 - 0.05 * Math.sin(u * Math.PI * 1.1 + 0.4) + 0.05 * x * x];
     });
     k.tube("dark", edge.slice(0, -1), 0.01, { closed: true });
-    k.curve("dark", [[0, 0.44, -0.06], [0, 0.46, -d * 0.36], [0, 0.62, -d * 0.45], [0, 0.56 + back * 0.55, -d * 0.44]], 0.018);
   }
+  k.curve("dark", [[0, 0.44, -0.06], [0, 0.46, -d * 0.36], [0, 0.62, -d * 0.45], [0, 0.56 + back * 0.55, -d * 0.44]], 0.018);
   if (p.head) k.at([0, h - 0.17, -d * 0.38], () => k.cushion(p.gaming ? "accent" : "main", [0, 0, 0], [w * 0.42, 0.16, 0.07], { r: 0.032, puff: [0.006, 0.006, 0.016] }));
   if (p.gaming) for (const s of [-1, 1]) k.at([s * w * 0.34, 0.6, -d * 0.33], () => k.cushion("accent", [0, 0, 0], [0.09, back * 0.62, 0.11], { r: 0.036, puff: [0.008, 0.008, 0.012] }), { ry: -s * 24 });
   for (const s of [-1, 1]) {

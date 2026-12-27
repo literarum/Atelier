@@ -52,6 +52,7 @@ export function curtain(k, o, p) {
   const { w, d, h } = o;
   const kind = p.kind ?? "both";
   const rod = h - 0.04;
+  const hang = p.rail === "ceiling" ? h - 0.021 : rod - 0.02;
   const drape = (slot, from, to, z, amp, pitch, low = 0.012) => {
     const n = Math.max(3, Math.round((to - from) / pitch));
     k.sheet(
@@ -59,7 +60,7 @@ export function curtain(k, o, p) {
       [0, 0, 0],
       (u, v) => {
         const a = v * n * TAU;
-        const y = rod - 0.02 - (rod - 0.02 - low) * u;
+        const y = hang - (hang - low) * u;
         const loose = 0.72 + 0.5 * u;
         return [from + (to - from) * v + Math.sin(a * 2) * pitch * 0.1, y, z + Math.sin(a + 0.35 * Math.sin(u * 4 + v * 9)) * amp * loose + 0.004 * Math.sin(u * 7 + v * 31)];
       },

@@ -153,6 +153,14 @@ export class Edits {
   setWiring(patch) {
     return this.#apply((project) => void (project.wiring = { ...project.wiring, ...patch }));
   }
+  /** Правка одной линии щита; пустые поля возвращают автоматический подбор. */
+  setLine(key, patch) {
+    const lines = { ...this.store.data.wiring?.lines };
+    const own = Object.fromEntries(Object.entries({ ...lines[key], ...patch }).filter(([, v]) => v !== undefined));
+    delete lines[key];
+    if (Object.keys(own).length) lines[key] = own;
+    return this.setWiring({ lines });
+  }
   /** Недостающие точки сетей ставятся одной правкой: её можно отменить целиком. */
   addPoints(list) {
     return this.#apply((project) => void project.points.push(...list.map(newPoint)));

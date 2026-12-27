@@ -101,13 +101,17 @@ export function legsOf(k, kind, w, d, h, slot = "legs") {
         for (const y of [0, h - 0.03]) k.box(slot, [s * (w / 2 - 0.1), y, 0], [0.05, 0.03, d - 0.12], 0.002);
       }
       return k;
-    case "xframe":
+    case "xframe": {
+      // Длина наклонной стойки с учётом её толщины: нижний угол встаёт ровно на пол.
+      const lean = Math.atan2(d * 0.7, h);
+      const long = (h - 0.03 * Math.sin(lean)) / Math.cos(lean);
       for (const s of [-1, 1])
         for (const q of [-1, 1])
-          k.at([s * (w / 2 - 0.22), h / 2, 0], () => k.box(slot, [0, -Math.hypot(h, d * 0.7) / 2, 0], [0.06, Math.hypot(h, d * 0.7), 0.03], 0.003, { grain: "y" }), {
-            rx: (q * Math.atan2(d * 0.7, h) * 180) / Math.PI,
+          k.at([s * (w / 2 - 0.22), h / 2, 0], () => k.box(slot, [0, -long / 2, 0], [0.06, long, 0.03], 0.003, { grain: "y" }), {
+            rx: (q * lean * 180) / Math.PI,
           });
       return k.box(slot, [0, h * 0.48, 0], [w - 0.44, 0.045, 0.03], 0.003);
+    }
     case "trestle":
       for (const s of [-1, 1]) {
         k.box(slot, [s * (w / 2 - 0.28), 0, 0], [0.07, 0.05, d * 0.76], 0.01, { steps: 3 });
@@ -194,14 +198,18 @@ export function table(k, o, p) {
     }
   }
   legsOf(k, kind, w, d, h - t, kind === "slabs" ? "main" : "legs");
-  if (p.shelf) top(k, p.shape, w - 0.14, d - 0.14, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
+  if (p.shelf) top(k, p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
   if (p.drawers) {
     const n = p.drawers;
     for (let i = 0; i < n; i++) {
       const dw = (w - 0.16) / n;
-      k.moves({ kind: "slide", shift: [0, 0, 0.3] }, [-w / 2 + 0.08 + dw * (i + 0.5), h - t - 0.078, d / 2 - 0.06], () => {
+      // Направляющие висят под столешницей и держат ящик за бока.
+      for (const s of [-1, 1]) k.box("dark", [-w / 2 + 0.08 + dw * (i + 0.5) + s * (dw / 2 - 0.011), h - t - 0.05, -d * 0.02 - 0.05], [0.009, 0.051, d * 0.72], 0.001);
+      k.moves({ kind: "slide", shift: [0, 0, Math.min(0.3, d * 0.55)] }, [-w / 2 + 0.08 + dw * (i + 0.5), h - t - 0.078, d / 2 - 0.06], () => {
         k.box("main", [0, 0, 0.014], [dw - 0.006, 0.074, 0.018], 0.0015, { grain: "x" });
-        k.box("inner", [0, 0.008, -d * 0.36], [dw - 0.03, 0.01, d * 0.72], 0.001);
+        k.box("inner", [0, 0.008, -d * 0.36 + 0.003], [dw - 0.03, 0.01, d * 0.72 + 0.006], 0.001);
+        for (const s of [-1, 1]) k.box("inner", [s * (dw / 2 - 0.02), 0.008, -d * 0.36 + 0.003], [0.01, 0.05, d * 0.72 + 0.006], 0.001);
+        k.box("inner", [0, 0.008, -d * 0.72 + 0.005], [dw - 0.05, 0.05, 0.01], 0.001);
         k.lathe("metal", [0, 0.037, 0.023], [[0, 0], [0.006, 0], [0.005, 0.012], [0.012, 0.018], [0.012, 0.024], [0, 0.026]], { turn: [90, 0, 0], sides: 28 });
       });
     }
@@ -228,7 +236,7 @@ export function cornerdesk(k, o, p) {
     [-o.w / 2 + deep - 0.04, o.d / 2 - 0.04],
   ];
   for (const [x, z] of corners) k.box("legs", [x, 0, z], [0.04, o.h - t, 0.04], 0.002);
-  if (p.shelf !== false) k.box("main", [0, o.h * 0.14, -o.d / 2 + deep / 2], [o.w - 0.12, 0.018, deep * 0.6], 0.001);
+  if (p.shelf !== false) k.box("main", [0, o.h * 0.14, -o.d / 2 + deep / 2], [o.w - 0.12, 0.018, deep - 0.1], 0.001);
 }
 
 /** Уголок для макияжа: стол с ящиком и зеркалом. */

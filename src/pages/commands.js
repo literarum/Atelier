@@ -119,6 +119,7 @@ export class Commands {
     dialog.open(networkDialog({
       data: () => this.data,
       setWiring: (patch) => edits.setWiring(patch),
+      setLine: (key, patch) => edits.setLine(key, patch),
       setLayer: (key, on) => studio.setSetting(key, on),
       addPoints: (list) => edits.addPoints(list),
       show: (selection) => {

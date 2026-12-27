@@ -168,7 +168,7 @@ function recliner(k, { w, d, h }) {
     k.cushion("main", [s * (w / 2 - arm / 2), 0.05, 0.02], [arm, 0.56, d - 0.1], { r: 0.06, puff: [0.012, 0.02, 0.016], cells: 22 });
     k.box("dark", [s * (w / 2 - arm / 2), 0.02, 0.02], [arm - 0.05, 0.04, d - 0.2], 0.004);
   }
-  k.box("dark", [0, 0.08, -0.04], [seat - 0.02, 0.14, d - 0.34], 0.006);
+  k.box("dark", [0, 0.08, -0.04], [seat + 0.025, 0.14, d - 0.34], 0.006);
   k.box("metal", [w / 2 + 0.004, 0.4, 0.12], [0.008, 0.022, 0.12], 0.003);
   const move = (steps) => ({ kind: "steps", group: "recline", steps });
   k.moves(move([{ shift: [0, 0.03, 0.09] }]), [0, 0, 0], () => k.cushion("main", [0, 0.24, 0.05], [seat, seatH - 0.24, d - 0.26], { r: 0.06, puff: [0.004, 0.03, 0.03], cells: 24 }));
@@ -179,7 +179,7 @@ function recliner(k, { w, d, h }) {
     }, { rx: -10 }));
   k.moves(move([{ shift: [0, 0.05, 0.13], axis: "x", angle: -82 }]), [0, 0.4, d / 2 - 0.06], () => {
     k.cushion("main", [0, -0.32, 0], [seat, 0.32, 0.09], { r: 0.035, puff: [0.004, 0.01, 0.018], cells: 22 });
-    for (const s of [-1, 1]) k.box("steel", [s * seat * 0.32, -0.26, -0.06], [0.012, 0.22, 0.02], 0.002);
+    for (const s of [-1, 1]) k.box("steel", [s * seat * 0.32, -0.26, -0.05], [0.012, 0.3, 0.02], 0.002);
   });
   return k;
 }
@@ -218,7 +218,7 @@ export function armchair(k, o, p) {
       );
     return k;
   }
-  if (p.kind === "rocker" && !p.still) return k.moves({ kind: "turn", axis: "x", angle: -9 }, [0, 0, 0], () => armchair(k, o, { ...p, still: true }));
+  if (p.kind === "rocker" && !p.still) return k.moves({ kind: "turn", axis: "x", angle: -9 }, [0, 0.022, 0], () => armchair(k, o, { ...p, still: true }));
   if (p.kind === "lounge" || p.kind === "rocker") {
     const rail = (s) => {
       const x = s * (w / 2 - 0.03);

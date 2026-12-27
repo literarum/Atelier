@@ -116,7 +116,21 @@ scenario("линии щита и список креплений считают�
   await demo(page);
   await run(page, "networks");
   await page.locator("#dialog[open]").waitFor();
-  assert.match(await page.locator("#dialogBody").textContent(), /мм²/);
+  await page.locator('#dialogBody [data-act="add"]').click();
+  await page.locator("#netLine").waitFor();
+  assert.match(await page.locator("#dialogBody table").first().textContent(), /3×2,5/);
+  // Способ прокладки меняет допустимый ток, а своя настройка линии сохраняется в проекте.
+  const before = await page.locator("#dialogBody table").first().textContent();
+  await page.locator("#netLay").selectOption("hollow");
+  await page.locator("#netNear").selectOption({ index: 2 });
+  assert.notEqual(await page.locator("#dialogBody table").first().textContent(), before);
+  await page.locator("#netLine").selectOption({ index: 1 });
+  await page.locator("#netKw").fill("7.2");
+  await page.locator("#netKw").press("Tab");
+  await page.locator("#netArea").selectOption("10");
+  const { wiring } = await project(page);
+  assert.equal(wiring.lay, "hollow");
+  assert.ok(Object.values(wiring.lines).some((line) => line.kw === 7.2 && line.area === 10));
   await page.keyboard.press("Escape");
   await run(page, "mountList");
   await page.locator("#dialog[open]").waitFor();

@@ -69,9 +69,9 @@ export function pc(k, o, p) {
   const x = -w / 2 + 0.012;
   k.box("leaf", [x, h * 0.32, -d * 0.12], [0.004, h * 0.6, d * 0.62], 0.001);
   k.box("dark", [0, 0.02, -d * 0.02], [w - 0.03, h * 0.2, d * 0.9], 0.003);
-  k.box("black", [x + w * 0.3, h * 0.4, -d * 0.08], [w * 0.5, 0.045, d * 0.56], 0.006);
+  k.box("black", [x + w * 0.25, h * 0.4, -d * 0.08], [w * 0.5, 0.045, d * 0.56], 0.006);
   for (let i = 0; i < 4; i++) k.box("steel", [x + 0.02, h * 0.62, d * 0.08 + i * 0.012], [0.036, h * 0.28, 0.005], 0.001);
-  k.box("steel", [x + w * 0.26, h * 0.64, -d * 0.16], [w * 0.5, h * 0.2, 0.09], 0.003);
+  k.box("steel", [x + w * 0.25, h * 0.64, -d * 0.16], [w * 0.5, h * 0.2, 0.09], 0.003);
   for (let i = 0; i < 3; i++) {
     const y = h * (0.2 + i * 0.3);
     for (const r of [0.056, 0.02]) k.tube(p.rgb && r > 0.03 ? "glowblue" : "black", ellipse(r, r, 44).map(([a, b]) => [a, y + b, d / 2 + 0.003]), 0.0032, { closed: true, sides: 8 });

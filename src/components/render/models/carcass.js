@@ -49,6 +49,13 @@ export function bin(k, slot, [x, y, z], [w, h, d], t = 0.004) {
 export const bottle = (k, slot, at, h, r = 0.034) =>
   k.lathe(slot, at, [[0, 0], [r, 0], [r, h * 0.62], [r * 0.38, h * 0.8], [r * 0.36, h], [0, h]], { sides: 22 });
 
+/** Рычаг петли: выдвигается вместе с дверцей и связывает её с корпусом; у закрытого предмета спрятан. */
+export const hinge = (k, group, at, shift, build) => k.moves({ kind: "steps", inside: true, group, steps: [{ shift, from: 0.35, to: 1 }] }, at, build);
+/** Направляющие ящика или корзины по бокам: w — ширина ящика, gap — просвет до стенки. */
+export function runners(k, slot, [x, y, z], w, d, gap, h = 0.02) {
+  for (const s of [-1, 1]) k.box(slot, [x + s * (w / 2 + gap / 2), y, z], [gap, h, d], 0.001);
+}
+
 /** Включение прибора: всё с group «run» работает вместе — ручка, барабан, пламя, вода. */
 export const run = (motion) => ({ ...motion, group: "run" });
 export const knob = (k, slot, at, r, { angle = 90, deep = 0.02 } = {}) => k.moves(run({ kind: "turn", axis: "z", angle: -angle }), at, () => {

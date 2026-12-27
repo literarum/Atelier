@@ -57,8 +57,8 @@ const KINDS = {
     for (let i = 0; i <= n; i++) k.box("inner", [x - w / 2 + (w * i) / n, y, z], [0.005, 0.045, d * 0.9], 0.001);
     for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
       const at = x - w / 2 + (w * (i + 0.5)) / n + (j - 2) * 0.007;
-      k.box("steel", [at, y + 0.004 + j * 0.004, z + 0.02], [0.007, 0.002, 0.13], 0.001);
-      k.ball("steel", [at, y + 0.006 + j * 0.004, z - 0.06], [0.011, 0.003, i % 2 ? 0.022 : 0.028], { sides: 14, rows: 8 });
+      k.box("steel", [at, y + 0.0005 + j * 0.0018, z + 0.02], [0.007, 0.002, 0.13], 0.001);
+      k.ball("steel", [at, y + 0.0025 + j * 0.0018, z - 0.06], [0.011, 0.003, i % 2 ? 0.022 : 0.028], { sides: 14, rows: 8 });
     }
   },
   sundries(k, { x, y, z, w, h, d }, seed) {

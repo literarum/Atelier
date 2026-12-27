@@ -173,7 +173,9 @@ export function cushionEdge(w, h, d, side, { r = SOFT.r, puff = SOFT.puff, wrink
 /** Тело вращения. points — точки [радиус, высота] снизу вверх; smooth — на сколько частей сгладить каждое звено. */
 export function lathe(points, { sides: wanted = 40, sx = 1, sz = 1, smooth = 0 } = {}) {
   const sides = facets(Math.max(...points.map((p) => p[0])) * Math.max(sx, sz), wanted);
-  const profile = smooth ? curve(points, smooth) : points;
+  // Сглаженная линия не опускается ниже первой точки: иначе дно вазы уходило бы под стол.
+  const floor = Math.min(...points.map((p) => p[1]));
+  const profile = smooth ? curve(points, smooth).map(([r, y]) => [r, Math.max(floor, y)]) : points;
   const s = new Surface();
   let run = 0;
   for (let i = 1; i < profile.length; i++) {

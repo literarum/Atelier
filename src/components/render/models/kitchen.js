@@ -78,7 +78,7 @@ export function kitchenrun(k, o, p = {}) {
     const cx = x + w / 2;
     if (m.kind === "hob") k.at([cx, 1.5, -o.d / 2 + 0.17], () => k.as({ main: "front" }, () => hood(k, { w: w - 0.006, d: 0.34, h: 0.72 }, { kind: "built" })));
     else if (m.kind !== "tall" && m.kind !== "fridge")
-      k.at([cx, 1.45, -o.d / 2 + 0.175], () => cabinet(k, { w, d: 0.35, h: 0.72, z: 1.45, build: spec(single([{ ...cell("shelves", w > 0.5 ? "pair" : "left", 2), glass: Boolean(p.glass) }]), { rails: false }) }));
+      k.at([cx, 1.45, -o.d / 2 + 0.175], () => cabinet(k, { w, d: 0.35, h: 0.72, z: 1.45, build: spec(single([{ ...cell("shelves", w > 0.5 ? "pair" : "left", 2), glass: Boolean(p.glass) }]), { rails: false }) }, stuff));
     x += w;
   }
 }

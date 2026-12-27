@@ -1,4 +1,5 @@
 /** Горшки и растения. */
+import { curve } from "../geometry.js";
 
 const TAU = Math.PI * 2;
 /** Повторяемая псевдослучайность: растение при каждом открытии одно и то же. */
@@ -104,7 +105,10 @@ export function plant(k, o, p) {
         k.curve("bark", [[0, y - 0.02, 0], mid, end], (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
         for (let j = 0; j < (small ? 26 : 13); j++) {
           const t = 0.25 + 0.75 * rnd();
-          const q = [end[0] * t, y - 0.02 + (end[1] - y + 0.02) * t ** 0.9, end[2] * t].map((v) => v + (rnd() - 0.5) * r * 0.24);
+          // Лист держится черешком за ветку: точка на ветке, рядом с ней — основание листа.
+          const from = [end[0] * t, y - 0.02 + (tall * 0.07 + 0.02) * 4 * t * (1 - t) + (end[1] - y + 0.02) * t * (2 * t - 1), end[2] * t];
+          const q = from.map((v) => v + (rnd() - 0.5) * r * 0.24);
+          k.tube("stem", [from, q], 0.0011, { sides: 3 });
           k.at(q, () => leaf(k, small ? 0.055 : 0.105 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.052, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });
         }
       });
@@ -117,10 +121,10 @@ export function plant(k, o, p) {
       spray(k, n, 23, (i, rnd) => {
         const a = i * 2.39996;
         const lift = 0.42 + 0.5 * (1 - i / n) + 0.08 * rnd();
-        const reach = r * (0.2 + 0.55 * (i / n)) * (banana ? 0.5 : 0.85);
+        const reach = r * (0.2 + 0.55 * (i / n)) * (banana ? 0.34 : 0.72);
         const end = [Math.cos(a) * reach, top + tall * lift * 0.82, Math.sin(a) * reach];
         k.curve("stem", [[Math.cos(a) * 0.02, top, Math.sin(a) * 0.02], [end[0] * 0.3, top + tall * lift * 0.5, end[2] * 0.3], end], (t) => (banana ? 0.013 : 0.0062) * (1.2 - 0.6 * t), { steps: 8, sides: 9 });
-        const size = Math.min(r * (banana ? 1.25 : 0.78), tall * 0.4);
+        const size = Math.min(r * (banana ? 1.05 : 0.72), tall * 0.4);
         k.at(end, () => leaf(k, size, size * (banana ? 0.36 : 0.9), { bend: banana ? 1.3 : 0.9, cut: banana ? 0.15 : 0.62, fold: 0.18, wave: 0.004 }), { ry: 90 - (a * 180) / Math.PI, rx: -38 + (i / n) * 34 });
       });
       break;
@@ -134,11 +138,9 @@ export function plant(k, o, p) {
           [0, 0, 0],
           () => {
             k.curve("stem", path, (t) => 0.0062 - 0.0045 * t, { steps: 8, sides: 7 });
+            const stalk = curve(path, 26);
             for (let j = 0; j < 26; j++) {
-              const t = 0.34 + (j / 26) * 0.66;
-              const f = t * 3;
-              const m = Math.min(2, Math.floor(f));
-              const q = path[m].map((v, n) => v + (path[m + 1][n] - v) * (f - m));
+              const q = stalk[Math.round((0.34 + (j / 26) * 0.66) * 78)];
               for (const s of [-1, 1]) k.at(q, () => leaf(k, r * 0.5 * Math.sin(Math.PI * (0.15 + 0.8 * (j / 26))) + 0.03, 0.017, { bend: 1.1, fold: 0.5 }), { ry: s * (58 - j * 0.9), rx: -8 });
             }
           },
@@ -214,7 +216,7 @@ export function plant(k, o, p) {
           [Math.cos(a) * q, top, Math.sin(a) * q],
           () =>
             p.kind === "grass"
-              ? k.at([0, 0, 0], () => leaf(k, tall * (0.7 + 0.5 * rnd()), 0.008, { bend: 1.1 + rnd() * 0.7 }), { rx: -78 })
+              ? k.at([0, 0, 0], () => leaf(k, tall * (0.7 + 0.5 * rnd()), 0.008, { bend: 0.22 + rnd() * 0.4 }), { rx: -78 })
               : k.at([0, 0, 0], () => leaf(k, tall * 0.95, 0.032, { bend: -0.5, fold: 0.55, tip: 1 }), { rx: -86 + 74 * Math.sqrt(i / n) }),
           { ry: 90 - (a * 180) / Math.PI },
         );
@@ -236,7 +238,7 @@ export function plant(k, o, p) {
           },
           { rx: 24 * Math.sin(a), rz: -24 * Math.cos(a) },
         );
-        k.at([end[0] * 0.6, top + tall * 0.45, end[2] * 0.6], () => leaf(k, 0.09, 0.03, { bend: 0.8 }), { ry: 90 - (a * 180) / Math.PI, rx: -40 });
+        k.at([end[0] * 0.4, top + tall * 0.5, end[2] * 0.4], () => leaf(k, 0.09, 0.03, { bend: 0.8 }), { ry: 90 - (a * 180) / Math.PI, rx: -40 });
       });
     }
   }

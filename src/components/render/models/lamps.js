@@ -1,6 +1,6 @@
 /** Торшеры, настольные лампы, бра и гирлянды. */
 import { ellipse } from "../geometry.js";
-import { shade } from "./lights.js";
+import { holder, shade } from "./lights.js";
 
 const bulb = (k, at, r = 0.028) => k.ball("glow", at, [r, r * 1.15, r], { sides: 28, rows: 18 });
 const TAU = Math.PI * 2;
@@ -19,7 +19,9 @@ export function floorlamp(k, o, p) {
         k.tube("legs", [[Math.cos(a) * r * 0.96, 0, Math.sin(a) * r * 0.96], [Math.cos(a) * 0.02, h * 0.74, Math.sin(a) * 0.02]], (t) => 0.0125 + 0.004 * t, { sides: 18 });
       }
       k.cyl("metal", [0, h * 0.72, 0], 0.04, 0.03);
-      shade(k, "shade", h * 0.75, r * 0.82, r * 0.68, h * 0.25);
+      k.cyl("metal", [0, h * 0.72, 0], 0.009, h * 0.13);
+      shade(k, "shade", h * 0.75, r * 0.82, r * 0.68, h * 0.25, { hold: h * 0.06 });
+      bulb(k, [0, h * 0.85 + 0.03, 0], 0.03);
       break;
     case "arc":
       k.box("base", [-w / 2 + 0.17, 0, 0], [0.34, 0.07, 0.26], 0.006);
@@ -27,6 +29,7 @@ export function floorlamp(k, o, p) {
       k.at([w / 2 - 0.18, h * 0.72, 0], () => {
         k.ball("metal", [0, 0, 0], [0.18, 0.16, 0.18], { from: 0.5, to: 1, sides: 56 });
         bulb(k, [0, 0.05, 0], 0.045);
+        holder(k, [0, 0.09, 0], 0.158, 0.02);
       });
       at = [w / 2 - 0.18, h * 0.7, 0];
       break;
@@ -39,6 +42,7 @@ export function floorlamp(k, o, p) {
         () => {
           k.lathe("metal", [0, -0.12, 0], [[0.058, 0], [0.05, 0.05], [0.024, 0.1], [0.016, 0.13]], { sides: 44 });
           bulb(k, [0, -0.09, 0], 0.024);
+          holder(k, [0, -0.066, 0], 0.005, 0.012);
         },
         { rz: 18 },
       );
@@ -58,7 +62,7 @@ export function floorlamp(k, o, p) {
     default:
       foot();
       k.cyl("metal", [0, 0.02, 0], 0.0095, h - 0.18);
-      shade(k, "shade", h - 0.27, r, r * 0.78, 0.27);
+      shade(k, "shade", h - 0.27, r, r * 0.78, 0.27, { hold: 0.1 });
       bulb(k, [0, h - 0.13, 0], 0.03);
   }
   k.light(at, { power: p.lm ?? 750, kelvin: p.k ?? 2700 });
@@ -79,6 +83,7 @@ export function tablelamp(k, o, p) {
       () => {
         k.lathe("main", [0, -0.1, 0], [[0.075, 0], [0.066, 0.03], [0.034, 0.08], [0.02, 0.11], [0.02, 0.135], [0, 0.137]], { sides: 56 });
         bulb(k, [0, -0.075, 0], 0.028);
+        holder(k, [0, -0.046, 0], 0.03, 0.013);
       },
       { rz: 28 },
     );
@@ -112,8 +117,8 @@ export function tablelamp(k, o, p) {
             [0.012, h * 0.55],
           ];
     k.lathe(p.kind === "ceramic" ? "main" : "metal", [0, 0, 0], body, { sides: 60, smooth: p.kind === "ceramic" ? 6 : 0 });
-    k.cyl("metal", [0, h * 0.54, 0], 0.008, h * 0.12);
-    shade(k, "shade", h * 0.54, r, r * 0.72, h * 0.45);
+    k.cyl("metal", [0, h * 0.54, 0], 0.008, h * 0.18 - 0.026);
+    shade(k, "shade", h * 0.54, r, r * 0.72, h * 0.45, { hold: h * 0.05 });
     bulb(k, [0, h * 0.72, 0], 0.026);
   }
   k.light(at, { power: p.lm ?? 420, kelvin: p.k ?? 2700 });
@@ -141,15 +146,17 @@ export function sconce(k, o, p) {
     k.box("metal", [0, h * 0.2, z + 0.012], [0.07, 0.2, 0.024], 0.006);
     k.pipe("metal", [[0, h * 0.42, z + 0.02], [w * 0.2, h * 0.42, -d * 0.05], [0, h * 0.42, d * 0.24]], 0.0062, 0.02);
     k.at([0, h * 0.3, d * 0.26], () => {
-      shade(k, "shade", 0, w * 0.4, w * 0.28, h * 0.6);
+      shade(k, "shade", 0, w * 0.4, w * 0.28, h * 0.6, { hold: h * 0.12 });
       bulb(k, [0, h * 0.24, 0], 0.024);
+      holder(k, [0, h * 0.115, 0], h * 0.24 - 0.024, 0.009);
     });
   } else {
     k.lathe("metal", [0, h * 0.36, z], [[0, 0], [0.05, 0], [0.05, 0.008], [0.014, 0.018], [0.01, 0.03]], { turn: [90, 0, 0], sides: 44 });
     k.pipe("metal", [[0, h * 0.36, z + 0.02], [0, h * 0.36, 0.01], [0, h * 0.52, 0.01]], 0.0066, 0.035);
     k.at([0, h * 0.42, 0.01], () => {
-      shade(k, "shade", 0, Math.min(w, d) * 0.48, Math.min(w, d) * 0.34, h * 0.56);
+      shade(k, "shade", 0, Math.min(w, d) * 0.48, Math.min(w, d) * 0.34, h * 0.56, { hold: h * 0.1 });
       bulb(k, [0, h * 0.26, 0], 0.024);
+      holder(k, [0, h * 0.095, 0], h * 0.26 - 0.024, 0.009);
     });
   }
   k.light(at, { power: p.lm ?? 400, kelvin: p.k ?? 2700 });

@@ -179,17 +179,25 @@ function screen(k, { w, h, d }, { panel = "glass", n = 4, rows = 3, door }) {
   k.moves({ kind: "slide", shift: [-leaf + 0.05, 0, 0] }, [w / 2 - leaf / 2, 0, d], () => {
     wing(0, leaf);
     k.box("metal", [-leaf / 2 + 0.06, 0.9, d / 2 + 0.012], [0.014, 0.3, 0.014], 0.003);
+    for (const y of [0.92, 1.166]) k.box("metal", [-leaf / 2 + 0.06, y, d / 2 - 0.002], [0.01, 0.014, 0.036], 0.001);
   });
   return null;
 }
 /** Труба, стояк или вентканал. */
 function shaft(k, { w, h, d }, { hatch }) {
-  k.box("main", [0, 0, 0], [w, h, d], 0.0015, BLOCK);
-  if (!hatch) return;
-  const [a, b] = [Math.min(0.4, w - 0.08), 0.5];
-  k.box("dark", [0, 0.75, d / 2 - 0.002], [a + 0.006, b + 0.006, 0.004], 0.0005);
+  if (!hatch) {
+    k.box("main", [0, 0, 0], [w, h, d], 0.0015, BLOCK);
+    return;
+  }
+  // За лючком — настоящая ниша со стояками, а не нарисованный прямоугольник.
+  const [a, b, deep] = [Math.min(0.4, w - 0.08), 0.5, Math.min(0.12, d * 0.6)];
+  const face = d / 2 - deep / 2;
+  k.box("main", [0, 0, -deep / 2], [w, h, d - deep], 0.0015, BLOCK);
+  k.box("main", [0, 0, face], [w, 0.75, deep], 0.0015, BLOCK);
+  k.box("main", [0, 0.756 + b, face], [w, h - 0.756 - b, deep], 0.0015, BLOCK);
+  for (const s of [-1, 1]) k.box("main", [s * (w / 4 + a / 4 + 0.0015), 0.75, face], [(w - a) / 2 - 0.003, b + 0.006, deep], 0.0015, BLOCK);
   k.moves({ kind: "turn", axis: "y", angle: -100 }, [-a / 2, 0.753, d / 2 + 0.001], () => k.box("main", [a / 2, 0, 0], [a, b, 0.004], 0.001));
-  for (const [x, slot] of [[-0.07, "pipeblue"], [0.07, "pipered"]]) k.cyl(slot, [x, 0.72, d / 2 - 0.06], 0.013, b + 0.08, { sides: 16 });
+  for (const [x, slot] of [[-0.07, "pipeblue"], [0.07, "pipered"]]) k.cyl(slot, [x, 0.74, d / 2 - deep * 0.55], 0.013, b + 0.03, { sides: 16 });
 }
 const KINDS = {
   beam: (k, o, p) => BEAMS[p.profile ?? "rect"](k, o.w, o.h, o.d, 0.003),

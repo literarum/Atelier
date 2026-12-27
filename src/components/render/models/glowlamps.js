@@ -13,7 +13,7 @@ const LAMPS = {
       const [x, z] = [Math.cos(i * 2.4) * w * 0.36 * Math.sqrt(i / n), Math.sin(i * 2.4) * w * 0.36 * Math.sqrt(i / n)];
       const y = h * (0.06 + (0.6 * ((i * 3) % n)) / n);
       k.tube("cord", [[x, y + 0.1, z], [x, h - 0.03, z]], 0.0016, { sides: 6 });
-      k.cyl("metal", [x, y + 0.075, z], 0.013, 0.035);
+      k.cyl("metal", [x, y + 0.05, z], 0.011, 0.06);
       k.lathe("shadeglass", [x, y - 0.02, z], [[0, 0], [0.03, 0.006], [0.042, 0.04], [0.03, 0.09], [0.013, 0.1]], { sides: 32 });
       bulb(k, [x, y + 0.036, z], 0.016);
     }
@@ -25,6 +25,7 @@ const LAMPS = {
       k.tube("metal", [[0, 0, 0], [w * 0.24, 0, 0], [w * 0.42, h * 0.1, 0]], 0.006);
       k.ball("shadeglass", [w * 0.42, h * 0.1 + 0.05, 0], 0.052, { sides: 36 });
       bulb(k, [w * 0.42, h * 0.1 + 0.05, 0], 0.018);
+      k.cyl("metal", [w * 0.42, h * 0.1, 0], 0.011, 0.034);
     }, { ry: i * 72 });
   },
   wheel(k, { w, h }, { n = 8 }) {
@@ -35,7 +36,7 @@ const LAMPS = {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU;
       k.cyl("metal", [Math.cos(a) * (w / 2 - 0.02), h * 0.13, Math.sin(a) * (w / 2 - 0.02)], 0.013, 0.05);
-      bulb(k, [Math.cos(a) * (w / 2 - 0.02), h * 0.13 + 0.085, Math.sin(a) * (w / 2 - 0.02)], 0.022);
+      bulb(k, [Math.cos(a) * (w / 2 - 0.02), h * 0.13 + 0.074, Math.sin(a) * (w / 2 - 0.02)], 0.022);
     }
   },
   lantern(k, { w, h, d }, { hang }) {
@@ -50,14 +51,14 @@ const LAMPS = {
       canopy(k, h, 0.05);
     }
     k.cyl("wax", [0, 0.014, 0], w * 0.18, top * 0.3, { sides: 32 });
-    bulb(k, [0, top * 0.38, 0], 0.016);
+    bulb(k, [0, top * 0.36, 0], 0.016);
   },
   spider(k, { w, h }, { n = 6 }) {
     canopy(k, h);
     for (let i = 0; i < n; i++) k.at([0, 0, 0], () => {
       k.tube("cord", [[0.02, h - 0.02, 0], [w * 0.2, h - 0.1, 0], [w * 0.42, h - 0.012, 0], [w * 0.44, h * 0.3, 0]], 0.0025, { sides: 6 });
       k.cyl("metal", [w * 0.44, h * 0.2, 0], 0.016, h * 0.1);
-      bulb(k, [w * 0.44, h * 0.12, 0], 0.032);
+      bulb(k, [w * 0.44, h * 0.2 - 0.034, 0], 0.032);
     }, { ry: (i * 360) / n });
   },
   moon(k, { w, h }, { hang }) {
@@ -75,12 +76,13 @@ const LAMPS = {
     } else k.lathe("legs", [0, 0, 0], [[0, 0], [w * 0.26, 0], [w * 0.2, h - w + 0.01], [0, h - w + 0.01]], { sides: 40 });
   },
   tiffany(k, { w, h }) {
-    k.lathe("metal", [0, 0, 0], [[0, 0], [w * 0.26, 0], [w * 0.22, 0.02], [0.014, 0.05], [0.02, h * 0.3], [0.01, h * 0.6]], { sides: 44 });
+    k.lathe("metal", [0, 0, 0], [[0, 0], [w * 0.26, 0], [w * 0.22, 0.02], [0.014, 0.05], [0.02, h * 0.3], [0.01, h * 0.64], [0.01, h * 0.7 - 0.026]], { sides: 44 });
     for (let i = 0; i < 16; i++) k.at([0, h * 0.56, 0], () => k.sheet(["accent", "leaf", "wax", "pipeblue"][i % 4], [0, 0, 0], (u, v) => {
       const a = (v - 0.5) * (TAU / 16);
       const r = 0.03 + (w / 2 - 0.03) * Math.sin(u * 1.45);
       return [Math.sin(a) * r, h * 0.42 * (1 - u) ** 0.9, Math.cos(a) * r];
     }, 12, 4, [0.2, 0.1]), { ry: i * 22.5 });
+    k.lathe("metal", [0, h * 0.975, 0], [[0.036, 0], [0.03, h * 0.01], [0, h * 0.018]], { sides: 32 });
     k.ball("metal", [0, h * 0.99, 0], 0.012);
     bulb(k, [0, h * 0.7, 0], 0.026);
   },
@@ -110,6 +112,11 @@ const LAMPS = {
       home: [[[-w * 0.36, h * 0.46], [0, h * 0.88], [w * 0.36, h * 0.46]], [[-w * 0.26, h * 0.52], [-w * 0.26, h * 0.12], [w * 0.26, h * 0.12], [w * 0.26, h * 0.52]]],
     }[sign];
     for (const path of paths) k.tube("glow", path.map(([x, y]) => [x, y, 0]), 0.007, { sides: 12 });
+    // Прозрачные скобы держат трубку на стекле.
+    for (const path of paths) for (let i = 0; i < 4; i++) {
+      const [x, y] = path[Math.round(((i + 0.5) / 4) * (path.length - 1))];
+      k.cyl("clearware", [x, y, -d * 0.3], 0.004, d * 0.3, { turn: [90, 0, 0] });
+    }
     for (const x of [-1, 1]) for (const y of [0.06, 0.94]) k.cyl("metal", [x * w * 0.46, h * y, -d / 2], 0.006, d * 0.4, { turn: [90, 0, 0] });
   },
   lightbox(k, { w, h, d }) {
