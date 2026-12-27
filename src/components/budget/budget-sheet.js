@@ -93,6 +93,6 @@ function drawPage(rows, { title, number, count }) {
     text(row.sum, COLUMNS.sum, y, { ...style, align: "right", max: row.kind === "total" ? 120 : 32 });
     if (row.kind === "section") line(y + 1.5);
   }
-  text(`Предварительный расчёт, не оферта. Знак ≈ — ориентир по открытым прайсам, ${PRICES_DATE}. ATELIER 8`, EDGE.left, H - 9, { size: 2.4, color: SOFT });
+  text(`Предварительный расчёт, не оферта. Знак ≈ — ориентир по открытым прайсам, ${PRICES_DATE}. Atelier`, EDGE.left, H - 9, { size: 2.4, color: SOFT });
   return canvas;
 }

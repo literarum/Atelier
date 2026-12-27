@@ -96,6 +96,9 @@ export class Edits {
     if (!opening) this.studio.notify(error);
     else this.#add("opening", "openings", { ...withId(opening), ...(this.studio.repair.building && { status: "new" }) });
   }
+  placeStructure(object) {
+    if (object) this.#add("object", "objects", object);
+  }
   /** Точки ставят сериями, поэтому инструмент остаётся включённым. */
   placePoint({ point, error }) {
     if (!point) {

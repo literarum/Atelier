@@ -127,3 +127,9 @@
   grid-template-columns: repeat(3, 1fr);
   margin: 0;
 }
+.repair-build {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}

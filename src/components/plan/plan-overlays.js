@@ -51,7 +51,7 @@ export class OverlayPainter {
     if (distances) this.#distances(distances);
     if (marquee) this.#marquee(marquee);
     if (!draft && !ghost) this.#handles(selection, overlay.selectedItem);
-    if (message) this.text(message.text, message.x, message.y, { color: this.palette.danger });
+    if (message) this.text(message.text, message.x, message.y, { color: message.calm ? this.palette.accent : this.palette.danger });
   }
   #faded(action) {
     this.ctx.globalAlpha = 0.6;

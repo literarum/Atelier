@@ -33,7 +33,7 @@ scenario("закрытие сразу после правки не теряет 
 scenario("экспортированный JSON импортируется обратно", {}, async (page) => {
   await addItem(page, "sofa");
   const { name, body } = await download(page, () => page.locator(".topbar").getByRole("button", { name: "Скачать JSON" }).click());
-  assert.equal(name, "atelier8-project.json");
+  assert.equal(name, "atelier-project.json");
   const saved = JSON.parse(body);
   await page.keyboard.press("Control+z");
   await upload(page, saved);

@@ -2,7 +2,7 @@
 import { embedImage, extractImage } from "./underlay.js";
 import { parseProject } from "./validation.js";
 
-const TYPES = [{ description: "Проект ATELIER 8", accept: { "application/json": [".json"] } }];
+const TYPES = [{ description: "Проект Atelier", accept: { "application/json": [".json"] } }];
 export const supportsSharedFile = () => typeof globalThis.showSaveFilePicker === "function";
 
 export class SharedFile {
@@ -14,7 +14,7 @@ export class SharedFile {
     return this.handle.name;
   }
   static async create() {
-    return new SharedFile(await showSaveFilePicker({ suggestedName: "atelier8-project.json", types: TYPES }));
+    return new SharedFile(await showSaveFilePicker({ suggestedName: "atelier-project.json", types: TYPES }));
   }
   static async open() {
     const [handle] = await showOpenFilePicker({ types: TYPES });

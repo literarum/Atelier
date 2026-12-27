@@ -15,7 +15,7 @@ const origin = (line) => {
 export function budgetCsv(cost, names) {
   const active = cost.lines.filter((l) => !l.off);
   return csv([
-    ["ATELIER 8", "Предварительная смета, не оферта"],
+    ["Atelier", "Предварительная смета, не оферта"],
     ["Раздел", "Помещение", "Позиция", "Где", "Вид", "Количество", "Единица", "Цена", "Сумма", "Источник цены", "Состояние", "Оплачено", "Ссылка", "Заметка"],
     ...active.map((l) => [
       SECTION_MAP.get(l.section).name, names.get(l.room) ?? "Вся квартира", l.name, l.place, KINDS[l.kind], number(l.qty), l.unit, l.total === undefined ? number(l.price) : "", isMissing(l) ? "нет цены" : number(l.sum),

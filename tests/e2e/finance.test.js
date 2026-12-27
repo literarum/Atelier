@@ -178,10 +178,10 @@ scenario("файлы сметы, ссылка и сравнение вариан
   await inStudio(page, (studio) => studio.edits.commit((p) => void (p.budget = { limit: 777000 })));
   await open(page);
   const csv = await download(page, () => page.locator('#budgetView [data-act="csv"]').click());
-  assert.equal(csv.name, "atelier8-budget.csv");
+  assert.equal(csv.name, "atelier-budget.csv");
   assert.match(csv.body.toString(), new RegExp(`"Итого";"${(await cost(page)).total}"`));
   const pdf = await download(page, () => page.locator('#budgetView [data-act="pdf"]').click());
-  assert.equal(pdf.name, "atelier8-budget.pdf");
+  assert.equal(pdf.name, "atelier-budget.pdf");
   assert.equal(pdf.body.subarray(0, 5).toString(), "%PDF-");
   assert.ok((pdf.body.toString("latin1").match(/\/Type ?\/Page\b/g) ?? []).length > 1, "длинная смета занимает несколько листов");
   await run(page, "share");

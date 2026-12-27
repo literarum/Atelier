@@ -13,7 +13,7 @@ export const SAVE_STATUS = Object.freeze({
 
 export class Autosave {
   constructor(store, storage, onStatus) {
-    Object.assign(this, { store, storage, onStatus, timer: 0, foreignChange: false });
+    Object.assign(this, { store, storage, onStatus, timer: 0, failed: false, foreignChange: false });
     store.subscribe((reason) => reason === "commit" && this.schedule());
     // На мобильных pagehide может не прийти, а visibilitychange приходит при сворачивании.
     addEventListener("pagehide", () => this.flush());
@@ -24,6 +24,11 @@ export class Autosave {
     const status = storage.damaged ? "damaged" : storage.isAvailable() ? "idle" : "failed";
     onStatus(status);
   }
+  /** Последние правки не попали в память браузера: закрывать страницу рано. */
+  get isUnsaved() {
+    this.flush();
+    return this.failed;
+  }
   schedule() {
     this.onStatus("pending");
     clearTimeout(this.timer);
@@ -33,6 +38,7 @@ export class Autosave {
     if (!this.timer) return;
     clearTimeout(this.timer);
     this.timer = 0;
-    this.onStatus(this.storage.save(this.store.committed) ? "saved" : "failed");
+    this.failed = !this.storage.save(this.store.committed);
+    this.onStatus(this.failed ? "failed" : "saved");
   }
 }

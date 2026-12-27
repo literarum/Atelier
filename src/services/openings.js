@@ -76,6 +76,8 @@ export function openingCandidate(kind, x, y, data, snap = (value) => value, styl
   const error = openingError(opening, data);
   return { opening: error ? null : opening, error };
 }
+/** Дверь это или окно — по виду проёма. */
+export const kindOfStyle = (style) => (OPENING_STYLES.window.some(([key]) => key === style) ? "window" : "door");
 export const withId = (item) => ({ ...item, id: uid() });
 
 /** Любое изменение геометрии снимает отметку «сверено на месте». */

@@ -3,6 +3,7 @@ import { OPENING_STYLES } from "../../core/constants.js";
 import { $ } from "../../core/dom.js";
 import { html, render } from "../../core/html.js";
 import { BRUSHES, PARTITIONS } from "../../data/repair-options.js";
+import { STRUCTURES } from "../../data/structures.js";
 import { POINT_GROUPS, POINT_KINDS } from "../../data/utilities.js";
 
 const choice = (items, current) => html`<div class="segment">${items.map(([key, text]) => html`
@@ -35,6 +36,7 @@ export class ToolOptions {
       point: () => list("Вид точки", POINT_GROUPS.map((group) => html`<optgroup label="${group}">
         ${options(POINT_KINDS.filter((k) => k.group === group).map((k) => [k.id, k.name]), variant.point)}</optgroup>`)),
       select: () => touch && html`<button type="button" class="btn btn--toggle" data-option="multi" aria-pressed="${String(multi)}">Несколько</button>`,
+      ...(tool in STRUCTURES && { [tool]: () => list(STRUCTURES[tool].name, options(STRUCTURES[tool].variants, variant[tool])) }),
     }[tool]?.();
     this.element.hidden = !content;
     render(this.element, html`${content}`);

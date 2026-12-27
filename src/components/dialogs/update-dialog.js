@@ -28,7 +28,7 @@ export function updateBody(state) {
   const [iconName, text] = STATES[state.name];
   const { release } = state;
   return html`
-    <div class="release"><span class="release__mark" aria-hidden="true">a.</span><div><strong>ATELIER 8, версия ${VERSION}</strong><p>от ${day(RELEASED)}</p></div></div>
+    <div class="release"><div><strong>Atelier, версия ${VERSION}</strong><p>от ${day(RELEASED)}</p></div></div>
     <div class="notice" role="status">${icon(iconName)}<p>${text(state)}</p></div>
     ${state.name === "loading" && html`<progress class="bar" max="1" value="${state.progress}" aria-label="Загрузка обновления"></progress>`}
     ${release?.newer && html`<h3>Новое в версии ${release.version}</h3><ul class="release__list">${release.changes.map((line) => html`<li>${line}</li>`)}</ul>`}

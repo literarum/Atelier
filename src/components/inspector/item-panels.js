@@ -125,7 +125,7 @@ export function groupPanel({ items }) {
   return html`
     <section>${statList([["Общий габарит", `${fmt(area.w)} × ${fmt(area.d)} м`]])}
       <p class="hint">Shift и нажатие добавляет или убирает предмет. Shift и протягивание по пустому месту выделяет рамкой.</p></section>
-    <section><h3 class="label">Выровнять</h3><div class="icon-row">${ALIGN.map(([value, iconName, label]) => iconAction("align", iconName, label, { value }))}</div>
+    <section><h3 class="label">Выровнять</h3><div class="icon-row icon-row--even">${ALIGN.map(([value, iconName, label]) => iconAction("align", iconName, label, { value }))}</div>
       <h3 class="label">Равные промежутки</h3><div class="icon-row">
         ${iconAction("distribute", "spread-x", "По горизонтали", { value: "x", disabled: items.length < 3 })}
         ${iconAction("distribute", "spread-y", "По вертикали", { value: "y", disabled: items.length < 3 })}</div></section>

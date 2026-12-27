@@ -1,5 +1,6 @@
 /** Трёхмерный вид: движок, камеры, жесты и цикл кадров. */
-import { canvasBlob, cssToken } from "../../core/dom.js";
+import { takeSnapshot } from "./snapshot.js";
+import { cssToken } from "../../core/dom.js";
 import { openingCenter } from "../../services/lines.js";
 import { objectDrag } from "../plan/plan-drags.js";
 import { attachGestures } from "../pointer-gestures.js";
@@ -22,8 +23,6 @@ const CALM_MS = 140;
 const DOUBLE_TAP_MS = 350;
 const FAR_REACH = 500;
 /** Снимок: сколько пикселей и сколько можно ждать чистовой картинки. */
-const PHOTO_PIXELS = { low: 2.1e6, mid: 8.3e6, high: 8.3e6 };
-const SETTLE_MS = 12000;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -389,29 +388,8 @@ export class SceneView {
   }
 
   /** Ждёт, пока картинка дойдёт до чистовой. */
-  async #settle() {
-    const end = performance.now() + SETTLE_MS;
-    while (performance.now() < end && this.engine && (this.engine.busy || this.render())) await new Promise((done) => setTimeout(done));
-  }
-  /**
-   * Снимок того, что на экране. Буфер WebGL очищается после показа, поэтому файл снимается сразу после кадра.
-   * @param large — для прогулки: крупнее, чем на экране
-   */
-  async snapshot({ large = false } = {}) {
-    if (!this.engine) throw new Error("3D недоступно");
-    const { clientWidth: width, clientHeight: height } = this.canvas;
-    this.clean = true;
-    this.stale = true;
-    try {
-      if (large && !this.simple) this.engine.resize(width, height, 4, PHOTO_PIXELS[this.engine.tierName]);
-      await this.#settle();
-      this.render();
-      return await canvasBlob(this.canvas);
-    } finally {
-      this.clean = false;
-      this.resize();
-      this.invalidate();
-    }
+  snapshot(options) {
+    return takeSnapshot(this, options);
   }
 
   // --- выбор и перенос ----------------------------------------------------

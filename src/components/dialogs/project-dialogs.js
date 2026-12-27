@@ -1,6 +1,6 @@
 /** Библиотека проектов, варианты, сравнение, версии и ссылка. */
 import { $ } from "../../core/dom.js";
-import { html } from "../../core/html.js";
+import { html, icon } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
 import { TEMPLATES } from "../../data/templates.js";
 import { costOf } from "../../services/cost.js";
@@ -49,17 +49,18 @@ export function projectsDialog(current, shelf, palette, actions) {
   };
 }
 
-export const templatesDialog = (palette, onCreate) => {
+export const templatesDialog = (palette, onCreate, onFile) => {
   const projects = new Map(TEMPLATES.map((t) => [t.id, t.create(newObject)]));
   return {
     title: "Новый проект",
     action: "Отмена",
     wide: true,
     onReady: () => drawAll(projects, palette),
-    onAct: ({ id }) => onCreate(projects.get(id)),
+    onAct: ({ act: name, id }) => (name === "file" ? onFile() : onCreate(projects.get(id))),
     body: html`<p>Открытый проект останется в списке «Мои проекты». Заготовки условные: это не планы конкретных серий домов.</p>
       <div class="templates">${TEMPLATES.map((t) => html`<button type="button" class="template" data-act="create" data-id="${t.id}">
-        ${thumbnail(t.id)}<strong>${t.name}</strong><span>${t.note}</span></button>`)}</div>`,
+        ${t.id === "blank" ? html`<span class="thumbnail thumbnail--blank">${icon("plus")}</span>` : thumbnail(t.id)}<strong>${t.name}</strong><span>${t.note}</span></button>`)}
+        <button type="button" class="template" data-act="file"><span class="thumbnail thumbnail--blank">${icon("download")}</span><strong>Из файла</strong><span>Проект JSON или скан квартиры</span></button></div>`,
   };
 };
 

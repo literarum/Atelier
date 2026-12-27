@@ -1,4 +1,6 @@
 /** Минимальный PDF: каждая страница — одно изображение JPEG точно в размер листа. */
+import { canvasBlob } from "../core/dom.js";
+
 const POINTS_PER_MM = 72 / 25.4;
 const encoder = new TextEncoder();
 
@@ -26,7 +28,7 @@ export function imagePdf(pages, title) {
   const first = 4;
   object(1, "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>");
   object(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${first + i * 3} 0 R`).join(" ")}] >>`);
-  object(3, `<< /Title ${utf16(title)} /Producer (ATELIER 8) >>`);
+  object(3, `<< /Title ${utf16(title)} /Producer (Atelier) >>`);
   pages.forEach(({ jpeg, pixels, sheet }, i) => {
     const id = first + i * 3;
     const [w, h] = sheet.map((mm) => (mm * POINTS_PER_MM).toFixed(3));
@@ -47,4 +49,12 @@ export function imagePdf(pages, title) {
     at += chunk.length;
   }
   return result;
+}
+/** Лист с холста: JPEG и размеры для imagePdf. Холст после этого пуст. */
+export async function sheetImage(canvas, sheet) {
+  const blob = await canvasBlob(canvas, "image/jpeg", 0.93);
+  const page = { jpeg: new Uint8Array(await blob.arrayBuffer()), pixels: [canvas.width, canvas.height], sheet };
+  // Память холста на iOS освобождается только явно.
+  canvas.width = 0;
+  return page;
 }

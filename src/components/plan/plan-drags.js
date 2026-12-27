@@ -2,7 +2,7 @@
  * Перетаскивания на плане. Каждая функция возвращает {move(world, pointer), end()}:
  * move меняет предварительное состояние хранилища, end завершает правку.
  */
-import { round } from "../../core/utils.js";
+import { fmt, round } from "../../core/utils.js";
 import { groupBounds } from "../../services/arrange.js";
 import { corners, footprint } from "../../services/geometry.js";
 import { endpoints, middleOf, pointAt, project } from "../../services/lines.js";
@@ -13,6 +13,8 @@ import { clearances, snapBox } from "../../services/snapping.js";
 import { pointCandidate } from "../../services/utilities.js";
 import { allWalls, wallBox, wallThickness } from "../../services/walls.js";
 import { setWallEnds } from "../../services/editing.js";
+import { structureMode } from "../../data/structures.js";
+import { structureAt } from "../../services/structures.js";
 
 const MAGNET_PX = 9;
 const finish = (view) => () => {
@@ -20,6 +22,23 @@ const finish = (view) => () => {
   const { error } = view.store.finishPreview();
   if (error) view.actions.notify(error);
 };
+
+/** Конструкция растёт вслед за указателем. */
+export function structureDrag(view, from) {
+  const start = view.snapPoint(from);
+  const place = (world) => {
+    const type = view.variant[view.tool];
+    const mode = structureMode(view.tool, type);
+    let end = view.snapPoint(world);
+    if (mode === "line") [end.x, end.y] = straighten([start.x, start.y], [end.x, end.y]);
+    else if (mode === "point") end = null;
+    const o = structureAt(type, mode, mode === "point" ? world : start, end, view.store.data);
+    view.ghost = o;
+    view.message = { text: mode === "line" ? `${fmt(o.w)} м` : `${fmt(o.w)} × ${fmt(o.d)} м`, x: o.x, y: o.y, calm: true };
+    view.requestDraw();
+  };
+  return { move: place, end: () => view.actions.placeStructure(view.takeGhost()) };
+}
 
 export function panDrag(view) {
   const { ox, oy } = view.camera;

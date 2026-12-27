@@ -100,9 +100,15 @@
   border-radius: var(--radius-s);
   background: var(--surface-2);
 }
+.template .thumbnail--blank {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-3);
+}
 .templates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr));
   gap: var(--space-3);
 }
 .template {
@@ -155,8 +161,39 @@
   margin-bottom: var(--space-2);
 }
 .onboarding {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: var(--space-4) var(--space-5);
   padding: 0;
   list-style: none;
+}
+/* Три равные кнопки в одну линию на любом экране: на узком подпись уходит под значок. */
+.onboarding__start {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  margin-bottom: calc(-1 * var(--space-5));
+  background: var(--surface);
+}
+.onboarding__start .btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: var(--space-2);
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+@media (min-width: 640px) {
+  .onboarding__start .btn {
+    flex-direction: row;
+    gap: var(--space-2);
+    min-height: 48px;
+  }
 }
 .onboarding li {
   display: flex;
@@ -192,6 +229,9 @@
   }
 }
 @media (min-width: 640px) {
+  .templates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .survey {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -212,16 +252,6 @@
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-}
-.release__mark {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--brand);
-  color: var(--brand-ink);
-  font: italic 28px/1 Georgia, serif;
 }
 .release__list {
   display: grid;

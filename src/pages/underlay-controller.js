@@ -51,7 +51,10 @@ export class UnderlayController {
   async upload(file) {
     const { studio } = this;
     try {
-      const image = await readImage(file);
+      const image = await studio.progress.run("Готовлю чертёж", async (step) => {
+        await step(0.3);
+        return readImage(file);
+      });
       const { rooms } = studio.store.data;
       studio.edits.commit((project) => {
         project.underlay = createUnderlay(image, rooms.length ? bounds(rooms) : null);

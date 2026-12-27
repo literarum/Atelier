@@ -3,11 +3,11 @@ import AppleProductTypes
 import PackageDescription
 
 let package = Package(
-    name: "Atelier8",
+    name: "Atelier",
     platforms: [.iOS("17.0")],
     products: [
         .iOSApplication(
-            name: "Atelier8",
+            name: "Atelier",
             targets: ["App"],
             bundleIdentifier: "io.github.literarum.atelier8",
             displayVersion: "1.0",

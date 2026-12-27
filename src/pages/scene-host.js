@@ -43,7 +43,7 @@ export class SceneHost {
     return this.loading;
   }
   /** Ждёт, пока вся квартира собрана на видеокарте. @returns движок или null, если 3D работает без него */
-  async whole() {
+  async whole(step) {
     if (!["split", "scene"].includes(this.studio.view)) this.studio.setView("scene");
     await this.load();
     const end = performance.now() + 60000;
@@ -58,6 +58,7 @@ export class SceneHost {
         return engine;
       }
       this.view.invalidate();
+      await step?.(0.75 * Math.min(1, this.value ?? 0), "Собираю квартиру");
       await new Promise((done) => setTimeout(done, 60));
     }
     throw new Error("сборка заняла слишком много времени");
@@ -99,6 +100,7 @@ export class SceneHost {
     const state = value >= 1 ? (["busy", "done"].includes(loader.state) ? "done" : "ready") : this.shown ? "busy" : "loading";
     loader.state = state;
     $("sceneProgress").value = value;
+    $("scenePercent").textContent = `${Math.round(value * 100)} %`;
     if (state === "loading") $("sceneLoaderText").textContent = value ? STEPS.find(([limit]) => value <= limit)[1] : "Загружаю 3D";
   }
   /** Общий экран загрузки: он ждёт полной готовности, а не первого кадра. */
@@ -157,9 +159,9 @@ export class SceneHost {
   async photo() {
     if (this.shooting || !this.view) return;
     this.shooting = true;
-    this.studio.notify("Готовлю снимок…");
     try {
-      downloadBlob("atelier8-photo.png", await this.view.snapshot({ large: true }));
+      const blob = await this.studio.progress.run("Готовлю снимок", (step) => this.view.snapshot({ large: true, step }));
+      downloadBlob("atelier-photo.png", blob);
       this.studio.notify("Снимок скачан");
     } catch (error) {
       this.studio.notify(`Снимок не получился: ${error.message}`);

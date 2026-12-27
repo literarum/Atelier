@@ -31,6 +31,7 @@ export function printDialog(data, print) {
       <h3>Страницы</h3>
       ${PAGES.map(([key, name], i) => check(`page-${key}`, name, i < 2 || (key === "utilities" && data.points.length > 0)))}
       <p class="hint">Печатайте в натуральную величину, 100 %. Масштаб проверьте линейкой по отрезку в углу листа. Оформление упрощённое и не претендует на соответствие ГОСТ.</p>`,
+    draft: false,
     onConfirm: async () => {
       const sheet = SHEETS[$("printSheet").value];
       const best = bestScale(data, sheet);
@@ -136,11 +137,13 @@ const STEPS = [
   ["walk", "Пройдитесь по квартире", "Справа та же модель в 3D. Включите прогулку, солнце или лампы. Проект сохраняется сам, но только в этом браузере, — важное скачивайте в JSON."],
   ["calculator", "Посчитайте ремонт", "Режим «Смета» собирает стоимость всей квартиры прямо с плана: отделку, мебель, технику и работы. Впишите свои цены вместо ориентиров."],
 ];
-/** @param actions {{demo(), create()}} */
+const START = [["demo", "sofa", "Открыть пример"], ["create", "blueprint", "Выбрать план"], ["own", "check", "Начать"]];
+/** @param actions {{demo(), create(), own()}} */
 export const onboardingDialog = (actions) => ({
   title: "Как всё устроено",
-  action: "Начать",
+  wide: true,
+  bare: true,
   onAct: ({ act: name }) => actions[name](),
   body: html`<ol class="onboarding">${STEPS.map(([name, heading, note]) => html`<li><span class="row__icon">${icon(name)}</span><div><h3>${heading}</h3><p>${note}</p></div></li>`)}</ol>
-    <div class="button-row">${act("demo", "sofa", "Открыть обставленный пример")}${act("create", "plus", "Выбрать планировку")}</div>`,
+    <div class="onboarding__start">${START.map(([name, iconName, label]) => act(name, iconName, label, { modifier: name === "own" ? "btn--primary" : "" }))}</div>`,
 });

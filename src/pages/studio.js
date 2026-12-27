@@ -8,8 +8,10 @@ import { Inspector } from "../components/inspector/inspector.js";
 import { describeSelection } from "../components/inspector/panels.js";
 import { Library } from "../components/library/library.js";
 import { Panels } from "../components/panels.js";
+import { Progress } from "../components/progress.js";
 import { DARK, LIGHT } from "../components/plan/plan-palette.js";
 import { PlanView } from "../components/plan/plan-view.js";
+import { ToolMenu } from "../components/plan/tool-menu.js";
 import { ToolOptions } from "../components/plan/tool-options.js";
 import { Loader } from "../components/loader.js";
 import { watchMotion } from "../components/motion.js";
@@ -17,6 +19,7 @@ import { SelectMenu } from "../components/select.js";
 import { Theme } from "../components/theme.js";
 import { Toast } from "../components/toast.js";
 import { CATALOG_MAP } from "../data/catalog.js";
+import { STRUCTURES } from "../data/structures.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { POINT_KINDS } from "../data/utilities.js";
 import { ProjectStorage } from "../services/storage.js";
@@ -45,6 +48,7 @@ export class Studio {
     this.preferences = this.storage.readJson(STORAGE_KEYS.preferences, {});
     this.store = new Store(this.storage.load());
     this.toast = new Toast($("toast"));
+    this.progress = new Progress();
     this.dialog = new Dialog();
     /** Мастерская столешницы открывается поверх мастерской мебели, а выбор материала — поверх обеих. */
     this.bench = new Dialog("bench");
@@ -102,6 +106,7 @@ export class Studio {
       createWall: (p, q) => edits.createWall(p, q),
       addMeasurement: (line) => edits.addMeasurement(line),
       placeOpening: (candidate) => edits.placeOpening(candidate),
+      placeStructure: (object) => edits.placeStructure(object),
       placePoint: (candidate) => edits.placePoint(candidate),
       useTool: (hit, at) => this.repair.use(hit, at),
       insertVertex: (index, point) => edits.insertVertex(index, point),
@@ -110,7 +115,8 @@ export class Studio {
       notify: (text) => this.notify(text),
       onView: (change) => this.#showPlanView(change),
     });
-    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id, wall: "", paint: "walls" };
+    this.plan.variant = { door: OPENING_STYLES.door[0][0], window: OPENING_STYLES.window[0][0], point: POINT_KINDS[0].id, wall: "", paint: "walls", ...Object.fromEntries(Object.entries(STRUCTURES).map(([tool, {
+      variants }]) => [tool, variants[0][0]])) };
     this.sceneHost = new SceneHost(this);
   }
   /** Трёхмерный вид загружается, когда впервые понадобится; до этого — null. */
@@ -119,6 +125,7 @@ export class Studio {
   }
 
   #createPanels() {
+    this.toolMenu = new ToolMenu((tool) => this.setTool(tool));
     this.toolOptions = new ToolOptions({
       setTool: (tool) => this.setTool(tool),
       setVariant: (tool, value) => {
@@ -176,6 +183,11 @@ export class Studio {
     resize.observe($("planCanvas"));
     resize.observe($("sceneCanvas").parentElement);
     document.addEventListener("visibilitychange", () => this.#offerForeignChange());
+    // Браузер сам показывает вопрос; спрашивать, когда терять нечего, нельзя — к таким вопросам быстро привыкают.
+    addEventListener("beforeunload", (event) => {
+      const drafts = [this.dialog, this.bench, this.picker].some((dialog) => dialog.isDirty);
+      if (drafts || this.autosave.isUnsaved || this.progress.busy || this.collaboration.isSending) event.preventDefault();
+    });
     addEventListener("focus", () => this.#offerForeignChange());
     // Подписи на холсте рисуются системным шрифтом, пока не загрузится Inter.
     document.fonts?.ready.then(() => this.plan.requestDraw());
@@ -255,9 +267,10 @@ export class Studio {
     if (["scene", "budget"].includes(this.view) && tool !== "select" && !(this.view === "scene" && this.repair.tapping)) this.showPlan();
     const shown = tool === "polygon" ? "room" : tool;
     for (const button of document.querySelectorAll(".tool")) button.setAttribute("aria-pressed", button.dataset.tool === shown);
-    const { hint } = TOOLS[tool] ?? HIDDEN_TOOLS[tool];
+    const { hint } = TOOLS[tool] ?? STRUCTURES[tool] ?? HIDDEN_TOOLS[tool];
     $("toolHint").textContent = hint;
     $("toolHint").hidden = !hint;
+    this.toolMenu.show(tool);
     this.#showToolOptions();
     this.repair.sync();
   }

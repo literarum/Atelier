@@ -124,9 +124,8 @@ export class Updates {
   async #download() {
     if (this.saving) return;
     this.saving = true;
-    this.studio.notify("Скачиваю файл приложения…");
     try {
-      downloadBlob("atelier8-standalone.html", await standaloneFile());
+      downloadBlob("atelier-standalone.html", await this.studio.progress.run("Скачиваю файл приложения", (step) => standaloneFile(step)));
       this.studio.notify("Файл приложения сохранён.");
     } catch (error) {
       this.studio.notify(`Скачать не удалось: ${navigator.onLine ? error.message : "нет сети"}.`);

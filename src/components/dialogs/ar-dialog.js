@@ -21,7 +21,7 @@ export function arDialog(o) {
           ? html`<div class="ar-ready"><p>${icon("check")}<span>Модель готова: ${ready.size.map((v) => fmt(v)).join(" × ")} м, ${fmt(ready.bytes / 1e6, 1)} МБ</span></p>
             ${quickLook && html`<a class="btn btn--primary" rel="ar" href="${ready.href}"><img src="assets/images/icon-192.png" alt="" width="20" height="20"><span>Открыть в AR</span></a>`}
             ${webxr && act("place", "camera", "Поставить через камеру", { modifier: "btn--primary" })}
-            ${shell ? act("save", "camera", "Открыть в AR", { modifier: "btn--primary" }) : act("save", "download", "Сохранить файл USDZ")}</div>
+            ${shell ? act("save", "camera", "Открыть в AR", { modifier: "btn--primary" }) : act("save", "upload", "Сохранить файл USDZ")}</div>
             ${quickLook && html`<p class="hint">Если просмотр не открылся, сохраните файл и нажмите на него в приложении «Файлы»: откроется тот же просмотр в AR.</p>`}`
           : html`<div class="stack">${act("prepare", "box", busy ? "Готовлю модель…" : "Подготовить модель", { disabled: busy })}</div>`}
         ${error && html`<p class="notice notice--warning" role="alert">${icon("warning")}<span>${error}</span></p>`}
@@ -29,13 +29,13 @@ export function arDialog(o) {
       <section><h3 class="label">Обмерить лидаром</h3>
         ${shell?.lidar
           ? html`<p>Обойдите квартиру комната за комнатой, не закрывая сканер. План появится здесь сам: помещения, двери, окна и крупная мебель.</p>
-            <div class="stack">${act("lidar", "camera", "Сканировать лидаром", { modifier: "btn--primary" })}${act("pick", "upload", "Выбрать готовый файл скана")}</div>`
+            <div class="stack">${act("lidar", "camera", "Сканировать лидаром", { modifier: "btn--primary" })}${act("pick", "download", "Выбрать готовый файл скана")}</div>`
           : html`<p>Лидар есть в iPhone Pro, начиная с 12-й серии, и в iPad Pro с 2020 года.
               ${shell ? "На этом устройстве его нет, но можно открыть готовый скан." : "Safari не даёт сайтам доступ к нему, поэтому комнату снимает приложение, а план строится здесь."}</p>
-            <ol class="steps"><li>Поставьте оболочку ATELIER 8 для iPhone и iPad из <a href="https://github.com/literarum/Atelier/tree/main/ios/Atelier8.swiftpm" target="_blank" rel="noopener">папки ios</a>:
+            <ol class="steps"><li>Поставьте оболочку Atelier для iPhone и iPad из <a href="https://github.com/literarum/Atelier/tree/main/ios/Atelier.swiftpm" target="_blank" rel="noopener">папки ios</a>:
                 она сканирует и сразу открывает план. Подойдёт и любое приложение со сканером RoomPlan, которое сохраняет JSON или DXF.</li>
               <li>Обойдите квартиру. Файл из стороннего приложения передайте на это устройство.</li><li>Выберите его здесь: появятся помещения, двери, окна и крупная мебель.</li></ol>
-            <div class="stack">${act("pick", "upload", "Выбрать файл скана")}</div>`}
+            <div class="stack">${act("pick", "download", "Выбрать файл скана")}</div>`}
         <p class="hint">JSON точнее: в нём есть высота, проёмы и мебель. Из DXF берутся только стены и разрывы под двери.<br>
           Лидар ошибается на 1–5 см на стену. Самую длинную стену измерьте дальномером и впишите в «Масштаб», размеры под встроенную мебель снимите отдельно.</p></section>
       <section><h3 class="label">Обмерить камерой</h3>

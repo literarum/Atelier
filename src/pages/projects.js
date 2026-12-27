@@ -1,5 +1,6 @@
 /** Библиотека проектов: переключение, варианты, сравнение, история версий, ссылки, напоминания о копии. */
 import { SITE, STORAGE_KEYS } from "../core/constants.js";
+import { $ } from "../core/dom.js";
 import { html } from "../core/html.js";
 import { deep, uid } from "../core/utils.js";
 import { compareDialog, projectsDialog, shareDialog, templatesDialog, versionsDialog } from "../components/dialogs/project-dialogs.js";
@@ -123,6 +124,9 @@ export class Projects {
     this.studio.dialog.open(templatesDialog(this.studio.palette, (project) => {
       this.openCopy(project);
       this.#opened(project.rooms.length ? "Планировка открыта" : "Пустой проект. Начните с обмера или инструмента «Комната»");
+    }, () => {
+      this.studio.dialog.close();
+      $("fileInput").click();
     }));
   }
   demo() {

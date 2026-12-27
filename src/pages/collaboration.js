@@ -33,6 +33,10 @@ export class Collaboration {
   get isActive() {
     return this.peers.size > 0 || Boolean(this.file);
   }
+  /** Правка ещё в пути: к участнику или в общий файл. */
+  get isSending() {
+    return Boolean((this.peers.size && this.sent) || (this.file && this.fileDirty));
+  }
   #resetPeers() {
     Object.assign(this, { role: "", invite: "", answer: "", pending: null, revision: 0, revisions: new Map(), base: null, sent: null, sentImages: new Set() });
   }

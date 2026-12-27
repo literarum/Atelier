@@ -22,7 +22,7 @@ const areaCell = (value) => value.toFixed(2).replace(".", ",");
 
 export function scheduleCsv(data) {
   const rows = [
-    ["ATELIER 8", "Условная модель, не БТИ"],
+    ["Atelier", "Условная модель, не БТИ"],
     ["Зона", "Тип", "Площадь м²", "Части"],
     ...zoneRows(data).map((g) => [g.name, g.kind === "balcony" ? "балкон" : "внутренняя", areaCell(g.area), g.parts]),
     ["Итого внутренних зон", "", areaCell(indoorArea(data.rooms))],

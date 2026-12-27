@@ -152,7 +152,7 @@ export class Commands {
   }
   #welcome() {
     const { studio } = this;
-    studio.dialog.open({ ...onboardingDialog({ create: () => studio.projects.create(), demo: () => studio.projects.demo() }), onClose: () => studio.savePreference("welcomed", true) });
+    studio.dialog.open({ ...onboardingDialog({ create: () => studio.projects.create(), demo: () => studio.projects.demo(), own: () => studio.dialog.close() }), onClose: () => studio.savePreference("welcomed", true) });
   }
 
   editCustomItem(item) {

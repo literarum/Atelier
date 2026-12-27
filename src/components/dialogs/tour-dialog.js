@@ -38,6 +38,7 @@ export function tourDialog({ options, rooms, estimate, start }) {
       else state[key] = input.checked;
       refresh();
     },
+    draft: false,
     onConfirm: () => {
       if (rooms.every((r) => state.skip.includes(zoneKey(r)))) throw Error("Выберите хотя бы одно помещение");
       return start(state);

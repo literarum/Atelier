@@ -4,6 +4,13 @@ const PER_CHARACTER_MS = 45;
 /** До кнопки нужно успеть дотянуться. */
 const WITH_ACTION_MS = 15000;
 
+/** Поднимает элемент поверх открытого окна: в верхнем слое браузера главный тот, кого показали последним. */
+export function raise(element) {
+  if (!element.showPopover) return;
+  if (element.matches(":popover-open")) element.hidePopover();
+  element.showPopover();
+}
+
 export class Toast {
   constructor(element) {
     this.element = element;
@@ -23,6 +30,7 @@ export class Toast {
     this.button.hidden = !action;
     this.button.textContent = action?.label ?? "";
     this.element.classList.toggle("toast--action", Boolean(action));
+    raise(this.element);
     this.element.classList.add("is-visible");
     this.timer = setTimeout(() => this.hide(), action ? WITH_ACTION_MS : BASE_MS + message.length * PER_CHARACTER_MS);
   }

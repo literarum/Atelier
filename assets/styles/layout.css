@@ -30,21 +30,10 @@
   align-items: center;
   gap: 10px;
 }
-.brand__mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--brand);
-  color: var(--brand-ink);
-  font: italic 20px/1 Georgia, serif;
-}
 .brand__name {
-  display: none;
-  font-size: var(--text-s);
-  font-weight: 750;
-  letter-spacing: 0.12em;
+  font-size: var(--text-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .project {
@@ -106,6 +95,7 @@
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   grid-template-areas: "options" "stage" "tools";
+  position: relative;
   min-width: 0;
   container: workspace / inline-size;
 }
@@ -149,8 +139,7 @@
   .btn.topbar__inspector {
     display: none;
   }
-  .project__address,
-  .brand__name {
+  .project__address {
     display: inline;
   }
 }

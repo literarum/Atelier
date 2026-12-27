@@ -54,14 +54,64 @@
 .dialog__body > * + * {
   margin-top: var(--space-3);
 }
-.dialog__body > h3 {
+.dialog__body > h3:not(:first-child) {
   margin-top: var(--space-5);
+}
+/* Содержимое длиннее окна: тонкие линии показывают, где оно уходит под заголовок и кнопки. */
+.dialog--long .dialog__head {
+  border-bottom: 1px solid var(--line);
+}
+.dialog--long .dialog__actions {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.dialog--long .dialog__body {
+  padding-block: var(--space-3);
+}
+.dialog--bare .dialog__actions,
+.dialog--asking .dialog__actions {
+  display: none;
+}
+.dialog--bare .dialog__body {
+  padding-bottom: var(--space-5);
+}
+.dialog__guard:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--warning-soft);
+  animation: guard var(--normal) var(--ease-in-view);
+}
+@keyframes guard {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.dialog__guard p {
+  display: grid;
+  flex: 1 1 200px;
+  font-size: var(--text-s);
+}
+.dialog__guard strong {
+  font-size: var(--text-m);
+}
+.dialog__choices {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 .dialog__body p,
 .dialog__body li,
 .dialog__body dd {
-  max-width: 68ch;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 .dialog__body strong,
 .dialog__body h3 {
@@ -146,7 +196,74 @@ kbd {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.progress {
+  position: fixed;
+  inset: auto auto calc(76px + var(--safe-bottom)) 50%;
+  width: min(320px, 100vw - 24px);
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: inherit;
+  box-shadow: var(--shadow-3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 12px);
+  transition: opacity var(--normal) var(--ease-out-view), transform var(--normal) var(--ease-out-view), visibility 0s var(--normal);
+  pointer-events: none;
+}
+.progress.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+.progress__line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.progress__line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.progress__line output {
+  flex: none;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.progress__bar {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+.progress__bar::-webkit-progress-bar {
+  background: var(--surface-3);
+}
+.progress__bar::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width var(--normal) linear;
+}
+.progress__bar::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--accent);
+}
 .toast {
+  inset: auto;
+  margin: 0;
+  border: 0;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -178,13 +295,24 @@ kbd {
   pointer-events: auto;
 }
 
+@media (max-width: 559px) {
+  .dialog__choices {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dialog__choices .btn--primary {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 560px) {
   .keys div {
     grid-template-columns: 210px 1fr;
   }
 }
 @media (min-width: 700px) {
-  .toast {
+  .toast,
+  .progress {
     bottom: calc(28px + var(--safe-bottom));
   }
 }
@@ -192,7 +320,8 @@ kbd {
   .dialog[open] {
     animation-name: appear;
   }
-  .toast {
+  .toast,
+  .progress {
     transform: translate(-50%, 0);
   }
 }

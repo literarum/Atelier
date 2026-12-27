@@ -1,6 +1,6 @@
 /** Смета в редакторе: связывает экран «Смета», окна цен, панель свойств и мастерские с одним расчётом. */
 import { LIMITS, STORAGE_KEYS } from "../core/constants.js";
-import { canvasBlob, $ } from "../core/dom.js";
+import { $ } from "../core/dom.js";
 import { plural, uid } from "../core/utils.js";
 import { extraDialog, lineDialog, settingsDialog } from "../components/budget/budget-dialogs.js";
 import { budgetSheets } from "../components/budget/budget-sheet.js";
@@ -13,7 +13,7 @@ import { clearPrices, fillFromGuide, importPrices, priceCsv, priceRows, scalePri
 import { budgetCsv } from "../services/budget-files.js";
 import { budgetOf, compute, costOf, familyOf, linesFor, quote, unitCost } from "../services/cost.js";
 import { downloadBlob, downloadText } from "../services/download.js";
-import { imagePdf } from "../services/pdf.js";
+import { imagePdf, sheetImage } from "../services/pdf.js";
 import { materialUnit, normsOf } from "../services/quantities.js";
 import { cabinetLines, worktopLines } from "../services/quantities-items.js";
 import { zoneKey } from "../services/zones.js";
@@ -176,7 +176,7 @@ export class Finance {
         setBudget(project, { rates: { ...project.budget?.rates, ...mine } });
         return Object.keys(mine).length;
       }),
-      exportCsv: (rows) => downloadText("atelier8-prices.csv", priceCsv(rows), "text/csv;charset=utf-8"),
+      exportCsv: (rows) => downloadText("atelier-prices.csv", priceCsv(rows), "text/csv;charset=utf-8"),
       importCsv: async (file) => {
         if (file.size > LIMITS.importBytes) throw Error("Файл слишком большой");
         const text = await file.text();
@@ -218,19 +218,21 @@ export class Finance {
   // --- файлы ----------------------------------------------------------------------------
 
   exportCsv() {
-    downloadText("atelier8-budget.csv", budgetCsv(this.cost, this.names), "text/csv;charset=utf-8");
+    downloadText("atelier-budget.csv", budgetCsv(this.cost, this.names), "text/csv;charset=utf-8");
     this.studio.notify("Смета скачана в CSV");
   }
   async exportPdf() {
     const { data } = this;
-    const sheets = [];
-    for (const canvas of budgetSheets(this.cost, this.names, data.meta?.title || "Без названия")) {
-      const blob = await canvasBlob(canvas, "image/jpeg", 0.93);
-      sheets.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), pixels: [canvas.width, canvas.height], sheet: [210, 297] });
-      // Память холста на iOS освобождается только явно.
-      canvas.width = 0;
-    }
-    downloadBlob("atelier8-budget.pdf", new Blob([imagePdf(sheets, "Смета")], { type: "application/pdf" }));
+    const sheets = await this.studio.progress.run("Готовлю смету", async (step) => {
+      const ready = [];
+      const canvases = budgetSheets(this.cost, this.names, data.meta?.title || "Без названия");
+      for (const [index, canvas] of canvases.entries()) {
+        await step((index + 0.5) / (canvases.length + 0.5), `Лист ${index + 1} из ${canvases.length}`);
+        ready.push(await sheetImage(canvas, [210, 297]));
+      }
+      return ready;
+    });
+    downloadBlob("atelier-budget.pdf", new Blob([imagePdf(sheets, "Смета")], { type: "application/pdf" }));
     this.studio.notify(`Смета скачана в PDF, листов: ${sheets.length}`);
   }
 }

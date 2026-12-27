@@ -35,7 +35,7 @@ export class Ar {
       state: () => this.state,
       set: (patch) => this.#set({ ...patch, ready: null, error: null }),
       prepare: () => this.#prepare(),
-      save: () => downloadBlob(this.state.what === "item" ? "atelier8-predmet.usdz" : "atelier8-kvartira.usdz", this.blob),
+      save: () => downloadBlob(this.state.what === "item" ? "atelier-predmet.usdz" : "atelier-kvartira.usdz", this.blob),
       place: () => this.#start(this.model.group),
       measure: () => this.#start(null),
       lidar: () => {
@@ -57,12 +57,16 @@ export class Ar {
     const { studio, state } = this;
     this.#set({ busy: true, error: null });
     try {
-      const engine = await studio.sceneHost.whole();
-      if (!engine) throw new Error("модель собирает видеокарта, а она на этом устройстве недоступна");
-      const { arModel, usdz } = await import("../components/scene/scene-module.js");
-      this.model?.dispose();
-      this.model = arModel(engine, state.what === "item" ? this.item.id : null, state.what === "item" ? 1 : Number(state.scale));
-      this.blob = await usdz(this.model.group);
+      await studio.progress.run("Готовлю модель для AR", async (step) => {
+        const engine = await studio.sceneHost.whole(step);
+        if (!engine) throw new Error("модель собирает видеокарта, а она на этом устройстве недоступна");
+        const { arModel, usdz } = await import("../components/scene/scene-module.js");
+        await step(0.78, "Упрощаю сетки");
+        this.model?.dispose();
+        this.model = arModel(engine, state.what === "item" ? this.item.id : null, state.what === "item" ? 1 : Number(state.scale));
+        await step(0.88, "Упаковываю файл");
+        this.blob = await usdz(this.model.group);
+      });
       this.#set({ busy: false, ready: { href: await this.#address(this.blob), size: this.model.size, triangles: this.model.triangles, bytes: this.blob.size } });
     } catch (error) {
       this.#set({ busy: false, error: `Не получилось подготовить модель: ${error.message}` });

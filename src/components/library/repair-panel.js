@@ -4,6 +4,7 @@ import { html, icon, render } from "../../core/html.js";
 import { fmt } from "../../core/utils.js";
 import { PHASES } from "../../core/constants.js";
 import { BRUSHES, PARTITIONS, STYLES } from "../../data/repair-options.js";
+import { STRUCTURES } from "../../data/structures.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
 import { renovationReport } from "../../services/renovation.js";
 import { stageRows } from "../../services/stages.js";
@@ -51,16 +52,17 @@ export class RepairPanel {
         <button type="button" class="row" data-act="pickBrush" data-id="${brush}">${surfaceThumb(brushes[brush].id, brushes[brush].color)}<span class="row__text">
           <span class="row__title">${SURFACE_MAP.get(brushes[brush].id).name}</span>
           <span class="row__meta">Нажмите, чтобы выбрать другой материал</span></span><span class="row__action">${icon("chevron")}</span></button>`}
-      <p class="hint">${HINTS[tool] ?? "Выберите инструмент и нажимайте прямо на плане или в 3D."}</p>
+      <p class="hint">${HINTS[tool] ?? STRUCTURES[tool]?.hint ?? "Выберите инструмент и нажимайте прямо на плане или в 3D."}</p>
       <h3 class="label">Конструкции</h3>
-      <div class="chips">${["Балки и ригели", "Колонны и короба", "Арки и порталы", "Ступени и пандусы", "Подиумы и ниши", "Перегородки"].map((name) => html`
-        <button type="button" class="btn btn--small" data-act="catalog" data-id="${name}">${name}</button>`)}</div>
+      <div class="repair-build">${Object.entries(STRUCTURES).map(([id, { icon: name, name: title }]) => html`
+        <button type="button" class="tool-tile" data-act="setTool" data-id="${id}" aria-pressed="${String(tool === id)}">${icon(name)}<span>${title}</span></button>`)}</div>
+      <button type="button" class="btn" data-act="catalog">${icon("list")}<span>Все конструкции в каталоге</span></button>
       <h3 class="label">Показать</h3>
       <div class="segment segment--wide" role="group" aria-label="Вид перепланировки">${PHASES.map(([id, name]) => html`
         <button type="button" data-act="setPhase" data-id="${id}" aria-pressed="${String(id === data.settings.phase)}">${SHORT[id] ?? name}</button>`)}</div>
       ${!report.empty && html`<dl class="stats"><div><dt>Снести</dt><dd>${fmt(total(report.demolish), 1)} м²</dd></div><div><dt>Построить</dt><dd>${fmt(total(report.build), 1)} м²</dd></div>
         <div><dt>Площадь пола</dt><dd>${fmt(report.before, 1)} → ${fmt(report.after, 1)} м²</dd></div></dl>`}
-      <button type="button" class="btn" data-act="report">${icon("list")}<span>Ведомость перепланировки</span></button>
+      <button type="button" class="btn" data-act="report">${icon("list")}<span>Ведомость работ</span></button>
       <h3 class="label">Готовая отделка</h3>
       <p class="hint">Стиль меняет пол, стены, потолок и плинтус ${this.store.selection?.kind === "room" ? "в выбранном помещении" : "во всей квартире"}. Мебель остаётся.</p>
       <div class="styles">${STYLES.map((s) => html`<button type="button" class="style-card" data-act="style" data-id="${s.id}">

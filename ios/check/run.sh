@@ -9,9 +9,9 @@ xcodebuild -version
 npm run -s ios
 
 echo "== Сборка для iPhone и iPad"
-cd ios/Atelier8.swiftpm
+cd ios/Atelier.swiftpm
 xcodebuild -list | tail -5
-xcodebuild build -scheme Atelier8 -destination "generic/platform=iOS" -derivedDataPath "$work/device" CODE_SIGNING_ALLOWED=NO -quiet
+xcodebuild build -scheme Atelier -destination "generic/platform=iOS" -derivedDataPath "$work/device" CODE_SIGNING_ALLOWED=NO -quiet
 cd "$root"
 
 echo "== Скан через RoomPlan"
@@ -44,7 +44,7 @@ done
 
 echo "== Запуск в симуляторе"
 # В копию приложения вставляется сценарий; в выпускаемом архиве его нет.
-cp -R ios/Atelier8.swiftpm "$work/Probe.swiftpm"
+cp -R ios/Atelier.swiftpm "$work/Probe.swiftpm"
 python3 - "$work/Probe.swiftpm/Sources/EditorController.swift" ios/check/probe.js "$work/out.json" <<'P'
 import base64, sys
 swift, script, scan = sys.argv[1:]
@@ -62,7 +62,7 @@ text = text.replace(mark, '        if message.name == "probe" { print("ПРОВ�
 open(swift, "w").write(text)
 P
 cd "$work/Probe.swiftpm"
-xcodebuild build -scheme Atelier8 -destination "id=$phone" -derivedDataPath "$work/simulator" CODE_SIGNING_ALLOWED=NO -quiet
+xcodebuild build -scheme Atelier -destination "id=$phone" -derivedDataPath "$work/simulator" CODE_SIGNING_ALLOWED=NO -quiet
 app=$(find "$work/simulator/Build/Products" -maxdepth 2 -name "*.app" | head -1)
 /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" "$app/Info.plist"
 xcrun simctl install "$phone" "$app"

@@ -3,6 +3,8 @@ import { DOWNLOAD, HOME, VERSION } from "../data/release.js";
 
 /** Мёртвая сеть может молчать минутами: столько ждём ответа о версии. */
 const WAIT_MS = 15_000;
+/** Примерный размер автономного файла. */
+const USUAL_BYTES = 9.2e6;
 const parts = (version) => String(version).split(".").map(Number);
 /** @returns {number} больше нуля, если a новее b */
 export function compareVersions(a, b) {
@@ -25,8 +27,19 @@ export async function latestRelease() {
 }
 const downloadUrl = () => new URL(DOWNLOAD, isStandalone() ? HOME : document.baseURI).href;
 /** Свежий автономный файл. Ссылка на чужой сайт открыла бы страницу вместо сохранения, поэтому файл сначала читается целиком. */
-export async function standaloneFile() {
+export async function standaloneFile(onProgress) {
   const response = await fetch(downloadUrl(), { credentials: "omit", referrerPolicy: "no-referrer" });
   if (!response.ok) throw Error(`сайт ответил ${response.status}`);
-  return new Blob([await response.arrayBuffer()], { type: "text/html" });
+  // У сжатого ответа в заголовке длина архива, а читаются распакованные байты: тогда берётся обычный размер файла.
+  const total = (!response.headers.get("Content-Encoding") && Number(response.headers.get("Content-Length"))) || USUAL_BYTES;
+  const pieces = [];
+  let got = 0;
+  for (const reader = response.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pieces.push(value);
+    got += value.length;
+    await onProgress?.(Math.min(0.99, got / Math.max(total, got)));
+  }
+  return new Blob(pieces, { type: "text/html" });
 }

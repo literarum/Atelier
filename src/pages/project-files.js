@@ -6,10 +6,10 @@ import { deep, fmt } from "../core/utils.js";
 import { drawSheet } from "../components/plan/print-sheet.js";
 import { INITIAL } from "../data/initial-project.js";
 import { TEMPLATES } from "../data/templates.js";
-import { downloadBlob, downloadText } from "../services/download.js";
+import { downloadBlob, downloadText, readText } from "../services/download.js";
 import { dxfFile, svgFile } from "../services/drawing.js";
 import { clearProject } from "../services/editing.js";
-import { imagePdf } from "../services/pdf.js";
+import { imagePdf, sheetImage } from "../services/pdf.js";
 import { estimateCsv, networkCsv, scheduleCsv } from "../services/schedule.js";
 import { parseScan, projectFromScan } from "../services/scan.js";
 import { embedImage, extractImage } from "../services/underlay.js";
@@ -26,43 +26,53 @@ export class ProjectFiles {
 
   async exportJson() {
     const { committed } = this.store;
-    downloadText("atelier8-project.json", JSON.stringify(await embedImage(committed), null, 2), "application/json;charset=utf-8");
+    const text = await this.studio.progress.run("Готовлю файл проекта", async (step) => {
+      const full = await embedImage(committed);
+      await step(0.6);
+      return JSON.stringify(full, null, 2);
+    });
+    downloadText("atelier-project.json", text, "application/json;charset=utf-8");
     this.studio.projects.backup.saved(committed.meta.id);
     this.studio.notify("Проект скачан в JSON");
   }
   exportEstimate(result) {
-    downloadText("atelier8-materials.csv", estimateCsv(result), "text/csv;charset=utf-8");
+    downloadText("atelier-materials.csv", estimateCsv(result), "text/csv;charset=utf-8");
     this.studio.notify("Расчёт скачан");
   }
   exportNetworks() {
-    downloadText("atelier8-networks.csv", networkCsv(this.store.data), "text/csv;charset=utf-8");
+    downloadText("atelier-networks.csv", networkCsv(this.store.data), "text/csv;charset=utf-8");
     this.studio.notify("Таблица сетей скачана");
   }
-  exportDrawing(kind) {
+  async exportDrawing(kind) {
     const { committed } = this.store;
     if (!committed.rooms.length) {
       this.studio.notify("Сначала создайте помещение");
       return;
     }
-    if (kind === "svg") downloadText("atelier8-plan.svg", svgFile(committed), "image/svg+xml;charset=utf-8");
-    else downloadText("atelier8-plan.dxf", dxfFile(committed), "application/dxf");
+    const text = await this.studio.progress.run("Черчу план", async (step) => {
+      await step(0.2);
+      return kind === "svg" ? svgFile(committed) : dxfFile(committed);
+    });
+    if (kind === "svg") downloadText("atelier-plan.svg", text, "image/svg+xml;charset=utf-8");
+    else downloadText("atelier-plan.dxf", text, "application/dxf");
     this.studio.notify(kind === "svg" ? "План SVG скачан: 1 единица — 1 мм" : "План DXF скачан: единицы — миллиметры");
   }
   async exportPdf({ sheet, scale, pages }) {
     const { committed } = this.store;
-    const sheets = [];
-    for (const [index, page] of pages.entries()) {
-      const canvas = drawSheet(committed, { page, sheet, scale, number: index + 1, count: pages.length });
-      const blob = await canvasBlob(canvas, "image/jpeg", 0.93);
-      sheets.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), pixels: [canvas.width, canvas.height], sheet });
-      // Память холста на iOS освобождается только явно.
-      canvas.width = 0;
-    }
-    downloadBlob("atelier8-plan.pdf", new Blob([imagePdf(sheets, committed.meta.title || "План")], { type: "application/pdf" }));
+    const sheets = await this.studio.progress.run("Готовлю PDF", async (step) => {
+      const ready = [];
+      for (const [index, page] of pages.entries()) {
+        await step(index / pages.length, `Черчу лист ${index + 1} из ${pages.length}`);
+        const canvas = drawSheet(committed, { page, sheet, scale, number: index + 1, count: pages.length });
+        ready.push(await sheetImage(canvas, sheet));
+      }
+      return ready;
+    });
+    downloadBlob("atelier-plan.pdf", new Blob([imagePdf(sheets, committed.meta.title || "План")], { type: "application/pdf" }));
     this.studio.notify(`PDF скачан: масштаб 1:${scale}`);
   }
   exportCsv() {
-    downloadText("atelier8-explication.csv", scheduleCsv(this.store.committed), "text/csv;charset=utf-8");
+    downloadText("atelier-explication.csv", scheduleCsv(this.store.committed), "text/csv;charset=utf-8");
     this.studio.notify("Экспликация скачана");
   }
 
@@ -80,8 +90,8 @@ export class ProjectFiles {
       if (kind === "scene") await studio.sceneHost.load();
       if (kind === "scene" && !studio.scene) throw new Error("3D недоступно");
       if (kind === "plan") studio.plan.draw();
-      const blob = await (kind === "plan" ? canvasBlob(studio.plan.canvas) : studio.scene.snapshot());
-      downloadBlob(`atelier8-${kind === "plan" ? "plan" : "3d"}.png`, blob);
+      const blob = await studio.progress.run("Готовлю изображение", (step) => (kind === "plan" ? canvasBlob(studio.plan.canvas) : studio.scene.snapshot({ step })));
+      downloadBlob(`atelier-${kind === "plan" ? "plan" : "3d"}.png`, blob);
       studio.notify("Изображение скачано");
     } catch (error) {
       studio.notify(`Не удалось сохранить изображение: ${error.message}`);
@@ -96,7 +106,12 @@ export class ProjectFiles {
       this.studio.notify("Файл больше 14 МБ — импорт отклонён");
       return;
     }
-    await this.importText(await file.text(), file.name);
+    try {
+      const text = await this.studio.progress.run(`Читаю ${file.name}`, (step) => readText(file, (share) => step(share * 0.9)));
+      await this.importText(text, file.name);
+    } catch (error) {
+      this.studio.notify(`Файл не прочитан: ${error.message}`);
+    }
   }
   /** Текст проекта или скана; name — имя файла, из которого он взят. */
   async importText(text, name) {
@@ -171,7 +186,7 @@ export class ProjectFiles {
   }
   downloadRecovery() {
     const raw = this.studio.storage.recovery();
-    if (raw) downloadText("atelier8-recovery.json", raw, "application/json;charset=utf-8");
+    if (raw) downloadText("atelier-recovery.json", raw, "application/json;charset=utf-8");
   }
   reset() {
     this.studio.dialog.open({

@@ -3,7 +3,7 @@
  * закрывает окно по Esc и возвращает фокус.
  */
 import { $ } from "../core/dom.js";
-import { render } from "../core/html.js";
+import { html, render } from "../core/html.js";
 
 export class Dialog {
   /** @param id окон два: основное и поверх него — выбор материала */
@@ -11,8 +11,10 @@ export class Dialog {
     this.id = id;
     this.element = $(id);
     this.options = null;
+    this.#createGuard();
+    new ResizeObserver(() => this.isOpen && this.#makeScrollable()).observe($(`${id}Body`));
     this.element.addEventListener("click", (event) => {
-      if (event.target === this.element && !this.options?.studio) this.close();
+      if (event.target === this.element && !this.options?.studio) this.#leave();
     });
     this.element.addEventListener("cancel", (event) => {
       event.preventDefault();
@@ -35,7 +37,10 @@ export class Dialog {
       // Строка материала общая с панелью свойств, там действие записано в data-action.
       if (button) this.#run(() => this.options?.onAct?.({ act: button.dataset.action, ...button.dataset }, button));
     });
-    $(`${id}Body`).addEventListener("change", ({ target }) => this.#run(() => this.options?.onChange?.(target)));
+    $(`${id}Body`).addEventListener("change", ({ target }) => {
+      this.touched = true;
+      this.#run(() => this.options?.onChange?.(target));
+    });
     // В мастерской Enter подтверждает поле, а не закрывает окно с сохранением.
     $(`${id}Body`).addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || !this.options?.studio || !event.target.matches("input")) return;
@@ -43,27 +48,63 @@ export class Dialog {
       event.target.blur();
       event.target.focus();
     });
-    $(`${id}Body`).addEventListener("input", ({ target }) => this.#run(() => this.options?.onInput?.(target)));
+    $(`${id}Body`).addEventListener("input", ({ target }) => {
+      this.touched = true;
+      this.#run(() => this.options?.onInput?.(target));
+    });
+  }
+  /** Плашка вместо кнопок окна: что делать с несохранённым. */
+  #createGuard() {
+    this.guard = document.createElement("div");
+    Object.assign(this.guard, { className: "dialog__guard", hidden: true });
+    this.guard.setAttribute("role", "alert");
+    this.element.querySelector("form").append(this.guard);
+    this.guard.addEventListener("click", ({ target }) => {
+      const { act } = target.closest("button")?.dataset ?? {};
+      if (!act) return;
+      this.#ask(false);
+      if (act === "drop") this.close();
+      else if (act === "save") this.#confirm();
+    });
+  }
+  #ask(on) {
+    this.guard.hidden = !on;
+    this.element.classList.toggle("dialog--asking", on);
+    if (!on) return;
+    render(this.guard, html`<p><strong>Изменения не сохранены</strong>Если закрыть окно сейчас, они пропадут.</p>
+      <div class="dialog__choices"><button type="button" class="btn btn--danger-quiet" data-act="drop">Не сохранять</button>
+        <button type="button" class="btn" data-act="stay">Вернуться</button>
+        <button type="button" class="btn btn--primary" data-act="save">${$(`${this.id}Confirm`).textContent}</button></div>`);
+    this.guard.querySelector('[data-act="save"]').focus();
   }
   get isOpen() {
     return this.element.open;
   }
+  /** В окне есть правки, которые ещё никуда не записаны. */
+  get isDirty() {
+    const { options } = this;
+    if (!this.isOpen || !options?.onConfirm || options.draft === false) return false;
+    return options.isDirty ? options.isDirty() : this.touched;
+  }
 
   /**
-   * @param {{title: string, body: object, action?: string, danger?: boolean, wide?: boolean, studio?: boolean,
+   * @param {{title: string, body: object, action?: string, danger?: boolean, wide?: boolean, bare?: boolean, studio?: boolean,
    *   onConfirm?: () => string | void | Promise<string | void>, onReady?: () => void,
    *   onAct?: (dataset, button) => void, onChange?: (input) => void,
-   *   onInput?: (input) => void, onClose?: () => void, isDirty?: () => boolean}} options
+   *   onInput?: (input) => void, onClose?: () => void, isDirty?: () => boolean, draft?: boolean}} options
    * onConfirm возвращает текст ошибки, если окно нужно оставить открытым.
    * Без onConfirm окно справочное и имеет только кнопку закрытия.
+   * bare — у окна свои кнопки в содержимом, нижней полосы нет.
    * studio — большое окно мастерской с рисунком и настройками рядом.
+   * draft: false — в окне только параметры разового действия: терять в нём нечего, и вопроса при закрытии нет.
    * onAct получает нажатия кнопок с data-act внутри окна.
    */
   open(options) {
     if (this.options && this.options !== options) this.options.onClose?.();
     this.options = options;
-    this.warned = false;
-    const { title, body, action = "Понятно", danger = false, wide = false, studio = false, onConfirm, onReady } = options;
+    this.touched = false;
+    this.#ask(false);
+    const { title, body, action = "Понятно", danger = false, wide = false, studio = false, bare = false, onConfirm, onReady } = options;
     $(`${this.id}Title`).textContent = title;
     // Каждое открытие начинается с чистых узлов: обработчики прошлого окна не должны накапливаться.
     $(`${this.id}Body`).replaceChildren();
@@ -72,6 +113,9 @@ export class Dialog {
     $(`${this.id}Confirm`).textContent = action;
     $(`${this.id}Confirm`).disabled = false;
     $(`${this.id}Confirm`).classList.toggle("btn--danger", danger);
+    // Кнопка, которая только закрывает окно, не должна спорить с действиями внутри него.
+    $(`${this.id}Confirm`).classList.toggle("btn--primary", Boolean(onConfirm) || !["Закрыть", "Отмена"].includes(action));
+    this.element.classList.toggle("dialog--bare", bare);
     $(`${this.id}Cancel`).hidden = !onConfirm;
     this.element.classList.toggle("dialog--wide", wide);
     this.element.classList.toggle("dialog--studio", studio);
@@ -81,7 +125,7 @@ export class Dialog {
     const firstInput = content.querySelector("input:not([type=file]), select, textarea");
     this.#makeScrollable();
     // В больших окнах первое поле не важнее остальных: кольцо фокуса на нём отвлекало бы, а телефон открыл бы клавиатуру.
-    (options.studio ? $(`${this.id}Title`) : firstInput ?? (danger ? $(`${this.id}Cancel`) : $(`${this.id}Confirm`))).focus({ preventScroll: true });
+    (options.studio ? $(`${this.id}Title`) : firstInput ?? (bare ? $(`${this.id}Title`) : danger ? $(`${this.id}Cancel`) : $(`${this.id}Confirm`))).focus({ preventScroll: true });
     onReady?.();
   }
   /** Перерисовывает содержимое открытого окна, сохраняя фокус и введённое. */
@@ -92,25 +136,24 @@ export class Dialog {
   /** Длинный текст без полей и кнопок должен прокручиваться стрелками. */
   #makeScrollable() {
     const content = $(`${this.id}Body`);
+    this.element.classList.toggle("dialog--long", content.scrollHeight > content.clientHeight + 1);
     if (!content.querySelector("input, select, button, textarea") && content.scrollHeight > content.clientHeight) content.tabIndex = 0;
     else content.removeAttribute("tabindex");
   }
   showError(text) {
     $(`${this.id}Error`).textContent = text;
   }
-  /** Закрытие без сохранения: если работа пропадёт, первое нажатие только предупреждает. */
+  /** Закрытие без сохранения: если работа пропадёт, окно сначала спрашивает. Повторный Esc возвращает к правке. */
   #leave() {
-    if (this.options?.isDirty?.() && !this.warned) {
-      this.warned = true;
-      this.showError("Изменения не сохранены. Нажмите ещё раз, чтобы закрыть без них");
-    } else this.close();
+    if (!this.guard.hidden) this.#ask(false);
+    else if (this.isDirty) this.#ask(true);
+    else this.close();
   }
   close() {
     if (this.isOpen) this.element.close();
   }
 
   async #run(action) {
-    this.warned = false;
     try {
       this.showError("");
       await action();

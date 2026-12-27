@@ -125,7 +125,7 @@ extension EditorController: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let isModel = response.mimeType == "model/vnd.usdz+zip"
-        let name = isModel && !suggestedFilename.hasSuffix(".usdz") ? "atelier8.usdz" : suggestedFilename
+        let name = isModel && !suggestedFilename.hasSuffix(".usdz") ? "atelier.usdz" : suggestedFilename
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let file = folder.appendingPathComponent(name)

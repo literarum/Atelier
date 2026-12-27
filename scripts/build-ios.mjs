@@ -1,10 +1,10 @@
-/** Кладёт готовый редактор в приложение-оболочку для iPhone и iPad и собирает архив dist/Atelier8.swiftpm.zip. */
+/** Кладёт готовый редактор в приложение-оболочку для iPhone и iPad и собирает архив dist/Atelier.swiftpm.zip. */
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { crc32, deflateRawSync } from "node:zlib";
 import { buildStandalone } from "./build-standalone.mjs";
 
 const ROOT = new URL("..", import.meta.url);
-const APP = "Atelier8.swiftpm";
+const APP = "Atelier.swiftpm";
 const folder = new URL(`ios/${APP}/`, ROOT);
 
 /** Обычный архив ZIP без шифрования. Флаг 0x0800: имена в UTF-8. */
