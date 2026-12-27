@@ -317,10 +317,10 @@ export class Tour {
     if (this.from === data && this.shownZone === this.zone && this.shownEvening === this.evening) return this.view;
     Object.assign(this, { from: data, shownZone: this.zone, shownEvening: this.evening });
     const settings = { ...data.settings };
-    if (this.evening) Object.assign(settings, { sun: true, lamps: true, hour: EVENING });
-    else if (light !== "project") Object.assign(settings, { sun: true, hour: NOON, lamps: false });
+    if (this.evening) Object.assign(settings, { sky: "clear", sun: true, lamps: true, hour: EVENING });
+    else if (light !== "project") Object.assign(settings, { sky: "clear", sun: true, hour: NOON, lamps: false });
     // При выключенном солнце лампы означали бы ночь за окном, а обзор идёт днём.
-    else if (!settings.sun && !settings.lamps) Object.assign(settings, { sun: true, hour: NOON });
+    else if (!settings.sky && !settings.sun && !settings.lamps) Object.assign(settings, { sun: true, hour: NOON });
     let { objects } = data;
     if (!this.evening && lamps && this.lit) {
       settings.lamps = true;

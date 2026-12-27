@@ -9,6 +9,13 @@ export const ROOM_LAMPS = 8;
 export const GRAIN = { value: 0 };
 const TAPS = 12;
 
+/** Второй набор параметров проёма: у двери одна сторона смотрит в одну комнату, другая — в другую. */
+const SHARED = ["probeMap", "probeMin", "probeMax", "probeRes", "probeGain", "skyGain", "lampAt", "lampColor"];
+export function twinUniforms(main, other, plane, reach) {
+  const second = Object.fromEntries(SHARED.map((name) => [`${name}2`, other[name]]));
+  return { ...main, ...second, twinPlane: { value: new Vector4(...plane) }, twinReach: { value: reach } };
+}
+
 /** Общие для всех материалов комнаты параметры: меняются в одном месте и сразу видны всем. */
 export function roomUniforms() {
   return {
@@ -32,6 +39,12 @@ const PARS = `
 uniform highp sampler3D probeMap; uniform vec3 probeMin, probeMax, probeRes, boxMin, boxMax, boxPos; uniform float probeGain, skyGain, boxOn;
 uniform vec4 lampAt[${ROOM_LAMPS}]; uniform vec3 lampColor[${ROOM_LAMPS}];
 ${probePars}
+#ifdef TWIN
+uniform highp sampler3D probeMap2; uniform vec3 probeMin2, probeMax2, probeRes2; uniform float probeGain2, skyGain2, twinReach; uniform vec4 twinPlane;
+uniform vec4 lampAt2[${ROOM_LAMPS}]; uniform vec3 lampColor2[${ROOM_LAMPS}];
+// Сторона решается по точке, отодвинутой по нормали: у закрытой двери стороны делит стена, а раскрытое полотно целиком в одной комнате.
+bool otherSide(vec3 normal) { return dot(roomAt + normal * twinReach, twinPlane.xyz) > twinPlane.w; }
+#endif
 // Отражение комнаты: луч пересекается со стенами, поэтому окно в глянце стоит на своём месте.
 vec3 intoBox(vec3 dir, vec3 at) {
   dir += vec3(lessThan(abs(dir), vec3(1e-4))) * 2e-4;
@@ -48,16 +61,21 @@ const ENV = ShaderChunk.envmap_physical_pars_fragment.replace(
 /** Лампы комнаты без карт теней: далёкие от зрителя. Свет затухает к границе комнаты и не проходит сквозь стены. */
 const LAMPS = `
 #if defined( RE_Direct )
+#ifdef TWIN
+bool beyond = otherSide(transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ));
+#endif
 for (int i = 0; i < ${ROOM_LAMPS}; i++) {
   vec4 lamp = lampAt[i];
+  vec3 tone = lampColor[i];
+#ifdef TWIN
+  if (beyond) { lamp = lampAt2[i]; tone = lampColor2[i]; }
+#endif
   if (lamp.w == 0.) continue;
   vec3 to = (viewMatrix * vec4(lamp.xyz, 1.)).xyz - geometryPosition;
   float far = length(to);
   directLight.direction = to / far;
   float down = lamp.w > 1. ? smoothstep(-.12, .5, transformDirectionByInverseViewMatrix(directLight.direction, viewMatrix).y) : 1.;
-  // Общий мягкий свет прогулки: вниз полностью, на потолок — слабее, вблизи без яркого пятна.
-  if (lamp.w > 2.) { down = mix(.45, 1., down); far = sqrt(far * far + .5); }
-  directLight.color = lampColor[i] * down / max(far * far, .05);
+  directLight.color = tone * down / max(far * far, .05);
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 }
 #endif
@@ -65,10 +83,22 @@ for (int i = 0; i < ${ROOM_LAMPS}; i++) {
 const MAPS = ShaderChunk.lights_fragment_maps.replace(
   "irradiance += getIBLIrradiance( geometryNormal );",
   `
+  irradiance += vec3(.0015, .0017, .0022);
+  vec3 roomNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
+#ifdef TWIN
+  bool across = otherSide(roomNormal);
+  vec3 mine = getIBLIrradiance( geometryNormal ) * skyGain, theirs = getIBLIrradiance( geometryNormal ) * skyGain2;
+  if (probeGain > 0.) mine += getLightProbeGridIrradiance( probeMap, probeMin, probeMax, probeRes, roomAt, roomNormal ) * probeGain;
+  if (probeGain2 > 0.) theirs += getLightProbeGridIrradiance( probeMap2, probeMin2, probeMax2, probeRes2, roomAt, roomNormal ) * probeGain2;
+  irradiance += across ? theirs : mine;
+  // Карта отражений одна, от первой комнаты: для второй стороны её яркость приводится к свету второй комнаты.
+  float twinShine = across ? clamp(dot(theirs, vec3(1.)) / max(dot(mine, vec3(1.)), 1e-4), 0., 4.) : 1.;
+#else
   if (skyGain > 0.) irradiance += getIBLIrradiance( geometryNormal ) * skyGain;
-  if (probeGain > 0.) irradiance += getLightProbeGridIrradiance( probeMap, probeMin, probeMax, probeRes, roomAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * probeGain;
+  if (probeGain > 0.) irradiance += getLightProbeGridIrradiance( probeMap, probeMin, probeMax, probeRes, roomAt, roomNormal ) * probeGain;
+#endif
 `,
-);
+).replace("radiance += iblRadiance;", "#ifdef TWIN\niblRadiance *= twinShine;\n#endif\nradiance += iblRadiance;");
 const AO = ShaderChunk.aomap_fragment.replace("#ifdef USE_AOMAP", "#ifdef USE_ROUGHNESSMAP").replace("( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0", "texelRoughness.r");
 
 /** Лампа, светящая вниз, помечена чуть большим decay: на потолок рядом с собой она не светит. */
@@ -105,6 +135,7 @@ export function patchMaterial(material, room, { tile = null, glass = false, mirr
   if (mirror) Object.assign(own, mirror);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, room, own, { grain: GRAIN });
+    if (room.twinPlane) shader.defines = { ...shader.defines, TWIN: 1 };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nuniform mat3 tileMatrix; varying vec3 roomAt;")
       .replace(
@@ -136,6 +167,6 @@ export function patchMaterial(material, room, { tile = null, glass = false, mirr
         .replace("#include <opaque_fragment>", "if (mirrorOn > 0.) { vec2 at = gl_FragCoord.xy / mirrorSize; outgoingLight = texture2D(mirrorMap, vec2(1. - at.x, at.y)).rgb * .9; }\n#include <opaque_fragment>");
     shader.fragmentShader = f;
   };
-  material.customProgramCacheKey = () => `atelier${glass ? "-glass" : ""}${mirror ? "-mirror" : ""}`;
+  material.customProgramCacheKey = () => `atelier${glass ? "-glass" : ""}${mirror ? "-mirror" : ""}${room.twinPlane ? "-twin" : ""}`;
   return material;
 }

@@ -18,3 +18,17 @@ export function sunPosition({ latitude = 54, month = 6, hour = 12, north = 0 }) 
   const flat = Math.cos(altitude);
   return { direction: [flat * Math.sin(onPlan), sinAltitude, -flat * Math.cos(onPlan)], altitude: altitude / DEGREE, azimuth: ((azimuth / DEGREE) + 360) % 360 };
 }
+
+/** Погода и время суток за окном: ровный свет без теней, ясно, пасмурно, ночь. */
+export const SKIES = Object.freeze([["even", "Ровно"], ["clear", "Ясно"], ["cloudy", "Пасмурно"], ["night", "Ночь"]]);
+/** Проекты прежних версий знали только «солнце включено». */
+export const skyOf = ({ sky, sun }) => sky ?? (sun ? "clear" : "even");
+/**
+ * Что за окном на самом деле.
+ * @param real прогулка или включённый свет: ровного света фотостудии внутри квартиры не бывает
+ */
+export function weatherOf({ sky, sun, lamps }, { real = true } = {}) {
+  const chosen = skyOf({ sky, sun });
+  if (chosen !== "even" || !real) return chosen;
+  return lamps ? "night" : "cloudy";
+}

@@ -36,7 +36,11 @@ void main() {
   vec3 r = at(uv + vec2(texel.x, 0.)) - p, l = p - at(uv - vec2(texel.x, 0.)), t = at(uv + vec2(0., texel.y)) - p, b = p - at(uv - vec2(0., texel.y));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
   // Угол, наклон и дальность берутся из независимых случайных чисел, новых в каждом кадре: накопление стирает зерно, а не закрепляет его узором.
-  vec3 rnd = fract(noise(gl_FragCoord.xy) + seed * vec3(1., 7.7551, 13.2471));
+  // Первый кадр после движения берёт шестнадцать направлений на клетку 4 × 4: размытие такой же клеткой убирает зерно начисто.
+  ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
+  float order = float(((cell.x + cell.y * 4) * 7) & 15);
+  vec3 tiled = fract((order + .5) * vec3(.0625, .618034, .381966));
+  vec3 rnd = seed > 0. ? fract(noise(gl_FragCoord.xy) + seed * vec3(1., 7.7551, 13.2471)) : tiled;
   float turn = rnd.x * 6.2831853, reach = min(radius, -p.z * .35), sum = 0.;
   // Точка на стене под острым углом занимает в пикселе несколько миллиметров глубины: такой запас не даёт стене затенять саму себя.
   float lean = -p.z * length(texel) * .9 / max(abs(dot(n, normalize(p))), .08);
@@ -57,10 +61,14 @@ const SOFTEN = `${HEAD}
 uniform sampler2D map, depthMap; uniform vec2 texel; uniform float near, far;
 float line(float d) { return near * far / (far - d * (far - near)); }
 void main() {
-  float z = line(texture(depthMap, uv).r), sum = 0., all = 0.;
+  // Глубина плоскости на экране меняется линейно: сосед с той же стены узнаётся и под острым углом.
+  float d = texture(depthMap, uv).r, z = line(d), sum = 0., all = 0.;
+  vec2 back = d - vec2(texture(depthMap, uv - vec2(texel.x, 0.)).r, texture(depthMap, uv - vec2(0., texel.y)).r);
+  vec2 fore = vec2(texture(depthMap, uv + vec2(texel.x, 0.)).r, texture(depthMap, uv + vec2(0., texel.y)).r) - d;
+  vec2 slope = mix(back, fore, step(abs(fore), abs(back)));
   for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) {
-    vec2 q = uv + (vec2(x, y) + .5) * texel;
-    float w = 1. / (1e-3 + abs(line(texture(depthMap, q).r) - z) / z * 60.);
+    vec2 off = vec2(x, y), q = uv + off * texel;
+    float w = 1. / (1e-2 + abs(line(texture(depthMap, q).r) - line(d + dot(slope, off))) / z * 60.);
     sum += texture(map, q).r * w; all += w;
   }
   color = vec4(sum / all);
@@ -102,11 +110,11 @@ void main() {
   for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) c += open(texture(map, uv + (vec2(x, y) - 1.5) * .25 * texel).rgb);
   color = vec4(c / 16., 1.);
 }`;
-const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline, refine; uniform vec3 back, accent, balance; uniform vec2 texel;
-// Khronos PBR Neutral: цвета отделки остаются такими, какими их выбрали.
+const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline, refine, depth; uniform vec3 back, accent, balance; uniform vec2 texel;
+// Khronos PBR Neutral: цвета отделки остаются такими, какими их выбрали. depth — насколько глубоки тени: в полутёмной комнате их нельзя топить в черноту.
 vec3 neutral(vec3 c) {
   const float start = .8 - .04, desaturation = .15;
-  float x = min(c.r, min(c.g, c.b)), offset = x < .08 ? x - 6.25 * x * x : .04;
+  float x = min(c.r, min(c.g, c.b)), offset = (x < .08 ? x - 6.25 * x * x : .04) * depth;
   c -= offset;
   float peak = max(c.r, max(c.g, c.b));
   if (peak < start) return c;
@@ -174,7 +182,7 @@ export class Pipeline {
       bright: pass(BRIGHT, { map: null, exposure: 1, texel: new Vector2() }),
       meter: pass(METER, { map: null, texel: new Vector2() }),
       blur: pass(BLUR, { map: null, texel: new Vector2() }),
-      final: pass(FINAL, { map: null, glow: null, mask: null, exposure: 1, bloom: 0, outline: 0, refine: 0, back: new Vector3(), accent: new Vector3(), balance: new Vector3(1, 1, 1), texel: new Vector2() }),
+      final: pass(FINAL, { map: null, glow: null, mask: null, exposure: 1, bloom: 0, outline: 0, refine: 0, depth: 1, back: new Vector3(), accent: new Vector3(), balance: new Vector3(1, 1, 1), texel: new Vector2() }),
     };
     this.flat = new MeshBasicMaterial({ color: "#ffffff", fog: false });
     this.meter = new WebGLRenderTarget(24, 16, { type: FloatType, depthBuffer: false });
@@ -307,7 +315,7 @@ export class Pipeline {
     if (meshes.length) renderer.render(scene, camera);
   }
   /** Выводит накопленное на холст. */
-  show({ exposure, back, accent, outline, bloom, balance, moving = false }) {
+  show({ exposure, back, accent, outline, bloom, balance, depth = 1, moving = false }) {
     const { targets: t, size } = this;
     if (this.tier.bloom && bloom) {
       const quarter = new Vector2(1 / t.a.width, 1 / t.a.height);
@@ -328,6 +336,7 @@ export class Pipeline {
         exposure,
         bloom: bloom ? 0.32 : 0,
         outline,
+        depth,
         refine: this.tier.occlusion && !moving ? 1 : 0,
         back: new Vector3(...back),
         accent: new Vector3(...accent),

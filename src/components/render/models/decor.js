@@ -40,12 +40,12 @@ export function mirror(k, o, p) {
       if (p.frame !== false)
         k.tube("metal", shape.map(([x, y]) => [x, y, r * 0.9]), r * (p.thick ?? 0.55), { closed: true, sides: 14 });
       if (p.light) {
-        k.tube("glow", shape.map(([x, y]) => [x * 0.94, y * 0.96, 0.0185]), 0.0036, { closed: true, sides: 8, flat: 0.4 });
+        k.tube("glow", shape.map(([x, y]) => [x * 0.94, y * 0.94, 0.0184]), 0.0045, { closed: true, sides: 10, flat: 0.3 });
       }
     },
     { rx: lean },
   );
-  if (p.light) k.light([0, h / 2, 0.12], { power: 700, kelvin: 4000 });
+  if (p.light) k.light([0, h / 2, 0.4], { power: 700, kelvin: 4000 });
 }
 
 /** Картина, постер или галерея рам. */

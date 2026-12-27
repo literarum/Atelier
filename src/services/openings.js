@@ -30,6 +30,9 @@ export const openingName = (o) => {
   return name;
 };
 
+/** Открыта ли дверь, пока её не трогали: межкомнатные стоят открытыми, входная и балконная закрыты. @param beside помещения по сторонам стены */
+export const standsOpen = (o, beside) => o.open ?? (o.kind === "door" && Boolean(beside.a && beside.b && beside.a.kind !== "balcony" && beside.b.kind !== "balcony"));
+
 /** @returns {string} текст ошибки либо пустая строка */
 export function checkOpening(o, walls, others = []) {
   if (o.width < MIN_WIDTH || o.width > 6 || o.sill < 0 || o.height < 0.5 || o.height + o.sill > 3.6) {

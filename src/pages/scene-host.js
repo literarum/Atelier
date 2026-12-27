@@ -171,6 +171,8 @@ export class SceneHost {
     const { store } = this.studio;
     if (final) {
       if (store.previewBase) store.finishPreview();
+      // «Солнце» остаётся в файле ради прежних версий приложения.
+      else if (key === "sky") this.studio.edits.commit((project) => void Object.assign(project.settings, { sky: value, sun: value === "clear" }));
       else this.studio.setSetting(key, value);
       return;
     }

@@ -15,7 +15,8 @@ import { gapsOf } from "../../services/gaps.js";
 import { mountOf } from "../../services/mounting.js";
 import { moves, objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
 import { groupBounds } from "../../services/arrange.js";
-import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, sashesOf, styleOf } from "../../services/openings.js";
+import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, sashesOf, standsOpen, styleOf } from "../../services/openings.js";
+import { allWalls, onWall, roomsBeside } from "../../services/walls.js";
 import { actionButton, checkField, fieldPair, fitSection, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
@@ -133,7 +134,11 @@ export function groupPanel({ items }) {
       ${actionButton("remove", "trash", "Удалить", "btn--danger-quiet")}</div></section>`;
 }
 
-export function openingPanel(o) {
+function opened(o, data) {
+  const wall = allWalls(data).find((w) => onWall(o, w));
+  return standsOpen(o, wall ? roomsBeside(wall, data) : {});
+}
+export function openingPanel(o, data) {
   const isDoor = o.kind === "door";
   const leaf = isDoor && hasLeaf(o);
   return html`
@@ -153,6 +158,7 @@ export function openingPanel(o) {
       ${numberField(`Центр вдоль стены${o.axis === "s" ? "" : ` (${o.axis === "h" ? "X" : "Y"})`}, м`, "at", o.at)}
       <p class="hint">${wallNote(o)} Проём можно перетаскивать по этой стене; для другой стены поставьте новый.</p>
       ${leaf && doorDirection(o)}
+      ${(leaf || (!isDoor && styleOf(o) !== "fixed")) && checkField(isDoor ? "Открыта в 3D" : "Открыто в 3D", "open", opened(o, data))}
       ${checkField("Размеры сверены мной на месте", "measured", o.confidence === "measured")}
       <p class="hint">Ваша отметка, а не независимая проверка. Изменение геометрии её снимает.</p>
     </section>

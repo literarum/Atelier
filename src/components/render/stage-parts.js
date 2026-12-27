@@ -22,7 +22,10 @@ export function pointSpec(p, wallHeight) {
 }
 
 /** Слой предметов, закрытых стенами: камера кадра его не рисует. */
-export const HIDDEN_LAYER = 1;
+const HIDDEN_LAYER = 1;
+/** То же для дверей и окон: сами не видны, но тень отбрасывают, иначе лампа светила бы сквозь закрытую дверь. */
+export const SHADE_LAYER = 2;
+export const seeAll = (camera) => [HIDDEN_LAYER, SHADE_LAYER].forEach((layer) => camera.layers.enable(layer));
 /** Прячет предметы и погонаж, закрытые стенами. @returns изменилось ли что-нибудь */
 export function applySight(stage, sees) {
   let changed = false;
@@ -33,11 +36,13 @@ export function applySight(stage, sees) {
     entry.holder.traverse((node) => node.layers.set(layer));
     changed = true;
   }
-  for (const mesh of stage.groups.shell?.children ?? []) {
-    const { sight } = mesh.userData;
-    const layer = !sight || !sees || sees(sight) ? 0 : HIDDEN_LAYER;
-    if (mesh.layers.isEnabled(layer)) continue;
-    mesh.layers.set(layer);
+  // Проёмы за двумя стенами тоже лишние: их тонкие кромки издали пробивались сквозь стену редкими точками.
+  const { shell, openings } = stage.groups;
+  for (const node of [...(shell?.children ?? []), ...(openings?.children ?? [])]) {
+    const { sight } = node.userData;
+    const layer = !sight || !sees || sees(sight) ? 0 : node.parent === openings ? SHADE_LAYER : HIDDEN_LAYER;
+    if (node.layers.isEnabled(layer)) continue;
+    node.traverse((part) => part.layers.set(layer));
     changed = true;
   }
   return changed;

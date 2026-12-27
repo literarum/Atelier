@@ -236,9 +236,20 @@ export class MaterialLibrary {
     this.materials.set(key, material);
     return material;
   }
+  /** Зеркала показывают снимок комнаты, а не картинку прошлого кадра. */
+  blind() {
+    for (const { userData } of this.materials.values()) if (userData.mirror) userData.mirror.mirrorOn.value = 0;
+  }
   /** Комната получила новую карту отражений. */
   refreshRoom(room) {
-    for (const material of this.materials.values()) if (material.userData.room === room) material.envMap = room.env;
+    for (const material of this.materials.values()) if ([material.userData.room, material.userData.room.main].includes(room)) material.envMap = room.env;
+  }
+  /** Подменяет карты отражений всех материалов сразу. @param pick (room) => карта */
+  reflect(pick) {
+    for (const material of this.materials.values()) {
+      const { room } = material.userData;
+      if (!(room.main ?? room).outside) material.envMap = pick(room.main ?? room) ?? null;
+    }
   }
   /** Убирает материалы, которых нет в сцене, и давно не нужные карты. */
   sweep(used) {

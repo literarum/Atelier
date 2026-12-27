@@ -13,6 +13,7 @@ import { fitValid } from "./fit.js";
 import { knownFinish, layValid } from "./finish.js";
 import { matValid, matsValid, paramsValid } from "./furnish.js";
 import { roomsOverlap } from "./geometry.js";
+import { SKIES } from "./sun.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
 import { allWalls } from "./walls.js";
@@ -164,7 +165,7 @@ function checkOpeningShape(o, walls, all) {
   const badShape = !["h", "v", "s"].includes(o.axis) || (o.axis === "s" && !finite(o.angle)) || !validStatus(o.status) || !["door", "window"].includes(o.kind) ||
     ![o.coord, o.at, o.width, o.height, o.sill].every(finite) ||
     (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
-    (o.flip !== undefined && typeof o.flip !== "boolean") ||
+    ["flip", "open"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean") ||
     !fitValid(o.kind, o.fit) ||
     (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
   if (!matsValid(o.mats) || (o.design !== undefined && !DOOR_DESIGNS.some(([key]) => key === o.design))) fail("Неизвестное исполнение двери или окна");
@@ -187,6 +188,7 @@ function checkSettings(settings) {
   for (const key of SETTING_FLAGS) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
+  if (settings.sky !== undefined && !SKIES.some(([key]) => key === settings.sky)) fail("Некорректное освещение");
   if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
   if (settings.slab !== undefined && !SLABS.some(([key]) => key === settings.slab)) fail("Некорректный вид плиты перекрытия");
 }

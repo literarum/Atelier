@@ -19,6 +19,7 @@ import {
 import { clamp } from "../../core/utils.js";
 import { bounds, contains, distanceToBox } from "../../services/geometry.js";
 import { ROOM_LAMPS, patchMaterial, roomUniforms } from "./material-patch.js";
+import { seeAll } from "./stage-parts.js";
 
 const PASSES = 3;
 const INSET = 0.16;
@@ -94,6 +95,8 @@ export class RoomLight {
     const box = bounds(parts);
     const shape = JSON.stringify([parts.map((p) => p.points ?? [p.x, p.y, p.w, p.d]), height]);
     if (shape === this.shape) return;
+    this.spare?.dispose();
+    this.spare = null;
     Object.assign(this, { shape, parts, height, box });
     const u = this.uniforms;
     u.boxMin.value.set(box.x + wall, 0, box.y + wall);
@@ -129,11 +132,18 @@ export class RoomLight {
     const lamps = gather(all);
     for (let i = 0; i < ROOM_LAMPS; i++) {
       const lamp = lamps[i];
-      target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.soft ? 3 : lamp.down ? 2 : 1] : [0, 0, 0, 0]));
+      target.lampAt.value[i].set(...(lamp ? [...lamp.position, lamp.down ? 2 : 1] : [0, 0, 0, 0]));
       target.lampColor.value[i].copy(lamp?.color ?? new Color(0, 0, 0));
     }
   }
+  /** Новый расчёт пишется во вторую сетку: прежний свет остаётся на экране, пока новый не готов. */
+  flip() {
+    const { grid } = this;
+    if (!grid._renderTarget || grid._renderTarget.texture !== this.uniforms.probeMap.value) return;
+    [grid._renderTarget, this.spare] = [this.spare, grid._renderTarget];
+  }
   dispose() {
+    this.spare?.dispose();
     this.grid.dispose();
     this.target?.dispose();
   }
@@ -168,8 +178,20 @@ export class Baker {
     this.scene.add(this.sun, this.sun.target, this.dome);
     this.cube = new WebGLCubeRenderTarget(reflect, { type: HalfFloatType });
     this.camera = new CubeCamera(0.05, 200, this.cube);
+    // Снимок комнаты видит и то, что от зрителя закрыто стеной.
+    seeAll(this.camera);
     this.pmrem = new PMREMGenerator(renderer);
     this.reflect = reflect;
+    this.dark = null;
+  }
+  /** Чёрная карта отражений: с ней снимается комната, пока её собственный свет ещё не известен. */
+  get night() {
+    if (this.dark) return this.dark.texture;
+    const cube = new WebGLCubeRenderTarget(this.reflect, { type: HalfFloatType });
+    this.#shoot(new Scene(), cube);
+    this.dark = this.pmrem.fromCubemap(cube.texture);
+    cube.dispose();
+    return this.dark.texture;
   }
   get busy() {
     return this.queue.length > 0;
@@ -190,6 +212,8 @@ export class Baker {
       const uniforms = { ...roomUniforms(), probeMin: room.uniforms.probeMin, probeMax: room.uniforms.probeMax, probeRes: room.uniforms.probeRes, skyGain: { value: room.outside ? 1 : 0 } };
       room.setLamps?.(uniforms, room.lamps);
       const mesh = new Mesh(mergeGeometries(clean), patchMaterial(new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), uniforms));
+      // Блеск неба в комнату попадает только через окна, иначе запертая ванная светилась бы днём.
+      if (room.grid) mesh.material.envMap = this.night;
       clean.forEach((g) => g.dispose());
       mesh.castShadow = mesh.receiveShadow = true;
       this.scene.add(mesh);
@@ -203,6 +227,7 @@ export class Baker {
     }
     const rooms = this.meshes.filter((m) => m.room.grid);
     for (const m of rooms) {
+      m.room.flip();
       m.room.grid._ensureTextures();
       m.room.grid._bounceTarget ??= m.room.grid._renderTarget.clone();
     }
@@ -233,8 +258,18 @@ export class Baker {
     }
     return "ready";
   }
-  /** Снимок настоящей комнаты для отражений. */
-  capture(room, scene, items) {
+  /** Шесть граней вокруг точки. Каждая сначала очищается: без этого в снимке комнаты остаётся предыдущая. */
+  #shoot(scene, cube = this.cube) {
+    const { renderer, camera } = this;
+    renderer.setClearColor(0x000000, 1);
+    renderer.autoClear = true;
+    camera.renderTarget = cube;
+    camera.update(renderer, scene);
+    camera.renderTarget = this.cube;
+    renderer.autoClear = false;
+  }
+  /** Снимок настоящей комнаты для отражений. @param fresh первый снимок после смены света: прежние отражения в него попасть не должны */
+  capture(room, scene, items, library, fresh) {
     this.done++;
     if (room.parts) {
       const { value: at } = room.uniforms.boxPos;
@@ -242,7 +277,11 @@ export class Baker {
     }
     this.camera.position.copy(room.uniforms.boxPos.value);
     this.camera.updateMatrixWorld();
-    this.camera.update(this.renderer, scene);
+    // В картинке зеркала прошлый кадр: на снимке комнаты он лёг бы посторонним пятном.
+    library.blind();
+    if (fresh) library.reflect(() => this.night);
+    this.#shoot(scene);
+    if (fresh) library.reflect((r) => r.env);
     const old = room.target;
     room.target = this.pmrem.fromCubemap(this.cube.texture);
     room.env = room.target.texture;
@@ -262,6 +301,7 @@ export class Baker {
     this.cube.dispose();
     this.pmrem.dispose();
     this.sun.dispose();
+    this.dark?.dispose();
   }
 }
 export const tint = tinted;

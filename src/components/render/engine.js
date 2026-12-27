@@ -2,34 +2,29 @@
 import {
   Color,
   DirectionalLight,
-  Frustum,
-  HalfFloatType,
-  Matrix4,
   NoToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
-  Plane,
   PointLight,
   Raycaster,
   Vector2,
   Vector3,
-  Vector4,
-  WebGLRenderTarget,
   WebGLRenderer,
 } from "../../../vendor/three.js";
 import { clamp } from "../../core/utils.js";
 import { sightFrom } from "../../services/sight.js";
-import { sunPosition } from "../../services/sun.js";
+import { skyOf, sunPosition, weatherOf } from "../../services/sun.js";
 import { refine } from "./detail.js";
 import { checkCompiler, detectTier } from "./device.js";
 import { FrameQueue } from "./frame-queue.js";
 import { MaterialLibrary } from "./material-library.js";
 import { GRAIN } from "./material-patch.js";
+import { Mirrors } from "./mirrors.js";
 import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
 import { Sky, skyState } from "./sky.js";
 import { dimLanding } from "./landing.js";
-import { HIDDEN_LAYER } from "./stage-parts.js";
+import { SHADE_LAYER } from "./stage-parts.js";
 import { Stage } from "./stage.js";
 
 export const TIERS = Object.freeze({
@@ -47,6 +42,11 @@ const FADE = 0.35;
 /** Порция работы под экраном загрузки: отклик не нужен, важна скорость. */
 const COVERED_MS = 60;
 const SPIN_FRAMES = 5;
+/** Экраны и индикаторы сами убавляют яркость в темноте, как у настоящей техники. */
+const SCREEN = 0.42;
+/** Луна ночью: направление и сила. Она во много раз слабее ламп, но рисует окно на полу. */
+const MOON = [0.42, 0.62, -0.66];
+const MOONLIGHT = 0.05;
 const STUDIO = [-0.55, 1, 0.42];
 
 /** Цвет лампы по температуре: приближение Таннера Хелланда. */
@@ -72,6 +72,13 @@ export class Engine {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
+    const shade = renderer.shadowMap.render;
+    renderer.shadowMap.render = (lights, scene, camera) => {
+      const { mask } = camera.layers;
+      camera.layers.enable(SHADE_LAYER);
+      shade.call(renderer.shadowMap, lights, scene, camera);
+      camera.layers.mask = mask;
+    };
     renderer.toneMapping = NoToneMapping;
     renderer.autoClear = false;
     // От ближнего к дальнему: закрытое не раскрашивается зря, а это дороже смены материала.
@@ -83,6 +90,7 @@ export class Engine {
     this.stage = new Stage(this.library, this.sky);
     this.baker = new Baker(renderer, this.sky, { budget: this.tier.budget, reflect: this.tier.reflect });
     this.pipeline = new Pipeline(renderer, this.tier);
+    this.mirrors = new Mirrors(renderer, this.tier);
     this.queue = new FrameQueue(renderer.getContext());
     this.camera = new PerspectiveCamera(50, 1, 0.03, 400);
     this.ray = new Raycaster();
@@ -108,7 +116,7 @@ export class Engine {
   /** @param view {{cutSides, hidden, ceiling, walking}} */
   sync(data, view) {
     const { settings } = data;
-    const real = settings.sun || settings.lamps || view.walking;
+    const real = skyOf(settings) !== "even" || settings.lamps || view.walking;
     const look = { ...view, closed: real, sky: view.walking };
     const { light } = this.stage.sync(data, look);
     this.cullKey = null;
@@ -116,6 +124,7 @@ export class Engine {
     this.view = look;
     this.#sky(settings, real);
     if (light || this.lightKey !== this.currentLight) {
+      this.quiet = false;
       // Комнаты изменились: начатый расчёт относится к прежним сеткам света и больше не нужен.
       this.baker.clear();
       this.captures = [];
@@ -126,42 +135,33 @@ export class Engine {
   }
   #sky(settings, real) {
     const position = sunPosition(settings);
-    // На прогулке без солнца и ламп за окном спокойный день, а в комнатах включён общий свет.
-    const calm = real && !settings.sun && !settings.lamps;
-    const altitude = settings.sun ? position.altitude : calm ? 34 : settings.lamps ? -12 : 90;
-    const state = skyState(altitude, { studio: !real });
-    const shines = settings.sun && position.altitude > -1;
-    const strength = shines ? clamp((position.altitude + 1) / 14, 0, 1) : 0;
-    const low = 1 - clamp((position.altitude - 3) / 32, 0, 1);
-    this.sky.set(state, settings.sun ? position.direction : [0.3, 0.6, 0.7]);
+    const weather = weatherOf(settings, { real });
+    const altitude = weather === "night" ? -20 : position.altitude;
+    const state = skyState(altitude, { studio: weather === "even", cloudy: weather === "cloudy" });
+    const strength = weather === "clear" ? clamp((altitude + 1) / 14, 0, 1) : 0;
+    const low = 1 - clamp((altitude - 3) / 32, 0, 1);
+    const moon = real && state.night > 0.9 && weather !== "cloudy";
+    this.sky.set(state, moon ? MOON : position.direction);
     this.stage.scene.environment = this.sky.env;
     this.stage.scene.environmentIntensity = 1;
-    const direction = real ? position.direction : STUDIO;
-    this.sunState = { direction, color: real ? new Color(1, 0.96 - 0.3 * low, 0.88 - 0.55 * low) : new Color(1, 0.985, 0.96), intensity: real ? SUN * strength ** 1.2 : 1.5 };
-    this.calm = calm;
+    const direction = moon ? MOON : real ? position.direction : STUDIO;
+    this.sunState = moon ? { direction, color: new Color(0.8, 0.88, 1), intensity: MOONLIGHT } : { direction, color: real ? new Color(1, 0.96 - 0.3 * low, 0.88 - 0.55 * low) : new Color(1, 0.985, 0.96),
+      intensity: real ? SUN * strength ** 1.2 : 1.5 };
+    this.weather = weather;
     this.dayLight = state.day;
-    this.currentLight = JSON.stringify([real, Math.round(altitude * 4), direction.map((v) => Math.round(v * 200)), settings.lamps, calm]);
+    this.currentLight = JSON.stringify([real, Math.round(altitude * 4), direction.map((v) => Math.round(v * 200)), settings.lamps, weather]);
   }
 
   /** Расставляет лампы: ближайшие к камере — с тенями, остальные светят только в своей комнате. */
   #lamps(seconds) {
     const { settings } = this.data;
     const list = settings.lamps ? this.stage.lamps().map((l) => ({ ...l, color: kelvinColor(l.kelvin).multiplyScalar(l.power * LAMP) })) : [];
-    if (this.calm) {
-      for (const room of this.stage.rooms.values()) {
-        const [min, max] = [room.uniforms.boxMin.value, room.uniforms.boxMax.value];
-        const area = (max.x - min.x) * (max.z - min.z);
-        const at = room.uniforms.boxPos.value;
-        list.push({ id: `fill-${room.id}`, fill: true, room, position: [at.x, room.height * 0.7, at.z], soft: true, color: new Color(1, 0.985, 0.955).multiplyScalar(1.1 + area * 0.16) });
-      }
-    }
     this.lampList = list;
     const eye = this.camera.position;
     const byId = new Map(list.map((l) => [l.id, l]));
     const held = new Set(this.slots.map((s) => s.id));
     // Лампа, у которой тень уже есть, уступает место, только если другая заметно ближе: иначе на ходу тени мигали бы.
     const near = list
-      .filter((l) => !l.fill && !l.soft)
       .map((l) => ({ l, far: eye.distanceTo(new Vector3(...l.position)) * (held.has(l.id) ? 0.75 : 1) }))
       .sort((a, b) => a.far - b.far)
       .slice(0, this.points.length)
@@ -186,7 +186,7 @@ export class Engine {
     }
     if (key !== this.lampKey) this.shadowDirty = true;
     this.lampKey = key;
-    this.stage.setGlow(settings.lamps ? 7 : 0, this.view.closed ? 0.9 : 0.5);
+    this.stage.setGlow(settings.lamps ? 7 : 0, this.view.closed ? Math.min(0.9, SCREEN / this.exposure) : 0.5);
   }
 
   /** Передаёт карты теней нужным лампам: прежняя плавно отдаёт свет общему расчёту, новая так же плавно его забирает. */
@@ -243,7 +243,11 @@ export class Engine {
     return models * 0.6 + (this.baker.busy || this.needsLight ? this.baker.progress * 0.35 : 0.35) + (this.captures.length ? 0 : 0.05);
   }
   get ready() {
-    return !this.stage.pending.length && !this.needsLight && !this.baker.busy && !this.captures.length;
+    return !this.stage.pending.length && (this.quiet || !this.unlit);
+  }
+  /** Свет ещё считается. */
+  get unlit() {
+    return Boolean(this.needsLight || this.baker.busy || this.captures.length);
   }
   /** Одна порция работы и один кадр. @param covered вид закрыт экраном загрузки: рисовать ещё незачем. @returns {boolean} нужен ли следующий кадр */
   frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0, covered = false } = {}) {
@@ -270,6 +274,12 @@ export class Engine {
     const motion = stage.animate(seconds);
     const swinging = motion > 1;
     const spinning = motion === 1;
+    if (stage.settled) {
+      // Дверь встала на место: свет пересчитывается за кадром, а на экране до готовности остаётся прежний.
+      stage.settled = false;
+      this.quiet = this.ready;
+      this.needsLight = true;
+    }
     if (swinging || this.wasSwinging) {
       this.shadowDirty = true;
       pipeline.restart();
@@ -280,13 +290,13 @@ export class Engine {
     // Вентилятор или барабан крутятся без конца: картинка усредняется по нескольким последним кадрам, а тени не пересчитываются.
     if (spinning) pipeline.hold(SPIN_FRAMES);
     const n = pipeline.count;
-    const still = tier.still && !moving && this.ready && !swinging;
+    const still = tier.still && !moving && !this.unlit && !swinging;
     const sample = spinning ? (this.frames % 32) + 1 : n;
     if (n === 0 || (still && n < tier.still)) {
       this.#aimSun(spinning ? 0 : n);
       this.#jitter(n && sample);
       GRAIN.value = sample % 64;
-      if (n === 0 || (still && n % 4 === 0)) this.#mirrors();
+      if (n === 0 || (still && n % 2 === 1)) this.mirrors.update(stage, this.camera, pipeline.size, n > 0);
       pipeline.add(stage.scene, this.camera, (sample * 0.618034) % 97);
       this.camera.clearViewOffset();
       this.camera.updateProjectionMatrix();
@@ -306,11 +316,18 @@ export class Engine {
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
       bloom: this.view.closed,
-      balance: this.view.closed && this.dayLight > 0.3 ? (this.calm ? [1, 1, 1.01] : [1.07, 1, 0.9]) : this.view.closed ? [0.97, 1.01, 1.07] : [1.01, 1, 0.985],
+      balance: this.#tone(),
+      depth: this.view.closed ? 1 - 0.75 * clamp((Math.log2(this.exposure) + 1) / 4, 0, 1) : 1,
     });
     this.frames++;
     this.queue.push();
-    return !this.ready || rough || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+    return !this.ready || this.unlit || rough || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+  }
+  /** Баланс белого: солнце чуть теплее, пасмурный день нейтрален, при лунном свете глаз почти не различает тёплых цветов. */
+  #tone() {
+    if (!this.view.closed) return [1.01, 1, 0.985];
+    if (this.dayLight > 0.3) return this.weather === "cloudy" ? [1.02, 1, 0.97] : [1.07, 1, 0.9];
+    return this.data.settings.lamps ? [0.97, 1.01, 1.07] : [0.94, 0.99, 1.08];
   }
   /** Видеокарта ещё занята прежними кадрами. */
   get busy() {
@@ -329,7 +346,7 @@ export class Engine {
   }
   #light(moving, budget) {
     const { baker, stage } = this;
-    if (this.needsLight && !stage.pending.length && !moving) {
+    if (this.needsLight && !stage.pending.length && (!moving || this.quiet)) {
       this.needsLight = false;
       this.lightKey = this.currentLight;
       this.metered = false;
@@ -344,7 +361,10 @@ export class Engine {
       do state = baker.step();
       while (baker.busy && performance.now() < end);
       if (state === "ready") {
-        this.captures = [...stage.rooms.values()];
+        // Первый круг снимается без старых отражений, второй — уже с новыми.
+        const rooms = [...stage.rooms.values()];
+        this.captures = this.quiet ? rooms : [...rooms, ...rooms];
+        this.round = this.captures.length - rooms.length;
         this.shadowDirty = true;
         this.pipeline.restart();
       }
@@ -353,10 +373,13 @@ export class Engine {
     if (this.captures.length && !moving) {
       const room = this.captures.shift();
       this.#aimSun(0);
-      baker.capture(room, stage.scene, stage.data.objects);
+      baker.capture(room, stage.scene, stage.data.objects, this.library, this.round-- > 0);
       this.library.refreshRoom(room);
       this.pipeline.restart();
-      if (!this.captures.length) stage.sweep();
+      if (!this.captures.length) {
+        stage.sweep();
+        this.quiet = false;
+      }
     }
   }
   /** Солнце — не точка: между кадрами оно чуть смещается, и тени получают мягкий край. */
@@ -372,7 +395,7 @@ export class Engine {
     d.addScaledVector(side, Math.cos(a) * r).addScaledVector(new Vector3().crossVectors(d, side), Math.sin(a) * r);
     aim(sun, d.toArray(), stage.area);
     this.points.forEach((light, i) => {
-      const lamp = this.lampList?.filter((l) => !l.fill && !l.soft).find((l) => l.id === this.lampKey.split(",")[i]);
+      const lamp = this.lampList?.find((l) => l.id === this.lampKey.split(",")[i]);
       if (lamp) light.position.set(...lamp.position).add(new Vector3(Math.cos(a), Math.sin(a * 1.7), Math.sin(a)).multiplyScalar(n ? 0.035 * Math.sqrt((n * 0.5698403) % 1) : 0));
     });
     if (n || this.shadowDirty) this.renderer.shadowMap.needsUpdate = true;
@@ -388,8 +411,9 @@ export class Engine {
     if (base) this.goal = base;
     else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
       // Вечером глаз привыкает не до конца: углы остаются тёмными, а свет ламп — светом.
-      const evening = this.data.settings.lamps && this.dayLight < 0.3;
-      this.goal = clamp((evening ? 0.4 : 0.54) / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** (evening ? 0.8 : 0.86), 0.12, 6);
+      const dark = this.dayLight < 0.3;
+      const [key, power, most] = !dark ? [0.5, 0.84, 24] : this.data.settings.lamps ? [0.4, 0.8, 12] : [0.3, 0.7, 26];
+      this.goal = clamp(key / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** power, 0.12, most);
       // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
       if (!this.metered) this.snap = true;
       this.metered = this.ready;
@@ -403,61 +427,6 @@ export class Engine {
     }
     this.exposure *= Math.exp(gap * (1 - Math.exp(-seconds * 5)));
     return true;
-  }
-
-  /** Настоящее отражение в ближайшем зеркале из тех, что попали в кадр. */
-  #mirrors() {
-    const { tier, stage, camera, renderer } = this;
-    camera.updateMatrixWorld();
-    const sight = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const list = [];
-    stage.groups.items.traverse((node) => node.isMesh && node.material.userData.mirror && list.push(node));
-    const seen = list
-      .map((mesh) => {
-        mesh.geometry.computeBoundingSphere();
-        const at = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld);
-        const normal = new Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
-        return { mesh, at, normal, front: normal.dot(camera.position.clone().sub(at)), far: camera.position.distanceTo(at), shown: mesh.layers.test(camera.layers) && sight.intersectsObject(mesh) };
-      })
-      .sort((a, b) => a.far - b.far);
-    const nearest = seen.find((m) => m.shown && m.front > 0.02 && m.far < 9);
-    for (const { mesh } of seen) mesh.material.userData.mirror.mirrorOn.value = mesh === nearest?.mesh ? 1 : 0;
-    if (!nearest) return;
-    const { x, y } = this.pipeline.size;
-    const [w, h] = [Math.round(x * tier.mirror), Math.round(y * tier.mirror)];
-    if (this.mirrorTarget?.width !== w || this.mirrorTarget.height !== h) {
-      this.mirrorTarget?.dispose();
-      this.mirrorTarget = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: tier.samples });
-    }
-    const view = new PerspectiveCamera();
-    const { at, normal, mesh } = nearest;
-    const flip = (p) => p.clone().addScaledVector(normal, -2 * normal.dot(p.clone().sub(at)));
-    const eye = flip(camera.position);
-    const ahead = flip(camera.position.clone().add(camera.getWorldDirection(new Vector3())));
-    view.position.copy(eye);
-    view.up.set(0, 1, 0).applyQuaternion(camera.quaternion).reflect(normal);
-    view.lookAt(ahead);
-    // В отражении видно и то, что из самой точки закрыто стеной.
-    view.layers.enable(HIDDEN_LAYER);
-    view.updateMatrixWorld();
-    view.projectionMatrix.copy(camera.projectionMatrix);
-    // Ближняя плоскость совпадает с зеркалом: то, что за ним, в отражение не попадает.
-    const plane = new Plane().setFromNormalAndCoplanarPoint(normal, at.clone().addScaledVector(normal, 0.004)).applyMatrix4(view.matrixWorldInverse);
-    const clip = new Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-    const e = view.projectionMatrix.elements;
-    const q = new Vector4((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
-    clip.multiplyScalar(2 / clip.dot(q));
-    [e[2], e[6], e[10], e[14]] = [clip.x, clip.y, clip.z + 1, clip.w];
-    view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
-    mesh.visible = false;
-    renderer.setRenderTarget(this.mirrorTarget);
-    renderer.setClearColor(0x9aa0a0, 1);
-    renderer.clear();
-    renderer.render(stage.scene, view);
-    mesh.visible = true;
-    const own = mesh.material.userData.mirror;
-    own.mirrorMap.value = this.mirrorTarget.texture;
-    own.mirrorSize.value.set(x, y);
   }
 
   /** Проверка после первого готового кадра: до неё ожидание сборки шейдеров задержало бы показ. */
@@ -479,7 +448,7 @@ export class Engine {
   }
 
   dispose() {
-    this.mirrorTarget?.dispose();
+    this.mirrors.dispose();
     this.baker.dispose();
     this.stage.dispose();
     this.library.dispose();

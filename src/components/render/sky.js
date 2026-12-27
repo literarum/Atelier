@@ -81,16 +81,23 @@ void main() {
   gl_FragColor = vec4(c * shown, 1.);
 }`;
 
+/** Ночь в городе: небо подсвечено снизу, двор — фонарями. */
+const NIGHT = { zenith: [0.01, 0.0115, 0.017], horizon: [0.036, 0.032, 0.036], ground: [0.014, 0.012, 0.01] };
+const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** Сплошная облачность: солнца не видно, небо у горизонта втрое темнее, чем над головой (стандартное пасмурное небо МКО). */
+const overcast = (day) => ({
+  zenith: lerp(NIGHT.zenith, [1.5, 1.56, 1.66], day), horizon: lerp(NIGHT.horizon, [0.62, 0.65, 0.7], day), ground: lerp(NIGHT.ground, [0.2, 0.2, 0.19], day), glow: [0, 0, 0], night: 1 - day, plain: 0, day,
+});
 /** Цвета неба по высоте солнца; studio — ровный мягкий купол фотостудии. */
-export function skyState(altitude, { studio = false } = {}) {
+export function skyState(altitude, { studio = false, cloudy = false } = {}) {
   if (studio) return { zenith: [1.2, 1.2, 1.2], horizon: [0.92, 0.92, 0.93], ground: [0.42, 0.41, 0.4], glow: [0, 0, 0], night: 0, plain: 1, day: 1 };
   const day = smooth(-7, 14, altitude);
+  if (cloudy) return overcast(day);
   const low = day * (1 - smooth(2, 26, altitude));
-  const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   return {
-    zenith: lerp(lerp([0.004, 0.006, 0.014], [0.75, 1.08, 1.8], day), [0.5, 0.62, 1.05], low * 0.7),
-    horizon: lerp(lerp([0.022, 0.02, 0.026], [2.3, 2.45, 2.55], day), [2.6, 1.55, 0.95], low * 0.85),
-    ground: lerp([0.006, 0.006, 0.007], [0.5, 0.48, 0.42], day),
+    zenith: lerp(lerp(NIGHT.zenith, [0.75, 1.08, 1.8], day), [0.5, 0.62, 1.05], low * 0.7),
+    horizon: lerp(lerp(NIGHT.horizon, [2.3, 2.45, 2.55], day), [2.6, 1.55, 0.95], low * 0.85),
+    ground: lerp(NIGHT.ground, [0.5, 0.48, 0.42], day),
     glow: lerp([0, 0, 0], lerp([4.5, 4.1, 3.4], [5.2, 2.6, 1.1], low), smooth(-3, 3, altitude)),
     night: 1 - smooth(-5, 6, altitude),
     plain: 0,

@@ -385,7 +385,7 @@ const CONTROLS = {
     setZone(project, item, "trim", item.trim);
   },
   mirror: (item, value) => setOptional(item, "mirror", value),
-  open: (item, value) => setOptional(item, "open", value),
+  open: (item, value) => (item.kind ? (item.open = value) : setOptional(item, "open", value)),
   lit: (item, value) => setOptional(item, "off", !value),
   param(item, raw, project, key) {
     const spec = optionsOf(modelOf(item)[0], modelOf(item)[1].kind).find(([k]) => k === key)[2];

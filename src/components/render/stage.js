@@ -1,7 +1,6 @@
 /** Сцена квартиры: держит модели, стены и лампы в согласии с проектом и меняет только то, что изменилось. */
 import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Scene, Vector3 } from "../../../vendor/three.js";
 import { COLORS } from "../../core/constants.js";
-import { SURFACE_MAP } from "../../data/surfaces.js";
 import { ceilingHeight, ceilingLamps } from "../../services/ceiling.js";
 import { PLAIN_CEILING, PLAIN_FLOOR, finishOf } from "../../services/finish.js";
 import { furnish } from "../../services/furnish.js";
@@ -9,6 +8,7 @@ import { bounds, contains } from "../../services/geometry.js";
 import { openingMats } from "../../services/slots.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { activeOpenings, activeWalls, allWalls, onWall, placeOn, roomsBeside, wallThickness } from "../../services/walls.js";
+import { isSwinging, standsOpen } from "../../services/openings.js";
 import { floorLevel, isBalcony, isOutdoor, shellOf, zoneKey, zoneParts } from "../../services/zones.js";
 import { geometriesOf } from "./detail.js";
 import { isCut } from "../scene/scene-walls.js";
@@ -20,15 +20,13 @@ import { buildWindow } from "./models/windows.js";
 import { buildLanding } from "./landing.js";
 import { NetworkLayer } from "./network.js";
 import { advance, linked, poseMatrix, reveal } from "./pose.js";
-import { RoomLight, boxProxy, tint } from "./room-light.js";
+import { RoomLight } from "./room-light.js";
 import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, shutEnds, wallFaces, wallGeometry } from "./shell.js";
 import { applySight, faceStrip, groundShadow, placeGround, pointSpec } from "./stage-parts.js";
 import { trims } from "./trims.js";
-import { roomUniforms } from "./material-patch.js";
+import { roomUniforms, twinUniforms } from "./material-patch.js";
+import { LIGHTS, proxiesOf } from "./proxies.js";
 
-const TABLES = new Set(["table", "nesting", "cornerdesk", "vanity"]);
-const AIRY = new Set(["rug", "garland", "electric", "device", "picture", "shower", "curtain", "pendant", "chair", "stool", "plant", "coatrack", "faucet", "towelrail", "bike", "gym"]);
-const LIGHTS = new Set(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"]);
 const DEGREE = Math.PI / 180;
 const casterMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
 
@@ -228,11 +226,14 @@ export class Stage {
     const group = this.#reset("openings");
     this.motions.forEach((m, key) => key.startsWith("opening:") && this.motions.delete(key));
     if (!data.settings.openings || !data.settings.walls) return;
-    for (const o of this.openings) {
-      const wall = this.walls.find((w) => !w.balconyExterior && onWall(o, w));
+    for (const source of this.openings) {
+      const wall = this.walls.find((w) => !w.balconyExterior && onWall(source, w));
       if (!wall || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) continue;
       const t = wallThickness(wall, data.settings);
       const beside = roomsBeside(wall, data);
+      // Дверь на лестницу всегда с порогом: пол комнаты кончается посреди стены, и под полотном зияла бы щель.
+      const outer = source.kind === "door" && !(beside.a && beside.b);
+      const o = outer && !source.fit?.threshold ? { ...source, fit: { ...source.fit, threshold: "wood" } } : source;
       const indoor = (r) => r && !isOutdoor(r) && !(o.glazing === undefined && isBalcony(r));
       const inside = indoor(beside.b) ? 1 : -1;
       const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
@@ -244,18 +245,33 @@ export class Stage {
       const { type, color } = own?.finish ?? { type: "paint", color: COLORS.wall };
       const [plaster, look] = finishOf(type, color);
       const mats = { reveal: { id: plaster, color: look.color }, ...openingMats(o) };
-      this.#place(group, model, {
-        room: both === this.outside ? room : both,
+      const holder = this.#place(group, model, {
+        room: this.#pair(wall, o, t, both === this.outside ? room : both, beside),
         matrix: this.#wallMatrix(wall, x, z),
         mats,
         tag: o.glazing ? { kind: "wall", id: o.glazing } : { kind: "opening", id: o.id },
         key: `opening:${o.id}`,
-        open: o.kind === "door" ? 1 : 0,
+        open: standsOpen(o, beside) ? 1 : 0,
         cast: true,
       });
-      const landing = view.closed && o.kind === "door" && !(beside.a && beside.b) && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
+      holder.userData.sight = { x, y: z, w: o.width + 0.3, d: isSwinging(o) ? 2 * o.width + t : t + 0.6, rotation: frame(wall).radians / DEGREE };
+      const landing = view.closed && outer && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
       if (landing) group.add(landing);
     }
+  }
+
+  /** Свет проёма между двумя комнатами: каждая его сторона освещена своей. */
+  #pair(wall, o, thickness, main, beside) {
+    const [a, b] = [beside.a, beside.b].map((r) => (r && this.roomOf.get(r.id)) ?? this.outside);
+    const other = main === a ? b : a;
+    if (other === main) return main;
+    const { across } = frame(wall);
+    const out = main === a ? 1 : -1;
+    const normal = [across[0] * out, 0, across[1] * out];
+    // Граница света — плоскость закрытого полотна: откосы и коробка по обе стороны от него освещены по-разному.
+    const leaf = isSwinging(o) ? (o.flip ? 1 : -1) * (thickness / 2 - 0.02) : 0;
+    const [x, z] = pointAt(wall, middleOf(wall), leaf);
+    return { id: `${main.id}+${other.id}@${wall.id}:${leaf}`, main, env: main.env, uniforms: twinUniforms(main.uniforms, other.uniforms, [...normal, normal[0] * x + normal[2] * z], thickness * 0.6 + 0.05) };
   }
 
   /** Модель из кэша; build вызывается, когда такой ещё не было. */
@@ -266,7 +282,7 @@ export class Stage {
     entry.used = ++this.tick;
     return entry.model;
   }
-  #place(group, model, { room, matrix, mats, tag, key, open = 0, cast = true }) {
+  #place(group, model, { room, matrix, mats, tag, key, open = 0, cast = true, shades = false }) {
     const holder = new Group();
     holder.matrixAutoUpdate = false;
     holder.matrix.copy(matrix);
@@ -277,7 +293,8 @@ export class Stage {
         const mesh = new Mesh(geometry, material.userData.mirror ? this.library.mirror(room) : material);
         const see = material.transparent || material.userData.glow;
         mesh.castShadow = cast && !see;
-        mesh.receiveShadow = !material.userData.glow;
+        // Погашенный экран или светодиод — обычный предмет: без тени солнце светило бы на него сквозь стены.
+        mesh.receiveShadow = true;
         mesh.renderOrder = material.transparent ? 2 : 0;
         Object.assign(mesh.userData, { tag, slot });
         mesh.matrixAutoUpdate = false;
@@ -292,12 +309,18 @@ export class Stage {
       node.userData.part = i;
       add(node, part.parts);
       holder.add(node);
-      const state = saved?.[i]?.state ?? (part.motion.closed ? 0 : open);
-      const entry = { node, part, state, goal: saved?.[i]?.goal ?? state };
+      const wanted = part.motion.closed ? 0 : open;
+      const state = saved?.[i]?.state ?? wanted;
+      // Дверь открыли или закрыли в её свойствах: полотно доходит до нового положения само.
+      const entry = { node, part, state, goal: saved && saved.asked === open ? saved[i]?.goal ?? state : wanted };
       pose(entry);
       return entry;
     });
     reveal(moving);
+    Object.assign(holder.userData, { mats, motions: moving });
+    // Дверь и штора пропускают или задерживают свет: когда они встали на место, свет комнат считается заново.
+    moving.asked = open;
+    if (moving.length) moving.shades = key?.startsWith("opening:") || shades;
     if (key && moving.length) this.motions.set(key, moving);
     group.add(holder);
     return holder;
@@ -338,7 +361,8 @@ export class Stage {
     const old = this.items.get(key);
     if (old) release(old.holder);
     const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
-    const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: item.open ? 1 : 0, cast: !LIGHTS.has(spec.model[0]) });
+    const holder = this.#place(this.groups.items, model, { room, matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: item.open ? 1 : 0, cast: !LIGHTS.has(spec.model[0]),
+      shades: spec.model[0] === "curtain" });
     this.items.set(key, { holder, look, model, lights: model.lights, item, spec, room });
   }
   /** Оставляет в кадре видимые предметы. @param sees проверка из services/sight.js; null — видны все. @returns {boolean} изменился ли набор */
@@ -373,42 +397,8 @@ export class Stage {
     return list;
   }
 
-  /** Упрощённая квартира для расчёта света: комната → раскрашенные плоскости и блоки. */
   proxies(closed) {
-    const { data } = this;
-    const { settings: s } = data;
-    const shells = new Map([[this.outside, []]]);
-    const put = (room, geometry) => {
-      if (!shells.has(room)) shells.set(room, []);
-      shells.get(room).push(geometry);
-    };
-    for (const r of data.rooms) {
-      const room = this.roomOf.get(r.id);
-      put(room, tint(flat([r], floorLevel(r), true, [0, 0]), r.color, 0.9));
-      if (closed && room !== this.outside) put(room, tint(flat([r], ceilingHeight(s, r), false, [0, 0]), r.ceiling?.color ?? "#f4f3ef"));
-    }
-    const faces = new Map(wallFaces(data).map((f) => [`${f.wall.id}:${f.side}`, f]));
-    const solid = s.walls ? this.walls.filter((w) => !w.balconyExterior) : [];
-    const reach = cornerReach(solid, s);
-    for (const wall of solid) {
-      const g = wallGeometry(wall, this.openings, s, s.wallHeight, { reach: reach.get(wall), tips: openTips(solid, wall) });
-      let inner = this.outside;
-      for (const side of [-1, 1]) {
-        const face = faces.get(`${wall.id}:${side}`);
-        const room = (face && this.roomOf.get(face.room.id)) ?? this.outside;
-        if (room !== this.outside) inner = room;
-        put(room, tint(g.faces[side], face?.finish.color ?? COLORS.wall, 0.95));
-      }
-      put(inner, tint(g.body, COLORS.wall));
-    }
-    for (const { userData } of this.groups.openings?.children ?? []) if (userData.plug) put(this.outside, tint(userData.plug(), "#3a3833", 0.4));
-    for (const { item, spec, room } of this.items.values()) {
-      if (item.h === undefined || AIRY.has(spec.model[0]) || LIGHTS.has(spec.model[0])) continue;
-      const main = spec.mats[spec.main ?? "main"];
-      const color = main?.color ?? SURFACE_MAP.get(main?.id ?? main)?.color ?? item.color;
-      put(room, boxProxy(item, color, TABLES.has(spec.model[0]) ? "top" : "solid"));
-    }
-    return shells;
+    return proxiesOf(this, closed);
   }
 
   /** Сетки выбранного элемента для контура. */
@@ -450,6 +440,7 @@ export class Stage {
         moved = true;
       }
       if (moved) reveal(list);
+      if (list.shades && moved && list.every((m) => m.state === m.goal)) this.settled = true;
     }
     return busy;
   }

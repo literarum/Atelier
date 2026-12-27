@@ -9,12 +9,13 @@ const DEPTH = 1.7;
 const SIDE = 1.15;
 const STEP = 0.25;
 const COLORS = { wall: "#e9e4d8", panel: "#7f9488", floor: "#8d8a84", ceiling: "#f1efe9", door: "#6d5341", frame: "#2b2623", metal: "#b9b6ae" };
-/** Яркость при свете лампы: сравнима со светом в комнате, поэтому порог не «горит» и не проваливается в темноту. */
+/** Лампа площадки: где висит относительно двери. */
 const LAMP = [0, 2.32, DEPTH * 0.55];
 
 const material = new MeshBasicMaterial({ vertexColors: true });
-/** Глаз привыкает к свету квартиры, а подъезд за дверью всегда выглядит освещённым одинаково. */
-export const dimLanding = (exposure) => void material.color.setScalar(Math.min(1.4, Math.max(0.12, 1.05 / exposure)));
+/** Дежурный свет на площадке слабее комнатного. На экране он не ярче полутона: глаз, привыкший к темноте, не должен слепнуть от приоткрытой двери. */
+const [DIM, MOST] = [0.16, 0.42];
+export const dimLanding = (exposure) => void material.color.setScalar(Math.min(DIM, MOST / exposure));
 
 /** @param out куда смотрит наружная сторона стены: 1 или −1 @returns {Mesh | null} null, если снаружи тесно: там другое помещение */
 export function buildLanding(wall, door, thickness, out, rooms) {
