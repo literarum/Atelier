@@ -4,7 +4,7 @@
 import Foundation
 import RoomPlan
 
-let guesses: [Any] = ["3F2504E0-4F89-11D3-9A0C-0305E82C3301", [Any](), 0, true, ["high": [String: Any]()], [String: Any](), "", NSNull()]
+let guesses: [Any] = [NSNull(), "3F2504E0-4F89-11D3-9A0C-0305E82C3301", [Any](), 0, true, ["high": [String: Any]()], [String: Any](), ""]
 var tried: [String: Int] = [:]
 
 func put(_ value: Any, at path: ArraySlice<CodingKey>, in node: Any) -> Any {

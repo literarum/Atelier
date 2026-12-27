@@ -1,0 +1,35 @@
+name: Скорость 3D
+
+# Mac с видеоядром Apple: кадры измеряются на видеокарте, а не в программном рендере.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tests/e2e/speed.mjs", ".github/workflows/speed.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium webkit
+      # Прежняя версия для сравнения: 9.3.0.
+      - run: git worktree add ../v930 0f0e3a5
+      - run: node tests/e2e/speed.mjs ../v930
+      - run: BROWSER=webkit node tests/e2e/speed.mjs ../v930
+        if: always()
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: speed
+          path: artifacts
