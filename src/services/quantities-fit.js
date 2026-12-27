@@ -47,11 +47,13 @@ function windowParts(o) {
   if (fit.lever && fit.lever !== "usual") parts.push([`winlever:${fit.lever}`, `Оконная ручка: ${low(WINDOW.get("lever").get(fit.lever))}`, 1, "шт.", 0]);
   return parts;
 }
+/** Ориентир цены один на все размеры и рисунки детали, кроме откосов: там важен материал. */
+const guideFor = (id) => `o:${id.startsWith("reveal:") ? id : id.split(":")[0]}`;
 /** @param base общие поля строки проёма @param leaves сколько полотен у двери */
 export function fitLines(o, base, leaves) {
   if (!o.fit) return [];
   return (o.kind === "window" ? windowParts(o) : doorParts(o, leaves)).map(([id, name, net, unit, waste]) => ({
-    ...base, usual: "plan", key: `opening:${o.id}:o:${id}`, article: `o:${id}`, kind: "goods", name, net, unit, waste,
+    ...base, usual: "plan", key: `opening:${o.id}:o:${id}`, article: `o:${id}`, guide: guideFor(id), kind: "goods", name, net, unit, waste,
   }));
 }
 

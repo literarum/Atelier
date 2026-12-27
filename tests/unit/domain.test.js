@@ -332,3 +332,31 @@ test("версии: последние двадцать и по одной за 
   assert.ok(kept.length >= 45 && kept.length <= 52, `${kept.length}`);
   assert.deepEqual(outdated(times.slice(0, 20), now), []);
 });
+
+test("вывод канализации встаёт на высоту прибора рядом, а техника проверяется на зазоры", () => {
+  const data = structuredClone(INITIAL);
+  const room = data.rooms.find((r) => r.kind !== "balcony" && r.w > 1.5 && r.d > 1.5);
+  data.objects = [];
+  data.openings = [];
+  const top = room.y + data.settings.wallThickness / 2;
+  const put = (type, more) => data.objects.push({ ...newObject(type), x: room.x + 1, y: top + 0.25, rotation: 0, ...more });
+  const drain = () => pointCandidate("drain", room.x + 1, room.y + 0.1, data).point.height;
+  const usual = drain();
+  put("basin_wall", {});
+  assert.equal(drain(), 0.5);
+  data.objects = [];
+  put("washer", {});
+  assert.equal(drain(), 0.6);
+  data.objects = [];
+  assert.equal(drain(), usual);
+  const air = () => checkComfort(data).filter((f) => /до потолка|бак не обслужить/.test(f.text)).length;
+  put("aircon", { z: data.settings.wallHeight - 0.45 });
+  assert.equal(air(), 0);
+  data.objects[0].z = data.settings.wallHeight - 0.32;
+  assert.equal(air(), 1);
+  data.objects = [];
+  put("boiler", { z: 1.2 });
+  assert.equal(air(), 0);
+  put("washer", {});
+  assert.equal(air(), 1);
+});

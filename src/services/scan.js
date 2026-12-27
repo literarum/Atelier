@@ -16,7 +16,7 @@ const THIN = 0.14;
 /** Предметы RoomPlan и ближайшие к ним из каталога. */
 const ITEMS = {
   storage: "wardrobe", refrigerator: "fridge", stove: "stove", oven: "oven", bed: "bed", sink: "basin", washerDryer: "washer", toilet: "toilet", bathtub: "bathtub", dishwasher: "dishwasher",
-  table: "table", sofa: "sofa", chair: "chair", television: "tv",
+  table: "table", sofa: "sofa", chair: "chair", television: "tv", fireplace: "fireplace", stairs: "stairs",
 };
 
 /** @returns {object | null} разобранный скан или null, если это не скан */

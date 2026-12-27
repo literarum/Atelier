@@ -273,3 +273,15 @@ test("CSV: все строки, итог, формулы обезврежены"
   assert.match(text, /"'=HYPERLINK\(1\)"/);
   assert.match(text, new RegExp(`"Итого";"${cost.total}"`));
 });
+
+test("у каждого ориентира есть источник, а детали проёмов находят цену по виду", async () => {
+  const { GUIDE, SOURCES } = await import("../../src/data/prices.js");
+  const { guideOf } = await import("../../src/services/cost.js");
+  const { fitLines } = await import("../../src/services/quantities-fit.js");
+  for (const [key, [values, sources]] of Object.entries(GUIDE)) {
+    assert.ok(values.every((v, i) => v > 0 && (i === 0 || v >= values[i - 1])), `${key}: цены по возрастанию`);
+    assert.ok(sources.split(" ").every((id) => SOURCES[id]?.[1].startsWith("http")), `${key}: источник`);
+  }
+  const lines = fitLines({ id: "a", kind: "door", width: 0.8, height: 2, fit: { casing: "flat", casingW: 0.09, lever: "knob" } }, {}, 1);
+  assert.deepEqual(lines.map((l) => guideOf(l)?.key), ["o:casing", "o:lever"]);
+});

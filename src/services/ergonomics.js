@@ -4,7 +4,9 @@
  */
 import { round } from "../core/utils.js";
 import { CATALOG_MAP, isFlat, itemName, shapeOf } from "../data/catalog.js";
-import { contains, corners, distanceToBox, insideUnion, obbOverlap, polysOverlap } from "./geometry.js";
+import { ceilingHeight } from "./ceiling.js";
+import { modelOf } from "./furnish.js";
+import { contains, corners, distanceToBox, footprint, insideUnion, obbOverlap, polysOverlap } from "./geometry.js";
 import { doorSweeps, openingName } from "./openings.js";
 import { openingCenter, pointAt } from "./lines.js";
 import { boxOf, pointInside } from "./polygon.js";
@@ -53,6 +55,14 @@ export function checkZones(data) {
   }));
 }
 
+/**
+ * Воздух вокруг навесной техники. Кондиционеру обычно просят 10–15 см сверху, баку — от 5 см сверху и 50–60 см снизу;
+ * у каждой модели свои числа, поэтому проверяется нижняя граница.
+ */
+const AIR = {
+  conditioner: { top: 0.1, why: "блоку нечем забирать воздух" },
+  boiler: { top: 0.05, below: 0.5, why: "бак не снять с крюков" },
+};
 /** @returns {{severity, text, id?}[]} */
 export function checkComfort(data) {
   const findings = [];
@@ -71,6 +81,14 @@ export function checkComfort(data) {
     const need = AXIS_GAP[shapeOf(o)];
     const probe = { ...o, w: 2 * need - 0.01, d: o.d * 0.5 };
     if (blocks.some((b) => obbOverlap(b, probe, 0.005))) add(`${itemName(o)}: от оси до стены меньше ${cm(need)} см`, o.id);
+  }
+  for (const o of data.objects) {
+    const air = AIR[modelOf(o)[0]];
+    const room = air && !o.params?.kind && data.rooms.find((r) => contains(r, o.x, o.y));
+    if (!room || (o.z ?? 0) < 0.3) continue;
+    if (ceilingHeight(data.settings, room) - (o.z ?? 0) - o.h < air.top - 0.001) add(`${itemName(o)}: до потолка меньше ${cm(air.top)} см, ${air.why}`, o.id);
+    if (air.below && data.objects.some((q) => q !== o && (q.z ?? 0) + q.h > o.z - air.below && (q.z ?? 0) < o.z && contains(footprint(q), o.x,
+      o.y))) add(`${itemName(o)}: снизу меньше ${cm(air.below)} см, бак не обслужить`, o.id);
   }
   findings.push(...doorClashes(data), ...checkPassages(data));
   return findings;

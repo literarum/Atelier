@@ -8,7 +8,7 @@ import { activeWalls, wallAtPoint, wallThickness } from "./walls.js";
 
 /** Вес предмета с содержимым, кг. Это оценка по габаритам: точный вес пишут в паспорте. */
 const MASS = {
-  tv: ({ w, h }) => 22 * w * h, boiler: ({ w, d, h }) => 20 + w * d * h * 620, conditioner: ({ w }) => 11 * w, hood: ({ w, h }) => 9 + 12 * w * h, radiator: ({ w, h }) => 32 * w * h, towelrail: ({ w,
+  tv: ({ w, h }) => 22 * w * h, boiler: ({ w, d, h }) => 20 + w * d * h * 430, conditioner: ({ w }) => 11 * w, hood: ({ w, h }) => 9 + 12 * w * h, radiator: ({ w, h }) => 32 * w * h, towelrail: ({ w,
     h }) => 9 * w * h + 3,
   mirror: ({ w, h }) => 13 * w * h, picture: ({ w, h }) => 5 * w * h + 0.5, cabinet: ({ w, d, h }) => 12 * (w * h + 2 * d * h + 3 * w * d) + 110 * w * d * h, kitchenrun: ({ w }) => w * 95,
   pendant: ({ w, h }) => 1.5 + 6 * w * h, glowlamp: ({ w, h }) => 0.4 + 4 * w * h, ceilinglamp: ({ w, d }) => 0.4 + 6 * w * d, sconce: () => 1.2, basin: ({ w, d }) => 60 * w * d, faucet: () => 1.5, toilet: () => 25,
