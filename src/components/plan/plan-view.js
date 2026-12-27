@@ -16,7 +16,7 @@ import { structureAt } from "../../services/structures.js";
 import { hitTest } from "./hit-test.js";
 import { showGhost, takeGhost } from "./plan-ghost.js";
 import {
-  marqueeDrag, objectDrag, openingDrag, panDrag, pointDrag, rotateDrag, straighten, structureDrag, underlayDrag, vertexDrag, wallDrag, wallEndDrag,
+  commentDrag, marqueeDrag, objectDrag, openingDrag, panDrag, pointDrag, rotateDrag, straighten, structureDrag, underlayDrag, vertexDrag, wallDrag, wallEndDrag,
 } from "./plan-drags.js";
 import { between, moveCamera, MIN_SCALE } from "./plan-camera.js";
 import { handlesOf } from "./plan-overlays.js";
@@ -28,7 +28,7 @@ const FIT_MAX_SCALE = 180;
 const MAX_PIXEL_RATIO = 3;
 const TWO_POINT_TOOLS = new Set(["room", "wall", "measure", "underlayScale"]);
 /** Действуют на то, что под указателем; протягивание двигает план. */
-const TAP_TOOLS = new Set(["demolish", "paint"]);
+const TAP_TOOLS = new Set(["demolish", "paint", "comment"]);
 const GLIDE_MS = 260;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -53,6 +53,8 @@ export class PlanView {
     /** Режим добавления к выделению: на телефоне нет Shift. */
     this.multi = false;
     this.underlaySrc = null;
+    /** Другие участники совместной работы. */
+    this.people = [];
     this.size = null;
     /** Пока пользователь не трогал камеру, план сам вписывается в новый размер окна. */
     this.userMoved = false;
@@ -174,7 +176,7 @@ export class PlanView {
     switch (this.store.selection.kind) {
       case "object": return footprint(item);
       case "group": return groupBounds(item.items);
-      case "point": return { x: item.x, y: item.y, w: 0, d: 0 };
+      case "point": case "comment": return { x: item.x, y: item.y, w: 0, d: 0 };
       case "wall": return boxOf(endpoints(item));
       case "room": return item;
       case "opening": return boxOf([-0.5, 0.5].map((k) => pointAt(item, item.at + k * item.width)));
@@ -299,7 +301,7 @@ export class PlanView {
     if (hit.kind === "object" && store.selection?.kind === "group" && store.selection.ids.includes(item.id)) return objectDrag(this, store.selected.items, world);
     // Стена занимает много места на плане, поэтому двигается только выделенная: случайный сдвиг испортил бы комнаты.
     if (hit.kind === "wall") return store.selection?.id === hit.id && !item.balconyExterior ? wallDrag(this, item, world) : panDrag(this);
-    const drag = { object: () => objectDrag(this, [item], world), opening: () => openingDrag(this, item, world), point: () => pointDrag(this, item) }[hit.kind]();
+    const drag = { object: () => objectDrag(this, [item], world), opening: () => openingDrag(this, item, world), point: () => pointDrag(this, item), comment: () => commentDrag(this, item) }[hit.kind]();
     return this.#selecting(hit, drag);
   }
   /** Предмет выделяется в момент, когда его действительно потащили. */

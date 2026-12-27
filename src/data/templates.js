@@ -9,7 +9,7 @@ const door = (id, axis, coord, at, width, hinge = "start", flip = false) => ({
 const pane = (id, axis, coord, at, width) => ({ id, kind: "window", axis, coord, at, width, height: 1.4, sill: 0.85, confidence: "estimated" });
 const project = (title, rooms = [], openings = []) => ({
   version: 3, meta: { title, address: "", scaleStatus: "example" }, settings: { ...DEFAULT_SETTINGS },
-  rooms, openings, objects: [], annotations: [], walls: [], points: [],
+  rooms, openings, objects: [], annotations: [], walls: [], points: [], comments: [],
 });
 const [WET, HALL, KITCHEN] = ["#e6eff0", "#f2eee5", "#edf3ec"];
 

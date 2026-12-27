@@ -155,6 +155,7 @@ export function warp(data, fx, fy, furniture = "follow") {
     const own = rooms.find(({ room }) => contains(room, p.x, p.y));
     [p.x, p.y] = (own ? ["x", "y"].map((k) => keepGaps([p[k], p[k]], own.before[k], own.after[k])) : move([p.x, p.y])).map((v) => round(v, 6));
   }
+  for (const c of next.comments ?? []) [c.x, c.y] = move([c.x, c.y]).map((v) => round(v, 6));
   for (const a of next.annotations) {
     [a.x1, a.y1] = move([a.x1, a.y1]).map((v) => round(v, 6));
     [a.x2, a.y2] = move([a.x2, a.y2]).map((v) => round(v, 6));

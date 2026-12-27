@@ -53,7 +53,7 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
     if (o.kind === "door" && o.leafWidth !== undefined) scale(o, ["leafWidth"], along);
     markEstimated(o);
   }
-  for (const item of [...next.objects, ...(next.points ?? [])]) {
+  for (const item of [...next.objects, ...(next.points ?? []), ...(next.comments ?? [])]) {
     scale(item, ["x"], fx);
     scale(item, ["y"], fy);
   }

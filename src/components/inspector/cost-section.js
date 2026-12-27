@@ -16,7 +16,7 @@ const lineRow = (line) => html`<li><button type="button" class="row" data-action
   <span class="row__sum">${sumText(line)}</span></button></li>`;
 
 export function costSection(selection, item, data) {
-  if (selection.kind === "annotation") return null;
+  if (["annotation", "comment"].includes(selection.kind)) return null;
   const lines = linesFor(data, selection).filter((l) => !l.off);
   if (!lines.length) return null;
   const total = summary(lines);

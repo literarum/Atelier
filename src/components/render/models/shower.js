@@ -1,5 +1,5 @@
 /** Душевые, полотенцесушители, водонагреватели и мелочи санузла. */
-import { ellipse, roundedRect } from "../geometry.js";
+import { roundedRect } from "../geometry.js";
 import { faucet } from "./bath.js";
 import { run } from "./carcass.js";
 

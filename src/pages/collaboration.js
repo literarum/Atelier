@@ -2,18 +2,24 @@
  * Совместная работа. Пригласивший хранит основную версию: участник отправляет свою вместе с номером
  * версии, от которой он отталкивался, получает общий итог и продолжает от него.
  */
-import { VIEW_SETTINGS } from "../core/constants.js";
+import { SITE, VIEW_SETTINGS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
-import { syncBody } from "../components/dialogs/tool-dialogs.js";
+import { uid } from "../core/utils.js";
+import { syncBody } from "../components/dialogs/sync-dialog.js";
+import { describeChanges } from "../services/changes.js";
 import { database } from "../services/database.js";
 import { mergeProjects } from "../services/merge.js";
 import { SharedFile, supportsSharedFile } from "../services/sync-file.js";
 import { Peer } from "../services/sync-peer.js";
 import { normalizeProject, projectValid } from "../services/validation.js";
+import { Presence } from "./presence.js";
 
 const FILE_POLL_MS = 4000;
 const SEND_DELAY_MS = 150;
 const KEPT_REVISIONS = 60;
+const JOIN = "#join=";
+const VIEW_ONLY = "Вам открыт только просмотр: проект правит пригласивший";
+const FILE_AUTHOR = { name: "Общий файл", color: "#0f7285" };
 
 export class Collaboration {
   constructor(studio) {
@@ -22,7 +28,14 @@ export class Collaboration {
     this.role = "";
     this.internet = false;
     this.file = null;
+    this.presence = new Presence({
+      studio,
+      send: (message) => this.#tell(message),
+      changed: () => this.#refresh(),
+    });
+    this.presence.isShown = () => this.shown;
     this.#resetPeers();
+    studio.store.guard = (before, next) => (this.isViewer && !sameContent(before, next) ? VIEW_ONLY : "");
     studio.store.subscribe((reason) => reason === "commit" && this.#changed());
     // Без прощания собеседник узнал бы о закрытой вкладке только по таймауту.
     addEventListener("pagehide", () => this.stop());
@@ -37,7 +50,12 @@ export class Collaboration {
   get isSending() {
     return Boolean((this.peers.size && this.sent) || (this.file && this.fileDirty));
   }
+  /** Участнику оставили только просмотр: своё проект принимает, а правки — нет. */
+  get isViewer() {
+    return this.role === "guest" && Boolean(this.presence.myself?.viewer);
+  }
   #resetPeers() {
+    this.presence.clear();
     Object.assign(this, { role: "", invite: "", answer: "", pending: null, revision: 0, revisions: new Map(), base: null, sent: null, sentImages: new Set() });
   }
 
@@ -46,18 +64,54 @@ export class Collaboration {
   open() {
     this.studio.dialog.open({
       title: "Совместная работа", action: "Закрыть", wide: true, body: this.#body(),
-      onReady: () => (this.shown = true),
+      onReady: () => {
+        this.shown = true;
+        this.presence.unread = 0;
+        this.presence.refresh();
+      },
       onClose: () => (this.shown = false),
-      onChange: (input) => input.id === "syncInternet" && (this.internet = input.checked),
-      onAct: ({ act }) => this.#actions[act](),
+      onChange: (input) => this.#change(input),
+      onEnter: (input) => input.id === "syncMessage" && (this.#actions.say(), true),
+      onAct: ({ act, value }) => this.#actions[act](value),
     });
   }
   #body() {
-    const { file, peers, role, invite, answer, internet } = this;
-    return syncBody({ file: file?.name, peers: peers.size, role, invite, answer, internet, supportsFile: supportsSharedFile() });
+    const { file, peers, role, invite, answer, internet, presence } = this;
+    return syncBody({
+      file: file?.name, peers: peers.size, role, invite, answer, internet, supportsFile: supportsSharedFile(), site: true, viewer: this.isViewer, name: this.studio.preferences.personName ?? "",
+      people: [...presence.people.values()], me: presence.me, following: presence.following, chat: presence.chat, log: presence.log,
+    });
   }
   #refresh() {
-    if (this.shown) this.studio.dialog.update(this.#body());
+    if (!this.shown) return;
+    this.studio.dialog.update(this.#body());
+    const chat = $("syncChat");
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }
+  #change(input) {
+    if (input.id === "syncInternet") this.internet = input.checked;
+    else if (input.id === "syncName") this.#rename(input.value);
+    else if (input.dataset.role) {
+      this.presence.people.get(input.dataset.role).viewer = input.value === "view";
+      this.#sharePeople();
+    }
+  }
+  #rename(name) {
+    this.presence.rename(name);
+    if (this.role === "guest") this.#tell({ type: "hello", name: this.presence.name });
+    else if (this.presence.myself) {
+      this.presence.myself.name = this.presence.name;
+      this.#sharePeople();
+    }
+  }
+  /** Приглашение ссылкой: код уже внутри, остаётся ответить. */
+  receiveLink() {
+    if (!location.hash.startsWith(JOIN)) return false;
+    const code = location.hash.slice(JOIN.length);
+    history.replaceState(null, "", location.pathname + location.search);
+    this.open();
+    $("syncJoin").value = code;
+    return true;
   }
   #actions = {
     fileCreate: () => this.#connectFile(SharedFile.create),
@@ -70,7 +124,7 @@ export class Collaboration {
     },
     peerFinish: () => this.pending.accept($("syncAnswer").value),
     peerJoin: async () => {
-      const code = $("syncJoin").value;
+      const code = $("syncJoin").value.split(JOIN).at(-1);
       if (!code.trim()) throw Error("Вставьте код приглашения");
       this.pending = this.#peer();
       this.answer = await this.pending.answer(code);
@@ -78,6 +132,16 @@ export class Collaboration {
       this.#refresh();
     },
     peerStop: () => this.stop(),
+    say: () => {
+      const input = $("syncMessage");
+      const { value } = input;
+      input.value = "";
+      this.presence.say(value);
+      input.focus();
+    },
+    follow: (id) => this.presence.follow(id),
+    kick: (id) => [...this.peers].find((peer) => peer.id === id)?.close(),
+    copyLink: () => this.studio.copyText(`${location.protocol === "file:" ? SITE : location.href.split("#")[0]}${JOIN}${this.invite}`),
     copyInvite: () => this.studio.copyText(this.invite),
     copyAnswer: () => this.studio.copyText(this.answer),
   };
@@ -94,19 +158,27 @@ export class Collaboration {
   #opened(peer) {
     this.peers.add(peer);
     Object.assign(this, { pending: null, invite: "", answer: "" });
-    if (this.role !== "guest") {
+    if (this.role === "guest") peer.send({ type: "hello", name: this.presence.name });
+    else {
+      if (!this.role) this.presence.add(uid(), this.presence.name, true);
       this.role = "host";
+      peer.id = uid();
+      this.presence.add(peer.id, "Участник");
+      this.#sharePeople();
       this.#publishRevision();
       this.#sendState(peer);
     }
-    this.studio.notify("Участник подключился");
+    if (this.role === "guest") this.studio.notify("Соединение установлено");
     this.#refresh();
   }
   #closed(peer) {
     if (this.pending === peer) this.pending = null;
     if (!this.peers.delete(peer)) return;
-    this.studio.notify("Участник отключился. Проект остался у вас");
-    if (!this.peers.size) this.#resetPeers();
+    this.studio.notify(`Участник отключился: ${this.presence.people.get(peer.id)?.name ?? "связь прервана"}. Проект остался у вас`);
+    if (this.peers.size) {
+      this.presence.remove(peer.id);
+      this.#sharePeople();
+    } else this.#resetPeers();
     this.#refresh();
   }
   stop() {
@@ -118,6 +190,21 @@ export class Collaboration {
   leave() {
     this.stop();
     this.#stopFile();
+  }
+
+  /** Всем, кто на связи; у пригласившего — кроме того, от кого пришло. */
+  #tell(message, except) {
+    for (const peer of this.peers) if (peer !== except) peer.send(message);
+  }
+  #sharePeople() {
+    for (const peer of this.peers) peer.send({ type: "people", list: this.presence.list, you: peer.id });
+    this.presence.refresh();
+  }
+  #log(id, before, after) {
+    const lines = describeChanges(before, after);
+    if (!lines.length) return;
+    this.presence.note(id, lines);
+    this.#tell({ type: "note", who: id, lines });
   }
 
   /** Адрес квартиры собеседнику не передаётся. */
@@ -151,6 +238,8 @@ export class Collaboration {
   }
   #broadcast() {
     if (this.role === "host") {
+      const before = this.revisions.get(this.revision);
+      if (before) this.#log(this.presence.me, before, this.store.committed);
       this.#publishRevision();
       for (const peer of this.peers) this.#sendState(peer);
     } else this.#offer();
@@ -178,14 +267,41 @@ export class Collaboration {
       this.studio.underlay.load();
       return;
     }
+    if (this.#social(peer, message)) return;
     if (message.type !== "state" && message.type !== "edit") return;
     const theirs = normalizeProject(projectValid(message.project));
     if (this.role === "host" && message.type === "edit") this.#acceptEdit(peer, theirs, message.base);
     else if (this.role === "guest" && message.type === "state") this.#acceptState(theirs, message);
   }
+  /** Люди, курсоры, чат и журнал. Имя отправителя ставит пригласивший, поэтому выдать себя за другого нельзя. */
+  #social(peer, message) {
+    const host = this.role === "host";
+    const who = host ? peer.id : message.who;
+    const { presence } = this;
+    switch (message.type) {
+      case "hello":
+        if (host && typeof message.name === "string") {
+          const isNew = presence.people.get(who).name === "Участник";
+          presence.people.get(who).name = message.name.trim().slice(0, 40) || "Участник";
+          this.#sharePeople();
+          if (isNew) this.studio.notify(`Участник подключился: ${presence.people.get(who).name}`);
+        }
+        break;
+      case "people": if (!host) presence.receivePeople(message.list, message.you); break;
+      case "pulse": presence.receivePulse(who, message); break;
+      case "chat": presence.receiveChat(who, message.text); break;
+      case "note": if (!host) presence.note(who, message.lines); break;
+      default: return false;
+    }
+    if (host && ["pulse", "chat"].includes(message.type)) this.#tell({ ...message, who }, peer);
+    return true;
+  }
   #acceptEdit(peer, theirs, revision) {
-    const base = this.revisions.get(revision) ?? this.store.committed;
-    this.#apply(mergeProjects(base, this.store.committed, theirs).project);
+    const before = this.store.committed;
+    if (!this.presence.people.get(peer.id)?.viewer) {
+      this.#apply(mergeProjects(this.revisions.get(revision) ?? before, before, theirs).project);
+      this.#log(peer.id, before, this.store.committed);
+    }
     this.#publishRevision();
     for (const other of this.peers) this.#sendState(other, other === peer ? 1 : 0);
   }
@@ -248,7 +364,9 @@ export class Collaboration {
     try {
       const theirs = await file.readChanged();
       if (theirs) {
-        this.#apply(mergeProjects(this.fileBase, this.store.committed, theirs).project);
+        const before = this.store.committed;
+        this.#apply(mergeProjects(this.fileBase, before, theirs).project);
+        this.presence.write(FILE_AUTHOR, describeChanges(before, this.store.committed));
         this.fileBase = theirs;
         this.fileDirty = !sameContent(this.store.committed, theirs);
       }

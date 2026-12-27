@@ -43,8 +43,11 @@ export class Dialog {
     });
     // В мастерской Enter подтверждает поле, а не закрывает окно с сохранением.
     $(`${id}Body`).addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || !this.options?.studio || !event.target.matches("input")) return;
+      if (event.key !== "Enter" || !event.target.matches("input")) return;
+      const taken = this.options?.onEnter?.(event.target);
+      if (!taken && !this.options?.studio) return;
       event.preventDefault();
+      if (taken) return;
       event.target.blur();
       event.target.focus();
     });
@@ -91,7 +94,7 @@ export class Dialog {
    * @param {{title: string, body: object, action?: string, danger?: boolean, wide?: boolean, bare?: boolean, studio?: boolean,
    *   onConfirm?: () => string | void | Promise<string | void>, onReady?: () => void,
    *   onAct?: (dataset, button) => void, onChange?: (input) => void,
-   *   onInput?: (input) => void, onClose?: () => void, isDirty?: () => boolean, draft?: boolean}} options
+   *   onEnter?: (input) => boolean | void, onInput?: (input) => void, onClose?: () => void, isDirty?: () => boolean, draft?: boolean}} options
    * onConfirm возвращает текст ошибки, если окно нужно оставить открытым.
    * Без onConfirm окно справочное и имеет только кнопку закрытия.
    * bare — у окна свои кнопки в содержимом, нижней полосы нет.

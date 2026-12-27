@@ -196,7 +196,7 @@ export function stool(k, o, p) {
 }
 
 export function officechair(k, o, p) {
-  const { w, d, h } = o;
+  const { w, d } = o;
   base(k, "castors", w, d, 0.44);
   k.moves({ kind: "turn", axis: "y", angle: 120, group: "swivel" }, [0, 0, 0], () => officeseat(k, o, p));
 }

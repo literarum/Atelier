@@ -65,6 +65,53 @@ test("двое правят один проект: правки приходят
   await host.context().close();
 });
 
+test("участники видят друг друга: имена, выделение, чат, замечания, журнал и просмотр без правок", { skip: BROWSER === "webkit" && "Playwright WebKit для Linux собран без WebRTC" }, async () => {
+  const [host, guest] = [await openStudio(env), await openStudio(env)];
+  for (const [page, name] of [[host, "Аня"], [guest, "Борис Котов"]]) await inStudio(page, (studio, value) => studio.savePreference("personName", value), name);
+  await connect(host, guest);
+  const people = (page) => inStudio(page, ({ collaboration }) => collaboration.presence.list.map((p) => p.name).sort());
+  assert.deepEqual(await people(host), ["Аня", "Борис Котов"]);
+  assert.deepEqual(await people(guest), ["Аня", "Борис Котов"]);
+  assert.equal(await host.locator("#people .avatar").textContent(), "БК");
+  // Выделение и курсор одного видны на плане другого.
+  const chosen = await inStudio(guest, (studio) => {
+    const [object] = studio.store.data.objects;
+    studio.select({ kind: "object", id: object.id });
+    studio.collaboration.presence.point({ x: 1.5, y: 2 });
+    return object.id;
+  });
+  await host.waitForTimeout(400);
+  const seen = await inStudio(host, ({ plan }) => plan.people.map(({ at, selection }) => ({ at, id: selection?.id })));
+  assert.deepEqual(seen, [{ at: [1.5, 2], id: chosen }]);
+  // Замечание приходит вместе с проектом, правка попадает в журнал с именем автора.
+  await inStudio(guest, ({ edits }) => {
+    edits.placeComment(null, [1, 1]);
+    edits.changeField("text", "Сдвинуть розетку");
+  });
+  await host.waitForTimeout(800);
+  const [comment] = (await project(host)).comments;
+  assert.equal(comment.text, "Сдвинуть розетку");
+  assert.equal(comment.author, "Борис Котов");
+  assert.ok((await inStudio(host, ({ collaboration }) => collaboration.presence.log.map((l) => `${l.name}: ${l.text}`))).some((l) => /^Борис Котов: Добавлено: замечание/.test(l)));
+  // Сообщение в чат: Enter отправляет, окно остаётся открытым.
+  await run(guest, "sync");
+  await guest.locator("#syncMessage").fill("Привет!");
+  await guest.locator("#syncMessage").press("Enter");
+  await guest.locator("#syncChat").getByText("Привет!").waitFor();
+  assert.ok(await guest.locator("#dialog").isVisible());
+  await host.waitForFunction(() => /Борис Котов: Привет!/.test(document.querySelector("#toastText").textContent));
+  // Просмотр: правка гостя отклоняется у него и не доходит до пригласившего.
+  await run(host, "sync");
+  await host.locator("[data-role]").selectOption("view");
+  await guest.locator("#dialog").getByText("Вам открыт просмотр").waitFor();
+  const before = await names(host);
+  assert.match(await inStudio(guest, ({ store }) => store.commit((p) => void (p.rooms[0].name = "Чужое")).error), /просмотр/);
+  await guest.waitForTimeout(400);
+  assert.deepEqual(await names(host), before);
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+  for (const page of [host, guest]) await page.context().close();
+});
+
 test("неверный код приглашения объясняется", async () => {
   const page = await openStudio(env);
   await run(page, "sync");

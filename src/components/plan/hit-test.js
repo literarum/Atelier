@@ -16,6 +16,7 @@ export function hitTest(data, x, y, reach) {
   const free = (kind, item) => canPick(settings, kind, item, "plan");
   const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
   return (
+    (settings.comments !== false && found("comment", (data.comments ?? []).findLast((c) => Math.hypot(c.x + reach - x, c.y - reach - y) < reach * 1.8))) ||
     (settings.notes && found("annotation", data.annotations.find((a) => distanceToSegment(x, y, [[a.x1, a.y1], [a.x2, a.y2]]) < reach))) ||
     (settings.utilities && found("point", data.points.findLast((p) => free("point", p) && Math.hypot(p.x - x, p.y - y) < Math.max(POINT_RADIUS, reach)))) ||
     (settings.openings && found("opening", openings.findLast((o) => free("opening", o) && nearOpening(o, x, y, reach)))) ||

@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="assets/styles/components/motion.css">
   <link rel="stylesheet" href="assets/styles/components/kitchen.css">
   <link rel="stylesheet" href="assets/styles/components/glazing.css">
+  <link rel="stylesheet" href="assets/styles/components/people.css">
   <link rel="stylesheet" href="assets/styles/components/panels.css">
   <link rel="stylesheet" href="assets/styles/components/stage.css">
   <link rel="stylesheet" href="assets/styles/components/walk.css">
@@ -137,6 +138,7 @@
   <link rel="modulepreload" href="src/services/finish.js">
   <link rel="modulepreload" href="src/services/tiles.js">
   <link rel="modulepreload" href="src/services/sun.js">
+  <link rel="modulepreload" href="src/services/comments.js">
   <link rel="modulepreload" href="src/services/stages.js">
   <link rel="modulepreload" href="src/data/repair-options.js">
   <link rel="modulepreload" href="src/services/wiring.js">
@@ -322,6 +324,7 @@
   <link rel="modulepreload" href="src/components/plan/plan-labels.js">
   <link rel="modulepreload" href="src/components/plan/plan-openings.js">
   <link rel="modulepreload" href="src/components/plan/plan-network.js">
+  <link rel="modulepreload" href="src/components/plan/plan-people.js">
   <link rel="modulepreload" href="src/state/store.js">
   <link rel="modulepreload" href="src/services/merge.js">
   <link rel="modulepreload" href="src/state/history.js">
@@ -336,12 +339,13 @@
   <link rel="modulepreload" href="src/state/autosave.js">
   <link rel="modulepreload" href="src/state/shelf.js">
   <link rel="modulepreload" href="src/pages/collaboration.js">
-  <link rel="modulepreload" href="src/components/dialogs/tool-dialogs.js">
-  <link rel="modulepreload" href="src/components/plan/print-sheet.js">
-  <link rel="modulepreload" href="src/components/plan/svg-context.js">
+  <link rel="modulepreload" href="src/components/dialogs/sync-dialog.js">
+  <link rel="modulepreload" href="src/components/people-bar.js">
+  <link rel="modulepreload" href="src/services/changes.js">
   <link rel="modulepreload" href="src/services/sync-file.js">
   <link rel="modulepreload" href="src/services/sync-peer.js">
   <link rel="modulepreload" href="src/services/share.js">
+  <link rel="modulepreload" href="src/pages/presence.js">
   <link rel="modulepreload" href="src/pages/commands.js">
   <link rel="modulepreload" href="src/components/dialogs/form-dialogs.js">
   <link rel="modulepreload" href="src/services/calibration.js">
@@ -350,6 +354,9 @@
   <link rel="modulepreload" href="src/components/dialogs/report-dialogs.js">
   <link rel="modulepreload" href="src/components/dialogs/size-dialog.js">
   <link rel="modulepreload" href="src/components/dialogs/survey-dialog.js">
+  <link rel="modulepreload" href="src/components/dialogs/tool-dialogs.js">
+  <link rel="modulepreload" href="src/components/plan/print-sheet.js">
+  <link rel="modulepreload" href="src/components/plan/svg-context.js">
   <link rel="modulepreload" href="src/pages/workshops.js">
   <link rel="modulepreload" href="src/components/dialogs/material-dialog.js">
   <link rel="modulepreload" href="src/services/browse.js">
@@ -428,6 +435,7 @@
       <p class="project__status" id="saveStatus" role="status">Локальный проект</p>
     </div>
     <div class="topbar__actions">
+      <button type="button" class="people" id="people" data-command="sync" hidden></button>
       <button type="button" class="btn btn--icon btn--ghost" data-command="undo" aria-label="Отменить" title="Отменить (Ctrl+Z)" disabled><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#undo"></use></svg></button>
       <button type="button" class="btn btn--icon btn--ghost" data-command="redo" aria-label="Повторить" title="Повторить (Ctrl+Shift+Z)" disabled><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#redo"></use></svg></button>
       <button type="button" class="btn topbar__wide" data-command="import"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#download"></use></svg><span>Импорт</span></button>
@@ -449,6 +457,7 @@
       <button type="button" class="tool tool--extra" data-tool="duct" aria-pressed="false" title="Вентканал"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#duct"></use></svg><span>Вентканал</span></button>
       <button type="button" class="tool tool--more" id="toolMore" aria-pressed="false" aria-expanded="false" aria-controls="toolMenu" title="Проёмы, короба, колонны, трубы"></button>
       <button type="button" class="tool" data-tool="point" aria-pressed="false" title="Сети (U)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#socket"></use></svg><span>Сети</span></button>
+      <button type="button" class="tool tool--extra" data-tool="comment" aria-pressed="false" title="Замечание (N)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#comment"></use></svg><span>Заметка</span></button>
       <button type="button" class="tool" data-tool="measure" aria-pressed="false" title="Размер (M)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#ruler"></use></svg><span>Размер</span></button>
       <button type="button" class="tool tool--pan" data-tool="pan" aria-pressed="false" title="Сдвиг (H)"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#hand"></use></svg><span>Сдвиг</span></button>
     </div>

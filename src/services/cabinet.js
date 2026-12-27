@@ -92,7 +92,6 @@ export function cabinetParts(b, { w, d, h }) {
   // Столешница нависает только спереди и по бокам корпуса: сам корпус уменьшается на свес.
   const width = w - 2 * over;
   const depth = d - over - front;
-  const inside = sliding ? depth - TRACK : depth;
   const zFront = d / 2 - over - front;
   const zBack = -d / 2;
   const low = b.base === "none" ? 0 : b.baseH;

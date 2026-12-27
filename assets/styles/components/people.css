@@ -1,0 +1,137 @@
+/* Совместная работа: кружки участников, список людей, чат и журнал правок. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--person, var(--ink-3));
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.avatar--a { --person: #2f5bd0; }
+.avatar--b { --person: #b4560f; }
+.avatar--c { --person: #1f7a5c; }
+.avatar--d { --person: #8a3fa0; }
+.avatar--e { --person: #a83a3a; }
+.avatar--f { --person: #0f7285; }
+.avatar--g { --person: #7a6410; }
+.avatar--h { --person: #5c4bb8; }
+.avatar--more {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.avatar.is-followed {
+  outline: 2px solid var(--person);
+}
+.people {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.people[hidden] {
+  display: none;
+}
+.people .avatar + .avatar {
+  margin-left: -10px;
+}
+.people__unread {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: var(--surface);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.dialog__body .people-list,
+.dialog__body .log,
+.chat {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dialog__body .people-list {
+  margin: 8px 0;
+}
+.person .field,
+.person .btn {
+  margin: 0;
+}
+.chat {
+  overflow-y: auto;
+  max-height: 260px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.chat li {
+  justify-self: start;
+  max-width: 86%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.chat li.hint {
+  max-width: none;
+  padding: 0;
+  background: none;
+}
+.chat .chat__mine {
+  justify-self: end;
+}
+.chat p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.chat--plain {
+  max-height: none;
+  margin-bottom: 12px;
+}
+.chat--plain li {
+  max-width: none;
+  justify-self: stretch;
+}
+.field.chat__form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.field.chat__form input {
+  flex: 1;
+  min-width: 0;
+}
+.log li {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 479px) {
+  .person {
+    flex-wrap: wrap;
+  }
+  .person .field {
+    order: 1;
+    width: 100%;
+  }
+}

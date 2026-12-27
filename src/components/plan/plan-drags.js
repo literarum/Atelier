@@ -107,6 +107,12 @@ export function pointDrag(view, item) {
   };
 }
 
+/** Метка замечания ставится где угодно, без привязки к сетке. */
+export const commentDrag = (view, item) => ({
+  move: ({ x, y }) => view.store.preview("comment", item.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }),
+  end: finish(view),
+});
+
 /** Стена едет поперёк себя. Недопустимое положение не применяется, причина видна рядом с курсором. */
 export function wallDrag(view, wall, from) {
   const data = view.store.data;

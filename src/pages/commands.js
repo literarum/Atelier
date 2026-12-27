@@ -54,6 +54,8 @@ export class Commands {
       sceneZoomOut: () => studio.scene?.zoom(1.2),
       sceneFit: () => studio.scene?.fit(),
       select: ({ kind, id, exact }) => studio.select({ kind, id }, { exact: Boolean(exact) }),
+      // Ответ записывается, когда поле теряет фокус, то есть уже при нажатии на эту кнопку.
+      commentReply: () => $("field-reply")?.focus(),
       clearSelection: () => studio.select(null),
       color: ({ color }) => edits.changeField("color", color),
       remove: () => edits.removeSelection(),

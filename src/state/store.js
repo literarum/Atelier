@@ -9,7 +9,7 @@ import { allWalls, publish } from "../services/walls.js";
 import { zoneKey } from "../services/zones.js";
 import { History } from "./history.js";
 
-const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations", point: "points" };
+const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations", point: "points", comment: "comments" };
 
 export class Store {
   constructor(data) {
@@ -18,6 +18,8 @@ export class Store {
     this.history = new History();
     this.listeners = new Set();
     this.previewBase = null;
+    /** Кто-то снаружи может запретить правку: возвращает причину или пустую строку. */
+    this.guard = null;
     /** Чужие правки и состояние, к которому каждая из них применилась: нужны отмене. */
     this.received = [];
     this.stamps = new WeakMap();
@@ -61,6 +63,8 @@ export class Store {
       const next = change(draft) ?? draft;
       projectValid(next);
       if (JSON.stringify(next) === JSON.stringify(before)) return { changed: false };
+      const refusal = this.guard?.(before, next);
+      if (refusal) return { changed: false, error: refusal };
       this.#replace(next, before, mergeKey);
       return { changed: true };
     } catch (error) {

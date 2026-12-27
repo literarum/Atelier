@@ -5,7 +5,6 @@ import { frame, pointAt, project } from "../../services/lines.js";
 import { triangulate } from "../../services/polygon.js";
 import { cutouts } from "../../services/sections.js";
 import { onWallLine, placeOn, solidSpans, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
-import { Kit } from "./kit.js";
 import { Quads } from "./quads.js";
 
 export const CUT_HEIGHT = 0.13;

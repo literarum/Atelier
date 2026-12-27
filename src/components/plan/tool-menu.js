@@ -5,7 +5,7 @@ import { STRUCTURES } from "../../data/structures.js";
 
 /** Правка того, что уже начерчено, и конструкции. */
 const TILES = {
-  scale: { icon: "scale", name: "Масштаб" }, polygon: { icon: "polygon", name: "По точкам" }, demolish: { icon: "hammer", name: "Снос" }, paint: { icon: "palette", name: "Отделка" },
+  comment: { icon: "comment", name: "Заметка" }, scale: { icon: "scale", name: "Масштаб" }, polygon: { icon: "polygon", name: "По точкам" }, demolish: { icon: "hammer", name: "Снос" }, paint: { icon: "palette", name: "Отделка" },
   ...STRUCTURES,
 };
 

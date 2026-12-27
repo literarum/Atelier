@@ -15,6 +15,7 @@ import { OverlayPainter } from "./plan-overlays.js";
 import { LIGHT } from "./plan-palette.js";
 import { drawText, textWidth } from "./plan-text.js";
 import { drawCeilings, drawMounts, drawNetwork } from "./plan-network.js";
+import { drawComments, drawPeople } from "./plan-people.js";
 import { drawLinks, drawPoint } from "./plan-points.js";
 import { drawFurniture } from "./plan-symbols.js";
 
@@ -113,6 +114,8 @@ export class PlanPainter {
       drawOpening(ctx, overlay.hover.opening, { ...look, selected: true });
       ctx.globalAlpha = 1;
     }
+    if (settings.comments !== false && !overlay.printing) drawComments(ctx, data.comments ?? [], this.px, palette, selection?.kind === "comment" ? selection.id : "");
+    if (overlay.people?.length) drawPeople(ctx, data, overlay.people, this.px, palette);
     new OverlayPainter(ctx, palette, this.px).paint(data, selection, overlay);
   }
 

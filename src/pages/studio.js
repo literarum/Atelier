@@ -89,6 +89,7 @@ export class Studio {
     if (["split", "scene"].includes(this.view) && this.scene) this.sceneHost.prepare(`Открываю «${title}»`);
   }
   async #welcome() {
+    if (this.collaboration.receiveLink()) return;
     const hasLink = await this.projects.receiveLink();
     if (hasLink || this.preferences.welcomed) return;
     await this.loader.opened;
@@ -108,7 +109,7 @@ export class Studio {
       placeOpening: (candidate) => edits.placeOpening(candidate),
       placeStructure: (object) => edits.placeStructure(object),
       placePoint: (candidate) => edits.placePoint(candidate),
-      useTool: (hit, at) => this.repair.use(hit, at),
+      useTool: (hit, at) => (this.plan.tool === "comment" ? edits.placeComment(hit, at) : this.repair.use(hit, at)),
       insertVertex: (index, point) => edits.insertVertex(index, point),
       scaleUnderlay: (p, q) => this.underlay.scale(p, q),
       nudge: (direction, multiplier) => edits.nudge(direction, multiplier),
@@ -233,6 +234,8 @@ export class Studio {
   }
 
   #showPlanView({ scale, pointer }) {
+    if (pointer !== undefined) this.collaboration?.presence.point(pointer);
+    else this.collaboration?.presence.pulse();
     if (scale) $("planScale").textContent = `1 м = ${Math.round(scale)} px`;
     if (pointer !== undefined) $("planPointer").textContent = pointer ? `X ${fmt(pointer.x)} · Y ${fmt(pointer.y)}` : "";
   }

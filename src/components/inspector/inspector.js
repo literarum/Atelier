@@ -3,10 +3,10 @@ import { $ } from "../../core/dom.js";
 import { html, render } from "../../core/html.js";
 import { costSection } from "./cost-section.js";
 import { groupPanel, objectPanel, openingPanel, pointPanel } from "./item-panels.js";
-import { annotationPanel, describeSelection, overviewPanel } from "./panels.js";
+import { annotationPanel, commentPanel, describeSelection, overviewPanel } from "./panels.js";
 import { roomPanel, wallPanel } from "./space-panels.js";
 
-const PANELS = { room: roomPanel, object: objectPanel, opening: openingPanel, annotation: annotationPanel, wall: wallPanel, point: pointPanel, group: groupPanel };
+const PANELS = { room: roomPanel, object: objectPanel, opening: openingPanel, annotation: annotationPanel, wall: wallPanel, point: pointPanel, comment: commentPanel, group: groupPanel };
 
 export class Inspector {
   /**

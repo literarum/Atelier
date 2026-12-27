@@ -109,30 +109,6 @@ export function customItemDialog(item, { save, remove }) {
   };
 }
 
-/** @param state {{file, peers, role, invite, answer, internet, supportsFile}} */
-export const syncBody = ({ file, peers, role, invite, answer, internet, supportsFile }) => html`
-  <h3>Через общую папку</h3>
-  ${file ? html`<p>Подключён файл «${file}». Правки записываются в него и подхватываются с других устройств раз в несколько секунд.</p>${act("fileStop", "close", "Отключить файл")}`
-    : supportsFile ? html`<p>Положите файл проекта в папку, которую синхронизирует Яндекс Диск, Google Drive или другой сервис, и подключите его на каждом компьютере.</p>
-      <div class="button-row">${act("fileCreate", "plus", "Создать файл")}${act("fileOpen", "folder", "Подключить готовый")}</div>`
-      : html`<p>Этот браузер не умеет держать файл открытым: нужен Chrome или Edge на компьютере. Можно передавать проект файлом JSON.</p>`}
-  <h3>Напрямую вдвоём</h3>
-  ${peers > 0 && html`
-    <p class="notice">${icon("users")}<span>${role === "host" ? `Подключено участников: ${peers}.` : "Вы подключены к чужому проекту."} Правки видны сразу обоим.</span></p>
-    ${act("peerStop", "close", "Закончить")}`}
-  ${(role === "host" || !peers) && html`
-    <p>Один создаёт приглашение и отправляет код любым мессенджером, второй вставляет его у себя и отправляет ответ обратно. Работает, пока у обоих открыта страница.</p>
-    ${check("syncInternet", "Через интернет, а не только в одной сети Wi-Fi", internet)}
-    <p class="hint">Для этого браузер спросит ваш сетевой адрес у публичного сервера Google (STUN). Сам проект на сервер не попадает. Некоторые сети прямое соединение не пропускают.</p>
-    ${!invite && html`<div class="button-row">${act("peerInvite", "users", "Пригласить")}</div>`}
-    ${invite && html`${code("syncInvite", "1. Отправьте этот код", invite)}${act("copyInvite", "copy", "Скопировать")}
-      ${codeInput("syncAnswer", "2. Вставьте ответ")}${act("peerFinish", "check", "Соединить")}`}
-    ${!invite && !peers && html`${codeInput("syncJoin", "Или вставьте полученное приглашение")}${act("peerJoin", "check", "Ответить на приглашение")}`}
-    ${answer && !peers && html`${code("syncReply", "Отправьте этот ответ обратно", answer)}${act("copyAnswer", "copy", "Скопировать")}<p class="hint">Соединение установится, когда второй участник вставит ответ.</p>`}`}
-  <p class="hint">Если двое изменят один и тот же предмет одновременно, останется одна из правок. Постоянной синхронизации между устройствами с входом в аккаунт нет: для неё нужен сервер.</p>`;
-const code = (id, label, value) => html`<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="3" readonly>${value}</textarea></div>`;
-const codeInput = (id, label) => html`<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="3" autocomplete="off" spellcheck="false"></textarea></div>`;
-
 const STEPS = [
   ["ruler", "Начните с размеров", "Обмерьте комнату рулеткой, загрузите свой чертёж подложкой или возьмите готовую планировку. Примерный план уже открыт — с ним можно просто поиграть."],
   ["sofa", "Расставьте мебель", "Перетаскивайте предметы из каталога на план. Редактор покажет расстояния до стен и предупредит, если предмет мешает двери."],

@@ -14,7 +14,7 @@ import { arrange, BLOCK_TEMPLATES } from "./sections.js";
 import { WALL_PROPS, allWalls, coversMiddle } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
 
-const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations", point: "points" };
+const COLLECTIONS = { room: "rooms", object: "objects", opening: "openings", annotation: "annotations", point: "points", comment: "comments" };
 const PROJECT_TEXT = ["title", "address"];
 
 export const itemOf = (project, { kind, id }) =>
@@ -266,7 +266,7 @@ function removeZone(project, room) {
 }
 
 export function clearProject(project) {
-  Object.assign(project, { rooms: [], objects: [], openings: [], annotations: [], walls: [], points: [] });
+  Object.assign(project, { rooms: [], objects: [], openings: [], annotations: [], walls: [], points: [], comments: [] });
   project.meta = { ...project.meta, title: "Новый проект", address: "" };
   delete project.meta.calibration;
 }

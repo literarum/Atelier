@@ -5,6 +5,7 @@ import { deep, round } from "../core/utils.js";
 import { describeSelection } from "../components/inspector/panels.js";
 import { CATALOG_MAP, itemName, KITCHEN_MODULES } from "../data/catalog.js";
 import { optionsOf } from "../data/options.js";
+import { editComment, newComment } from "../services/comments.js";
 import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
 import { renameArticle, setLine } from "../services/budget-edit.js";
 import {
@@ -115,6 +116,29 @@ export class Edits {
     if (Math.hypot(line.x2 - line.x1, line.y2 - line.y1) < 0.01) this.studio.notify("Отметьте две разные точки");
     else this.#add("annotation", "annotations", withId(line));
   }
+  /** Имя в подписи — то же, что видят участники совместной работы. */
+  get #author() {
+    return this.studio.preferences.personName || "Без имени";
+  }
+  placeComment(hit, at) {
+    if (hit?.kind === "comment") {
+      this.studio.setTool("select");
+      this.studio.select(hit);
+      return;
+    }
+    const added = newComment(at, this.#author);
+    if (!this.commit((project) => {
+      project.comments.push(added);
+      project.settings.comments = true;
+    })) return;
+    this.studio.setTool("select");
+    this.studio.select({ kind: "comment", id: added.id });
+    document.getElementById("field-text")?.focus();
+  }
+  #editComment(field, value) {
+    const { id } = this.store.selection;
+    this.commit((project) => editComment(project, id, field, value, this.#author));
+  }
   insertVertex(index, point) {
     const { selection } = this.store;
     this.commit((project) => void insertVertex(itemOf(project, selection), index, point));
@@ -123,6 +147,10 @@ export class Edits {
   // --- свойства -----------------------------------------------------------
 
   changeField(field, value) {
+    if (this.store.selection?.kind === "comment") {
+      this.#editComment(field, value);
+      return;
+    }
     const { selection } = this.store;
     const { error } = this.store.commit((project) => {
       const before = selection && itemOf(project, selection);
@@ -142,6 +170,7 @@ export class Edits {
     this.commit((project) => {
       const item = itemOf(project, selection);
       if (selection.kind === "wall") setWallProp(project, item, key, value);
+      else if (selection.kind === "comment") editComment(project, item.id, "done", value, this.#author);
       else CONTROLS[key](item, value, project, ["param", "fit", "trim", "shell"].includes(key) ? index : Number(index));
     });
   }

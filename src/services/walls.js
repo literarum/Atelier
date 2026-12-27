@@ -5,7 +5,7 @@
 import { WALL } from "../core/constants.js";
 import { clamp, round, sum } from "../core/utils.js";
 import { contains, corners, outline } from "./geometry.js";
-import { endpoints, frame, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
+import { endpoints, lineOf, middleOf, pointAt, project, sameLine } from "./lines.js";
 import { passagesOf } from "./sections.js";
 import { clipConvex, edgesOf, triangulate, unionArea } from "./polygon.js";
 import { isBalcony, isOutdoor, roomArea, shellOf } from "./zones.js";

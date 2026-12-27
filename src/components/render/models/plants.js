@@ -43,7 +43,7 @@ export const spray = (k, n, seed, build) => {
 };
 
 /** Кашпо на деревянной подставке: четыре стойки, крестовина под дном и обруч у верха. */
-function onStand(k, o, { stand, ...p }) {
+function onStand(k, o, { stand: _stand, ...p }) {
   const lift = Math.min(0.2, o.h * 0.2);
   const inner = { ...o, h: o.h - lift };
   const potH = p.potH ?? Math.min(inner.h * 0.3, 0.34);

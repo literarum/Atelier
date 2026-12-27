@@ -61,7 +61,7 @@ function paintSheet(canvas, data, { page, sheet, scale, number, count }, zoom) {
   ctx.setTransform(zoom[0], 0, 0, zoom[1], 0, 0);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
-  const shown = { ...data, settings: { ...data.settings, labels: true, walls: true, openings: true, notes: page === "dimensions", reference: false, clearance: false, ...SETTINGS[page] } };
+  const shown = { ...data, settings: { ...data.settings, labels: true, walls: true, openings: true, notes: page === "dimensions", reference: false, clearance: false, comments: false, ...SETTINGS[page] } };
   const area = bounds(data.rooms);
   const box = field(sheet);
   const mmPerMetre = 1000 / scale;

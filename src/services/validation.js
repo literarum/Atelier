@@ -17,6 +17,7 @@ import { roomsOverlap } from "./geometry.js";
 import { SKIES } from "./sun.js";
 import { checkOpening } from "./openings.js";
 import { boxOf, isSimple } from "./polygon.js";
+import { commentValid } from "./comments.js";
 import { sectionsValid } from "./sections.js";
 import { allWalls } from "./walls.js";
 import { stagesValid } from "./stages.js";
@@ -27,7 +28,7 @@ export const PROJECT_VERSION = 3;
 /** Версия 2 отличается только отсутствием новых разделов, поэтому читается без преобразований. */
 const SUPPORTED = [2, PROJECT_VERSION];
 const LISTS = ["rooms", "objects", "openings", "annotations"];
-const NEW_LISTS = ["walls", "points"];
+const NEW_LISTS = ["walls", "points", "comments"];
 
 const fail = (message) => {
   throw new Error(message);
@@ -49,6 +50,7 @@ export function projectValid(v) {
   for (const o of v.openings) checkOpeningShape(o, walls, v.openings);
   v.annotations.forEach(checkAnnotation);
   (v.points ?? []).forEach(checkPoint);
+  if (!(v.comments ?? []).every(commentValid)) fail("Замечание на плане повреждено");
   checkSettings(v.settings);
   checkCalibration(v.meta?.calibration);
   checkWiring(v);
@@ -221,7 +223,7 @@ export function normalizeProject(v) {
   }
   // Постоянный идентификатор отличает проекты в библиотеке; у файлов прежних версий его нет.
   if (typeof meta.id !== "string" || !/^[\w-]{1,64}$/.test(meta.id)) meta.id = uid();
-  return { ...v, version: PROJECT_VERSION, walls: v.walls ?? [], points: v.points ?? [], settings: { ...DEFAULT_SETTINGS, ...v.settings }, meta };
+  return { ...v, version: PROJECT_VERSION, walls: v.walls ?? [], points: v.points ?? [], comments: v.comments ?? [], settings: { ...DEFAULT_SETTINGS, ...v.settings }, meta };
 }
 
 export function parseProject(text) {

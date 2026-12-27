@@ -45,7 +45,7 @@ export const helpDialog = () => ({
     <h3>Клавиатура</h3>
     <dl class="keys">
       <div><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>P</kbd> <kbd>L</kbd></dt><dd>выбор, комната, комната по точкам, стена</dd></div>
-      <div><dt><kbd>D</kbd> <kbd>W</kbd> <kbd>U</kbd> <kbd>M</kbd> <kbd>H</kbd></dt><dd>дверь, окно, точка сетей, размер, сдвиг</dd></div>
+      <div><dt><kbd>D</kbd> <kbd>W</kbd> <kbd>U</kbd> <kbd>N</kbd> <kbd>M</kbd> <kbd>H</kbd></dt><dd>дверь, окно, точка сетей, замечание, размер, сдвиг</dd></div>
       <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>сдвиг выделенного на шаг сетки, с <kbd>Shift</kbd> — на пять; без выделения — сдвиг плана; в 3D — поворот</dd></div>
       <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>повернуть предмет на 15°, с <kbd>Shift</kbd> — на 90°</dd></div>
       <div><dt><kbd>Ctrl</kbd> + <kbd>C</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>копировать, вставить, дублировать предметы; <kbd>Ctrl</kbd> + <kbd>A</kbd> — выбрать все</dd></div>

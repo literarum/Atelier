@@ -89,7 +89,7 @@ export function bed(k, o, p) {
     k.box("legs", [0, rail - 0.17, d / 2 - 0.014], [w, 0.17, 0.028], 0.004, { grain: "x" });
   }
   if (p.podium) k.box("dark", [0, 0, 0.0], [w - 0.06, from + 0.006, d - 0.06], 0.004);
-  else k.legs(w, d, (x, z) => (slot === "metal" ? k.cyl("metal", [0, 0, 0], 0.014, 0.26) : k.box("legs", [0, 0, 0], [0.05, from + 0.05, 0.05], 0.005)), 0.05);
+  else k.legs(w, d, () => (slot === "metal" ? k.cyl("metal", [0, 0, 0], 0.014, 0.26) : k.box("legs", [0, 0, 0], [0.05, from + 0.05, 0.05], 0.005)), 0.05);
   if (p.storage && !p.lift) drawers(k, slot, w, d);
   if (p.lift) box(k, w - 0.06, length - 0.06, from, zc);
   if (p.canopy) {

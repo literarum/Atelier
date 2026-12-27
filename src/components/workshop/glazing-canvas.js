@@ -49,7 +49,7 @@ export class GlazingCanvas {
       const panel = s.low > BAR + 0.06 ? s.foot + Math.max(BAR, s.low) : low;
       return html`${s.foot > 0.02 && box(s.from, s.to, 0, s.foot, "gz-wall")}${box(s.from, s.to, s.foot, h, "gz-frame")}${box(a, b, panel, split - (split < high ? BAR : 0), "gz-glass")}
         ${split < high && box(a, b, split, high, "gz-glass")}${panel > low && box(a, b, low, panel - BAR, s.fill === "glass" ? "gz-glass" : "gz-panel")}
-        ${split < high && s.vent && this.#mark("tilt", X(a), X(b), Y(split), Y(high), flip)}${this.#mark(s.open, X(a), X(b), Y(low), Y(split - (split < high ? BAR : 0)), flip)}`;
+        ${split < high && s.vent && this.#mark("tilt", X(a), X(b), Y(split), Y(high))}${this.#mark(s.open, X(a), X(b), Y(low), Y(split - (split < high ? BAR : 0)))}`;
     };
     render(this.svg, html`
       <path class="gz-floor" d="M0 ${Y(0)}H${clientWidth}"></path>
@@ -64,7 +64,7 @@ export class GlazingCanvas {
       ${active?.foot * k > 24 && html`<text class="wt-label is-active" x="${X((active.from + active.to) / 2)}" y="${Y(active.foot / 2) + 4}">${millimetres(active.foot)}</text>`}`);
   }
   /** Знак открывания: линии сходятся к ручке, петли показаны короткими штрихами. Сплошная линия — створка идёт к зрителю. */
-  #mark(kind, xa, xb, yb, yt, flip) {
+  #mark(kind, xa, xb, yb, yt) {
     if (kind === "fix" || yb - yt < 14) return html`<path class="gz-cross" d="M${(xa + xb) / 2 - 5} ${(yb + yt) / 2}h10m-5 -5v10"></path>`;
     const [l, r, m] = [Math.min(xa, xb), Math.max(xa, xb), (yb + yt) / 2];
     const line = this.handlers.toward() ? "gz-open" : "gz-open gz-open--away";

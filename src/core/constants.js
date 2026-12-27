@@ -23,6 +23,7 @@ export const LIMITS = Object.freeze({
   annotations: 500,
   walls: 400,
   points: 600,
+  comments: 300,
   vertices: 40,
   kitchenModules: 20,
   coordinate: 200,
@@ -109,6 +110,7 @@ export const LAYERS = Object.freeze([
   ["labels", "Подписи помещений"],
   ["dimensions", "Размеры помещений"],
   ["notes", "Размерные линии"],
+  ["comments", "Замечания"],
   ["utilities", "Электрика и сантехника"],
   ["wiring", "Кабели и трубы"],
   ["mounts", "Точки крепления"],
@@ -134,7 +136,7 @@ export const SETTING_RANGES = Object.freeze({
 });
 export const DEFAULT_SETTINGS = Object.freeze({
   wallHeight: 2.5, wallThickness: 0.14, grid: 0.05, snap: true, dimensions: false, walls: true, furniture: true,
-  labels: true, openings: true, ceiling: false, notes: true, reference: false, cutaway: true, materials: true,
+  labels: true, openings: true, ceiling: false, notes: true, comments: true, reference: false, cutaway: true, materials: true,
   utilities: true, wiring: false, mounts: false, ceilings: true, clearance: false, xray: true, sun: false, lamps: false, phase: "plan",
   north: 0, latitude: 54, month: 6, hour: 12, passage: 0.7, sweeps: true, areas: true, gridLines: true,
 });
@@ -150,6 +152,7 @@ export const TOOLS = Object.freeze({
   door: { key: "KeyD", hint: "Нажмите на стену, чтобы поставить дверь" },
   window: { key: "KeyW", hint: "Нажмите на стену, чтобы поставить окно" },
   point: { key: "KeyU", hint: "Нажмите у стены, чтобы поставить точку" },
+  comment: { key: "KeyN", hint: "Нажмите на место, к которому относится замечание" },
   measure: { key: "KeyM", hint: "Отметьте две точки или протяните линию" },
   pan: { key: "KeyH", hint: "Перетаскивайте план" },
 });
