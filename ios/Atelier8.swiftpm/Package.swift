@@ -9,6 +9,7 @@ let package = Package(
         .iOSApplication(
             name: "Atelier8",
             targets: ["App"],
+            bundleIdentifier: "io.github.literarum.atelier8",
             displayVersion: "1.0",
             bundleVersion: "1",
             supportedDeviceFamilies: [.pad, .phone],
