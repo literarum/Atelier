@@ -37,7 +37,7 @@ final class EditorController: UIViewController {
         // Xcode и Swift Playgrounds кладут ресурсы приложения по-разному: в саму программу или во вложенный набор.
         let nested = Bundle.main.urls(forResourcesWithExtension: "bundle", subdirectory: nil) ?? []
         let page = ([Bundle.main] + nested.compactMap(Bundle.init(url:))).lazy.compactMap {
-            $0.url(forResource: name, withExtension: "html", subdirectory: "Resources")
+            $0.url(forResource: name, withExtension: "html", subdirectory: "Editor")
                 ?? $0.url(forResource: name, withExtension: "html")
         }.first
         guard let page else {

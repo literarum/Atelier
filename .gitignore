@@ -4,4 +4,4 @@ test-results/
 .DS_Store
 *.log
 artifacts/
-ios/Atelier8.swiftpm/Resources/*.html
+ios/Atelier8.swiftpm/Editor/*.html

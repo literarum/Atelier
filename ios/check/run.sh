@@ -47,15 +47,6 @@ P
 cd "$work/Probe.swiftpm"
 xcodebuild build -scheme Atelier8 -destination "id=$phone" -derivedDataPath "$work/simulator" CODE_SIGNING_ALLOWED=NO -quiet
 app=$(find "$work/simulator/Build/Products" -maxdepth 2 -name "*.app" | head -1)
-ls "$app"
-plutil -p "$app/Info.plist"
-xcodebuild -showBuildSettings -scheme Atelier8 -destination "id=$phone" 2> /dev/null | grep -E "BUNDLE_IDENTIFIER|INFOPLIST|PRODUCT_NAME" || true
-# xcodebuild из командной строки может не вписать идентификатор, который Xcode берёт из Package.swift.
-if ! /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist" > /dev/null 2>&1; then
-  echo "Идентификатор вписан проверкой"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string io.github.literarum.atelier8" "$app/Info.plist"
-  codesign --force --sign - "$app"
-fi
 xcrun simctl install "$phone" "$app"
 id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
 echo "Приложение: $id"

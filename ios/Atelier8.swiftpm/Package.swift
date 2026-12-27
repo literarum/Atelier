@@ -30,7 +30,8 @@ let package = Package(
             path: ".",
             exclude: ["README.md"],
             sources: ["Sources"],
-            resources: [.copy("Resources")]
+            // Папку нельзя называть Resources: iOS примет приложение за пакет старого формата и откажется ставить.
+            resources: [.copy("Editor")]
         )
     ]
 )
