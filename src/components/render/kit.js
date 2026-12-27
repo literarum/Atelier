@@ -1,6 +1,7 @@
 /** Верстак модели: складывает детали по материалам, запоминает створки, источники света и точки обзора. */
 import { Matrix4, Euler, Quaternion, Vector3 } from "../../../vendor/three.js";
 import * as G from "./geometry.js";
+import * as Soft from "./soft.js";
 import { SEE_THROUGH } from "./material-library.js";
 
 const DEGREE = Math.PI / 180;
@@ -18,9 +19,9 @@ export class Kit {
     return this.stack.at(-1);
   }
   /** Выполняет build в сдвинутой и повёрнутой системе координат. Углы в градусах. */
-  at([x = 0, y = 0, z = 0], build, { rx = 0, ry = 0, rz = 0, s = 1 } = {}) {
+  at([x = 0, y = 0, z = 0], build, { rx = 0, ry = 0, rz = 0, s = 1, order = "XYZ" } = {}) {
     const scale = Array.isArray(s) ? s : [s, s, s];
-    const local = new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx * DEGREE, ry * DEGREE, rz * DEGREE)), new Vector3(...scale));
+    const local = new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx * DEGREE, ry * DEGREE, rz * DEGREE, order)), new Vector3(...scale));
     this.stack.push(this.matrix.clone().multiply(local));
     build();
     this.stack.pop();
@@ -80,9 +81,13 @@ export class Kit {
   }
   cushion(slot, [x, y, z], [w, h, d], options = {}) {
     if (options.piping) {
-      for (const side of [-1, 1]) this.add(slot, G.tube(G.cushionEdge(w, h, d, side, options), 0.0028, { closed: true, sides: 8 }), [x, y + h / 2, z], options.turn);
+      for (const side of [-1, 1]) this.add(slot, G.tube(Soft.cushionEdge(w, h, d, side, options), 0.0028, { closed: true, sides: 8 }), [x, y + h / 2, z], options.turn);
     }
-    return this.add(slot, G.cushion(w, h, d, options), [x, y + h / 2, z], options.turn);
+    return this.add(slot, Soft.cushion(w, h, d, options), [x, y + h / 2, z], options.turn);
+  }
+  /** Перьевая подушка: стоит на нижнем шве, y — её низ, z — середина толщины. */
+  pillow(slot, [x, y, z], [w, h, t], options = {}) {
+    return this.add(slot, Soft.pillow(w, h, t, options), [x, y + h / 2, z]);
   }
   cyl(slot, [x, y, z], r, h, options = {}) {
     return this.add(slot, G.cylinder(r, h, options), [x, y, z], options.turn);

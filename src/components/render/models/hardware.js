@@ -51,29 +51,34 @@ const LOCKS = {
   latch: () => {},
 };
 /** Ручка с обеих сторон полотна, замок и защёлка на торце. */
-export function buildLever(k, fit, at) {
+export function buildLever(k, fit, at, latch = true) {
   for (const s of FACES) {
     GRIPS[fit.lever]?.(k, at, s);
     LOCKS[fit.lock](k, at, s);
   }
-  if (fit.lever === "none") return;
+  if (fit.lever === "none" || !latch) return;
   const edge = at.x - at.side * 0.055;
   k.box("handle", [edge, at.y - 0.11, 0], [0.002, 0.2, 0.02], 0.0004);
   k.box("handle", [edge - at.side * 0.001, at.y - 0.008, 0], [0.004, 0.018, 0.012], 0.0008);
 }
 
+/** Вторая карта каждой петли — на стойке коробки. x — плоскость стойки, z — ось петли. */
+export function hingePlates(k, { hinges: kind, hingeN: n }, { x, z, side, flip, base, height }) {
+  if (kind !== "card" && kind !== "butterfly") return;
+  for (let i = 0; i < n; i++) k.box("handle", [x - side * 0.0004, base + 0.17 + ((height - 0.44) * i) / (n - 1), z - flip * 0.016], [0.0014, 0.1, 0.03], 0.0004);
+}
 /** Петли на оси x, z: шарнир на створке и карты на торце. */
 export function hinges(k, { hinges: kind, hingeN: n }, { x, z, side, flip, height, t }) {
   const places = Array.from({ length: n }, (_, i) => 0.22 + ((height - 0.44) * i) / (n - 1));
   for (const y of places) {
     if (kind === "hidden") {
-      k.box("handle", [x - side * 0.003, y - 0.055, z - flip * (t / 2)], [0.002, 0.11, Math.min(0.022, t * 0.6)], 0.0005);
+      k.box("handle", [x - side * 0.0014, y - 0.055, z - flip * (t / 2)], [0.002, 0.11, Math.min(0.022, t * 0.6)], 0.0005);
       continue;
     }
     const high = kind === "screw" ? 0.05 : 0.1;
     k.cyl("handle", [x, y - high / 2, z], kind === "screw" ? 0.0065 : 0.0058, high, { sides: 20, bevel: 0.0012 });
     for (const end of [-1, 1]) k.ball("handle", [x, y + (end * high) / 2, z], [0.0052, 0.004, 0.0052]);
     if (kind === "screw") k.cyl("handle", [x - side * 0.004, y - 0.012, z - flip * 0.012], 0.003, 0.012, { turn: [90, 0, 0] });
-    else k.box("handle", [x - side * 0.0025, y - high / 2, z - flip * 0.016], [0.002, high, 0.03], 0.0005);
+    else k.box("handle", [x - side * 0.0014, y - high / 2, z - flip * 0.016], [0.0016, high, 0.03], 0.0005);
   }
 }

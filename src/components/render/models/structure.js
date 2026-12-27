@@ -26,7 +26,7 @@ const BEAMS = {
   timber(k, w, h, d) {
     k.box("main", [0, 0, 0], [w, h, d], 0.008, { steps: 3, grain: "x" });
     const n = Math.max(2, Math.round(w / 1.4));
-    for (let i = 0; i < n; i++) k.box("metal", [-w / 2 + 0.2 + ((w - 0.4) * i) / (n - 1), -0.003, 0], [0.05, h + 0.003, d + 0.006], 0.001, BLOCK);
+    for (let i = 0; i < n; i++) k.box("metal", [-w / 2 + 0.2 + ((w - 0.4) * i) / (n - 1), -0.003, 0], [0.05, h + 0.006, d + 0.006], 0.001, BLOCK);
   },
   truss(k, w, h, d) {
     for (const y of [0, h - 0.04]) k.box("main", [0, y, 0], [w, 0.04, Math.min(d, 0.06)], 0.003, BLOCK);

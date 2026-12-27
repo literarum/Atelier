@@ -1,8 +1,8 @@
 /** Необычные и служебные светильники: каскады, неон, ночники, подсветка мебели, ступеней и картин. */
+import { bulb } from "./lampparts.js";
 import { ellipse } from "../geometry.js";
 
 const TAU = Math.PI * 2;
-const bulb = (k, at, r = 0.024) => k.ball("glow", at, [r, r * 1.2, r], { sides: 24, rows: 16 });
 const canopy = (k, h, r = 0.06) => k.lathe("metal", [0, h - 0.03, 0], [[0, 0], [r, 0], [r, 0.03]], { sides: 48 });
 const loop = (rx, rz, y, n = 64) => ellipse(rx, rz, n).map(([x, z]) => [x, y, z]);
 

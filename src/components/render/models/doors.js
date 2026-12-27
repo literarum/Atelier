@@ -3,7 +3,7 @@ import { doorShape, styleOf } from "../../../services/openings.js";
 import { Kit } from "../kit.js";
 import { facade } from "./cabinet.js";
 import { ring } from "./frames.js";
-import { buildLever, hinges } from "./hardware.js";
+import { buildLever, hingePlates, hinges } from "./hardware.js";
 
 const STOP = 0.012;
 const THRESHOLD = { none: 0, flat: 0.004, wood: 0.02, high: 0.06, drop: 0 };
@@ -176,11 +176,12 @@ function threshold(k, { c, fit }, thickness, wide) {
 }
 
 /** Распашное полотно вместе с петлями и ручкой. */
-function swingLeaf(k, { fit, flip, face, t, base, height, gap, casingT, design }, { side, edge, lw, active = true, cover = false }) {
+function swingLeaf(k, { fit, flip, face, t, base, height, gap, casingT, design }, { side, edge, lw, active = true, latch = true, cover = false }) {
   const lip = fit.edge === "rebate" ? STOP : 0;
   const pz = Math.max(face * flip + 0.005, fit.angle > 95 ? face * flip + casingT + 0.004 : 0);
   const px = edge + lip + gap / 2;
   const [x, z] = [-side * (lw / 2 + gap / 2 + lip), -flip * (pz - face * flip + t / 2)];
+  if (!lip) hingePlates(k, fit, { x: side * (edge + gap), z: flip * pz, side, flip, base, height });
   k.moves({ kind: "turn", axis: "y", angle: side * flip * fit.angle, door: true, group: "leaf" }, [side * px, base, flip * pz], () =>
     k.at([x, 0, z], () => {
       design(k, lw, height, t);
@@ -191,7 +192,7 @@ function swingLeaf(k, { fit, flip, face, t, base, height, gap, casingT, design }
       }
       if (cover) k.box("main", [-side * (lw / 2 + 0.004), 0, flip * (t / 2 + 0.003)], [0.034, height, 0.006], 0.002, { grain: "y" });
       if (fit.threshold === "drop") k.box("dark", [0, -fit.under + 0.0008, 0], [lw - 0.01, fit.under, 0.012], 0.0004);
-      if (active) buildLever(k, fit, { x: -side * (lw / 2 - 0.055), side, t, y: fit.leverH - base, height, flip });
+      if (active) buildLever(k, fit, { x: -side * (lw / 2 - 0.055), side, t, y: fit.leverH - base, height, flip }, latch);
       if (fit.eye) for (const s of [-1, 1]) k.cyl("handle", [0, 1.5 - base, s * (t / 2) - (s < 0 ? 0.004 : 0)], 0.013, 0.004, { turn: [90, 0, 0], bevel: 0.001 });
       hinges(k, fit, { x: side * (lw / 2 + lip + gap / 2), z: flip * (t / 2 + pz - face * flip), side, flip, height, t });
       if (fit.stopper === "closer") {
@@ -242,14 +243,14 @@ export function buildDoor(o, thickness) {
     for (const s of [-1, 1]) {
       const lw = s < 0 ? left : whole - left;
       const main = Math.abs(fit.split - 50) < 3 || lw > whole / 2;
-      swingLeaf(k, context, { side: s, edge: c - gap, lw, active: main, cover: s === side });
+      swingLeaf(k, context, { side: s, edge: c - gap, lw, active: main, latch: s === side, cover: s === side });
     }
   } else if (swing) swingLeaf(k, context, { side, edge: c - gap, lw: 2 * (c - gap) });
   else if (style === "folding" || style === "bifold") {
     const n = style === "bifold" ? 2 : Math.max(4, Math.round((2 * c) / 0.13));
     const [size, z] = [(2 * (c - gap)) / n, style === "bifold" ? flip * (thickness / 2 - t / 2) : 0];
     for (let index = 0; index < n; index++)
-      k.moves({ kind: "fold", index, size, dir: -side, out: flip, angle: 84, from: n > 2 ? 10 : 0, door: true, group: "leaf" }, [side * (c - gap), base, z], () => {
+      k.moves({ kind: "fold", index, size, dir: -side, out: flip, angle: 84, from: n > 2 ? 10 : 0, thick: n > 2 ? 0.01 : t, door: true, group: "leaf" }, [side * (c - gap), base, z], () => {
         const depth = n > 2 ? 0.01 : t;
         k.at([(-side * size) / 2, 0, 0], () => (n > 2 ? k.box("main", [0, 0, 0], [size - 0.001, height - 0.02, depth], 0.002, { grain: "y" }) : design(k, size - 0.002, height - 0.02, t)));
         if (index === n - 1) k.box("handle", [-side * (size - 0.03), fit.leverH - base - 0.07, flip * (depth / 2 + 0.006)], [0.014, 0.14, 0.012], 0.004, { steps: 3 });

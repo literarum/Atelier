@@ -1,21 +1,7 @@
 /** Подвесные и потолочные светильники. */
-import { ellipse } from "../geometry.js";
+import { bulb, holder, ring, shade } from "./lampparts.js";
 
-const bulb = (k, at, r = 0.028) => k.ball("glow", at, [r, r * 1.15, r], { sides: 28, rows: 18 });
 const TAU = Math.PI * 2;
-const ring = (r, y, n = 72, rz = r) => ellipse(r, rz, n).map(([x, z]) => [x, y, z]);
-/** Патрон: от цоколя лампы вверх до крепления, чтобы лампа не висела в воздухе. */
-export const holder = (k, [x, y, z], top, r = 0.014) => k.cyl("metal", [x, y, z], r, top - y, { sides: 24 });
-/** Абажур: оболочка с толщиной, открытая снизу. hold — высота трёх спиц, которыми он держится за стойку. */
-export function shade(k, slot, y, low, high, h, { sides = 64, hold } = {}) {
-  if (hold !== undefined) {
-    const reach = low + ((high - low) * hold) / h - 0.0015;
-    for (let i = 0; i < 3; i++) k.at([0, y + hold, 0], () => k.tube("metal", [[0, 0, 0], [reach, 0, 0]], 0.0018, { sides: 6 }), { ry: i * 120 + 30 });
-  }
-  k.lathe(slot, [0, y, 0], [[low, 0], [high, h], [high - 0.003, h], [low - 0.003, 0], [low, 0]], { sides });
-  for (const [r, at] of [[low, 0], [high, h]])
-    k.tube(slot, ring(r - 0.0015, y + at), 0.0028, { closed: true, sides: 8 });
-}
 
 /** Подвесы: y считается вниз от потолка, h — полная высота вместе с проводом. */
 export function pendant(k, o, p) {
@@ -47,13 +33,13 @@ export function pendant(k, o, p) {
       k.tube("main", ring(r - 0.0015, 0), 0.0022, { closed: true, sides: 8 });
       k.cyl("metal", [0, tall - 0.004, 0], 0.024, 0.055, { bevel: 0.006 });
       cord(0, 0, tall + 0.04);
-      bulb(k, [0, tall * 0.42, 0], Math.min(0.035, r * 0.32));
+      bulb(k, [0, tall * 0.42, 0], Math.min(0.035, r * 0.32), { type: p.bulb });
       holder(k, [0, tall * 0.42 + Math.min(0.035, r * 0.32), 0], tall);
       break;
     }
     case "drum": {
       const tall = Math.min(h * 0.6, r * 0.9);
-      shade(k, "shade", 0, r, r * 0.94, tall);
+      shade(k, "shade", 0, r, r * 0.94, tall, { skin: p.skin });
       k.cyl("glow", [0, 0.012, 0], r - 0.0045, 0.003, { sides: 64, bevel: 0.0005 });
       cord(0, 0, tall - 0.008);
       for (let i = 0; i < 3; i++)
@@ -105,7 +91,7 @@ export function pendant(k, o, p) {
         const [x, z, y] = [Math.cos(a) * q, Math.sin(a) * q, (i % 3) * h * 0.13];
         const g = 0.075 + 0.02 * ((i * 7) % 3);
         k.ball("shadeglass", [x, y + g, z], g, { sides: 44, rows: 28 });
-        bulb(k, [x, y + g, z], 0.022);
+        bulb(k, [x, y + g, z], 0.022, { type: p.bulb });
         holder(k, [x, y + g + 0.02, z], y + 2 * g, 0.011);
         k.cyl("metal", [x, y + 2 * g - 0.008, z], 0.017, 0.045);
         cord(x, z, y + 2 * g + 0.03);

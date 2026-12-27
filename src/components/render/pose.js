@@ -8,6 +8,8 @@ const ease = (t) => t * t * (3 - 2 * t);
 const KINDS = {
   stay: () => new Matrix4(),
   show: () => new Matrix4(),
+  /** То, что убирают перед раскладыванием: видно, только пока предмет закрыт. */
+  away: () => new Matrix4(),
   /** Вращение без конца: state — пройденный угол, доводит его сцена. */
   spin: ({ axis }, turn) => new Matrix4()[TURN[axis]](turn),
   /** Струя вырастает сверху вниз. */
@@ -17,10 +19,12 @@ const KINDS = {
   slide: ({ shift }, share) => new Matrix4().makeTranslation(...shift.map((v) => v * share)),
   turn: ({ axis, angle }, share) => new Matrix4()[TURN[axis]](angle * DEGREE * share),
   /** Звено складного полотна: соседние звенья поворачиваются навстречу друг другу. */
-  fold({ index, size, dir, out, angle, from = 0 }, share) {
+  fold({ index, size, dir, out, angle, from = 0, thick = 0 }, share) {
     const turn = (from + (angle - from) * share) * DEGREE;
     const odd = index % 2;
-    return new Matrix4().makeRotationY(-dir * out * (odd ? -1 : 1) * turn).setPosition(dir * index * size * Math.cos(turn), 0, odd ? out * size * Math.sin(turn) : 0);
+    // Петля между звеньями стоит на грани полотна, а не в его середине: сложенные полотна ложатся рядом, а не друг в друга.
+    const apart = Math.ceil(index / 2) * thick * Math.sin(turn);
+    return new Matrix4().makeRotationY(-dir * out * (odd ? -1 : 1) * turn).setPosition(dir * (index * size * Math.cos(turn) + apart), 0, odd ? out * size * Math.sin(turn) : 0);
   },
   /** Механизм из нескольких движений: каждое идёт в своей доле хода [from, to] вокруг своей оси at; arc — подъём по дуге, sway — ход по синусу. */
   steps({ steps }, share) {
@@ -59,11 +63,11 @@ export function showable(list = []) {
 /** Дверца или ящик: то, что открывает внутренности. */
 const opens = ({ part: { motion } }) => !motion.inside && motion.group !== "run" && motion.kind !== "stay";
 /** Видна ли часть, когда весь предмет открыт на share. */
-export const shownAt = ({ motion }, share) => share > 0.02 || !(motion.inside || motion.kind === "show" || motion.kind === "grow");
+export const shownAt = ({ motion }, share) => motion.kind === "away" ? share <= 0.02 : share > 0.02 || !(motion.inside || motion.kind === "show" || motion.kind === "grow");
 /** Прячет содержимое закрытых предметов и пламя выключенных приборов: их не видно и считать незачем. */
 export function reveal(list) {
   const open = list.some((m) => opens(m) && m.state > 0.004);
-  for (const { node, part, state } of list) node.visible = part.motion.inside ? open : !["show", "grow"].includes(part.motion.kind) || state > 0.02;
+  for (const { node, part, state } of list) node.visible = part.motion.inside ? open : part.motion.kind === "away" ? state <= 0.02 : !["show", "grow"].includes(part.motion.kind) || state > 0.02;
 }
 /** Двигает одну часть к её цели. @returns {number} 0 — стоит, 1 — крутится без конца, 2 — идёт к цели */
 export function advance(m, seconds) {

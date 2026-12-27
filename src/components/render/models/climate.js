@@ -17,7 +17,7 @@ export function radiator(k, o, p) {
     for (let i = 0; i < n; i++) for (const z of p.kind === "vertical" ? [0] : [-0.3, 0, 0.3]) k.cyl("main", [-w / 2 + (w * (i + 0.5)) / n, 0.035, z * d], 0.0125, h - 0.07, { sides: 22 });
     for (const y of [0.03, h - 0.03]) k.box("main", [0, y - 0.016, 0], [w, 0.032, d * 0.86], 0.014, { steps: 5 });
   } else if (p.kind === "floor") {
-    k.box("dark", [0, 0, 0], [w, h * 0.5, d], 0.002);
+    k.box("dark", [0, 0.001, 0], [w - 0.002, h * 0.5, d - 0.004], 0.002);
     const n = Math.round(w / 0.018);
     for (let i = 0; i < n; i++) k.box("metal", [-w / 2 + (w * (i + 0.5)) / n, h * 0.5, 0], [0.005, h * 0.5, d - 0.016], 0.001);
     for (const z of [-1, 1]) k.box("metal", [0, 0, z * (d / 2 - 0.004)], [w, h, 0.008], 0.001);
@@ -45,7 +45,7 @@ export function conditioner(k, o, p) {
   if (p.kind === "floor") {
     k.box("main", [0, 0.03, 0], [w, h - 0.03, d], 0.03, { steps: 7 });
     k.legs(w, d, () => k.ball("dark", [0, 0.018, 0], 0.018, { sides: 20, rows: 12 }));
-    k.box("dark", [0, h * 0.775, d / 2 - 0.002], [w * 0.78, 0.125, 0.004], 0.002);
+    k.box("dark", [0, h * 0.775, d / 2 - 0.0012], [w * 0.78, 0.125, 0.004], 0.002);
     for (let i = 0; i < 6; i++) k.moves(run({ kind: "turn", axis: "x", angle: 48 }), [0, h * 0.785 + i * 0.02, d / 2 + 0.002], () => k.box("main", [0, 0, 0], [w * 0.75, 0.017, 0.003], 0.001));
     // Нижняя решётка снимается: за ней сетчатый фильтр и рёбра испарителя.
     k.moves({ kind: "slide", shift: [0, 0.02, 0.16] }, [0, h * 0.12, d / 2], () => {
@@ -56,7 +56,7 @@ export function conditioner(k, o, p) {
       k.box("dark", [0, h * 0.13, d / 2 - 0.0005], [w * 0.74, h * 0.4, 0.002], 0);
       for (let i = 0; i < 34; i++) k.box("steel", [-w * 0.35 + (w * 0.7 * i) / 33, h * 0.14, d / 2 + 0.0008], [0.0014, h * 0.38, 0.001], 0);
     });
-    return k.box("screen", [0, h * 0.68, d / 2 - 0.001], [0.12, 0.04, 0.003], 0.001);
+    return k.box("screen", [0, h * 0.68, d / 2], [0.12, 0.04, 0.003], 0.001);
   }
   if (p.kind === "cassette") {
     k.box("main", [0, 0, 0], [w, 0.03, d], 0.006);
@@ -228,5 +228,5 @@ export function breezer(k, o) {
   k.moves(run({ kind: "spin", axis: "z", speed: 13 }), [0, o.h * 0.22, o.d / 2 + 0.0016], () => { for (let i = 0; i < 6; i++) k.at([0, 0, 0], () => k.box("black", [0, o.w * 0.04, 0], [o.w * 0.06, o.w * 0.14,
     0.001], 0), { rz: i * 60 }); });
   k.moves({ kind: "slide", shift: [0, 0, 0.2] }, [0, o.h * 0.05, o.d / 2 + 0.004], () => k.box("main", [0, 0, 0.003], [o.w * 0.92, o.h * 0.7, 0.006], 0.003));
-  k.box("screen", [0, o.h * 0.8, o.d / 2 - 0.001], [0.07, 0.02, 0.002], 0.0006);
+  k.box("screen", [0, o.h * 0.8, o.d / 2], [0.07, 0.02, 0.002], 0.0006);
 }

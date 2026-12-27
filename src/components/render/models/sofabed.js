@@ -103,7 +103,7 @@ function under(k, f, n, d, mode) {
   // Задняя стенка заходит за подлокотники и держит спинку.
   k.box("ply", [0, f.leg, back + 0.02], [f.inner + 0.05, f.seat - f.leg + 0.02, 0.018], 0.001);
   rails(k, f, mid, f.seatD - 0.04, low - 0.025);
-  for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.004), low - 0.025, mid - 0.02], [0.012, base - low + 0.028, f.seatD - 0.08], 0.001);
+  for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.0055), low - 0.025, mid - 0.02], [0.012, base - low + 0.028, f.seatD - 0.08], 0.001);
   const lift = f.seat - low - thick;
   if (mode === "dolphin") {
     row(k, n, [f.inner, T, f.seatD], [0, base, mid]);
@@ -124,7 +124,7 @@ function under(k, f, n, d, mode) {
   k.moves(move([{ shift: [0, 0, f.seatD], from: 0, to: 0.7, arc: mode === "puma" ? 0.1 : 0 }]), [0, 0, 0], () => {
     row(k, n, [f.inner, T, f.seatD], [0, base, mid]);
     k.box("main", [0, 0.05, d / 2 - 0.02], [f.inner - 0.006, base - 0.05, 0.03], 0.01);
-    for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.02), 0.06, mid], [0.022, base - 0.06, f.seatD - 0.05], 0.002);
+    for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.022), 0.06, mid], [0.022, base - 0.06, f.seatD - 0.05], 0.002);
     if (mode !== "puma") for (const z of [mid - f.seatD * 0.36, mid + f.seatD * 0.36]) wheels(k, f, z);
     for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.016), low - 0.02, mid - f.seatD * 0.35], [0.014, 0.03, f.seatD * 0.5], 0.002);
     if (mode === "puma") k.box("metal", [0, 0.01, d / 2 - 0.07], [f.inner - 0.03, 0.06, 0.03], 0.003);

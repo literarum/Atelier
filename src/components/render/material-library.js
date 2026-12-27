@@ -233,6 +233,9 @@ export class MaterialLibrary {
     material.envMap = room.env ?? null;
     material.userData.room = room;
     material.userData.key = key;
+    // Две детали в одной плоскости иначе мерцали бы: мелкие служебные части всегда на волос ближе к зрителю, чем корпус, а корпус — чем стена.
+    const rank = key.includes("|#") ? 6 : key.includes('"body":true') ? 1 : 0;
+    if (rank) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -rank - (this.materials.size % 4) });
     this.materials.set(key, material);
     return material;
   }

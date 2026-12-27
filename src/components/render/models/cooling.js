@@ -93,7 +93,7 @@ export function washer(k, o, p) {
   const z = d / 2 - 0.012;
   const r = Math.min(w * 0.31, h * 0.24);
   const cy = h * 0.49;
-  hollow(k, "main", [0, 0.012, -0.006], [w, h - 0.012, d - 0.012], 0.006, { lining: "dark" });
+  hollow(k, "main", [0, 0.012, -0.008], [w, h - 0.012, d - 0.014], 0.006, { lining: "dark" });
   k.legs(w, d, () => k.cyl("dark", [0, 0, 0], 0.018, 0.014), 0.06);
   holed(k, "main", [0, 0.012, z], [w, h * 0.85 - 0.012], [0, cy - 0.012], r * 0.96);
   k.box("main", [0, h * 0.862, z - 0.004], [w, h * 0.138, 0.012], 0.002);

@@ -1,4 +1,5 @@
 /** Зеркала, картины, книги и мелочи. */
+import { throwPillow } from "./pillows.js";
 import { ellipse, roundedRect } from "../geometry.js";
 import { spray } from "./plants.js";
 
@@ -280,7 +281,7 @@ export function decor(k, o, p) {
       break;
     }
     case "pillow":
-      k.at([0, 0.012, h * 0.1], () => k.cushion("main", [0, 0, 0], [w, h, d], { r: Math.min(d * 0.42, 0.055), puff: [0.004, 0.004, d * 0.36], wrinkle: 0.003, cells: 26 }), { rx: -12 });
+      k.at([0, 0.004, d * 0.2], () => throwPillow(k, "main", w, { h: p.shape === "round" ? w : h, t: Math.max(0.1, d), chop: p.chop ? 0.08 : 0, shape: p.shape, edge: p.edge, tuft: p.tuft }), { rx: ["bolster", "knot"].includes(p.shape) ? 0 : -14 });
       break;
     case "plaid":
       k.sheet(

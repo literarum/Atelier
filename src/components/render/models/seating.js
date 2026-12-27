@@ -1,7 +1,16 @@
 /** Диваны, кресла, пуфы. Подушки — отдельные мягкие тела, а не сплошной блок. */
 import { cornerSeat } from "../../../services/foldout.js";
 import { ellipse } from "../geometry.js";
+import { lookOf, seatPillows, throwPillow } from "./pillows.js";
 import { armMotion, foldingSofa } from "./sofabed.js";
+
+const STYLES = ["plain", "piped", "boho", "hotel", "round", "bolsters"];
+/** Набор подушек, пока его не выбрали: у диванов разного размера он разный, чтобы они не выглядели копиями. */
+const styleFor = ({ w, d, h }) => STYLES[Math.round((w * 7 + d * 13 + h * 29) * 10) % STYLES.length];
+const count = (p) => (p.pillows === true ? 2 : (p.pillows ?? 0));
+/** Перед раскладыванием подушки убирают. */
+const foldPillows = (k, o, p, at, span) => k.moves({ kind: "away", group: "bed" }, [0, 0, 0], () =>
+  seatPillows(k, { at, span, y: (p.seat ?? 0.42) + 0.012, z: -o.d / 2 + (p.backD ?? 0.2) + 0.022, lean: 1 }, count(p), p.pillowStyle ?? styleFor(o)));
 
 /** Опоры дивана: kind — wood, metal, block, none. */
 function supports(k, w, d, h, kind) {
@@ -74,6 +83,7 @@ export function sofa(k, o, p) {
       else build();
     }
     foldingSofa(k, o, p, n);
+    foldPillows(k, o, p, mid, inner);
     return;
   }
   k.cushion("main", [0, legs, 0.005], [w - 0.012, deck, d - 0.02], { r: 0.02, puff: [0.003, 0, 0.004], wrinkle: 0.0008 });
@@ -98,13 +108,8 @@ export function sofa(k, o, p) {
     }
   }
   if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner - 0.02, h - legs - deck - 0.21, 0));
-  for (const [i, x] of [-1, 1, -0.55, 0.55, -0.12, 0.2].slice(0, p.pillows === true ? 2 : (p.pillows ?? 0)).entries()) {
-    k.at([x * (inner / 2 - 0.24), legs + deck + 0.14, -d / 2 + backD + 0.2], () => k.cushion(i % 2 ? "accent" : "accent2", [0, 0, 0], [0.45, 0.43, 0.13], { r: 0.055, puff: [0.004, 0.004, 0.055], wrinkle: 0.003 }), {
-      rx: -18,
-      ry: -x * 14,
-      rz: x * 4,
-    });
-  }
+  const back = loose ? { z: -d / 2 + backD + 0.185, lean: 9 } : { z: -d / 2 + backD + 0.012, lean: 1 };
+  seatPillows(k, { at: mid, span: inner, y: legs + deck + 0.178, ...back }, count(p), p.pillowStyle ?? styleFor(o));
   if (p.throwOver)
     k.sheet(
       "accent",
@@ -133,7 +138,7 @@ export function cornersofa(k, o, p) {
       supports(k, long.w, seat, p.leg ?? 0.12, p.legs ?? "wood");
       arm(k, "box", long.w / 2 - w / 2, w, (p.armH ?? 0.6) - (p.leg ?? 0.12), seat, p.leg ?? 0.12);
     });
-  } else k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => sofa(k, long, { ...p, side: 1, pillows: false }));
+  } else k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => sofa(k, long, { ...p, side: 1, pillows: Math.max(0, count(p) - 2), pillowStyle: p.pillowStyle ?? styleFor(o) }));
   k.at([-o.w / 2 + seat / 2, 0, 0], () => {
     const legs = p.leg ?? 0.12;
     const backD = p.backD ?? 0.2;
@@ -145,7 +150,12 @@ export function cornersofa(k, o, p) {
     k.cushion("main", [backD / 2 - 0.0, legs + deck - 0.005, backD / 2], [seat - backD, 0.17, o.d - backD - 0.01], { r: 0.045, puff: [0.004, 0.03, 0.012], cells: 26 });
     k.at([backD / 2, legs + deck + 0.14, -o.d / 2 + backD + 0.06], () => k.cushion("main", [0, 0, 0], [seat - backD - 0.02, o.h - legs - deck - 0.13, 0.17], { r: 0.06, puff: [0.012, 0.022, 0.045] }), { rx: -9 });
     k.at([-seat / 2 + backD + 0.06, legs + deck + 0.14, 0.02], () => k.cushion("main", [0, 0, 0], [0.17, o.h - legs - deck - 0.13, Math.min(0.75, o.d * 0.42)], { r: 0.06, puff: [0.045, 0.022, 0.012] }), { rz: 9 });
-    if (p.pillows) k.at([0.12, legs + deck + 0.14, -o.d / 2 + backD + 0.2], () => k.cushion("accent", [0, 0, 0], [0.46, 0.44, 0.13], { r: 0.055, puff: [0.004, 0.004, 0.055], wrinkle: 0.003 }), { rx: -18, ry: 20 });
+const total = count(p);
+    const y = legs + deck + 0.178;
+    const style = p.pillowStyle ?? styleFor(o);
+    // Одна подушка в углу, вторая у бокового борта оттоманки, остальные — на длинной части.
+    if (total) k.at([-seat / 2 + backD + 0.4, y, -o.d / 2 + backD + 0.33], () => throwPillow(k, "accent2", 0.5, { chop: 0.06, edge: lookOf(style, 0).edge }), { rx: -14, ry: 38 });
+    if (total > 1) k.at([-seat / 2 + backD + 0.25, y, Math.min(0.3, o.d * 0.14)], () => throwPillow(k, "accent", 0.44, lookOf(style, 1)), { rx: -14, ry: 84, order: "YXZ" });
   });
 }
 
