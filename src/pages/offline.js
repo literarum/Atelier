@@ -1,6 +1,7 @@
 /** Обновления и работа без сети: сервис-воркер хранит файлы приложения, проект и так лежит в браузере. */
 import { updateBody, updateDialog } from "../components/dialogs/update-dialog.js";
-import { downloadUrl, isStandalone, latestRelease } from "../services/updates.js";
+import { downloadBlob } from "../services/download.js";
+import { isStandalone, latestRelease, standaloneFile } from "../services/updates.js";
 
 const EVERY_MS = 60 * 60 * 1000;
 
@@ -110,9 +111,17 @@ export class Updates {
     });
     this.opened = true;
   }
-  #download() {
-    const link = Object.assign(document.createElement("a"), { href: downloadUrl(), download: "atelier8-standalone.html", rel: "noopener" });
-    link.click();
+  async #download() {
+    if (this.saving) return;
+    this.saving = true;
+    this.studio.notify("Скачиваю файл приложения…");
+    try {
+      downloadBlob("atelier8-standalone.html", await standaloneFile());
+      this.studio.notify("Файл приложения сохранён.");
+    } catch (error) {
+      this.studio.notify(`Скачать не удалось: ${navigator.onLine ? error.message : "нет сети"}.`);
+    }
+    this.saving = false;
   }
   async #install() {
     await this.prompt?.prompt();

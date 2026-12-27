@@ -87,8 +87,9 @@ test("оборванная загрузка обновления не ломае
   await page.reload();
   await ready(page);
   assert.equal(await version(page), old);
-  await writeFile(release, content);
+  // Сначала обрыв, потом файл: иначе браузер успел бы сам дозагрузить исправленное обновление.
   env.server.offline = true;
+  await writeFile(release, content);
   try {
     await inStudio(page, (studio) => studio.updates.open());
     await button(page, "repair").click();
@@ -109,7 +110,7 @@ test("автономный файл с диска узнаёт о новой в�
   const open = { "access-control-allow-origin": "*" };
   await context.route("https://literarum.github.io/**", (route) => (route.request().url().endsWith("version.json")
     ? route.fulfill({ headers: open, json: { version: NEXT, date: "2027-01-01", changes: ["Новинка с сайта"] } })
-    : route.fulfill({ headers: { ...open, "content-disposition": "attachment; filename=atelier8-standalone.html" }, contentType: "text/html", body: "<!doctype html>" })));
+    : route.fulfill({ headers: open, contentType: "text/html", body: "<!doctype html>" })));
   await page.goto(pathToFileURL(join(PROJECT, "download/atelier8-standalone.html")).href);
   await ready(page);
   // Модули внутри файла снаружи не видны, поэтому дальше — только то, что делает человек.
