@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "30c951599cc1";
+const VERSION = "97aa96bc2cf2";
 const FILES = {
   "./": "67bcfd4e9178",
   "index.html": "67bcfd4e9178",
@@ -144,9 +144,9 @@ const FILES = {
   "src/services/scan-dxf.js": "23bc1cc9a59e",
   "src/services/scan-faces.js": "9e3a222877e7",
   "src/components/scene/scene-module.js": "4a5f944c9464",
-  "src/components/render/ar-model.js": "13899fe292f0",
+  "src/components/render/ar-model.js": "a405e22509d1",
   "vendor/three.js": "d205a8491328",
-  "src/components/scene/ar-session.js": "32a3dde5d69f",
+  "src/components/scene/ar-session.js": "7360f79b9883",
   "src/components/scene/light-panel.js": "387669efbe4b",
   "src/services/sun.js": "c73d9fdbf8df",
   "src/components/scene/scene-view.js": "1d4cd2782121",

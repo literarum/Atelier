@@ -40,14 +40,15 @@ export class ArSession {
     this.holder.visible = false;
     this.scene.add(this.holder);
     this.camera = new PerspectiveCamera();
+    // Цикл задаётся до сеанса: заданный после, он шёл бы ещё и по кадрам страницы, где точки пола нет.
+    this.renderer.setAnimationLoop((_, frame) => frame && this.source && this.#frame(frame));
     await this.renderer.xr.setSession(session);
     const viewer = await session.requestReferenceSpace("viewer");
     this.source = await session.requestHitTestSource({ space: viewer });
-    this.renderer.setAnimationLoop((_, frame) => this.#frame(frame));
     this.#report();
   }
   #frame(frame) {
-    const found = frame?.getHitTestResults(this.source)[0]?.getPose(this.renderer.xr.getReferenceSpace());
+    const found = frame.getHitTestResults(this.source)[0]?.getPose(this.renderer.xr.getReferenceSpace());
     this.hit = found ? new Vector3().setFromMatrixPosition({ elements: found.transform.matrix }) : null;
     this.mark.visible = Boolean(this.hit);
     if (this.hit) this.mark.position.copy(this.hit);

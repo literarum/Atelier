@@ -92,6 +92,12 @@ function thin(source, cell) {
 }
 const indexed = (geometry) => (geometry.index ? geometry : geometry.setIndex([...Array(geometry.attributes.position.count).keys()]));
 
+/** Обходит то, что видно в самой модели: содержимое закрытого шкафа и струя выключенного крана в файл не попадают. */
+function shownIn(root, visit) {
+  visit(root);
+  for (const child of root.children) if (child.visible) shownIn(child, visit);
+}
+
 /**
  * @param stage сцена @param id предмет или null — тогда вся квартира @param scale 1 — в натуральную величину
  * @returns {{group: Group, triangles: number, size: number[]}} модель стоит на полу, середина — в начале координат
@@ -104,8 +110,8 @@ export function arModel({ renderer, stage }, id, scale = 1) {
   const byMaterial = new Map();
   for (const root of roots.filter(Boolean)) {
     root.updateMatrixWorld(true);
-    root.traverse((node) => {
-      if (!node.isMesh || !node.visible || !node.material.isMeshStandardMaterial) return;
+    shownIn(root, (node) => {
+      if (!node.isMesh || !node.material.isMeshStandardMaterial) return;
       const material = convert.material(node.material);
       if (!byMaterial.has(material)) byMaterial.set(material, []);
       const geometry = indexed(convert.geometry(node.geometry, node.material, node.matrixWorld));
