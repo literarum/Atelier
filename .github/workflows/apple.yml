@@ -40,12 +40,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium webkit
-      # Прежние версии для сравнения: 9.2.0 и 9.3.0.
-      - run: |
-          git worktree add ../v920 c4388cb
-          git worktree add ../v930 0f0e3a5
-      - run: node tests/e2e/speed.mjs ../v920 ../v930
-      - run: BROWSER=webkit node tests/e2e/speed.mjs ../v920 ../v930
+      # Прежняя версия для сравнения: 9.3.0.
+      - run: git worktree add ../v930 0f0e3a5
+      - run: node tests/e2e/speed.mjs ../v930
+      - run: BROWSER=webkit node tests/e2e/speed.mjs ../v930
         if: always()
       - uses: actions/upload-artifact@v6
         if: always()

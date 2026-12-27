@@ -29,9 +29,11 @@ const frames = `(e, step) => {
   return { median: +times[30].toFixed(1), slow: +times[56].toFixed(1), triangles: e.renderer.info.render.triangles };
 }`;
 let saved;
-for (const root of roots) {
-  const server = root ? await serve(0, root) : await serve();
-  for (const quality of ["low", "mid", "high"]) {
+// Первый проход — разогрев и не считается. Затем версии чередуются, и порядок каждый раз обратный: иначе первой достаётся холодная машина.
+const rounds = [roots.slice(0, 1), roots, roots.toReversed()];
+for (const [round, order] of rounds.entries()) for (const quality of round ? ["low", "mid", "high"] : ["low"]) {
+  for (const root of order) {
+    const server = root ? await serve(0, root) : await serve();
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
     page.setDefaultTimeout(180000);
     await page.addInitScript(([key, value, q]) => {
@@ -57,10 +59,10 @@ for (const root of roots) {
       for (let i = 0; i < 4000 && !e.ready; i++) e.frame({ covered: true });
       const walk = run(e, (i) => e.look({ eye: [4 + (i % 10) * 0.03, 1.6, 3.5], target: [6, 1.3, 1.5], fov: 1.15 }));
       return { gpu: gl.getParameter(about ? about.UNMASKED_RENDERER_WEBGL : gl.RENDERER), objects: studio.store.committed.objects.length, turn, walk };`);
-    console.log(JSON.stringify({ browser: BROWSER, version: root ?? "сейчас", quality, ready, ...result }));
+    console.log(JSON.stringify({ browser: BROWSER, round, version: root ?? "сейчас", quality, ready, ...result }));
     if (!root) await page.screenshot({ path: `artifacts/speed-${BROWSER}-${quality}.png` });
     await page.context().close();
+    server.close();
   }
-  server.close();
 }
 await browser.close();

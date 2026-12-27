@@ -5,6 +5,7 @@ import { AMPACITY, AREAS, BREAKERS, CABLES, LAYS, NEARBY } from "../../src/data/
 import { INITIAL } from "../../src/data/initial-project.js";
 import { capacity, sizeLine } from "../../src/services/cable-size.js";
 import { newObject } from "../../src/services/editing.js";
+import { proofLoad } from "../../src/services/mounting.js";
 import { parseProject, projectValid } from "../../src/services/validation.js";
 import { WIRING_USUAL, missingPoints, wiringPlan } from "../../src/services/wiring.js";
 import { newPoint } from "../../src/services/utilities.js";
@@ -63,4 +64,35 @@ test("испорченные настройки линий не проходят
     { lines: { a: { other: 1 } } }]) {
     assert.throws(() => projectValid({ ...data, wiring }), /проводки/, JSON.stringify(wiring));
   }
+});
+
+test("нормы СП 256: программа видит нехватку розеток и сама доводит квартиру до нормы", () => {
+  const data = parseProject(JSON.stringify(INITIAL));
+  data.points.push(newPoint({ kind: "socket2", x: 0.102, y: 1.7, rotation: 270, height: 0.3 }));
+  const texts = () => wiringPlan(data).warnings.map((w) => w.text);
+  assert.ok(texts().some((t) => /^Спальня: розеток 1, а по СП 256 нужно 5/.test(t)), texts().join("\n"));
+  assert.ok(texts().some((t) => /^Кухня: розеток 0, а по СП 256 нужно 4/.test(t)));
+  data.points.push(...missingPoints(data).map(newPoint));
+  assert.deepEqual(texts(), []);
+  assert.deepEqual(missingPoints(data), []);
+  // Санузел включают снаружи, а у прихожей есть свой выключатель.
+  const outside = data.points.find((p) => p.kind === "switch" && p.note === "С/У");
+  const bath = data.rooms.find((r) => r.id === "r-bath");
+  assert.ok(outside.x < bath.x || outside.y > bath.y + bath.d);
+  assert.equal(data.points.filter((p) => p.kind === "switch").length, 7);
+});
+
+test("розетка над мойкой, обычная розетка в санузле и выключатель у ванны — замечания", () => {
+  const data = parseProject(JSON.stringify(INITIAL));
+  const bath = data.rooms.find((r) => r.id === "r-bath");
+  data.objects = [{ ...newObject("basin_wall"), id: "s", x: bath.x + 0.6, y: bath.y + 0.3, rotation: 0 }, { ...newObject("bathtub"), id: "b", x: bath.x + 1.8, y: bath.y + 0.87, rotation: 90 }];
+  data.points = [newPoint({ kind: "socket", x: bath.x + 0.6, y: bath.y + 0.07, rotation: 0, height: 1.1 }), newPoint({ kind: "switch", x: bath.x + 1.8, y: bath.y + 0.07, rotation: 0, height: 0.9 })];
+  const texts = wiringPlan(data).warnings.map((w) => w.text).join("\n");
+  assert.match(texts, /Розетка: стоит над мойкой/);
+  assert.match(texts, /С\/У: нужна влагозащищённая розетка/);
+  assert.match(texts, /Выключатель[^\n]*до ванны или душа меньше 60 см/);
+});
+
+test("крюк люстры проверяют пятью массами, а тяжёлой — двумя массами и ещё 80 кг", () => {
+  assert.deepEqual([proofLoad(4), proofLoad(24), proofLoad(25), proofLoad(40)], [20, 120, 130, 160]);
 });

@@ -1,5 +1,6 @@
 /** Чем и куда крепить предмет: оценка веса, точки крепления на стене или потолке, подходящий крепёж. */
 import { round } from "../core/utils.js";
+import { isLight } from "../data/catalog.js";
 import { FASTENERS } from "../data/electric-options.js";
 import { ceilingHeight, isHung } from "./ceiling.js";
 import { modelOf } from "./furnish.js";
@@ -31,6 +32,9 @@ const MARKS = {
   basin: pairs(0.24, 0.62), mirror: pairs(0.3, 0.92), picture: pairs(0.3, 0.94), cabinet: pairs(0.44, 0.94), kitchenrun: pairs(0.46, 0.97), toilet: pairs(0.25, 0.5),
 };
 
+/** Каким грузом 10 минут проверяют крюк светильника, кг: ПУЭ 6.6.9 — пять масс, а для люстр от 25 кг — две массы и ещё 80 кг. */
+export const proofLoad = (mass) => round(mass < 25 ? mass * 5 : mass * 2 + 80, 0);
+
 /** Мелочи стоят на полках, а не висят. */
 const STANDING = new Set(["faucet", "gadget", "smallware", "kettle", "coffeemaker", "toaster", "mixer", "multicooker", "microwave", "airfryer", "laptop", "monitor", "vase", "tablelamp", "plant", "hob"]);
 /** Под предметом стоит другой: он опирается, а не висит. */
@@ -52,6 +56,7 @@ export function mountOf(o, data) {
       kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? "Клиновой анкер 8×80 в плиту" : "Дюбель 6×40 в плиту",
       note: stretch ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.`
         : "Светильник держит крюк или планка в плите, а не провод. Концы провода выводят на 10–15 см.",
+      ...(isLight(o) && { proof: proofLoad(mass) }),
     };
   }
   const wall = wallBehind(o, data);
