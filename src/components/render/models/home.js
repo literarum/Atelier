@@ -51,18 +51,35 @@ export function sink(k, o, p) {
   if (p.tap !== false) k.at([bowls.length > 1 ? 0 : bowls[0][0] * w, y, -d / 2 + 0.055], () => faucet(k, { w: 0.05, d: 0.24, h: 0.36 }, { kind: p.tap ?? "arc", fall: deep }));
 }
 
+/** Крючок вешалки: начало — на планке, наружу +z. */
+const HOOKS = {
+  double(k) {
+    k.cyl("metal", [0, 0.012, 0], 0.013, 0.004, { turn: [90, 0, 0], sides: 32 });
+    k.pipe("metal", [[0, 0.03, 0], [0, 0.03, 0.045], [0, 0.055, 0.06]], 0.0058, 0.02); k.ball("metal", [0, 0.055, 0.06], 0.009);
+    k.pipe("metal", [[0, 0, 0], [0, -0.025, 0.02], [0, -0.012, 0.045]], 0.005, 0.015); k.ball("metal", [0, -0.012, 0.045], 0.0068);
+  },
+  single(k) { k.cyl("metal", [0, 0.01, 0], 0.013, 0.004, { turn: [90, 0, 0], sides: 32 }); k.pipe("metal", [[0, 0.01, 0], [0, -0.012, 0.022], [0, 0, 0.044], [0, 0.018, 0.048]], 0.0055, 0.014); k.ball("metal", [0, 0.018, 0.048], 0.0075); },
+  ball(k) { k.lathe("metal", [0, 0.01, 0], [[0, 0], [0.014, 0], [0.014, 0.004], [0.0065, 0.008], [0.0055, 0.03], [0.012, 0.036], [0.0185, 0.05], [0.012, 0.064], [0, 0.067]], { turn: [90, 0, 0], sides: 44 }); },
+  flat(k) { k.box("metal", [0, -0.03, 0.0015], [0.022, 0.07, 0.003], 0.0012); k.at([0, -0.03, 0.003], () => k.box("metal", [0, 0, 0.02], [0.022, 0.003, 0.04], 0.0012)); k.box("metal", [0, -0.03, 0.0385], [0.022, 0.026, 0.003], 0.0012); for (const y of [0.026, 0.004]) k.cyl("steel", [0, y, 0.003], 0.003, 0.0012, { turn: [90, 0, 0], sides: 18 }); },
+  peg(k) { k.at([0, 0.01, 0], () => k.lathe("legs", [0, 0, 0], [[0, 0], [0.0115, 0], [0.0095, 0.02], [0.0095, 0.05], [0.0135, 0.06], [0.0125, 0.068], [0, 0.071]], { turn: [90, 0, 0], sides: 36 }), { rx: -12 }); },
+  /** Откидной: рычаг утоплен в планку, наружу ложится по нажатию. */
+  fold(k) { k.box("dark", [0, -0.026, -0.001], [0.022, 0.07, 0.002], 0.0008); k.moves({ kind: "turn", axis: "x", angle: -78 }, [0, -0.024, 0.002], () => k.box("metal", [0, 0, 0], [0.018, 0.064, 0.005], 0.0018)); },
+};
 export function coatrack(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "wall") {
     k.box("main", [0, 0, -d / 2 + 0.01], [w, h, 0.02], 0.003, { grain: "x" });
     const n = p.n ?? Math.max(3, Math.round(w / 0.16));
-    for (let i = 0; i < n; i++)
-      k.at([-w / 2 + (w * (i + 0.5)) / n, h * 0.45, -d / 2 + 0.02], () => {
-        k.pipe("metal", [[0, 0.03, 0], [0, 0.03, 0.045], [0, 0.055, 0.06]], 0.006, 0.02);
-        k.ball("metal", [0, 0.055, 0.06], 0.009);
-        k.pipe("metal", [[0, 0, 0], [0, -0.025, 0.02], [0, -0.012, 0.045]], 0.005, 0.015);
-      });
-    if (p.shelf) k.box("main", [0, h, 0], [w, 0.02, d], 0.002, { grain: "x" });
+    const lines = p.rows ?? 1;
+    for (let q = 0; q < lines; q++) for (let i = 0; i < n; i++) k.at([-w / 2 + (w * (i + 0.5)) / n, h * ((q + 0.5) / lines) - 0.012, -d / 2 + 0.02], () => HOOKS[p.hook ?? "double"](k));
+    if (p.clothes) for (let i = 0; i < Math.min(3, n); i++) k.at([-w / 2 + (w * (i * Math.max(1, Math.floor(n / 3)) + 0.5)) / n, h * 0.5 - 0.01, -d / 2 + 0.07], () => {
+      // Пальто на петле: плечи собраны у крючка, полы расходятся складками.
+      const long = [0.95, 0.72, 0.84][i];
+      k.sheet(["accent", "main2", "accent2"][i], [0, 0, 0], (u, v) => { const a = v * TAU; const q = 0.03 + 0.15 * Math.min(1, u * 3.2) ** 0.7; return [Math.sin(a) * q * (1 + 0.1 * u), -u * long + 0.02 * Math.cos(a) * (1 - u), Math.max(-0.045, Math.cos(a) * (0.02 + 0.06 * Math.min(1, u * 2))) + 0.007 * Math.sin(a * 8 + i) * Math.min(1, u * 3)]; }, 28, 64, [long, 0.9]);
+      for (const s of [-1, 1]) k.curve(["accent", "main2", "accent2"][i], [[s * 0.1, -0.12, 0.01], [s * 0.175, -0.3, 0.02], [s * 0.17, -0.62, 0.03]], (t) => 0.045 - 0.008 * t, { sides: 22 });
+    });
+    if (p.shelf) { k.box("main", [0, h, 0], [w, 0.02, d], 0.002, { grain: "x" }); for (const s of [-1, 1]) k.box("main", [s * (w / 2 - 0.009), h * 0.2, 0], [0.018, h * 0.8, d], 0.003, { grain: "z" }); }
+    if (p.bar) { k.tube("metal", [[-w / 2 + 0.018, h * 0.5, d * 0.1], [w / 2 - 0.018, h * 0.5, d * 0.1]], 0.0115); for (const s of [-1, 1]) k.cyl("metal", [s > 0 ? w / 2 - 0.028 : -w / 2 + 0.018, h * 0.5, d * 0.1], 0.02, 0.01, { turn: [0, 0, -90], sides: 32 }); }
     return;
   }
   if (p.kind === "rail") {
@@ -71,20 +88,28 @@ export function coatrack(k, o, p) {
       k.tube("metal", [[s * (w / 2 - 0.02), 0.03, 0], [s * (w / 2 - 0.02), 0.03, -d / 2]], 0.0125);
     }
     k.tube("metal", [[-w / 2 + 0.008, h, 0], [w / 2 - 0.008, h, 0]], 0.0125);
+    if (p.double) { k.tube("metal", [[-w / 2 + 0.02, h * 0.55, d * 0.22], [w / 2 - 0.02, h * 0.55, d * 0.22]], 0.0115); for (const s of [-1, 1]) k.tube("metal", [[s * (w / 2 - 0.02), h * 0.55, 0], [s * (w / 2 - 0.02), h * 0.55, d * 0.22]], 0.0095); }
+    if (p.shelf) k.box("main", [0, h + 0.012, 0], [w, 0.02, d * 0.8], 0.003, { grain: "x" });
+    if (p.wheels) for (const x of [-1, 1]) for (const z of [-1, 1]) { k.cyl("rubber", [x * (w / 2 - 0.02) - 0.011, 0, z * d * 0.46], 0.026, 0.022, { turn: [0, 0, -90], sides: 32 }); k.box("steel", [x * (w / 2 - 0.02), 0.024, z * d * 0.46], [0.03, 0.02, 0.026], 0.004); }
     k.box("main", [0, 0.1, 0], [w - 0.06, 0.018, d - 0.06], 0.002);
     if (p.clothes) hangers(k, w - 0.2, h, 7);
     return;
   }
+  const arms = p.arms ?? 4;
+  if (p.ring) k.tube("legs", ellipse(w * 0.34, w * 0.34, 56).map(([a, b]) => [a, 0.42, b]), 0.007, { closed: true, sides: 12 });
+  if (p.ring) for (let i = 0; i < 3; i++) k.at([0, 0.42, 0], () => k.tube("legs", [[0.018, 0, 0], [w * 0.34, 0, 0]], 0.005), { ry: i * 120 });
+  if (p.clothes) for (const [i, slot] of ["accent", "main2"].entries()) k.at([i ? 0.15 : -0.15, h - 0.08, 0], () => k.sheet(slot, [0, 0, 0], (u, v) => { const a = v * TAU; const q = 0.03 + 0.13 * Math.min(1, u * 3.2) ** 0.7; return [Math.sin(a) * q * 0.6, -u * 0.85, Math.cos(a) * q + 0.007 * Math.sin(a * 8) * Math.min(1, u * 3)]; }, 26, 56, [0.85, 0.8]));
   k.lathe("legs", [0, 0.02, 0], [[0, 0], [0.024, 0], [0.026, 0.02], [0.019, 0.3], [0.019, h - 0.25], [0.022, h - 0.1], [0.014, h - 0.03], [0, h - 0.02]], { sides: 36 });
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < Math.max(4, arms); i++)
     k.at(
       [0, 0, 0],
       () => {
-        k.curve("legs", [[0.02, 0.16, 0], [w * 0.28, 0.1, 0], [w * 0.48, 0.012, 0]], 0.0125, { flat: 1.2 });
+        if (i < 4) k.at([0, 0, 0], () => k.curve("legs", [[0.02, 0.16, 0], [w * 0.28, 0.1, 0], [w * 0.48, 0.012, 0]], 0.0125, { flat: 1.2 }), { ry: i * 90 - (i * 360) / arms });
+        if (i >= arms) return;
         k.curve("legs", [[0.016, h - 0.2, 0], [0.1, h - 0.17, 0], [0.16, h - 0.07, 0]], (t) => 0.0095 - 0.002 * t);
         k.ball("legs", [0.16, h - 0.07, 0], 0.014);
       },
-      { ry: i * 90 },
+      { ry: (i * 360) / arms },
     );
 }
 

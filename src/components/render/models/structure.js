@@ -177,7 +177,9 @@ function screen(k, { w, h, d }, { panel = "glass", n = 4, rows = 3, door }) {
   if (panel === "blocks") {
     const [nx, ny] = [Math.max(1, Math.round(w / 0.19)), Math.max(1, Math.round(h / 0.19))];
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) k.box("frosted", [-w / 2 + ((i + 0.5) * w) / nx, (j * h) / ny + 0.003, 0], [w / nx - 0.008, h / ny - 0.008, d], 0.012, { steps: 3 });
-    k.box("main", [0, 0, 0], [w, h, d * 0.55], 0.001, BLOCK);
+    // Швы — рёбрами между блоками, чтобы сквозь стекло был виден свет.
+    for (let i = 0; i <= nx; i++) k.box("main", [-w / 2 + (i * w) / nx, 0, 0], [0.009, h, d * 0.72], 0.001, BLOCK);
+    for (let j = 0; j <= ny; j++) k.box("main", [0, (j * h) / ny - (j ? 0.0045 : 0), 0], [w, 0.009, d * 0.72], 0.001, BLOCK);
     return;
   }
   const bar = 0.04;

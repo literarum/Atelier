@@ -41,7 +41,7 @@ export const TECH = Object.freeze([
     ["speaker_smart", "Умная колонка", 0.13, 0.13, 0.16, "matting.graphite", { kind: "smart" }, { z: 0.75, free: true }],
     ["vinyl", "Виниловый проигрыватель", 0.45, 0.36, 0.14, "veneer.walnut", { kind: "vinyl" }, { gen: "console_", z: 0.5, free: true }],
   ] },
-  { group: "Климат", sub: "Отопление", room: "Гостиная", shape: "radiator", icon: "radiator", gen: "radiator", z: 0.1, items: [
+  { group: "Климат", sub: "Отопление", room: "Гостиная", shape: "radiator", icon: "radiator", gen: "radiator", z: 0.1, mats: { metal: "enamelmatt.white" }, items: [
     ["radiator", "Радиатор", 0.8, 0.1, 0.58, "enamelmatt.white", { kind: "panel" }, { variants: [["Короткий", 0.5, 0.1, 0.58], ["Длинный", 1.2, 0.1, 0.58]] }],
     ["radiator_tubes", "Радиатор трубчатый", 0.8, 0.14, 0.58, "enamelmatt.white", { kind: "tubes" }],
     ["radiator_black", "Радиатор трубчатый чёрный", 0.8, 0.14, 0.58, "enamelmatt.black", { kind: "tubes" }],

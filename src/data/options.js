@@ -18,6 +18,7 @@ const SKIN = ["skin", "Ткань абажура", [["smooth", "Гладкая"]
 const BULB = ["bulb", "Лампа", [["a60", "Груша"], ["globe", "Шар"], ["candle", "Свеча"], ["edison", "Эдисона"], ["tube", "Трубка"], ["reflector", "Рефлектор"]]];
 const DRESSED = [SHADE, SKIN, BULB, ["nocord", "Без шнура"]];
 const ON_ROD = ["both", "portiere", "tulle", "cafe"];
+const WATER = ["sections", "panel", "tubes", "vertical", "iron", ""];
 const frames = [["thin", "Тонкая"], ["wide", "Широкая"]];
 
 const FOLD = ["fold", "Механизм", [["none", "Не раскладывается"], ["euro", "Еврокнижка"], ["book", "Книжка"], ["click", "Клик-кляк"], ["accordion", "Аккордеон"], ["dolphin", "Дельфин"],
@@ -189,8 +190,12 @@ export const OPTIONS = Object.freeze({
   tv: [["stand", "На подставке"], ["frame", "Рамка-картина"]],
   monitor: [["wide", "Широкоформатный"]],
   pc: [["rgb", "Подсветка"]],
-  radiator: [["kind", "Вид", [["sections", "Секционный"], ["panel", "Панельный"], ["tubes", "Трубчатый"], ["vertical", "Вертикальный"], ["floor", "Напольный конвектор"]]], ["flat", "Гладкая панель"], ["bare",
-    "Без подводки"]],
+  radiator: [
+    ["kind", "Вид", [["sections", "Секционный"], ["panel", "Панельный"], ["tubes", "Трубчатый"], ["vertical", "Вертикальный"], ["iron", "Чугунный"], ["electric", "Электрический конвектор"], ["floor", "Конвектор в полу"]]],
+    ["flat", "Гладкая панель", undefined, ["panel"]], ["feed", "Подводка", [["side", "Сбоку из стены"], ["floor", "Снизу из пола"], ["riser", "Стояк с перемычкой"], ["none", "Без подводки"]], WATER],
+    ["head", "Головка", [["thermo", "Термостатическая"], ["smart", "Умная с табло"], ["ball", "Шаровой кран"], ["retro", "Маховик"], ["none", "Без головки"]], WATER], ["air", "Кран Маевского", undefined, WATER, true],
+    ["left", "Подводка слева", undefined, WATER], ["cover", "Экран", [["none", "Нет"], ["slats", "Рейки"], ["mesh", "Перфорация"], ["frame", "Рамка с ротангом"]], [...WATER, "electric"]], ["towel", "Полотенце сверху"],
+  ],
   conditioner: [["kind", "Вид", [["split", "Настенный блок"], ["floor", "Напольный"], ["cassette", "Кассетный"], ["outdoor", "Наружный блок"]]]],
   rug: [["shape", "Форма", [["rect", "Прямоугольный"], ["round", "Круглый"], ["oval", "Овальный"]]], ["border", "Кайма"], ["fringe", "Бахрома"]],
   curtain: [
@@ -214,7 +219,9 @@ export const OPTIONS = Object.freeze({
   ],
   mirror: [["shape", "Форма", [["rect", "Прямоугольное"], ["soft", "Скруглённое"], ["round", "Круглое"], ["arch", "Арка"], ["blob", "Свободная форма"]]], ["frame", "Рама", frames], ["light", "Подсветка"]],
   picture: [["frame", "Рама", [...frames, ["none", "Без рамы"]]], ["art", "Сюжет", [[0, "Абстракция"], [1, "Линии"], [2, "Пейзаж"], [3, "Геометрия"]]], ["gallery", "Серия картин"]],
-  coatrack: [["kind", "Вид", [["tree", "Напольная"], ["wall", "Настенная"], ["rail", "Рейл"]]], ["shelf", "Полка"], ["clothes", "С одеждой"]],
+  coatrack: [["kind", "Вид", [["tree", "Напольная"], ["wall", "Настенная"], ["rail", "Рейл"]]], ["shelf", "Полка", undefined, ["wall", "rail"]], ["clothes", "С одеждой"],
+    ["hook", "Крючки", [["double", "Двойные"], ["ball", "Шарик"], ["flat", "Плоские"], ["peg", "Деревянные колышки"], ["fold", "Откидные"], ["single", "Одинарные"]], ["wall"]], ["n", "Крючков", { min: 1, max: 20, step: 1 }, ["wall"]], ["rows", "Рядов крючков", { min: 1, max: 4, step: 1 }, ["wall"]],
+    ["bar", "Штанга под полкой", undefined, ["wall"]], ["arms", "Рожков", { min: 3, max: 10, step: 1 }, ["tree"]], ["double", "Две штанги", undefined, ["rail"]], ["wheels", "Колёса", undefined, ["rail"]], ["ring", "Кольцо для зонтов", undefined, ["tree"]]],
   speaker: [["kind", "Вид", [["box", "Колонка"], ["bar", "Саундбар"], ["smart", "Умная колонка"]]], ["floor", "Напольная"]],
   pendant: [
     ["kind", "Вид", [["cone", "Конус"], ["dome", "Купол"], ["bell", "Колокол"], ["globe", "Шар"], ["drum", "Барабан"], ["ring", "Кольцо"], ["rings", "Кольца"], ["bar", "Линейный"], ["cluster", "Гроздь"], ["sputnik",
@@ -280,7 +287,7 @@ export const SLOT_NAMES = Object.freeze({
   rug: { main: ["Ворс", "fabric"], accent: ["Кайма", "fabric"] }, plant: { main: ["Кашпо", "bath"] }, picture: { accent: ["Краска 1", "fabric"], accent2: ["Краска 2", "fabric"] },
   bathtub: { main: ["Чаша", "bath"] }, cornerbath: { main: ["Чаша", "bath"] }, basin: { main: ["Чаша", "bath"] }, toilet: { main: ["Чаша", "bath"] }, bidet: { main: ["Чаша", "bath"] },
   fridge: { main: ["Корпус", "front"] }, stove: { main: ["Корпус", "front"] }, washer: { main: ["Корпус", "front"] }, dishwasher: { main: ["Корпус", "front"] }, hood: { main: ["Корпус", "front"] },
-    radiator: { main: ["Секции", "metal"] },
+    radiator: { main: ["Секции", "metal"], metal: ["Экран и ножки", "metal"] },
   pendant: { main: ["Плафон", "furniture"] }, ceilinglamp: { main: ["Корпус", "metal"] }, sconce: { main: ["Корпус", "metal"] }, tablelamp: { main: ["Корпус", "furniture"] }, mirror: { metal: ["Рама", "metal"] },
   structure: { main: ["Отделка", "wall"], base: ["Основание", "wall"], top: ["Полка", "top"] },
   electric: { plate: ["Рамка и клавиши", "metal"], metal: ["Контакты", "metal"] }, device: { main: ["Корпус", "metal"], plate: ["Корпус", "metal"] },

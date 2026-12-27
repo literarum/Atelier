@@ -5,7 +5,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { CATALOG } from "../src/data/catalog.js";
-import { optionsOf, SLOTS } from "../src/data/options.js";
+import { kindOf, optionsOf, SLOTS } from "../src/data/options.js";
 import { POINT_MODELS } from "../src/data/point-models.js";
 import { newObject } from "../src/services/editing.js";
 import { furnish } from "../src/services/furnish.js";
@@ -32,11 +32,11 @@ const done = new Set();
 for (const item of CATALOG) {
   const spec = furnish(newObject(item.type));
   const [name, params] = spec.model;
-  if (done.has(name + params.kind)) continue;
-  for (const [key, , values] of optionsOf(name, params.kind)) {
+  if (done.has(name + kindOf(params))) continue;
+  for (const [key, , values] of optionsOf(name, kindOf(params))) {
     for (const value of Array.isArray(values) ? values.map(([v]) => v) : values ? [values.max] : [true]) add(name, slotsOf(spec.size, [name, { ...params, [key]: value }]));
   }
-  done.add(name + params.kind);
+  done.add(name + kindOf(params));
 }
 const points = {};
 for (const [kind, [gen, params, w, d, h]] of Object.entries(POINT_MODELS)) points[kind] = slotsOf({ w, d, h }, [gen, params]).join(" ");

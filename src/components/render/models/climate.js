@@ -16,6 +16,24 @@ export function radiator(k, o, p) {
     const n = Math.max(3, Math.round(w / pitch));
     for (let i = 0; i < n; i++) for (const z of p.kind === "vertical" ? [0] : [-0.3, 0, 0.3]) k.cyl("main", [-w / 2 + (w * (i + 0.5)) / n, 0.035, z * d], 0.0125, h - 0.07, { sides: 22 });
     for (const y of [0.03, h - 0.03]) k.box("main", [0, y - 0.016, 0], [w, 0.032, d * 0.86], 0.014, { steps: 5 });
+  } else if (p.kind === "iron") {
+    // Чугунная «гармошка» на литых ножках: секции с тремя каналами и круглыми коллекторами.
+    const n = Math.max(3, Math.round(w / 0.065));
+    const foot = h * 0.14;
+    for (let i = 0; i < n; i++) k.at([-w / 2 + (w * (i + 0.5)) / n, 0, 0], () => {
+      const wide = (w / n) * 0.4;
+      for (const y of [foot + 0.03, h - 0.045]) k.ball("main", [0, y, 0], [wide * 1.22, 0.045, d * 0.48], { sides: 28, rows: 16 });
+      for (const z of [-0.32, 0, 0.32]) k.lathe("main", [0, foot + 0.03, z * d], [[wide * 0.8, 0], [wide * 0.62, 0.05], [wide * 0.62, h - foot - 0.12], [wide * 0.8, h - foot - 0.075]], { sides: 22 });
+      if (i === 0 || i === n - 1) for (const z of [-0.36, 0.36]) k.curve("main", [[0, foot + 0.02, z * d], [0, foot * 0.5, z * d * 1.15], [0, 0.006, z * d * 1.35]], (t) => 0.014 - 0.004 * t + 0.008 * Math.max(0, t - 0.8) * 5);
+    });
+    for (const y of [foot + 0.03, h - 0.045]) k.tube("main", [[-w / 2 - 0.008, y, 0], [w / 2 + 0.008, y, 0]], 0.024, { sides: 28 });
+  } else if (p.kind === "electric") {
+    k.box("main", [0, 0, 0], [w, h, d * 0.62], 0.008, { steps: 3 });
+    for (let i = 0; i < 5; i++) k.box("dark", [0, h - 0.05 + i * 0.008, d * 0.31], [w * 0.92, 0.004, 0.0014], 0.0004);
+    for (let i = 0; i < Math.round(w / 0.02); i++) k.box("dark", [-w * 0.46 + (w * 0.92 * i) / (Math.round(w / 0.02) - 1), -0.0004, 0], [0.011, 0.001, d * 0.4], 0);
+    k.box("blackglass", [w * 0.38, h * 0.4, d * 0.31], [0.07, 0.11, 0.004], 0.0015); k.box("screen", [w * 0.38, h * 0.4 + 0.062, d * 0.31 + 0.004], [0.05, 0.03, 0.0008], 0);
+    for (let i = 0; i < 3; i++) k.cyl("print", [w * 0.38 + (i - 1) * 0.02, h * 0.4 + 0.03, d * 0.31 + 0.004], 0.005, 0.0008, { turn: [90, 0, 0], sides: 18 });
+    k.curve("cord", [[w * 0.44, 0.04, -d * 0.3], [w * 0.5, -0.03, -d * 0.4], [w * 0.62, -0.02, -d * 0.45]], 0.0032, { sides: 9 });
   } else if (p.kind === "floor") {
     k.box("dark", [0, 0.001, 0], [w - 0.002, h * 0.5, d - 0.004], 0.002);
     const n = Math.round(w / 0.018);
@@ -33,11 +51,51 @@ export function radiator(k, o, p) {
     for (const y of [0.07, h - 0.06])
       k.tube("main", [[-w / 2 - 0.012, y, 0], [w / 2 + 0.012, y, 0]], 0.018, { sides: 24 });
   }
-  if (p.kind !== "floor" && !p.bare) {
-    k.pipe("pipe", [[w / 2, h - 0.06, 0], [w / 2 + 0.05, h - 0.06, 0], [w / 2 + 0.05, h - 0.06, -d * 0.7]], 0.0105, 0.02);
-    k.pipe("pipe", [[w / 2, 0.07, 0], [w / 2 + 0.05, 0.07, 0], [w / 2 + 0.05, 0.07, -d * 0.7]], 0.0105, 0.02);
-    k.lathe("plate", [w / 2 + 0.03, h - 0.06, 0.012], [[0, 0], [0.013, 0], [0.018, 0.008], [0.019, 0.05], [0.014, 0.058], [0, 0.059]], { turn: [90, 0, 0], sides: 36 });
+  if (p.kind !== "floor" && p.kind !== "electric" && !p.bare && p.feed !== "none") plumbing(k, o, p);
+  if (p.cover && p.cover !== "none") cover(k, o, p.cover);
+  if (p.towel) k.sheet("accent", [-w * 0.2, h + 0.004, 0], (u, v) => { const t = u * 2 - 1; const down = Math.max(0, Math.abs(t) - 0.12); return [(v - 0.5) * Math.min(0.42, w * 0.5), -down * h * 0.72, Math.sign(t) * Math.min(d / 2 + 0.006, Math.abs(t) * d * 4.2) + 0.004 * Math.sin(v * 14) * Math.min(1, down * 4)]; }, 40, 16, [0.8, 0.4]);
+}
+/** Подводка: трубы с гайками, вентиль на подаче, запорный на обратке, перемычка у стояка, кран Маевского. */
+function plumbing(k, { w, d, h }, { kind, feed = "side", head = "thermo", left, air }) {
+  const low = kind === "iron" ? h * 0.14 + 0.03 : 0.07;
+  const [side, up] = [left ? -1 : 1, kind === "iron" ? h - 0.045 : h - 0.06];
+  const x = (v) => side * (w / 2 + v);
+  const nut = (y) => { k.cyl("steel", [x(side > 0 ? 0.004 : 0.018), y, 0], 0.017, 0.014, { turn: [0, 0, -90], sides: 6 }); k.cyl("steel", [x(side > 0 ? 0.02 : 0.032), y, 0], 0.0135, 0.012, { turn: [0, 0, -90], sides: 28 }); };
+  nut(up); nut(low);
+  if (feed === "floor") {
+    k.pipe("pipe", [[x(0), up, 0], [x(0.055), up, 0], [x(0.055), 0.0, 0]], 0.0095, 0.02);
+    k.pipe("pipe", [[x(0), low, 0], [x(0.095), low, 0], [x(0.095), 0.0, 0]], 0.0095, 0.02);
+    for (const q of [0.055, 0.095]) k.lathe("plate", [x(q), 0, 0], [[0.0095, 0], [0.024, 0], [0.022, 0.006], [0.0095, 0.009]], { sides: 32 });
+  } else if (feed === "riser") {
+    k.tube("pipe", [[x(0.16), -0.1, 0], [x(0.16), Math.max(h + 0.5, 1.2), 0]], 0.0135, { sides: 24 });
+    for (const y of [up, low]) { k.tube("pipe", [[x(0), y, 0], [x(0.16), y, 0]], 0.0105); k.cyl("steel", [x(0.16), y - 0.02, 0], 0.0185, 0.04, { sides: 26 }); }
+    k.tube("pipe", [[x(0.1), low, 0], [x(0.1), up, 0]], 0.0095); for (const y of [up, low]) k.cyl("steel", [x(0.1), y - 0.016, 0], 0.0145, 0.032, { sides: 26 });
+  } else for (const y of [up, low]) {
+    k.pipe("pipe", [[x(0), y, 0], [x(0.055), y, 0], [x(0.055), y, -d * 0.5 - 0.02]], 0.0095, 0.018);
+    k.lathe("plate", [x(0.055), y, -d * 0.5 - 0.018], [[0.0095, 0], [0.026, 0], [0.024, 0.006], [0.0095, 0.01]], { turn: [90, 0, 0], sides: 32 });
   }
+  const at = [x(0.036), up, 0.006];
+  k.cyl("steel", [x(0.036), low, 0.004], 0.011, 0.024, { turn: [90, 0, 0], sides: 6 }); k.cyl("steel", [x(0.036), low, 0.026], 0.0085, 0.008, { turn: [90, 0, 0], sides: 26 });
+  if (head === "thermo") k.at(at, () => {
+    k.lathe("plate", [0, 0, 0], [[0, 0], [0.013, 0], [0.018, 0.008], [0.019, 0.05], [0.014, 0.058], [0, 0.059]], { turn: [90, 0, 0], sides: 36 });
+    for (let i = 0; i < 18; i++) k.at([0, 0, 0.03], () => k.box("plate", [0, 0.0175, 0], [0.003, 0.0024, 0.034], 0.0008), { rz: i * 20 });
+    k.box("ink", [0, 0.0196, 0.011], [0.0014, 0.0006, 0.007], 0);
+  });
+  if (head === "smart") k.at(at, () => { k.cyl("steel", [0, 0, 0], 0.013, 0.01, { turn: [90, 0, 0], sides: 26 }); k.cyl("plate", [0, 0, 0.01], 0.024, 0.056, { turn: [90, 0, 0], sides: 52, bevel: 0.004 }); k.cyl("screen", [0, 0, 0.0662], 0.018, 0.001, { turn: [90, 0, 0], sides: 40 }); });
+  if (head === "ball") k.at(at, () => { k.cyl("steel", [0, 0, 0], 0.009, 0.018, { turn: [90, 0, 0], sides: 24 }); k.box("pipered", [0, -0.006, 0.02], [0.014, 0.062, 0.004], 0.0015); });
+  if (head === "retro") k.at(at, () => { k.cyl("steel", [0, 0, 0], 0.007, 0.026, { turn: [90, 0, 0], sides: 22 }); k.lathe("legs", [0, 0, 0.022], [[0, 0], [0.018, 0.002], [0.022, 0.01], [0.018, 0.018], [0, 0.021]], { turn: [90, 0, 0], sides: 44 }); });
+  if (air !== false && kind !== "vertical") { k.cyl("steel", [-x(side > 0 ? 0.012 : 0), up, 0], 0.013, 0.012, { turn: [0, 0, -90], sides: 6 }); k.cyl("steel", [-x(0.008), up, 0.008], 0.0032, 0.01, { turn: [90, 0, 0], sides: 14 }); }
+}
+/** Декоративный экран: короб с крышкой и заполнением, крышка с прорезями для тёплого воздуха. */
+function cover(k, { w, d, h }, fillKind) {
+  const [a, b, z] = [w + 0.2, h + 0.07, d / 2 + 0.05];
+  k.box("metal", [0, b, 0.01], [a + 0.03, 0.02, d + 0.13], 0.004, { grain: "x" });
+  for (const s of [-1, 1]) k.box("metal", [s * (a / 2 - 0.01), -0.02, 0.01], [0.02, b + 0.02, d + 0.1], 0.003);
+  for (const y of [-0.02, b - 0.06]) k.box("metal", [0, y, z], [a - 0.04, 0.06, 0.018], 0.002);
+  const tall = b - 0.1;
+  if (fillKind === "slats") for (let i = 0, n = Math.round(a / 0.036); i < n; i++) k.box("metal", [-a / 2 + 0.03 + ((a - 0.06) * (i + 0.5)) / n, 0.04, z], [0.018, tall, 0.014], 0.003, { grain: "y" });
+  if (fillKind === "frame") { k.box("cane", [0, 0.04, z], [a - 0.04, tall, 0.004], 0.0005); for (const x of [-1, 0, 1]) k.box("metal", [x * (a / 2 - 0.04), 0.04, z], [0.04, tall, 0.018], 0.002, { grain: "y" }); }
+  if (fillKind === "mesh") { const [nx, ny] = [Math.round(a / 0.045), Math.round(tall / 0.045)]; for (let i = 0; i <= nx; i++) for (const s of [-1, 1]) k.box("metal", [-a / 2 + 0.02 + ((a - 0.04) * i) / nx, 0.04, z + s * 0.002], [0.009, tall, 0.003], 0.0005); for (let j = 0; j <= ny; j++) k.box("metal", [0, 0.04 + (tall * j) / ny - 0.0045, z], [a - 0.04, 0.009, 0.004], 0.0005); }
 }
 
 export function conditioner(k, o, p) {
