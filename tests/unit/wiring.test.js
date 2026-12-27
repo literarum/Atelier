@@ -96,3 +96,16 @@ test("розетка над мойкой, обычная розетка в са�
 test("крюк люстры проверяют пятью массами, а тяжёлой — двумя массами и ещё 80 кг", () => {
   assert.deepEqual([proofLoad(4), proofLoad(24), proofLoad(25), proofLoad(40)], [20, 120, 130, 160]);
 });
+
+test("розетка духового шкафа стоит за соседним модулем, а за самим шкафом — замечание", () => {
+  const data = parseProject(JSON.stringify(INITIAL));
+  const run = { ...newObject("kitchenrun"), id: "k", x: 7.24, y: 0.4, rotation: 0 };
+  data.objects = [run];
+  data.points.push(...missingPoints(data).map(newPoint));
+  const spot = data.points.find((p) => p.note === "Духовой шкаф");
+  const oven = wiringPlan(data).missing.length;
+  assert.equal(oven, 0);
+  assert.ok(Math.abs(spot.x - run.x) < run.w / 2 && Math.abs(spot.x - (run.x + 0.9)) > 0.3, `розетка на ${spot.x}`);
+  spot.x = run.x + 0.9;
+  assert.ok(wiringPlan(data).warnings.some((w) => /за встроенным прибором/.test(w.text)));
+});

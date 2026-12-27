@@ -17,6 +17,10 @@ addEventListener("DOMContentLoaded", async () => {
   say(`ответ на запрос скана: ${await Promise.race([refused, pause(8000).then(() => "нет ответа")])}`);
   await pause(1500);
   dispatchEvent(new CustomEvent("atelier:scan", { detail: { json: JSON.stringify(SCAN) } }));
+  await pause(3000);
+  const open = [...document.querySelectorAll("#dialog button")].find((b) => b.textContent.trim() === "Открыть");
+  say(`вопрос перед открытием: ${document.querySelector("#dialog")?.innerText.split("\n")[0]}`);
+  open?.click();
   await pause(5000);
   say(`после скана: ${document.body.innerText.includes("Скан квартиры") ? "проект «Скан квартиры» открыт" : "проект не открылся"}`);
   await pause(9000);

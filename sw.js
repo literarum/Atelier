@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "7d6e2c4f7272";
+const VERSION = "02d691ba5187";
 const FILES = {
   "./": "d6bece4362ef",
   "index.html": "d6bece4362ef",
@@ -78,7 +78,7 @@ const FILES = {
   "src/main.js": "3c3e2f8b1c0b",
   "src/pages/studio.js": "e69838cc55cf",
   "src/pages/ar.js": "1b162324cbfb",
-  "src/components/dialogs/ar-dialog.js": "094f40bdea2c",
+  "src/components/dialogs/ar-dialog.js": "f31b7fec40da",
   "src/core/html.js": "93ab22475ea4",
   "src/core/utils.js": "5858bfcad372",
   "src/components/dialogs/form-parts.js": "728b0699ca07",
@@ -139,7 +139,7 @@ const FILES = {
   "src/services/tiles.js": "0745d292ed51",
   "src/services/stages.js": "45a0376bbfc0",
   "src/data/repair-options.js": "dce46d30849f",
-  "src/services/wiring.js": "942d0366ddc6",
+  "src/services/wiring.js": "e189af04e0d2",
   "src/data/electric-options.js": "8df48baafab2",
   "src/services/cable-size.js": "3879da28231b",
   "src/services/wiring-norms.js": "804d5656c9dd",

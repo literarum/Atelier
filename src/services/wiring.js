@@ -49,6 +49,8 @@ export function consumers(data) {
     return [{ o, name: itemName(o), model: name, kw, kind, height, own: Boolean(own), x: o.x, y: o.y, w: o.w }];
   });
 }
+/** Встроенная техника занимает нишу целиком: вилка за ней не помещается, розетку ставят за соседним шкафом. */
+const BUILT = new Set(["dishwasher", "oven", "washer"]);
 const MODULE = { fridge: ["fridge"], hob: ["hob", "oven"], dishwasher: ["dishwasher"], washer: ["washer"] };
 function kitchenLoads(o) {
   const a = (o.rotation * Math.PI) / 180;
@@ -58,9 +60,15 @@ function kitchenLoads(o) {
     left += m.w;
     return (MODULE[m.kind] ?? []).filter((name) => !(name === "hob" && o.params?.gas)).map((name) => {
       const [kw, kind, height, own] = LOADS[name];
-      return { o, name: LINE_NAMES[name], model: name, kw, kind, height, own: Boolean(own), x: o.x + x * Math.cos(a), y: o.y + x * Math.sin(a), w: m.w };
+      return { o, name: LINE_NAMES[name], model: name, kw, kind, height, own: Boolean(own), built: BUILT.has(name), x: o.x + x * Math.cos(a), y: o.y + x * Math.sin(a), w: m.w };
     });
   });
+}
+const needsBuilt = (data) => consumers(data).filter((c) => c.built);
+function behind(p, c) {
+  const a = (c.o.rotation * Math.PI) / 180;
+  const [dx, dy] = [p.x - c.x, p.y - c.y];
+  return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < c.w / 2 - 0.02 && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < c.o.d / 2 + 0.12;
 }
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const reach = (c) => Math.max(1.2, c.w / 2 + c.o.d / 2 + 0.3);
@@ -178,6 +186,8 @@ function warningsOf(data, panel, lines, missing) {
   if (!panel && data.points.length) list.push({ text: "Нет электрощита: поставьте его, и программа проложит трассы и посчитает кабель." });
   for (const l of lines) for (const text of l.faults) list.push({ id: l.points[0]?.id, text });
   for (const c of missing) list.push({ object: c.o.id, text: `${c.name}: рядом нет ${c.own ? "отдельной розетки" : "свободной розетки"} (${POINT_MAP.get(c.kind).name.toLowerCase()}).` });
+  for (const c of needsBuilt(data)) for (const p of data.points.filter((q) => q.kind === "socket" && q.height < 0.86 && behind(q, c)))
+    list.push({ id: p.id, text: `${c.name}: розетка прямо за встроенным прибором, вилка не даст его задвинуть. Перенесите её за соседний шкаф.` });
   const wet = wetZones(data);
   for (const p of data.points.filter((q) => SOCKETS.has(q.kind))) {
     if (isWet(data, wet, p)) list.push({ id: p.id, text: `${POINT_MAP.get(p.kind).name}: до ванны или душа меньше 60 см.` });
@@ -217,7 +227,12 @@ function onWall(data, x, y, room) {
 function drySpot(data, c, room) {
   const zones = wetZones(data);
   const a = (c.o.rotation * Math.PI) / 180;
-  const spots = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((s) => onWall(data, c.x + Math.cos(a) * s, c.y + Math.sin(a) * s, room)).filter(Boolean);
+  const side = c.w / 2 + 0.12;
+  const shifts = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9];
+  // Сначала места внутри гарнитура: розетка у его края осталась бы на виду.
+  const own = (c.x - c.o.x) * Math.cos(a) + (c.y - c.o.y) * Math.sin(a);
+  const beside = [side, -side, side + 0.2, -side - 0.2].sort((p, q) => (Math.abs(own + p) > c.o.w / 2) - (Math.abs(own + q) > c.o.w / 2));
+  const spots = (c.built ? [...beside, ...shifts] : shifts).map((s) => onWall(data, c.x + Math.cos(a) * s, c.y + Math.sin(a) * s, room)).filter(Boolean);
   return spots.find((p) => !isWet(data, zones, p) && !atSink(data, p)) ?? spots.find((p) => !isWet(data, zones, p)) ?? spots[0];
 }
 /** Чего не хватает: розетки для техники, выводы под светильники, выключатели у дверей, щит у входа. @returns новые точки без id */
