@@ -156,14 +156,18 @@ export function towelrail(k, o, p) {
   return k;
 }
 
-export function drainlinear(k, o) {
+export function drainlinear(k, o, p) {
+  const pattern = p.pattern ?? "slots";
   k.box("metal", [0, 0, 0], [o.w, o.h, o.d], 0.001);
   k.box("dark", [0, o.h - 0.001, 0], [o.w - 0.02, 0.0012, o.d - 0.016], 0.0004);
   // Решётка снимается: под ней лоток и сифон с сеткой для волос.
   k.moves({ kind: "slide", shift: [0, 0.09, 0.05] }, [0, o.h, 0], () => {
     k.box("metal", [0, 0.0004, 0], [o.w - 0.022, 0.0014, o.d - 0.018], 0.0004);
     const n = Math.round(o.w / 0.03);
-    for (let i = 0; i < n; i++) k.box("dark", [-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], [0.012, 0.0003, o.d - 0.034], 0);
+    if (pattern === "tile") { k.box("ceramic", [0, 0.0016, 0], [o.w - 0.03, 0.0016, o.d - 0.026], 0.0003); }
+    if (pattern === "holes") for (let i = 0; i < Math.round(o.w / 0.012); i++) for (const z of [-1, 0, 1]) k.cyl("dark", [-o.w / 2 + 0.018 + ((o.w - 0.036) * i) / (Math.round(o.w / 0.012) - 1), 0.0017, z * o.d * 0.2], 0.0028, 0.0003, { sides: 10 });
+    if (pattern === "waves") for (let i = 0; i < n; i++) k.at([-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], () => k.box("dark", [0, 0, 0], [0.006, 0.0003, o.d - 0.03], 0), { ry: i % 2 ? 24 : -24 });
+    if (pattern === "slots") for (let i = 0; i < n; i++) k.box("dark", [-o.w / 2 + 0.02 + ((o.w - 0.04) * i) / (n - 1), 0.0017, 0], [0.012, 0.0003, o.d - 0.034], 0);
   });
   k.inside(() => { k.cyl("steel", [0, o.h + 0.0003, 0], Math.min(o.d * 0.36, 0.03), 0.0006, { sides: 40 }); k.cyl("black", [0, o.h + 0.0006, 0], Math.min(o.d * 0.26, 0.022), 0.0006, { sides: 32 }); });
 }

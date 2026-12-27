@@ -28,7 +28,7 @@ export const LEISURE = Object.freeze([
     ["toolchest", "Тележка с ящиками", 0.7, 0.46, 0.95, "enamelgloss.burgundy", { kind: "chest" }], ["toolchest_low", "Тумба инструментальная", 0.6, 0.45, 0.65, "coated.graphite", { kind: "chest", drawers: 4 }],
   ] },
   { ...shop, sub: "Электроинструмент", z: 0.88, items: [
-    ["drill_pro", "Шуруповёрт", 0.22, 0.08, 0.22, "plastic.navy", { kind: "power" }], ["grinder", "Болгарка", 0.32, 0.14, 0.13, "plastic.sage", { kind: "power", form: "grinder" }], ["jigsaw", "Электролобзик", 0.26, 0.09, 0.21, "plastic.navy", { kind: "power", form: "jigsaw" }],
+    ["drill_pro", "Шуруповёрт", 0.22, 0.08, 0.22, "plastic.navy", { kind: "power" }], ["anglegrinder", "Болгарка", 0.32, 0.14, 0.13, "plastic.sage", { kind: "power", form: "grinder" }], ["jigsaw", "Электролобзик", 0.26, 0.09, 0.21, "plastic.navy", { kind: "power", form: "jigsaw" }],
     ["perforator", "Перфоратор", 0.4, 0.1, 0.24, "plastic.terracotta", { kind: "power", form: "rotary" }], ["sander", "Шлифмашина", 0.26, 0.15, 0.16, "plastic.mustard", { kind: "power", form: "sander" }],
   ] },
   { ...shop, sub: "Ручной инструмент", z: 0.88, items: [
@@ -51,7 +51,7 @@ export const LEISURE = Object.freeze([
     ["router4", "Роутер с антеннами", 0.26, 0.17, 0.2, "plastic.black", { kind: "box", form: "router" }], ["router_mesh", "Меш-система", 0.36, 0.11, 0.12, "plastic.white", { kind: "box", form: "mesh" }],
   ] },
   { ...tech, sub: "Звук и проекторы", items: [
-    ["speaker_tube", "Колонка портативная", 0.22, 0.09, 0.09, "linen.blue", { kind: "speaker", form: "tube" }], ["speaker_smart", "Колонка умная", 0.12, 0.12, 0.14, "linen.grey", { kind: "speaker" }], ["speaker_show", "Колонка с экраном", 0.2, 0.12, 0.14, "plastic.white", { kind: "speaker", form: "show" }, { room: "Кухня", mats: { accent: "linen.grey" } }],
+    ["speaker_tube", "Колонка портативная", 0.22, 0.09, 0.09, "linen.blue", { kind: "speaker", form: "tube" }], ["speaker_fabric", "Колонка в ткани", 0.12, 0.12, 0.14, "linen.grey", { kind: "speaker" }], ["speaker_show", "Колонка с экраном", 0.2, 0.12, 0.14, "plastic.white", { kind: "speaker", form: "show" }, { room: "Кухня", mats: { accent: "linen.grey" } }],
     ["speakers_shelf", "Полочные колонки", 1.2, 0.24, 0.32, "solid.walnut", { kind: "speaker", form: "shelf" }], ["projector_mini", "Проектор домашний", 0.3, 0.24, 0.12, "plastic.white", { kind: "box", form: "projector" }],
   ] },
   { ...tech, sub: "Провода и удлинители", z: 0, items: [

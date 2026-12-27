@@ -120,6 +120,12 @@ export class Kit {
     return this.add(slot, Soft.pillow(w, h, t, options), [x, y + h / 2, z]);
   }
   cyl(slot, [x, y, z], r, h, options = {}) {
+    if (slot === "screen" && r > 0.014) {
+      // Круглый дисплей: стекло и цифры посередине.
+      const lying = options.turn?.[0] === 90;
+      this.cyl("tv", [x, y, z], r, h, options);
+      return lying ? this.box("screen", [x, y - r * 0.4, z + h + 0.0002], [r * 1.3, r * 0.8, 0.0006]) : this.box("screen", [x, y + h, z], [r * 1.3, 0.0006, r * 0.8]);
+    }
     return this.add(slot, G.cylinder(r, h, options), [x, y, z], options.turn);
   }
   lathe(slot, at, profile, options = {}) {

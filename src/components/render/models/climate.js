@@ -132,12 +132,14 @@ export function conditioner(k, o, p) {
 
 export function fan(k, o, p) {
   const { w, h } = o;
+  const blades = p.n ?? 5;
   if (p.kind === "ceiling") {
     k.cyl("metal", [0, h - 0.04, 0], 0.07, 0.04);
+    if (p.chain) for (const s of [-1, 1]) { k.tube("metal", [[s * 0.05, 0.0, 0.04], [s * 0.05, -0.22, 0.04]], 0.0012, { sides: 5 }); k.ball("legs", [s * 0.05, -0.23, 0.04], 0.011, { sides: 16 }); }
     k.cyl("metal", [0, 0.1, 0], 0.012, h - 0.12);
     k.lathe("metal", [0, 0.02, 0], [[0, 0], [0.07, 0.004], [0.11, 0.035], [0.1, 0.075], [0.03, 0.1], [0.011, 0.1]], { sides: 56 });
-    k.ball("glow", [0, 0.04, 0], [0.09, 0.05, 0.09], { to: 0.5, sides: 48 });
-    k.moves(run({ kind: "spin", axis: "y", speed: 5 }), [0, 0, 0], () => { for (let i = 0; i < 5; i++)
+    if (p.lamp !== false) k.ball("glow", [0, 0.04, 0], [0.09, 0.05, 0.09], { to: 0.5, sides: 48 });
+    k.moves(run({ kind: "spin", axis: "y", speed: 5 }), [0, 0, 0], () => { for (let i = 0; i < blades; i++)
       k.at(
         [0, 0.058, 0],
         () =>
@@ -153,13 +155,14 @@ export function fan(k, o, p) {
             5,
             [w / 2, 0.15],
           ),
-        { ry: i * 72 },
+        { ry: (i * 360) / blades },
       ); });
-    return k.light([0, -0.04, 0], { power: 900, kelvin: 3000 });
+    return p.lamp === false ? k : k.light([0, -0.04, 0], { power: 900, kelvin: 3000 });
   }
   k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.36, 0], [w * 0.36, 0.01], [w * 0.1, 0.028], [0.015, 0.05], [0.013, h - w * 0.5]], { sides: 56 });
   k.at([0, h - w / 2, 0], () => {
     k.cyl("main", [0, 0, -0.1], 0.052, 0.12, { turn: [90, 0, 0], bevel: 0.016 });
+    k.cyl("main", [0, 0.05, -0.05], 0.009, 0.02, { sides: 20 }); k.at([0, -w / 2 + 0.0, 0], () => { if (p.panel !== false) { k.box("main", [0, 0, 0.01], [0.075, 0.12, 0.05], 0.012, { steps: 4 }); for (let i = 0; i < 4; i++) k.box("dark", [(i - 1.5) * 0.015, 0.03, 0.0352], [0.011, 0.02, 0.004], 0.001); k.box("screen", [0, 0.07, 0.0352], [0.045, 0.02, 0.0012], 0); } });
     for (const z of [-0.02, 0.07]) {
       for (let i = 0; i < 40; i++)
         k.at(
@@ -171,8 +174,8 @@ export function fan(k, o, p) {
       for (const q of [0.12, 0.3, 0.49])
         k.tube("metal", ellipse(w * q, w * q, 60).map(([x, y]) => [x, y, z + (q > 0.4 ? (z > 0 ? -0.03 : 0.03) : 0.012)]), 0.0017, { closed: true, sides: 6 });
     }
-    k.moves(run({ kind: "spin", axis: "z", speed: 14 }), [0, 0, 0], () => { for (let i = 0; i < 5; i++)
-      k.at([0, 0, 0.03], () => k.sheet("legs", [0, 0, 0], (u, v) => [(v - 0.5) * w * 0.26 * Math.sin(0.5 + u * 2.3), 0.03 + u * w * 0.38, (v - 0.5) * 0.045], 14, 6, [0.2, 0.1]), { rz: i * 72 }); });
+    k.moves(run({ kind: "spin", axis: "z", speed: 14 }), [0, 0, 0], () => { for (let i = 0; i < blades; i++)
+      k.at([0, 0, 0.03], () => k.sheet("legs", [0, 0, 0], (u, v) => [(v - 0.5) * w * 0.26 * Math.sin(0.5 + u * 2.3), 0.03 + u * w * 0.38, (v - 0.5) * 0.045], 14, 6, [0.2, 0.1]), { rz: (i * 360) / blades }); });
     k.cyl("metal", [0, 0, 0.02], 0.034, 0.055, { turn: [90, 0, 0] });
   });
   return k;
@@ -182,6 +185,8 @@ export function appliancebox(k, o, p) {
   // очиститель, увлажнитель, осушитель, пылесос
   const { w, d, h } = o;
   if (p.kind === "vacuum") {
+    if (p.dock !== false) { k.box("plate", [0, 0.6, -0.12], [0.09, 0.28, 0.02], 0.006); k.box("dark", [0, 0.72, -0.09], [0.05, 0.06, 0.05], 0.01); k.curve("cord", [[0, 0.6, -0.12], [0.02, 0.2, -0.125], [0.03, 0.004, -0.12]], 0.0024); }
+    k.box("screen", [0, h - 0.088, -0.06], [0.04, 0.0014, 0.018], 0); k.box("accent", [0, h - 0.24, 0.05], [0.012, 0.03, 0.014], 0.004);
     k.cyl("main", [0, 0.24, 0], 0.024, h - 0.36, {});
     k.box("main", [0, 0, 0.06], [w, 0.06, 0.16], 0.02, { steps: 5 });
     k.cyl("accent", [0, 0.03, -0.0], 0.026, 0.24);
@@ -197,6 +202,8 @@ export function appliancebox(k, o, p) {
     return k;
   }
   if (p.kind === "humidifier") {
+    if (p.night) k.moves(run({ kind: "show" }), [0, 0, 0], () => k.lathe("glow", [0, h * 0.395, 0], [[w * 0.502, 0], [w * 0.505, 0.006], [w * 0.502, 0.012]], { sides: 72 }));
+    if (p.oil) k.moves({ kind: "slide", shift: [0, 0, 0.08] }, [0, h * 0.03, w * 0.42], () => k.box("dark", [0, 0, 0], [0.06, 0.024, 0.03], 0.006));
     k.lathe(
       "main",
       [0, 0, 0],
@@ -216,7 +223,11 @@ export function appliancebox(k, o, p) {
   return k;
 }
 
-export function breezer(k, o) {
+export function breezer(k, o, p) {
+  if (p.controls !== false) for (let i = 0; i < 4; i++) k.cyl("print", [(i - 1.5) * 0.03, o.h * 0.76, o.d / 2 - 0.0006], 0.0055, 0.002, { turn: [90, 0, 0], sides: 18 });
+  if (p.grille === "side") for (const s of [-1, 1]) for (let i = 0; i < 14; i++) k.box("dark", [s * (o.w / 2 - 0.0004), o.h * 0.3 + i * 0.016, 0], [0.002, 0.007, o.d * 0.5], 0.001);
+  if (p.lamp) k.moves(run({ kind: "show" }), [0, 0, 0], () => k.box("glowblue", [0, o.h * 0.9, o.d / 2 - 0.0006], [o.w * 0.5, 0.004, 0.002], 0.001));
+  if (p.duct) { k.cyl("steel", [0, o.h * 0.5, -o.d / 2 - 0.12], 0.066, 0.12, { turn: [90, 0, 0], sides: 48 }); }
   k.box("main", [0, 0, 0], [o.w, o.h, o.d], 0.024, { steps: 7 });
   k.box("dark", [0, o.h - 0.002, 0], [o.w * 0.7, 0.004, o.d * 0.3], 0.001);
   // Передняя панель снимается: гармошка тонкого фильтра, угольный фильтр и вентилятор.

@@ -1,10 +1,5 @@
 /** Настройки посуды, мелочей и вещей в доме. Запись та же, что в options.js: [ключ, подпись, варианты, виды, включено сразу]. */
-const count = (min, max, label = "Количество") => ["n", label, { min, max, step: 1 }];
-const rows = (min, max, label = "Рядов") => ["rows", label, { min, max, step: 1 }];
-const on = (key, label, ...kinds) => [key, label, undefined, kinds, true];
-const off = (key, label, ...kinds) => [key, label, undefined, kinds];
-const pick = (key, label, list, ...kinds) => [key, label, list, kinds];
-const of = (option, ...kinds) => [...option, kinds];
+import { count, of, off, on, pick, rows } from "./option-kit.js";
 
 export const SMALL = {
   smallware: [
@@ -56,7 +51,7 @@ export const SMALL = {
     pick("form", "Корпус", [["round", "Круглый"], ["square", "Квадратный"], ["sun", "«Солнце»"]], "clock"), off("minutes", "Минутные деления", "clock"), on("second", "Секундная стрелка", "clock"),
     pick("form", "Фигура", [["knot", "Узел"], ["ring", "Кольцо"], ["stones", "Камни"], ["wave", "Волна из пластин"]], "sculpture"), on("base", "Постамент", "sculpture"), off("round", "Круглый постамент", "sculpture"),
     off("empty", "Пустой", "tray"), off("blanket", "Плед внутри", "basket"), off("lid", "Крышка", "basket"), on("handles", "Ручки", "basket"),
-    pick("shape", "Форма", [["square", "Прямоугольная"], ["round", "Круглая"], ["bolster", "Валик"], ["knot", "Узел"]], "pillow"), pick("edge", "Край", [["plain", "Без отделки"], ["piped", "Кант"], ["fringe", "Бахрома"], ["tassels", "Кисти"], ["pompoms", "Помпоны"], ["flange", "Ушки"]], "pillow"),
+    pick("shape", "Форма", [["square", "Прямоугольная"], ["round", "Круглая"], ["bolster", "Валик"], ["knot", "Узел"]], "pillow"), pick("edge", "Край", [["plain", "Без отделки"], ["piping", "Кант"], ["fringe", "Бахрома"], ["tassels", "Кисти"], ["pompoms", "Помпоны"], ["flange", "Ушки"]], "pillow"),
     off("tuft", "Стяжка", "pillow"), off("chop", "Залом сверху", "pillow"), pick("edge", "Край", [["none", "Подшит"], ["fringe", "Бахрома"]], "plaid"),
     of(count(2, 8, "Створок"), "partition"), pick("fill", "Заполнение", [["bars", "Рейки"], ["cane", "Ротанг"], ["cloth", "Ткань"], ["solid", "Глухое"]], "partition"), ["bars", "Реек в створке", { min: 3, max: 20, step: 1 }, ["partition"]],
     of(count(2, 80, "Реек"), "slats"), on("back", "Тёмная подложка", "slats"), off("round", "Скруглённые рейки", "slats"), off("wave", "Волна по глубине", "slats"),

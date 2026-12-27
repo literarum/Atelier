@@ -133,7 +133,15 @@ const KINDS = {
     return k.at([0, p.form === "flat" ? 0 : w * 0.5, 0], body, { rz: p.form === "flat" ? 0 : 90 });
   },
   /** Отпариватель напольный. */
-  steamer(k, { w, d, h }) {
+  steamer(k, { w, d, h }, p) {
+    k.cyl("metal", [w * 0.3, 0.178, d * 0.22], 0.02, 0.012, { sides: 32 }); k.box("ink", [w * 0.3, 0.19, d * 0.22 - 0.012], [0.0016, 0.0006, 0.012], 0); k.cyl("glowred", [w * 0.18, 0.179, d * 0.3], 0.003, 0.002, { sides: 12 });
+    k.cyl("dark", [0, 0.33, -d * 0.1], 0.026, 0.02, { sides: 28 });
+    if (p.shirt) {
+      k.sheet("accent", [0, h * 0.94, d * 0.24], (u, v) => { const a = v * Math.PI * 2; const [s, c] = [Math.sin(a), Math.cos(a)]; const half = 0.21 - 0.02 * Math.sin(u * 3); return [c * half + 0.004 * Math.sin(a * 9) * u, -u * 0.68 - Math.max(0, Math.abs(c) - 0.3) * 0.12 * (1 - u), s * (0.022 + 0.03 * u) + 0.006 * Math.sin(a * 7) * u]; }, 26, 60, [0.7, 0.9]);
+      for (const s of [-1, 1]) k.curve("accent", [[s * 0.19, h * 0.94 - 0.1, d * 0.24], [s * 0.25, h * 0.94 - 0.3, d * 0.25], [s * 0.24, h * 0.94 - 0.56, d * 0.26]], (t) => 0.046 - 0.012 * t, { sides: 22 });
+      for (let i = 0; i < 6; i++) k.cyl("paper", [0, h * 0.94 - 0.08 - i * 0.095, d * 0.24 + 0.034 + i * 0.0045], 0.0055, 0.0016, { turn: [90, 0, 0], sides: 14 });
+    }
+    if (p.mitt) k.at([-w * 0.5, h * 0.42, d * 0.24], () => { k.cushion("accent2", [0, 0, 0], [0.15, 0.24, 0.03], { r: 0.014, puff: [0.004, 0.004, 0.008] }); k.cushion("accent2", [0.09, 0.09, 0], [0.05, 0.1, 0.028], { r: 0.013, puff: [0.003, 0.003, 0.005] }); });
     k.slab("main", [0, 0.02, 0], roundedRect(w, d, 0.06), 0.16, { r: 0.03, steps: 5 });
     k.slab("clearware", [0, 0.18, -d * 0.1], roundedRect(w * 0.7, d * 0.5, 0.04), 0.16, { r: 0.01 });
     for (const s of [-1, 1]) k.cyl("rubber", [s * w * 0.42 - 0.012, 0.03, -d * 0.3], 0.03, 0.024, { turn: [0, 0, -90], sides: 28 });

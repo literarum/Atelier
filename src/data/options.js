@@ -4,6 +4,7 @@
  */
 import { FRONTS, HANDLES } from "./cabinet-options.js";
 import { SMALL } from "./options-small.js";
+import { TECH } from "./options-tech.js";
 
 const legs = ["legs", "Опоры", [["wood", "Деревянные"], ["metal", "Металлические"], ["block", "Низкие бруски"], ["none", "Скрытые"]]];
 const cm = (min, max, step = 0.01) => ({ min, max, step, unit: "м" });
@@ -27,6 +28,7 @@ const COVER = ["cover", "Одеяло", [["made", "Заправлено до п�
 
 export const OPTIONS = Object.freeze({
   ...SMALL,
+  ...TECH,
   sofa: [
     FOLD,
     ["arm", "Подлокотники", [["box", "Прямые"], ["slim", "Узкие"], ["soft", "Мягкие"], ["roll", "Валиком"], ["pillow", "Подушкой"], ["none", "Без подлокотников"]]],
@@ -108,6 +110,7 @@ export const OPTIONS = Object.freeze({
     ["rose", "Накладка", [["round", "Круглая"], ["square", "Квадратная"], ["slim", "Тонкая"]], ["paper", "shelf", "brush", "hooks", "rail"]],
   ],
   cleaning: [
+    ["shirt", "Рубашка на плечиках", undefined, ["steamer"]], ["mitt", "Рукавица", undefined, ["steamer"]],
     ["form", "Что стоит", [["set", "Набор"], ["spray", "Спрей"], ["jug", "Канистра"], ["bottle", "Флакон"], ["duck", "Гель под ободок"], ["powder", "Порошок"], ["pods", "Капсулы"], ["sponges", "Губки"]], ["goods"]], ["n", "Количество", { min: 1, max: 14, step: 1 }, ["goods"]],
     ["caddy", "Переноска", undefined, ["goods"]], ["form", "Вид", [["pail", "С ручкой"], ["wring", "С отжимом"], ["spin", "С центрифугой"], ["basin", "Таз"]], ["pail"]], ["water", "Налита вода", undefined, ["pail"]],
     ["form", "Вид", [["pedal", "С педалью"], ["square", "Прямоугольное"], ["sensor", "Сенсорное"], ["swing", "Качающаяся крышка"], ["mesh", "Сетка"], ["sort", "Раздельный сбор"], ["wheels", "На колёсах"]], ["trash"]], ["n", "Секций", { min: 1, max: 4, step: 1 }, ["trash"]],
@@ -127,6 +130,8 @@ export const OPTIONS = Object.freeze({
     ["form", "Вид", [["diffuser", "Диффузор"], ["stone", "Диффузор керамический"], ["incense", "Благовония"], ["globe", "Снежный шар"], ["ship", "Парусник"], ["plane", "Биплан"], ["vinyl", "Пластинки"]], ["curio"]],
   ],
   fitness: [
+    ["bottle", "Бутылка воды", undefined, ["elliptic"]], ["wheels", "Транспортные ролики", undefined, ["elliptic"], true], ["tablet", "Планшет", undefined, ["elliptic"]],
+    ["n", "Плит в стеке", { min: 6, max: 24, step: 1 }, ["station"]], ["dumbbells", "Гантели на стойках", undefined, ["station"]], ["mirror", "Щиток за стеком", undefined, ["station"]],
     ["form", "Вид", [["hex", "Гексагональные"], ["vinyl", "Виниловые"], ["round", "Разборные"]], ["dumbbell"]], ["n", "Количество", { min: 1, max: 6, step: 1 }, ["dumbbell", "kettlebell"]], ["form", "Вид", [["floor", "На полу"], ["rack", "На стойках"]], ["barbell"]],
     ["plates", "Блинов на сторону", { min: 1, max: 6, step: 1 }, ["barbell"]], ["form", "Нагрузка", [["fan", "Воздушная"], ["water", "Водяная"]], ["rower"]], ["form", "Мяч", [["basket", "Баскетбольный"], ["football", "Футбольный"], ["med", "Медбол"], ["rack", "Стойка"]], ["balls"]],
     ["form", "Доска", [["skate", "Скейтборд"], ["ski", "Лыжи"], ["snow", "Сноуборд"], ["surf", "Сёрфборд"], ["sup", "Сапборд"], ["racket", "Ракетки"]], ["boards"]],
@@ -151,6 +156,7 @@ export const OPTIONS = Object.freeze({
     ["bow", "Бант", undefined, ["bear", "bunny", "cat", "dog", "fox", "panda", "elephant", "unicorn"], true],
   ],
   pet: [
+    ["ball", "Мячик", undefined, ["scratch"]], ["catnip", "Мята", undefined, ["scratch"]],
     ["form", "Вид", [["ring", "Круглая"], ["sofa", "Диван"], ["mat", "Матрас"], ["house", "Домик"], ["hang", "Гамак на радиатор"]], ["bed"]], ["levels", "Ярусов", { min: 1, max: 7, step: 1 }, ["tree"]], ["den", "Домик внизу", undefined, ["tree"], true],
     ["top", "Верхняя площадка", [["nest", "Гнездо"], ["flat", "Полка"]], ["tree"]], ["hammock", "Гамак", undefined, ["tree"]], ["ramp", "Лесенка", undefined, ["tree"]], ["form", "Вид", [["hood", "Закрытый"], ["open", "Открытый"], ["auto", "Автоматический"]], ["litter"]],
     ["n", "Мисок", { min: 1, max: 4, step: 1 }, ["bowls"]], ["form", "Миски", [["steel", "Стальные"], ["ceramic", "Керамические"]], ["bowls"]], ["form", "Вид", [["dry", "Кормушка"], ["fountain", "Фонтан"]], ["feeder"]],
@@ -174,6 +180,7 @@ export const OPTIONS = Object.freeze({
     ["long", "Длина счётчика", [[0.08, "80 мм"], [0.11, "110 мм"]], ["waternode"]], ["handle", "Ручки кранов", [["lever", "Рычаг"], ["wing", "Бабочка"]], ["waternode", "gasvalve"]], ["hot", "Для горячей воды", undefined, ["watermeter"]],
     ["sensor", "Датчик утечки", undefined, ["gasvalve"], true], ["door", "Дверца", [["tile", "Под плитку, нажимная"], ["lift", "Съёмная под покраску"], ["metal", "Металлическая с замком"], ["plastic", "Пластиковая"]], ["hatch"]],
     ["tiles", "Плиток по ширине", { min: 1, max: 8, step: 1 }, ["hatch"]], ["door", "Дверца", [["solid", "Глухая"], ["none", "Без дверцы"]], ["manifold"]], ["pump", "Насос", undefined, ["manifold"], true],
+    ["pipes", "Подводка", undefined, ["gasmeter"], true], ["valve", "Кран", undefined, ["gasmeter"], true], ["box", "В шкафчике", undefined, ["gasmeter"]], ["rail", "На рейке", undefined, ["powermeter"]], ["seal", "Пломба", undefined, ["powermeter"], true],
     ["rows", "Рядов модулей", { min: 1, max: 6, step: 1 }, ["shield"]], ["meter", "Счётчик внутри", undefined, ["shield"]], ["door", "Дверца", [["solid", "Глухая"], ["smoke", "Тонированная"], ["none", "Без дверцы"]], ["shield"]],
     ["round", "Скруглённый профиль", undefined, ["cableduct"]], ["corners", "Заглушки", undefined, ["cableduct"], true], ["face", "Лицо", [["slats", "Жалюзи"], ["mesh", "Сетка"], ["disc", "Анемостат"]], ["grille"]],
     ["face", "Крышка", [["rings", "Решётка"], ["flat", "Плоская панель"]], ["fan"]], ["face", "Сечение", [["round", "Круглый"], ["rect", "Прямоугольный"], ["flex", "Гофра"]], ["duct"]],
@@ -228,6 +235,8 @@ export const OPTIONS = Object.freeze({
     ["form", "Корпус", [["round", "Круглый"], ["d", "D-образный"], ["square", "Квадратный"]]], ["tower", "Башня лидара"], ["eye", "Камера спереди"],
     ["mop", "Влажная уборка", [["none", "Нет"], ["disc", "Два диска"], ["roller", "Валик"]]]],
   structure: [
+    ["finish", "Поверхность", [["plain", "Гладкая"], ["brick", "Кирпичная кладка"], ["block", "Газоблок со швами"], ["frame", "Каркас с листом ГКЛ"], ["slats", "Рейки"], ["panels", "Филёнки"]], ["wall", "halfwall"]],
+    ["skirt", "Плинтус", undefined, ["wall", "halfwall"]], ["shelf", "Полка сверху", undefined, ["wall", "halfwall"]],
     ["profile", "Сечение", [["rect", "Прямоугольное"], ["ledge", "С полками"], ["ibeam", "Двутавр"], ["channel", "Швеллер"], ["timber", "Брус с хомутами"], ["truss", "Ферма"]], ["beam"]],
     ["profile", "Сечение", [["rect", "Прямоугольное"], ["round", "Круглое"], ["ibeam", "Двутавр"], ["classic", "С капителью"]], ["column"]],
     ["vault", "Форма свода", [["round", "Полукруг"], ["ellipse", "Эллипс"], ["segment", "Пологая дуга"], ["gothic", "Стрельчатая"], ["trapeze", "Трапеция"], ["portal", "Прямой портал"]], ["arch"]],
@@ -245,7 +254,7 @@ export const OPTIONS = Object.freeze({
 /** Вид модели: у посуды и мелочей он записан в what. */
 export const kindOf = (params = {}) => params.kind ?? params.what;
 /** Настройки модели с учётом её вида: у балки и арки они разные. */
-export const optionsOf = (name, kind) => (OPTIONS[name] ?? []).filter(([, , , kinds]) => !kinds || kinds.includes(kind));
+export const optionsOf = (name, kind) => (OPTIONS[name] ?? []).filter(([, , , kinds]) => !kinds || kinds.includes(kind ?? ""));
 
 /** Что включено, пока пользователь не выключил: пятое поле записи. */
 export const usualOf = (name, kind, key) => optionsOf(name, kind).find(([k]) => k === key)?.[4];

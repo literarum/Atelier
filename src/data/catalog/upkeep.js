@@ -22,7 +22,7 @@ export const UPKEEP = Object.freeze([
     ["grabbar", "Поручень для ванны", 0.45, 0.08, 0.08, "metal.steel", { kind: "rail", grab: true }, { z: 0.75 }],
     ["hamper", "Корзина для белья", 0.42, 0.32, 0.6, "rattan.natural", { kind: "hamper" }, { tint: "main" }], ["hamper_box", "Корзина для белья прямая", 0.45, 0.35, 0.6, "enamelmatt.white", { kind: "hamper", form: "box" }, { tint: "main" }],
     ["hamper_sort", "Сортировщик белья", 0.7, 0.4, 0.75, "linen.ecru", { kind: "hamper", form: "frame", bags: 3 }, { tint: "main", ...BLACK }],
-    ["bathmat", "Коврик для ванной", 0.8, 0.5, 0.02, "boucle.grey", { kind: "mat" }, { free: true, flat: true, tint: "main" }], ["bathmat_round", "Коврик круглый", 0.7, 0.7, 0.022, "boucle.sage", { kind: "mat", form: "round" }, { free: true, flat: true, tint: "main" }],
+    ["bathmat_boucle", "Коврик для ванной, петля", 0.8, 0.5, 0.02, "boucle.grey", { kind: "mat" }, { free: true, flat: true, tint: "main" }], ["bathmat_round", "Коврик круглый", 0.7, 0.7, 0.022, "boucle.sage", { kind: "mat", form: "round" }, { free: true, flat: true, tint: "main" }],
     ["bathmat_wood", "Настил из тика", 0.7, 0.45, 0.035, "solid.teak", { kind: "mat", form: "wood" }, { free: true, flat: true, tint: "legs" }],
   ] },
   { ...bath, sub: "Экраны под ванну", items: [

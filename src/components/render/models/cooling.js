@@ -140,7 +140,7 @@ function rack(k, w, d, cups) {
     else k.lathe("ceramic", [x, 0.113, d * 0.12], [[0, 0], [0.07, 0.002], [0.115, 0.014], [0.114, 0.017], [0.068, 0.005], [0, 0.004]], { sides: 36, turn: [0, 0, 80] });
   }
 }
-export function dishwasher(k, o) {
+export function dishwasher(k, o, p = {}) {
   const { w, d, h } = o;
   k.box("dark", [0, 0, -0.03], [w * 0.96, 0.09, d * 0.86], 0.002);
   hollow(k, "main", [0, 0.09, -0.012], [w, h - 0.09, d - 0.024], 0.022, { lining: "steel" });
@@ -162,25 +162,33 @@ export function dishwasher(k, o) {
     k.box("main", [0, 0, 0.008], [w - 0.004, h - 0.105, 0.022], 0.003);
     k.box("steel", [0, 0.02, -0.004], [w - 0.05, h - 0.15, 0.004], 0.001);
     k.box("print", [w * 0.12, h * 0.34, -0.008], [0.16, 0.09, 0.008], 0.003);
-    k.box("black", [0, h - 0.18, 0.0185], [w - 0.02, 0.055, 0.002], 0.0006);
-    k.box(DISPLAY, [0, h - 0.167, 0.0195], [0.09, 0.026, 0.002], 0.0004);
-    k.pipe("metal", [[-w * 0.36, h - 0.23, 0.018], [-w * 0.36, h - 0.23, 0.052], [w * 0.36, h - 0.23, 0.052], [w * 0.36, h - 0.23, 0.018]], 0.007, 0.012);
+    if (p.panel !== "hidden") {
+      k.box("black", [0, h - 0.18, 0.0185], [w - 0.02, 0.055, 0.002], 0.0006); k.box(DISPLAY, [0, h - 0.167, 0.0195], [0.09, 0.026, 0.002], 0.0004);
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.cyl("print", [s * w * (0.16 + i * 0.075), h - 0.153, 0.0205], 0.0055, 0.0008, { turn: [90, 0, 0], sides: 18 });
+    } else for (let i = 0; i < 6; i++) k.cyl("print", [(i - 2.5) * 0.05, h - 0.106, 0.004], 0.006, 0.0014, { turn: [0, 0, 0], sides: 18 });
+    if (p.beam) k.cyl("glowred", [w * 0.4, 0.004, 0.012], 0.004, 0.002, { sides: 14 });
+    const grip = p.grip ?? "round";
+    if (grip === "round") k.pipe("metal", [[-w * 0.36, h - 0.23, 0.018], [-w * 0.36, h - 0.23, 0.052], [w * 0.36, h - 0.23, 0.052], [w * 0.36, h - 0.23, 0.018]], 0.007, 0.012);
+    if (grip === "flat") { k.box("metal", [0, h - 0.24, 0.05], [w * 0.8, 0.02, 0.009], 0.003); for (const s of [-1, 1]) k.box("metal", [s * w * 0.36, h - 0.236, 0.033], [0.014, 0.012, 0.03], 0.003); }
+    if (grip === "recess") k.box("dark", [0, h - 0.225, 0.0185], [w * 0.4, 0.03, 0.0014], 0.0005);
   });
 }
 /** Винный шкаф: деревянные полки с бутылками за стеклянной дверью. */
-export function winecooler(k, o) {
+export function winecooler(k, o, p) {
   const { w, d, h } = o;
+  k.box("dark", [0, 0.004, d / 2 - 0.052], [w - 0.06, 0.02, 0.004], 0.001); for (let i = 0; i < 9; i++) k.box("black", [(i - 4) * (w / 11), 0.007, d / 2 - 0.0498], [w / 16, 0.014, 0.001], 0);
+  if (p.display !== false) k.box(DISPLAY, [0, h - 0.045, d / 2 + 0.0002], [0.07, 0.022, 0.0012], 0);
   hollow(k, "main", [0, 0.03, -0.02], [w, h - 0.03, d - 0.04], 0.03, { lining: "dark" });
   k.box("dark", [0, 0, -0.03], [w - 0.04, 0.03, d - 0.1], 0.002);
-  const n = Math.max(2, Math.floor((h - 0.12) / 0.12));
+  const n = p.n ?? Math.max(2, Math.floor((h - 0.12) / 0.12));
   const across = Math.max(1, Math.floor((w - 0.08) / 0.092));
   for (let i = 0; i < n; i++) k.moves({ kind: "slide", shift: [0, 0, d * 0.45] }, [0, 0.07 + ((h - 0.12) * i) / n, -0.02], () => {
     for (const z of [-0.36, -0.12, 0.12, 0.36]) k.box("legs", [0, 0, z * (d - 0.12)], [w - 0.07, 0.014, 0.03], 0.002, { grain: "x" });
     for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.05), 0.003, 0], [0.02, 0.011, d - 0.12], 0.001, { grain: "z" });
     k.box("legs", [0, 0, (d - 0.12) / 2], [w - 0.07, 0.03, 0.016], 0.002, { grain: "x" });
-    for (let j = 0; j < across; j++) k.at([-(across - 1) * 0.046 + j * 0.092, 0.05, -(d - 0.14) / 2], () => bottle(k, j % 3 ? "leaf" : "pipered", [0, 0, 0], Math.min(0.31, d - 0.16), 0.037), { rx: 90 });
+    if (!p.empty) for (let j = 0; j < across; j++) k.at([-(across - 1) * 0.046 + j * 0.092, 0.05, -(d - 0.14) / 2], () => bottle(k, j % 3 ? "leaf" : "pipered", [0, 0, 0], Math.min(0.31, d - 0.16), 0.037), { rx: 90 });
   });
-  k.box("glowblue", [0, h - 0.034, 0], [w * 0.6, 0.003, 0.02], 0.001);
+  k.box(p.light === "warm" ? "glow" : p.light === "red" ? "glowred" : "glowblue", [0, h - 0.034, 0], [w * 0.6, 0.003, 0.02], 0.001);
   for (const y of [0.026, h - 0.003]) k.box("metal", [-w / 2 + 0.012, y, d / 2 - 0.03], [0.024, y > 0.1 ? 0.003 : 0.006, 0.05], 0.001);
   k.moves({ kind: "turn", axis: "y", angle: -105 }, [-w / 2, 0.03, d / 2 - 0.02], () => {
     for (const x of [0.02, w - 0.02]) k.box("main", [x, 0, 0], [0.04, h - 0.03, 0.036], 0.003);

@@ -116,19 +116,22 @@ export function hangers(k, w, y, n, room = Infinity) {
 
 export function shoerack(k, o, p) {
   const n = p.n ?? Math.max(2, Math.round(o.h / 0.22));
+  if (p.seat) k.cushion("leather", [0, o.h, 0], [o.w, 0.06, o.d], { r: 0.024, puff: [0.003, 0.008, 0.003] });
   for (const s of [-1, 1]) for (const z of [-1, 1]) k.cyl("metal", [s * (o.w / 2 - 0.012), 0, z * (o.d / 2 - 0.012)], 0.009, o.h);
   for (let i = 0; i < n; i++) {
     const y = 0.09 + ((o.h - 0.12) * i) / Math.max(1, n - 1);
     for (const s of [-1, 1]) k.tube("metal", [[s * (o.w / 2 - 0.012), y, -o.d / 2 + 0.012], [s * (o.w / 2 - 0.012), y, o.d / 2 - 0.012]], 0.0065, { sides: 12 });
     for (let j = 0; j < 7; j++)
       k.tube("metal", [[-o.w / 2 + 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6], [o.w / 2 - 0.012, y, -o.d / 2 + 0.02 + ((o.d - 0.04) * j) / 6]], 0.0052, { sides: 10 });
-    if (i < n - 1 || n === 1) fill(k, "shoes", { x: 0, y: y + 0.005, z: 0, w: o.w - 0.06, h: 0.2, d: o.d - 0.03 }, i);
+    if (!p.empty && (i < n - 1 || n === 1)) fill(k, "shoes", { x: 0, y: y + 0.005, z: 0, w: o.w - 0.06, h: 0.2, d: o.d - 0.03 }, i);
   }
 }
 
-export function umbrella(k, o) {
+export function umbrella(k, o, p) {
+  if (p.holes) for (let j = 0; j < 4; j++) for (let i = 0; i < 16; i++) k.at([0, o.h * (0.18 + j * 0.15), 0], () => k.cyl("dark", [0, 0, o.w * (0.452 + j * 0.0112)], 0.007, 0.0015, { turn: [90, 0, 0], sides: 16 }), { ry: i * 22.5 + (j % 2) * 11 });
+  k.lathe("dark", [0, 0.004, 0], [[0, 0], [o.w * 0.41, 0]], { sides: 40 });
   k.lathe("main", [0, 0, 0], [[0, 0], [o.w * 0.42, 0], [o.w * 0.44, 0.005], [o.w * 0.5, o.h * 0.8], [o.w * 0.48, o.h * 0.8]], { sides: 56 });
-  for (const [x, z, t] of [[-0.03, 0, 3], [0.03, 0.02, -4]])
+  for (const [x, z, t] of [[-0.03, 0, 3], [0.03, 0.02, -4], [0, -0.05, 1], [0.01, 0.055, -2]].slice(0, p.n ?? 2))
     k.at(
       [x, -0.046, z],
       () => {
@@ -142,6 +145,8 @@ export function umbrella(k, o) {
 export function toy(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "teepee") {
+    if (p.lights) { for (let i = 0; i < 26; i++) { const t = i / 26; const a = t * Math.PI * 8; const q = (1 - t) * 0.9 + 0.06; k.ball("glow", [Math.cos(a) * w * 0.33 * q, h * 0.05 + h * 0.76 * t, Math.sin(a) * d * 0.33 * q], 0.009, { sides: 10, rows: 7 }); } k.light([0, h * 0.4, 0], { power: 120, kelvin: 2500 }); }
+    if (p.flags) for (let i = 0; i < 7; i++) k.plate(["accent", "accent2", "wax"][i % 3], [(i - 3) * w * 0.09, h * 0.46 - 0.012 * Math.cos((i - 3) * 0.5) + (Math.abs(i - 3) * h) / 90, d * 0.27], [[-w * 0.035, 0], [w * 0.035, 0], [0, -w * 0.08]], 0.002);
     const top = h * 0.84;
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
       k.tube("legs", [[x * w * 0.47, 0, z * d * 0.47], [-x * w * 0.08, h, -z * d * 0.08]], 0.0115);
@@ -171,14 +176,21 @@ export function toy(k, o, p) {
     side(270);
     return k.cushion("accent", [0, 0.02, 0], [w * 0.84, 0.05, d * 0.84], { r: 0.024, puff: [0.01, 0.02, 0.01] });
   }
-  if (p.kind === "blocks")
+  if (p.kind === "blocks") {
+    if (p.extra) { k.lathe("accent", [w * 0.62, 0, d * 0.1], [[0, 0], [w * 0.24, 0], [0, h * 0.6]], { sides: 4, turn: [0, 45, 0] }); k.cyl("accent2", [-w * 0.05, h, d * 0.02], w * 0.18, h * 0.3, { sides: 44 }); }
+    if (p.marks !== false) for (const [x, y, z] of [[-0.25, 0, 0], [0.2, 0, 0.1]]) { const s = w * 0.09; for (const [a, b, c, e] of [[-1, 0, 0.35, 2], [1, 0, 0.35, 2], [0, 0.8, 1.6, 0.35], [0, -0.1, 1.6, 0.35]]) k.box("paper", [x * w + a * s * 0.8, y + h * 0.25 + (b - e / 2) * s, z * d + w * 0.2], [c * s, e * s, 0.0016], 0.0004); }
     return [
       [-0.25, 0, 0, "accent"],
       [0.2, 0, 0.1, "accent2"],
       [-0.05, 1, 0.02, "main"],
       [0.24, 0, -0.32, "ink"],
     ].forEach(([x, y, z, slot]) => k.box(slot, [x * w, y * h * 0.5, z * d], [w * 0.4, h * 0.5, w * 0.4], 0.006, { steps: 4 }));
+  }
   if (p.kind === "horse") {
+    if (p.saddle !== false) { k.cushion("leather", [0, h * 0.645, -d * 0.04], [w * 0.46, 0.06, d * 0.3], { r: 0.026, puff: [0.004, 0.014, 0.01] }); for (const s of [-1, 1]) { k.tube("leather", [[s * w * 0.28, h * 0.62, -d * 0.02], [s * w * 0.31, h * 0.36, 0]], 0.006, { flat: 0.5 }); k.tube("metal", ellipse(0.028, 0.032, 24).map(([a, b]) => [s * w * 0.31, h * 0.32 + b, a]), 0.0045, { closed: true, sides: 8 }); } }
+    for (let i = 0; i < 9; i++) { const t = i / 8; k.at([0, h * (0.66 + 0.29 * t), d * (0.235 + 0.09 * t)], () => k.ball("accent", [0, 0, 0], [0.013, 0.03, 0.026], { sides: 14 }), { rx: -36 }); }
+    for (const s of [-1, 1]) k.ball("black", [s * 0.037, h * 0.885, d * 0.43], 0.0085, { sides: 14 });
+    if (p.back) k.pipe("legs", [[-w * 0.24, h * 0.6, -d * 0.24], [-w * 0.24, h * 0.86, -d * 0.3], [w * 0.24, h * 0.86, -d * 0.3], [w * 0.24, h * 0.6, -d * 0.24]], 0.014, 0.05);
     for (const s of [-1, 1]) {
       k.curve("legs", [[s * w * 0.32, 0.1, -d * 0.5], [s * w * 0.32, 0.026, -d * 0.18], [s * w * 0.32, 0.026, d * 0.18], [s * w * 0.32, 0.1, d * 0.5]], 0.0155);
       for (const z of [-1, 1])
@@ -193,6 +205,8 @@ export function toy(k, o, p) {
   }
   if (p.kind === "bear") {
     const s = h / 0.5;
+    if (p.scarf) k.tube("accent2", ellipse(0.085 * s, 0.08 * s, 40).map(([a, b]) => [a, 0.292 * s, b + 0.004]), 0.02 * s, { closed: true, sides: 14 });
+    if (p.bow) for (const q of [-1, 1]) k.at([0, 0.285 * s, 0.1 * s], () => k.ball("pipered", [q * 0.03 * s, 0, 0], [0.03 * s, 0.018 * s, 0.01 * s], { sides: 18 }), { rz: q * 14 });
     const ball = (x, y, z, a, b = a, c = a, slot = "main") => k.ball(slot, [x * s, y * s, z * s], [a * s, b * s, c * s], { sides: 36 });
     ball(0, 0.16, 0, 0.13, 0.15, 0.115);
     ball(0, 0.37, 0.01, 0.105, 0.098, 0.098);
@@ -207,6 +221,8 @@ export function toy(k, o, p) {
     return k;
   }
   if (p.kind === "easel") {
+    if (p.art !== false) k.at([0, h * 0.94, 0.03], () => { const at = [0, -h * 0.27, 0.0102]; k.cyl("wax", [-w * 0.2, at[1] + h * 0.12, at[2]], w * 0.07, 0.0006, { turn: [90, 0, 0], sides: 28 }); k.box("bloom", [w * 0.1, at[1] - h * 0.12, at[2]], [w * 0.24, h * 0.13, 0.0006], 0); k.plate("accent", [w * 0.1, at[1] + h * 0.01, at[2]], [[-w * 0.15, 0], [w * 0.15, 0], [0, h * 0.09]], 0.0006); k.box("leaf", [0, at[1] - h * 0.14, at[2]], [w * 0.76, h * 0.02, 0.0005], 0); }, { rx: -14 });
+    if (p.cups !== false) for (let i = 0; i < 4; i++) k.lathe(["accent", "pipeblue", "leaf", "wax"][i], [(i - 1.5) * w * 0.18, h * 0.38 + 0.02, d * 0.3], [[0, 0], [0.026, 0], [0.03, 0.05], [0.027, 0.05], [0.022, 0.006]], { sides: 24 });
     for (const s of [-1, 1])
       for (const z of [-1, 1])
         k.tube("legs", [[s * w * 0.46, 0, z * d * 0.46], [s * w * 0.4, h, z * 0.02]], 0.0125);
@@ -214,6 +230,8 @@ export function toy(k, o, p) {
     return k.box("legs", [0, h * 0.38, d * 0.3], [w * 0.86, 0.02, 0.09], 0.003);
   }
   if (p.kind === "slide") {
+    if (p.hoop) { k.box("accent", [w * 0.4, h * 0.9, -d * 0.24], [0.04, h * 0.45, 0.04], 0.01); k.box("ceramic", [w * 0.62, h * 1.12, -d * 0.24], [0.016, 0.24, 0.32], 0.004, { turn: [0, 0, 0] }); k.tube("pipered", ellipse(0.1, 0.1, 40).map(([a, b]) => [w * 0.62 + 0.11 + a, h * 1.16, -d * 0.24 + b]), 0.008, { closed: true, sides: 10 }); }
+    if (p.swing) { for (const x of [0.75, 1.75]) k.pipe("accent", [[w * x, 0, -d * 0.4], [w * x, h * 1.3, -d * 0.2], [w * x, 0, 0]], 0.03, 0.06); k.tube("accent", [[w * 0.75, h * 1.27, -d * 0.2], [w * 1.75, h * 1.27, -d * 0.2]], 0.026); for (const s of [-1, 1]) k.tube("rope", [[w * 1.25 + s * 0.15, h * 1.25, -d * 0.2], [w * 1.25 + s * 0.15, h * 0.4, -d * 0.2]], 0.006); k.box("main", [w * 1.25, h * 0.36, -d * 0.2], [0.34, 0.03, 0.18], 0.01, { steps: 4 }); }
     k.sheet(
       "main",
       [0, 0, 0],

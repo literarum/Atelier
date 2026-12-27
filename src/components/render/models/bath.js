@@ -130,7 +130,11 @@ export function toilet(k, o, p) {
   }
 }
 
-export function bidet(k, o) {
+export function bidet(k, o, p) {
+  if (p.lid) k.moves({ kind: "turn", axis: "x", angle: -96 }, [0, o.h + 0.002, -o.d * 0.24], () => k.slab("main", [0, 0, o.d * 0.36], ellipse(o.w * 0.48, o.d * 0.37, 56, 2.4), 0.02, { r: 0.008 }));
+  if (p.towel) k.pipe("metal", [[o.w * 0.42, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, 0.15]], 0.005, 0.01);
+  if (p.towel) k.sheet("accent", [o.w * 0.5, o.h * 0.65, 0], (u, v) => [0.004 + 0.006 * Math.sin(v * 12), -u * o.h * 0.5, (v - 0.5) * 0.26], 12, 16, [0.3, 0.3]);
+  k.cyl("metal", [0, o.h - 0.128, 0.05], 0.02, 0.003, { sides: 32 });
   const { w, d } = o;
   const [a, b, y] = [w / 2, d / 2, o.h];
   loft(k, "main", [
@@ -143,7 +147,7 @@ export function bidet(k, o) {
     [y - 0.09, a * 0.6, b * 0.52, 0.05, 2],
     [y - 0.13, a * 0.05, b * 0.05, 0.05, 2],
   ]);
-  k.at([0, y - 0.004, -d / 2 + 0.09], () => faucet(k, { w: 0.05, d: 0.14, h: 0.13 }, {}));
+  k.at([0, y - 0.004, -d / 2 + 0.09], () => faucet(k, { w: 0.05, d: 0.14, h: p.tall ? 0.2 : 0.13 }, {}));
 }
 
 export function basin(k, o, p) {
@@ -270,7 +274,11 @@ export function bathtub(k, o, p) {
 }
 
 /** Угловая ванна: четверть круга с чашей. */
-export function cornerbath(k, o) {
+export function cornerbath(k, o, p) {
+  if (p.jets) for (let i = 0; i < 7; i++) { const a = 0.2 + i * 0.75; k.at([-0.09 * o.w + Math.cos(a) * o.w * 0.35, o.h - 0.11, -0.09 * o.d + Math.sin(a) * o.d * 0.35], () => { k.cyl("metal", [0, 0, 0], 0.024, 0.008, { turn: [90, 0, 0], sides: 32 }); k.cyl("dark", [0, 0, 0.008], 0.01, 0.0012, { turn: [90, 0, 0], sides: 20 }); }, { ry: -90 - (a * 180) / Math.PI }); }
+  if (p.pillow) k.cushion("dark", [-o.w * 0.33, o.h - 0.02, -o.d * 0.33], [0.3, 0.07, 0.14], { r: 0.032, puff: [0.004, 0.012, 0.004], turn: [0, 45, 0] });
+  if (p.lights) for (const [x, z] of [[0.1, -0.34], [-0.34, 0.1]]) k.cyl("glowblue", [x * o.w, o.h - 0.03, z * o.d], 0.02, 0.006, { sides: 24 });
+  k.cyl("metal", [-o.w * 0.4, o.h - 0.002, -o.d * 0.4], 0.022, 0.012, { sides: 32 });
   const { w, d, h } = o;
   const arc = (r) => [
     [-w / 2, -d / 2],

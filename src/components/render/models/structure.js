@@ -215,13 +215,59 @@ function shaft(k, { w, h, d }, { hatch }) {
   k.moves({ kind: "turn", axis: "y", angle: -100 }, [-a / 2, 0.753, d / 2 + 0.001], () => k.box("main", [a / 2, 0, 0], [a, b, 0.004], 0.001));
   for (const [x, slot] of [[-0.07, "pipeblue"], [0.07, "pipered"]]) k.cyl(slot, [x, 0.74, d / 2 - deep * 0.55], 0.013, b + 0.03, { sides: 16 });
 }
+/** Тело перегородки: гладкая, кладка с раствором, газоблок, каркас с листом, рейки, филёнки. */
+function masonry(k, w, h, d, { finish = "plain", skirt }) {
+  if (skirt) for (const s of [-1, 1]) k.box("top", [0, 0, s * (d / 2 + 0.006)], [w, 0.08, 0.012], 0.003, { steps: 2, grain: "x" });
+  if (finish === "brick" || finish === "block") {
+    const [a, b, gap] = finish === "brick" ? [0.25, 0.065, 0.01] : [0.6, 0.25, 0.003];
+    k.box("plaster", [0, 0, 0], [w - 0.008, h - 0.002, d - 0.008], 0, BLOCK);
+    const rowsOf = Math.max(1, Math.round(h / (b + gap)));
+    const step = h / rowsOf;
+    for (let j = 0; j < rowsOf; j++) {
+      // Перевязка: каждый второй ряд сдвинут на полкамня, крайние камни подрезаны.
+      let x = -w / 2 - (j % 2 ? (a + gap) / 2 : 0);
+      for (; x < w / 2 - 0.004; x += a + gap) {
+        const [l, r] = [Math.max(x, -w / 2), Math.min(x + a, w / 2)];
+        if (r - l > 0.012) k.box("main", [(l + r) / 2, j * step + gap / 2, 0], [r - l, step - gap, d], 0.0025, BLOCK);
+      }
+    }
+    return;
+  }
+  if (finish === "frame") {
+    // Со стороны спинки лист снят: видны стойки, направляющие и вата.
+    for (const y of [0, h - 0.04]) k.box("steel", [0, y, 0], [w, 0.04, d - 0.026], 0.001, BLOCK);
+    const n = Math.max(2, Math.ceil(w / 0.6) + 1);
+    for (let i = 0; i < n; i++) k.box("steel", [-w / 2 + 0.025 + ((w - 0.05) * i) / (n - 1), 0.04, 0], [0.048, h - 0.08, d - 0.03], 0.001, BLOCK);
+    for (let i = 0; i < n - 1; i++) k.cushion("insulation", [-w / 2 + 0.025 + ((w - 0.05) * (i + 0.5)) / (n - 1), 0.045, 0], [(w - 0.05) / (n - 1) - 0.056, h - 0.09, d - 0.04], { r: 0.012, puff: [0, 0, 0.004] });
+    k.box("main", [0, 0, d / 2 - 0.00625], [w, h, 0.0125], 0.001, BLOCK);
+    return;
+  }
+  k.box("main", [0, 0, 0], [w, h, finish === "plain" ? d : d - 0.03], 0.002, BLOCK);
+  if (finish === "slats") {
+    const n = Math.max(3, Math.round(w / 0.045));
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) k.box("top", [-w / 2 + (w * (i + 0.5)) / n, 0, s * (d / 2 - 0.0075)], [(w / n) * 0.6, h, 0.015], 0.002, { steps: 1, grain: "y" });
+  }
+  if (finish === "panels") {
+    const n = Math.max(1, Math.round(w / 0.7));
+    const wide = w / n;
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const [y, tall] of h > 1.6 ? [[0.1, 0.7], [0.92, h - 1.02]] : [[0.1, h - 0.2]]) {
+      const [x, z, a] = [-w / 2 + wide * (i + 0.5), s * (d / 2 - 0.009), wide - 0.16];
+      for (const e of [-1, 1]) { k.box("main", [x + (e * a) / 2, y, z], [0.022, tall, 0.014], 0.005, { steps: 3 }); k.box("main", [x, y + (e > 0 ? tall - 0.022 : 0), z], [a, 0.022, 0.014], 0.005, { steps: 3 }); }
+    }
+  }
+}
 const KINDS = {
   beam: (k, o, p) => BEAMS[p.profile ?? "rect"](k, o.w, o.h, o.d, 0.003),
   column: (k, o, p) => COLUMNS[p.profile ?? "rect"](k, o.w, o.h, o.d, 0.002),
   arch, ramp, steps, platform, niches, screen, shaft,
-  wall: (k, { w, h, d }) => k.box("main", [0, 0, 0], [w, h, d], 0.002, BLOCK),
-  halfwall(k, { w, h, d }) {
-    k.box("main", [0, 0, 0], [w, h - 0.03, d], 0.002, BLOCK);
+  wall(k, { w, h, d }, p) {
+    const top = p.shelf ? h - 0.03 : h;
+    masonry(k, w, top, d, p);
+    if (p.shelf) k.box("top", [0, top, 0], [w + 0.02, 0.03, d + 0.06], 0.005, { steps: 3, grain: "x" });
+  },
+  halfwall(k, { w, h, d }, p) {
+    masonry(k, w, h - 0.03, d, p);
+    if (p.shelf) k.box("top", [0, h, 0], [w * 0.9, 0.22, 0.02], 0.004, { steps: 2, grain: "x" });
     k.box("top", [0, h - 0.03, 0], [w + 0.02, 0.03, d + 0.04], 0.005, { steps: 3, grain: "x" });
   },
   curve(k, { w, h, d }, { depth = 0.4 }) {
