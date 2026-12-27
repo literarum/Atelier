@@ -82,7 +82,7 @@ export function handle(k, kind, vertical, length = 0.16) {
     { rz: turn },
   );
   if (kind === "cup") k.at([0, 0, 0.002], () => k.ball("metal", [0, 0, 0], [0.045, 0.022, 0.024], { from: 0.42, to: 1, sides: 32 }));
-  if (kind === "edge") k.box("metal", [0, -0.004, 0.004], vertical ? [0.004, length * 1.6, 0.03] : [length * 1.6, 0.004, 0.03], 0.001);
+  if (kind === "edge") k.box("metal", [0, vertical ? -length * 0.8 : -0.004, 0.004], vertical ? [0.004, length * 1.6, 0.03] : [length * 1.6, 0.004, 0.03], 0.001);
 }
 
 /** Откидная секция обувницы: два наклонных кармана с парами обуви качаются вместе с фасадом. */
@@ -116,8 +116,11 @@ function door(k, p, b) {
     else if (kind !== "slide") {
       const side = kind === "left" ? 1 : -1;
       // Ручку нижнего шкафа ставят у верха двери, верхнего — у низа, у высокого — на уровне пояса.
-      const reach = h > 1.3 ? Math.max(-h / 2 + 0.2, Math.min(h / 2 - 0.2, 1 - y)) : y > 1.2 ? -h / 2 + 0.12 : h / 2 - 0.12;
-      k.at([side * (w / 2 - (b.handle === "edge" ? 0 : 0.035)), reach, t / 2], () => handle(k, b.handle, true, Math.min(0.2, h * 0.4)));
+      const length = Math.min(0.2, h * 0.4);
+      const inset = h / 2 - (b.handle === "edge" ? length * 0.8 + 0.02 : 0.12);
+      const above = y + b.floor;
+      const reach = h > 1.3 ? Math.max(-h / 2 + 0.2, Math.min(h / 2 - 0.2, 1 - above)) : above > 1.2 ? -inset : inset;
+      k.at([side * (w / 2 - (b.handle === "edge" ? 0 : 0.035)), reach, t / 2], () => handle(k, b.handle, true, length));
     }
   };
   if (p.drawer) return face;
@@ -175,7 +178,8 @@ const usualStuff = ({ auto = "" }, hasRod) => (hasRod ? "clothes" : (HABIT_OF.fi
 
 /** @param o {{w, d, h, build}} @param p исполнение: stuff — содержимое */
 export function cabinet(k, o, p = {}) {
-  const b = o.build;
+  // Высота низа шкафа над полом: от неё зависит, где у двери ручка.
+  const b = { ...o.build, floor: o.z ?? 0 };
   const { panels, cells } = cabinetParts(b, o);
   const drawers = new Map();
   if (o.worktop) buildWorktop(k, o.worktop, { y: o.h - o.worktop.t, drop: o.h - o.worktop.t });

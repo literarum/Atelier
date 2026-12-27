@@ -77,7 +77,7 @@ export function electric(k, o, p) {
       k.box("plate", [0, s > 0 ? S - rim : 0, -o.d / 2 + 0.0055], [w - rim, rim, 0.011], 0.0022, { steps: 4 });
     }
   }
-  if (p.kind === "waterproof") k.box("shadeglass", [0, 0.004, -o.d / 2 + 0.017], [w - 0.008, S - 0.008, 0.008], 0.003, { steps: 4 });
+  if (p.kind === "waterproof") k.box("clearware", [0, 0.004, -o.d / 2 + 0.017], [w - 0.008, S - 0.008, 0.008], 0.003, { steps: 4 });
 }
 
 /** Датчики, щитки, камеры, видеодомофоны. */

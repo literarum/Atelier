@@ -39,7 +39,7 @@ const THINGS = {
       for (let i = 0; i < n; i++) {
         const x = -w / 2 + 0.034 + ((w - 0.068) * i) / (n - 1);
         k.cyl(PAINT[(i + j) % 6], [x, (h * j) / rows + 0.012, 0], 0.018, 0.045, { sides: 20 });
-        k.cyl("shadeglass", [x, (h * j) / rows + 0.011, 0], 0.021, 0.07, { sides: 20 });
+        k.cyl("clearware", [x, (h * j) / rows + 0.011, 0], 0.021, 0.07, { sides: 20 });
         k.cyl("steel", [x, (h * j) / rows + 0.08, 0], 0.021, 0.014, { sides: 20 });
       }
     }
@@ -60,7 +60,7 @@ const THINGS = {
     for (let i = 0; i < n; i++) {
       const [r, tall] = [d * 0.46, h * (1 - i * 0.16)];
       const x = -w / 2 + r + ((w - 2 * r) * i) / Math.max(1, n - 1);
-      k.lathe("shadeglass", [x, 0, 0], [[0, 0], [r, 0], [r, tall * 0.84], [r * 0.9, tall * 0.88]], { sides: 36 });
+      k.lathe("clearware", [x, 0, 0], [[0, 0], [r, 0], [r, tall * 0.84], [r * 0.9, tall * 0.88]], { sides: 36 });
       k.cyl(PAINT[(i * 2 + 3) % 6], [x, 0.004, 0], r * 0.93, tall * (0.6 - i * 0.08), { sides: 32 });
       k.moves({ kind: "slide", shift: [0, 0.08, 0] }, [x, tall * 0.86, 0], () => k.cyl("main", [0, 0, 0], r * 0.96, tall * 0.13, { bevel: 0.004, sides: 36 }));
     }
@@ -77,7 +77,7 @@ const THINGS = {
       plateOf(k, "main", [0, 0.002, 0], 0.135);
       plateOf(k, "main", [0, 0.014, 0], 0.1);
       for (const [x, tall] of [[-0.165, 0.19], [0.16, 0.21], [0.185, 0.19]]) k.box("metal", [x, 0.003, 0], [0.014, 0.002, tall], 0.001);
-      k.lathe("shadeglass", [0.13, 0.002, -d * 0.36], [[0, 0], [0.03, 0], [0.004, 0.006], [0.004, 0.08], [0.034, 0.12], [0.028, 0.19]], { sides: 28 });
+      k.lathe("clearware", [0.13, 0.002, -d * 0.36], [[0, 0], [0.03, 0], [0.004, 0.006], [0.004, 0.08], [0.034, 0.12], [0.028, 0.19]], { sides: 28 });
     });
   },
   teaset(k, { w, h, d }) {
@@ -100,7 +100,7 @@ const THINGS = {
     bin(k, "plate", [0, 0, 0], [w, 0.025, d]);
     wireBasket(k, "main", [0, 0.03, 0], [w * 0.96, h * 0.3, d * 0.92], 0.04);
     for (let i = 0; i < 7; i++) k.lathe("ceramic", [-w * 0.36 + i * 0.045, h * 0.36 + 0.09, 0], [[0, 0], [0.07, 0], [0.115, 0.014], [0.07, 0.005], [0, 0.004]], { sides: 32, turn: [0, 0, 78] });
-    for (let i = 0; i < 3; i++) k.lathe("shadeglass", [w * 0.34, 0.036, -d * 0.28 + i * d * 0.26], [[0.033, 0], [0.033, 0.1], [0, 0.102]], { sides: 24 });
+    for (let i = 0; i < 3; i++) k.lathe("clearware", [w * 0.34, 0.036, -d * 0.28 + i * d * 0.26], [[0.033, 0], [0.033, 0.1], [0, 0.102]], { sides: 24 });
   },
   scalesk(k, { w, h, d }) {
     k.box("main", [0, 0.004, 0], [w, h - 0.004, d], 0.006, { steps: 3 });
@@ -133,7 +133,7 @@ const THINGS = {
   },
   bottles(k, { w, h }) {
     const n = Math.max(2, Math.round(w / 0.08));
-    for (let i = 0; i < n; i++) bottle(k, ["leaf", "wax", "shadeglass", "pipered"][i % 4], [-w / 2 + (w * (i + 0.5)) / n, 0, (i % 2) * 0.03], h * (1 - (i % 3) * 0.14), 0.034);
+    for (let i = 0; i < n; i++) bottle(k, ["leaf", "wax", "clearware", "pipered"][i % 4], [-w / 2 + (w * (i + 0.5)) / n, 0, (i % 2) * 0.03], h * (1 - (i % 3) * 0.14), 0.034);
   },
   toothbrush(k, { w, h }) {
     k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.4, 0], [w * 0.42, h * 0.5], [w * 0.38, h * 0.5], [w * 0.36, 0.006], [0, 0.005]], { sides: 32 });

@@ -19,7 +19,7 @@ export function coffeemaker(k, o) {
   const { w, d, h } = o;
   k.box("main", [0, 0, -d * 0.06], [w, h, d * 0.32], 0.012, { steps: 4 });
   k.moves({ kind: "slide", shift: [0, h * 0.5, 0] }, [0, 0.03, -d * 0.36], () => {
-    bin(k, "shadeglass", [0, 0, 0], [w * 0.9, h * 0.8, d * 0.24]);
+    bin(k, "clearware", [0, 0, 0], [w * 0.9, h * 0.8, d * 0.24]);
     k.box("water", [0, 0.006, 0], [w * 0.86, h * 0.5, d * 0.21], 0.002);
     k.box("dark", [0, h * 0.8, 0], [w * 0.92, 0.014, d * 0.25], 0.003);
   });
@@ -104,7 +104,7 @@ const KINDS = {
   },
   juicer(k, { w, h, d }) {
     k.box("main", [0, 0, -d * 0.1], [w * 0.8, h * 0.62, d * 0.7], 0.04, { steps: 6 });
-    k.lathe("shadeglass", [0, h * 0.62, -d * 0.1], [[0, 0], [w * 0.4, 0], [w * 0.42, 0.02], [w * 0.3, h * 0.16], [0.04, h * 0.17], [0.04, h * 0.38], [0.036, h * 0.38]], { sides: 48 });
+    k.lathe("clearware", [0, h * 0.62, -d * 0.1], [[0, 0], [w * 0.4, 0], [w * 0.42, 0.02], [w * 0.3, h * 0.16], [0.04, h * 0.17], [0.04, h * 0.38], [0.036, h * 0.38]], { sides: 48 });
     k.moves({ kind: "slide", shift: [0, 0.14, 0] }, [0, h * 0.72, -d * 0.1], () => k.cyl("dark", [0, 0, 0], 0.034, h * 0.28));
     k.curve("steel", [[0, h * 0.58, d * 0.22], [0, h * 0.56, d * 0.34], [0, h * 0.5, d * 0.38]], 0.012);
     k.at([0, 0, d * 0.38], () => jar(k, "glass", 0, w * 0.17, h * 0.42));
@@ -157,14 +157,14 @@ const KINDS = {
   },
   steamer(k, { w, h, d }) {
     k.box("main", [0, 0, 0], [w, h * 0.28, d], 0.03, { steps: 5 });
-    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.29 + 0.21 * i), 0], () => bin(k, "shadeglass", [0, 0, 0], [w * 0.92, h * 0.2, d * 0.92]));
-    k.moves({ kind: "slide", shift: [0, 0.34, 0] }, [0, h * 0.92, 0], () => k.box("shadeglass", [0, 0, 0], [w * 0.94, h * 0.08, d * 0.94], 0.02, { steps: 4 }));
+    for (let i = 0; i < 3; i++) k.moves({ kind: "slide", shift: [0, 0.08 * (i + 1), 0] }, [0, h * (0.29 + 0.21 * i), 0], () => bin(k, "clearware", [0, 0, 0], [w * 0.92, h * 0.2, d * 0.92]));
+    k.moves({ kind: "slide", shift: [0, 0.34, 0] }, [0, h * 0.92, 0], () => k.box("clearware", [0, 0, 0], [w * 0.94, h * 0.08, d * 0.94], 0.02, { steps: 4 }));
     knob(k, "metal", [0, h * 0.13, d / 2], 0.02);
   },
   grinder(k, { w, h }) {
     k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.44, 0], [w * 0.46, 0.01], [w * 0.4, h * 0.62], [0, h * 0.62]], { sides: 48 });
     for (let i = 0; i < 14; i++) k.ball("bark", [Math.cos(i * 2.4) * w * 0.2, h * 0.63, Math.sin(i * 2.4) * w * 0.2], [0.006, 0.004, 0.004], { sides: 10, rows: 6 });
-    k.moves({ kind: "slide", shift: [0, 0.1, 0] }, [0, h * 0.62, 0], () => k.lathe("shadeglass", [0, 0, 0], [[w * 0.42, 0], [w * 0.42, h * 0.3], [w * 0.3, h * 0.37], [0, h * 0.38]], { sides: 48 }));
+    k.moves({ kind: "slide", shift: [0, 0.1, 0] }, [0, h * 0.62, 0], () => k.lathe("clearware", [0, 0, 0], [[w * 0.42, 0], [w * 0.42, h * 0.3], [w * 0.3, h * 0.37], [0, h * 0.38]], { sides: 48 }));
   },
   meat(k, { w, h, d }) {
     k.box("main", [0, 0, -d * 0.12], [w * 0.8, h * 0.72, d * 0.62], 0.03, { steps: 5 });

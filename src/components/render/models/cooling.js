@@ -24,7 +24,7 @@ function chamber(k, x, y, z, w, h, d, ice) {
     const at = y + 0.038 + step * i;
     if (ice || i === 0) k.moves({ kind: "slide", shift: [0, 0, id * 0.7], inside: true }, [x, at + 0.004, front], () => {
       const tall = Math.min(step - 0.02, 0.2);
-      bin(k, "shadeglass", [0, 0, 0], [iw, tall, id - 0.02]);
+      bin(k, "clearware", [0, 0, 0], [iw, tall, id - 0.02]);
       k.box("plate", [0, tall * 0.7, id / 2 - 0.006], [iw, tall * 0.3, 0.012], 0.003);
       for (let j = 0; j < 4; j++) k.ball(FOOD[(i + j) % 5], [-iw * 0.36 + iw * 0.24 * j, 0.042, id * (j % 2 ? 0.1 : -0.12)], 0.036, { sides: 18, rows: 10 });
     });
@@ -73,7 +73,7 @@ export function fridge(k, o, p) {
       const shelves = ice ? 0 : Math.max(1, Math.round(dh / 0.32));
       for (let i = 0; i < shelves; i++) {
         const at = 0.05 + ((dh - 0.1) * i) / shelves;
-        bin(k, "shadeglass", [-pivot, at, -door / 2 - 0.05], [dw - 0.09, 0.06, 0.085]);
+        bin(k, "clearware", [-pivot, at, -door / 2 - 0.05], [dw - 0.09, 0.06, 0.085]);
         for (let j = 0; j < Math.floor((dw - 0.12) / 0.09); j++) bottle(k, FOOD[(i * 2 + j) % 5], [-pivot - dw / 2 + 0.1 + j * 0.09, at + 0.004, -door / 2 - 0.05], i === 0 ? 0.26 : 0.15 - (j % 2) * 0.03, 0.03);
       }
       const x = -pivot - sign * (dw / 2 - 0.045);

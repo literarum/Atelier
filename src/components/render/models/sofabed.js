@@ -60,6 +60,12 @@ function leans(k, f, n, d) {
   k.moves(move([{ axis: "x", angle: -90, at: [0, f.seat, back + f.backD], from: 0.2, to: 0.95 }]), [0, 0, 0], () => row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012,
     0.018] }));
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.025), f.leg + 0.05, hinge[2]], [0.02, base - f.leg - 0.04, 0.09], 0.003);
+  // Стойка держит петлю спинки, пластина качается вместе с ней.
+  const axis = f.seat - f.backD;
+  for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), f.leg + 0.05, back + f.backD * 0.6], [0.02, axis - f.leg - 0.06, 0.06], 0.003);
+  k.moves(move([{ axis: "x", angle: -90, at: [0, f.seat, back + f.backD], from: 0.2, to: 0.95 }]), [0, 0, 0], () => {
+    for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), axis, back + f.backD * 0.6], [0.012, f.backD + 0.04, 0.05], 0.002);
+  });
 }
 /** Аккордеон: сиденье уходит вперёд, спинка раскладывается двумя звеньями; оба звена связаны геометрией, а не временем. */
 function accordion(k, f, n, d) {
@@ -75,6 +81,13 @@ function accordion(k, f, n, d) {
   k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half / 2], own));
   k.moves(move([{ sway: f.rise * 2 - f.backD, angle: 90 }, { axis: "x", angle: -90, at: [0, f.seat, back + f.backD] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half * 1.5], own));
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.03), f.leg, back + 0.05], [0.025, f.seat - f.leg - f.backD, 0.06], 0.002);
+  k.box("ply", [0, f.leg, back + 0.014], [f.inner, f.seat - f.leg - f.backD - 0.005, 0.018], 0.001);
+  // Выдвижные направляющие связывают задние опоры с уехавшим вперёд сиденьем.
+  const [mid, len] = [back + d / 2, d - 0.08];
+  rails(k, f, mid, len, f.leg + 0.02);
+  k.moves(move([{ sway: f.rise - f.backD / 2, angle: 90 }]), [0, 0, 0], () => {
+    for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.045), f.leg + 0.022, mid], [0.012, 0.026, len], 0.002);
+  });
 }
 /** Второе спальное место спрятано под сиденьем. mode: dolphin — блок выдвигают и поднимают, иначе сиденье уезжает, а блок встаёт на его место. */
 function under(k, f, n, d, mode) {

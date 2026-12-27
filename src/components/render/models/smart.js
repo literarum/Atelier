@@ -19,7 +19,7 @@ function body(k, r, h, { form = "round", tower = true, mop, eye }) {
   k.moves({ kind: "turn", axis: "x", angle: -75 }, [0, top - 0.012, -r * 0.9], () => k.slab("main", [0, 0, r * 0.9], outline(form, r, 0.006), 0.012, { r: 0.005, steps: 4 }));
   k.inside(() => {
     k.box("dark", [0, top - 0.0135, r * 0.1], [r * 1.2, 0.002, r * 1.1], 0.001);
-    k.box("shadeglass", [0, top - 0.013, r * 0.35], [r * 0.9, 0.006, r * 0.5], 0.003);
+    k.box("clearware", [0, top - 0.013, r * 0.35], [r * 0.9, 0.006, r * 0.5], 0.003);
     k.box("pipeblue", [0, top - 0.013, -r * 0.25], [r * 0.9, 0.005, r * 0.4], 0.003);
   });
   if (tower) {
@@ -61,7 +61,7 @@ const STATIONS = {
     k.moves({ kind: "turn", axis: "x", angle: -82 }, [0, h - 0.004, mid - deep / 2 + 0.01], () => k.box("main", [0, 0, deep / 2 - 0.01], [w * 1.22, 0.018, deep], 0.008, { steps: 4 }));
     // Баки чистой и грязной воды.
     for (const [s, slot] of [[-1, "water"], [1, "smoke"]]) k.moves({ kind: "slide", shift: [0, h * 0.42, 0], inside: true }, [s * w * 0.3, h * 0.55, mid], () => {
-      bin(k, "shadeglass", [0, 0, 0], [w * 0.54, h * 0.42, deep * 0.8]);
+      bin(k, "clearware", [0, 0, 0], [w * 0.54, h * 0.42, deep * 0.8]);
       k.box(slot, [0, 0.006, 0], [w * 0.52, h * 0.26, deep * 0.76], 0.002);
       k.pipe("main", [[-0.05, h * 0.41, 0], [-0.05, h * 0.43, 0], [0.05, h * 0.43, 0], [0.05, h * 0.41, 0]], 0.006, 0.01);
     });
@@ -173,7 +173,7 @@ const VACS = {
     k.box("glow", [0, 0.012, d * 0.28 + 0.061], [w * 0.8, 0.006, 0.002], 0.0005);
     k.cyl("metal", [0, 0.04, d * 0.2], 0.016, tube, {});
     k.cyl("main", [0, tube - 0.02, d * 0.2 - 0.02], 0.05, h * 0.2, { bevel: 0.012, sides: 40 });
-    k.moves({ kind: "slide", shift: [0, 0.1, 0] }, [0, tube + h * 0.18, d * 0.2 - 0.02], () => k.lathe("shadeglass", [0, 0, 0], [[0, 0], [0.056, 0], [0.056, h * 0.1], [0.04, h * 0.12], [0, h * 0.12]], { sides: 40 }));
+    k.moves({ kind: "slide", shift: [0, 0.1, 0] }, [0, tube + h * 0.18, d * 0.2 - 0.02], () => k.lathe("clearware", [0, 0, 0], [[0, 0], [0.056, 0], [0.056, h * 0.1], [0.04, h * 0.12], [0, h * 0.12]], { sides: 40 }));
     k.pipe("dark", [[0, tube + h * 0.1, d * 0.2 - 0.05], [0, tube + h * 0.06, -d * 0.2], [0, tube + h * 0.28, -d * 0.2], [0, tube + h * 0.3, d * 0.2 - 0.06]], 0.014, 0.03);
     if (!dock) return;
     k.box("plate", [0, 0, 0], [w * 1.1, 0.014, d], 0.006, { steps: 3 });
@@ -192,7 +192,7 @@ const VACS = {
     k.box("main", [0, 0, d * 0.2], [w, 0.09, d * 0.5], 0.03, { steps: 6 });
     k.cyl("pipeblue", [w * 0.42, 0.04, d * 0.4], 0.036, w * 0.84, { turn: [0, 0, 90], sides: 32 });
     k.box("main", [0, 0.07, 0], [w * 0.6, h * 0.5, d * 0.36], 0.04, { steps: 6 });
-    k.moves({ kind: "slide", shift: [0, 0.06, 0.16] }, [0, h * 0.2, d * 0.2], () => k.box("shadeglass", [0, 0, 0], [w * 0.46, h * 0.24, 0.08], 0.02, { steps: 4 }));
+    k.moves({ kind: "slide", shift: [0, 0.06, 0.16] }, [0, h * 0.2, d * 0.2], () => k.box("clearware", [0, 0, 0], [w * 0.46, h * 0.24, 0.08], 0.02, { steps: 4 }));
     k.tube("metal", [[0, h * 0.5, 0], [0, h * 0.92, -d * 0.1]], 0.015);
     k.box("dark", [0, h * 0.9, -d * 0.1], [0.04, h * 0.1, 0.1], 0.016, { steps: 4 });
     k.box("screen", [0, h * 0.572, 0.02], [w * 0.36, 0.002, 0.06], 0);

@@ -16,7 +16,7 @@ const KINDS = {
       const at = x - w / 2 + (w * (i + 0.5)) / n;
       const kind = (seed + i) % 3;
       if (kind === 0) for (let j = 0; j < Math.min(8, Math.floor(h / 0.02)); j++) k.lathe("ceramic", [at, y + j * 0.012, z], [[0, 0], [0.06, 0], [0.11, 0.013], [0.109, 0.016], [0.058, 0.004], [0, 0.003]], { sides: 36 });
-      else if (kind === 1) for (const s of [-1, 1]) for (const q of [-1, 1]) k.lathe("shadeglass", [at + s * 0.045, y, z + q * d * 0.2], [[0, 0], [0.026, 0], [0.034, Math.min(0.12, h - 0.03)], [0.031,
+      else if (kind === 1) for (const s of [-1, 1]) for (const q of [-1, 1]) k.lathe("clearware", [at + s * 0.045, y, z + q * d * 0.2], [[0, 0], [0.026, 0], [0.034, Math.min(0.12, h - 0.03)], [0.031,
         Math.min(0.12, h - 0.03)], [0.024, 0.006], [0, 0.006]], { sides: 24 });
       else for (let j = 0; j < 3; j++) k.lathe("ceramic", [at, y + j * 0.026, z], [[0, 0], [0.035, 0], [0.078, Math.min(0.055, h * 0.4)], [0.075, Math.min(0.055, h * 0.4)], [0.032, 0.005], [0, 0.004]], { sides: 32 });
     }
@@ -65,7 +65,7 @@ const KINDS = {
     const n = Math.max(1, Math.floor(w / 0.09));
     for (let i = 0; i < n; i++) {
       const [r, tall] = [0.026 + ((i + seed) % 3) * 0.006, Math.min(h - 0.03, 0.1 + ((i * 5 + seed) % 4) * 0.035)];
-      if (tall > 0.03) k.lathe(pick(["plate", "accent2", "shadeglass", "bloom2", "pipeblue"], i + seed), [x - w / 2 + (w * (i + 0.5)) / n, y, z + ((i % 2) - 0.5) * d * 0.3], [[0, 0], [r, 0], [r, tall * 0.75],
+      if (tall > 0.03) k.lathe(pick(["plate", "accent2", "clearware", "bloom2", "pipeblue"], i + seed), [x - w / 2 + (w * (i + 0.5)) / n, y, z + ((i % 2) - 0.5) * d * 0.3], [[0, 0], [r, 0], [r, tall * 0.75],
         [r * 0.5, tall * 0.84], [r * 0.5, tall], [0, tall]], { sides: 22 });
     }
   },

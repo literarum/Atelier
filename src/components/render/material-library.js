@@ -52,7 +52,7 @@ const PLAIN = {
 const GLOW = { glow: ["#ffe3bd", 1], screen: ["#9fd4ff", 0.35], glowblue: ["#5aa7ff", 0.6], glowred: ["#ff4a3a", 0.5], flame: ["#ff9a3d", 1.4] };
 /** Плёнки и абажуры, сквозь которые виден свет. */
 const THIN = { tulle: ["#f7f4ec", 0.5], shade: ["#f1e6d2", 0.97], mesh: ["#26292b", 0.86], net: ["#6f7577", 0.3] };
-const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0], smoke: ["#16191b", 0.62, 0.05] };
+const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], clearware: ["#e9f1f3", 0.2, 0.05], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0], smoke: ["#16191b", 0.62, 0.05] };
 /** Части, которые рисуются с обеих сторон сразу: сквозь них видно собственную изнанку. */
 export const SEE_THROUGH = new Set([...Object.keys(THIN), ...Object.keys(CLEAR)]);
 const RAD = Math.PI / 180;
