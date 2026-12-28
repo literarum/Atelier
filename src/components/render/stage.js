@@ -232,12 +232,18 @@ export class Stage {
     const group = this.#reset("openings");
     this.motions.forEach((m, key) => key.startsWith("opening:") && this.motions.delete(key));
     const seen = data.settings.openings && data.settings.walls ? shareOf(data.settings, "openings", "scene") : 0;
-    if (!seen) return;
+    // Закрытые двери срезанных стен не видны, но свет по-прежнему держат: он не должен зависеть от того, откуда смотрят на макет.
+    this.shut = [];
     for (const source of this.openings) {
       const wall = this.walls.find((w) => !w.balconyExterior && onWall(source, w));
-      if (!wall || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) continue;
+      if (!wall) continue;
       const t = wallThickness(wall, data.settings);
       const beside = roomsBeside(wall, data);
+      if (!seen || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) {
+        const [x, z] = pointAt(wall, placeOn(wall, source));
+        if (source.kind === "door" && (!(beside.a && beside.b) || !standsOpen(source, beside))) this.shut.push({ o: source, matrix: this.#wallMatrix(wall, x, z) });
+        continue;
+      }
       // Дверь на лестницу всегда с порогом: пол комнаты кончается посреди стены, и под полотном зияла бы щель.
       const outer = source.kind === "door" && !(beside.a && beside.b);
       const o = outer && !source.fit?.threshold ? { ...source, fit: { ...source.fit, threshold: "wood" } } : source;
@@ -356,7 +362,7 @@ export class Stage {
       const old = this.items.get(key);
       if (old?.look === look) {
         old.holder.matrix.copy(matrix);
-        if (old.item.open !== item.open) this.motions.get(key)?.forEach((m) => (m.goal = item.open ? 1 : 0));
+        if (old.item.open !== item.open) this.motions.get(key)?.forEach((m) => (m.goal = Number(item.open ?? 0)));
         old.item = item;
         continue;
       }
@@ -369,7 +375,7 @@ export class Stage {
     const old = this.items.get(key);
     if (old) release(old.holder);
     const model = this.#model(JSON.parse(id), () => buildModel(spec.size, spec.model));
-    const holder = this.#place(this.groups.items, model, { room: faded(room, share), matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: item.open ? 1 : 0, cast: !LIGHTS.has(spec.model[0]),
+    const holder = this.#place(this.groups.items, model, { room: faded(room, share), matrix, mats: spec.mats, tag: { kind, id: item.id }, key, open: Number(item.open ?? 0), cast: !LIGHTS.has(spec.model[0]),
       shades: spec.model[0] === "curtain" });
     this.items.set(key, { holder, look, model, lights: model.lights, item, spec, room });
   }

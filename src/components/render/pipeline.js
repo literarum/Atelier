@@ -106,9 +106,10 @@ void main() {
 const METER = `${HEAD}${OPEN}
 uniform sampler2D map; uniform vec2 texel;
 void main() {
-  vec3 c = vec3(0.);
-  for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) c += open(texture(map, uv + (vec2(x, y) - 1.5) * .25 * texel).rgb);
-  color = vec4(c / 16., 1.);
+  // Пустой фон вокруг макета не в счёт: иначе чем дальше квартира, тем ярче она становилась бы.
+  vec4 c = vec4(0.);
+  for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) { vec4 s = texture(map, uv + (vec2(x, y) - 1.5) * .25 * texel); c += vec4(open(s.rgb), s.a); }
+  color = c.a > .01 ? vec4(c.rgb / c.a, c.a / 16.) : vec4(0.);
 }`;
 const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline, refine, depth; uniform vec3 back, accent, balance; uniform vec2 texel;
 // Khronos PBR Neutral: цвета отделки остаются такими, какими их выбрали. depth — насколько глубоки тени: в полутёмной комнате их нельзя топить в черноту.
@@ -291,7 +292,7 @@ export class Pipeline {
       const l = data[i] * 0.21 + data[i + 1] * 0.72 + data[i + 2] * 0.07;
       if (!Number.isFinite(l)) continue;
       const x = (i / 4) % meter.width;
-      const weight = 1 - Math.abs(x / meter.width - 0.5);
+      const weight = (1 - Math.abs(x / meter.width - 0.5)) * data[i + 3];
       sum += Math.log(Math.min(l, 12) + 0.004) * weight;
       n += weight;
     }

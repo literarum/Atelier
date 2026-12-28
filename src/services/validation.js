@@ -149,7 +149,9 @@ function checkObject(o) {
   if (!matsValid(o.mats)) fail("Неизвестный материал предмета");
   if (o.build !== undefined && !cabinetValid(o.build)) fail("Некорректная конструкция мебели");
   if (o.worktop !== undefined && !worktopValid(o.worktop)) fail("Некорректная столешница");
-  if (["off", "mirror", "open"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean")) fail("Некорректный объект мебели");
+  // Штора бывает задёрнута наполовину, поэтому у предметов open — и доля хода.
+  if (["off", "mirror"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean") || !(o.open === undefined || typeof o.open === "boolean" || (finite(o.open) && o.open >= 0 &&
+    o.open <= 1))) fail("Некорректный объект мебели");
 }
 /** «Мои предметы» хранятся отдельно от проекта, поэтому проверяются сами по себе. */
 export function itemValid({ type, name, shape, w, d, h, z, color, params, mats, build, worktop, thumb }) {

@@ -1,5 +1,5 @@
 /** Что задерживает свет между комнатами и у окна: полотна дверей и задёрнутые шторы. Для расчёта света это плоские щиты. */
-import { BoxGeometry, Vector3 } from "../../../vendor/three.js";
+import { Box3, BoxGeometry, Vector3 } from "../../../vendor/three.js";
 import { SURFACE_MAP } from "../../data/surfaces.js";
 import { poseMatrix, shownAt } from "./pose.js";
 import { tint } from "./room-light.js";
@@ -47,6 +47,11 @@ export function* barriers(stage) {
       if (!leaf || [...part.parts].some(([slot, g]) => CLEAR.has(slot) && largest([[slot, g]]).area > leaf.area * 0.3)) continue;
       yield* plates(leaf, holder.matrix.clone().multiply(poseMatrix(part, state)), colorOf(mats.main, "#e9e6df"), roomAt);
     }
+  }
+  for (const { o, matrix } of stage.shut) {
+    const [w, h] = [o.width + 0.02, o.height + 0.02];
+    const box = new Box3(new Vector3(-w / 2, o.sill ?? 0, -0.01), new Vector3(w / 2, (o.sill ?? 0) + h, 0.01));
+    yield* plates({ size: box.getSize(new Vector3()), box }, matrix, colorOf(o.mats?.main, "#e9e6df"), roomAt);
   }
   for (const { holder, spec } of stage.items.values()) {
     if (spec.model[0] !== "curtain") continue;

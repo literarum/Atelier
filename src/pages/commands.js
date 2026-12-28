@@ -59,6 +59,8 @@ export class Commands {
       clearSelection: () => studio.select(null),
       color: ({ color }) => edits.changeField("color", color),
       remove: () => edits.removeSelection(),
+      curtainsOpen: () => edits.changeControl("cover", 0),
+      curtainsClose: () => edits.changeControl("cover", 100),
       duplicate: () => edits.duplicate(),
       rotate: () => edits.rotate(1, true),
       align: ({ value }) => edits.align(value),

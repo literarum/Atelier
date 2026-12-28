@@ -1,6 +1,7 @@
 /** Прогулка целиком: камера, устройства ввода, экранные элементы и действия с тем, на что смотрит человек. */
 import { cssToken } from "../../core/dom.js";
 import { hasDoor } from "../../services/sections.js";
+import { curtainOf } from "../../services/curtains.js";
 import { contains } from "../../services/geometry.js";
 import { project as onLine } from "../../services/lines.js";
 import { planTour } from "../../services/tour.js";
@@ -18,6 +19,7 @@ const LOCK_SPEED = 0.42;
 const PROMPT_MS = 140;
 const LAMP_WORDS = ["Включить", "Выключить"];
 const PART_WORDS = ["Открыть", "Закрыть"];
+const CLOTH_WORDS = ["Задёрнуть", "Раздвинуть"];
 
 export class WalkMode {
   /**
@@ -251,8 +253,11 @@ export class WalkMode {
     const { stage } = this.view.engine;
     const list = stage.motions.get(key);
     const open = (part === null ? list : [list[part]]).some((m) => m.goal > 0.5);
+    const item = stage.items.get(key)?.item;
+    const cloth = item && curtainOf(item);
     return {
-      text: PART_WORDS[Number(open)],
+      // У раздвинутой шторы ход механизма её закрывает, у задёрнутой — открывает.
+      text: cloth ? CLOTH_WORDS[Number(cloth.to < cloth.from !== open)] : PART_WORDS[Number(open)],
       run: () => {
         const opened = stage.toggle(key, part);
         this.view.actions.announce(opened ? "Открыто" : "Закрыто");

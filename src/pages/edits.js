@@ -6,6 +6,7 @@ import { describeSelection } from "../components/inspector/panels.js";
 import { CATALOG_MAP, itemName, KITCHEN_MODULES } from "../data/catalog.js";
 import { optionsOf } from "../data/options.js";
 import { editComment, newComment } from "../services/comments.js";
+import { setCover } from "../services/curtains.js";
 import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
 import { renameArticle, setLine } from "../services/budget-edit.js";
 import {
@@ -433,6 +434,7 @@ const CONTROLS = {
     setZone(project, item, "trim", item.trim);
   },
   mirror: (item, value) => setOptional(item, "mirror", value),
+  cover: (item, value) => setCover(item, Number(value) / 100),
   open: (item, value) => (item.kind ? (item.open = value) : setOptional(item, "open", value)),
   lit: (item, value) => setOptional(item, "off", !value),
   param(item, raw, project, key) {

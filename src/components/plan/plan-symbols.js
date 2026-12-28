@@ -1,6 +1,7 @@
 /** Условные обозначения мебели на плане. Начало координат — центр предмета, «спинка» — сверху (−d/2). */
 import { shapeOf } from "../../data/catalog.js";
 import { CUT_MAP } from "../../data/worktop-options.js";
+import { curtainOf } from "../../services/curtains.js";
 import { modelOf, topOf } from "../../services/furnish.js";
 import { cornerSeat, foldout } from "../../services/foldout.js";
 import { contour, cutRing } from "../../services/worktop.js";
@@ -218,16 +219,20 @@ Object.assign(SYMBOLS, {
     lines(ctx, [-w * 0.4, -d / 2, -w * 0.4, d / 2]);
   },
   bidet: SYMBOLS.toilet,
-  /** Складки ткани: волна по всей длине карниза. */
-  curtain(ctx, w, d) {
-    const n = Math.max(4, Math.round(w / 0.12));
-    ctx.beginPath();
-    for (let i = 0; i <= n * 6; i++) {
-      const [x, y] = [-w / 2 + (w * i) / (n * 6), Math.sin((i / 6) * Math.PI * 2) * d * 0.3];
-      if (i) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
+  /** Складки ткани: два полотна у краёв карниза занимают столько, сколько закрывают, и сходятся у задёрнутой шторы. */
+  curtain(ctx, w, d, cloth) {
+    const own = (w / 2) * (cloth?.covers ?? 1);
+    lines(ctx, [-w / 2, 0, w / 2, 0]);
+    const n = Math.max(3, Math.round(w / 0.24));
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      for (let i = 0; i <= n * 6; i++) {
+        const [x, y] = [side * (w / 2 - (own * i) / (n * 6)), Math.sin((i / 6) * Math.PI * 2) * d * 0.3];
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
   },
 });
 
@@ -307,7 +312,7 @@ export function drawFurniture(ctx, o, { palette, px, selected }) {
   ctx.setLineDash([]);
   ctx.lineWidth = px * 0.8;
   if (shape === "kitchenrun") KITCHEN_SYMBOLS.run(ctx, o, { px, soft });
-  else if (!top) SYMBOLS[shape]?.(ctx, o.w, o.d, round);
+  else if (!top) SYMBOLS[shape]?.(ctx, o.w, o.d, shape === "curtain" ? curtainOf(o) : round);
   if (top) {
     if (shape === "kitchenrun" || shape === "cabinet") {
       worktopPath(ctx, top);

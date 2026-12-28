@@ -315,7 +315,7 @@ export class Engine {
       back,
       accent,
       outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
-      bloom: this.view.closed,
+      bloom: this.view.closed && this.view.walking,
       balance: this.#tone(),
       depth: this.view.closed ? 1 - 0.75 * clamp((Math.log2(this.exposure) + 1) / 4, 0, 1) : 1,
     });
@@ -413,7 +413,9 @@ export class Engine {
       // Вечером глаз привыкает не до конца: углы остаются тёмными, а свет ламп — светом.
       const dark = this.dayLight < 0.3;
       const [key, power, most] = !dark ? [0.5, 0.84, 24] : this.data.settings.lamps ? [0.4, 0.8, 12] : [0.3, 0.7, 26];
-      this.goal = clamp(key / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** power, 0.12, most);
+      // В макете без крыши кадр заполняют наружные стены: днём они ярче комнат, вечером темнее, а смотрят всё равно внутрь.
+      const inside = this.view.walking ? 1 : !dark ? 2.6 : this.data.settings.lamps ? 0.62 : 1.5;
+      this.goal = clamp((inside * key) / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** power, 0.12, most);
       // Сразу после включения и смены освещения глаз не привыкает: кадр показывается уже с нужной яркостью.
       if (!this.metered) this.snap = true;
       this.metered = this.ready;

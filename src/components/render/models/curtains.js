@@ -137,7 +137,7 @@ function textile(k, o, p, kind) {
   const panel = (slot, s, width, z, own) => {
     const edge = s * (w / 2 - 0.01);
     const [from, to] = s < 0 ? [0, width] : [-width, 0];
-    const target = p.closed || slot === "tulle" ? w * 0.2 : w / 2 - 0.012;
+    const target = p.closed || cafe || slot === "tulle" ? w * 0.2 : w / 2 - 0.012;
     const held = p.tie && p.tie !== "none" && slot === "main" && !p.closed;
     const build = () => {
       const n = drape(k, slot, { from, to, top, low, z, ...own, head: fixed, side: s, gather: held ? h * 0.42 : 0 });

@@ -8,6 +8,7 @@ import { DOOR_DESIGNS } from "../../data/opening-options.js";
 import { kindOf, optionsOf } from "../../data/options.js";
 import { POINT_MAP } from "../../data/utilities.js";
 import { objectWarnings } from "../../services/diagnostics.js";
+import { curtainOf } from "../../services/curtains.js";
 import { foldout } from "../../services/foldout.js";
 import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
 import { usualValue } from "../../services/fit.js";
@@ -42,6 +43,7 @@ export function objectPanel(o, data) {
   const spec = furnish(o);
   const gaps = gapsOf(o, data);
   const bed = foldout(o);
+  const curtain = curtainOf(o);
   return html`
     ${warnings.length > 0 && html`<div class="notice notice--warning" role="status">${icon("warning")}<ul>${warnings.map((text) => html`<li>${text}</li>`)}</ul></div>`}
     <section>${textField("Название", "name", o.name ?? name, LIMITS.roomName)}
@@ -51,11 +53,16 @@ export function objectPanel(o, data) {
     </section>
     ${workshopSection(o, spec)}
     ${o.modules && kitchenSection(o)}
+    ${curtain && html`<section><h3 class="label">Положение штор</h3>
+      <div class="light-panel__range"><label for="control-cover">Закрыто окна: ${Math.round(curtain.covers * 100)} %</label>
+        <input id="control-cover" data-control="cover" type="range" min="${Math.round(curtain.least * 100)}" max="${Math.round(curtain.most * 100)}" step="1" value="${Math.round(curtain.covers * 100)}"></div>
+      <div class="button-row">${actionButton("curtainsOpen", "spread-x", "Раздвинуть")}${actionButton("curtainsClose", "curtain", "Задёрнуть")}</div>
+      <p class="hint">В прогулке штора открывается и закрывается нажатием. Солнце и темнота в комнате меняются вместе с ней.</p></section>`}
     ${slotsSection(objectSlots(o, spec), "slot")}
     ${optionsSection(o, spec)}
     <section><h3 class="label">Сторона и состояние</h3>
       ${checkField("Отразить слева направо", "mirror", Boolean(o.mirror))}
-      ${(bed || moves(o)) && checkField(bed ? "Показать разложенным" : "Показать открытым", "open", Boolean(o.open))}
+      ${!curtain && (bed || moves(o)) && checkField(bed ? "Показать разложенным" : "Показать открытым", "open", Boolean(o.open))}
       ${bed && html`${statList([["Спальное место", `${fmt(bed.length)} × ${fmt(bed.width)} м`], ["Нужно места спереди", `${fmt(bed.front)} м`],
         ...(bed.back > 0 ? [["Отступ от стены сзади", `${fmt(bed.back)} м`]] : [])])}<p class="hint">${bed.note}</p>`}
     </section>
