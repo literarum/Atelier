@@ -98,7 +98,8 @@ test("автономный файл работает по file://, а исход
   const path = join(await mkdtemp(join(tmpdir(), "atelier-")), "atelier.html");
   await writeFile(path, await buildStandalone());
   const page = await env.browser.newPage();
-  page.setDefaultTimeout(60000);
+  // Знакомство ждёт настоящей сборки 3D: без видеокарты на загруженной машине она идёт дольше минуты.
+  page.setDefaultTimeout(180000);
   // Проект с исходным чертежом: видно, что и картинки вложены в файл.
   await page.addInitScript(([key, value]) => {
     localStorage.atelier8_preferences_v1 ??= JSON.stringify({ quality: "low" });
