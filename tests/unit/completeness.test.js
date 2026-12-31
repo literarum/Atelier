@@ -10,6 +10,7 @@ import { kindOf, optionsOf } from "../../src/data/options.js";
 import { newObject } from "../../src/services/editing.js";
 import { furnish } from "../../src/services/furnish.js";
 import { hintsFor, matcher } from "../../src/services/search.js";
+import { usualOptions } from "../../src/services/usual.js";
 
 const ROOT = new URL("../../", import.meta.url);
 
@@ -19,15 +20,18 @@ test("имена предметов не повторяются", () => {
   assert.deepEqual([...names].filter(([, types]) => types.length > 1), []);
 });
 
-test("у каждого вида модели есть что настроить", () => {
-  const bare = new Set();
-  for (const item of CATALOG) {
-    const [name, params] = furnish(newObject(item.type)).model;
-    // Столешница собирается в своей мастерской; у кронштейна и готового полотна меняются размеры и материалы.
-    if (["worktop", "trimwork"].includes(name)) continue;
-    if (!optionsOf(name, kindOf(params)).length) bare.add(`${name}:${kindOf(params) ?? ""} (${item.type})`);
+test("у каждого предмета есть хотя бы две собственные настройки, кроме размеров, цвета и материалов", () => {
+  const bare = [];
+  for (const { type } of CATALOG) {
+    const o = newObject(type);
+    const [name, params] = furnish(o).model;
+    // Корпусная мебель и столешницы собираются в мастерских: секции, ящики, контур и вырезы.
+    if (["worktop", "cabinet"].includes(name)) continue;
+    const { idle } = usualOptions(o);
+    const own = optionsOf(name, kindOf(params)).filter(([key]) => !idle.has(key));
+    if (own.length < 2) bare.push(`${type}: ${own.map(([key]) => key)}`);
   }
-  assert.deepEqual([...bare], []);
+  assert.deepEqual(bare, []);
 });
 
 /** Число вершин и границы: любое дополнение добавляет детали. */
@@ -58,6 +62,7 @@ const WORDS = `лампа на тумбу,шторы,гардины,крючки
 диван,ящик,коробка,шкатулка,пылесос,гантели,тренажёр,инструменты,лестница,сушилка,мыльница,мыло,полка в ванную,крючок в ванную,газовая плита,варочная панель,мусорный контейнер,швабра,бытовая химия,утюг,гладильная доска,ковёр,
 вентилятор,бра,кондиционер,игровая приставка,ноутбук,планшет,телефон,пульт,столик,провод,кабель-канал,счётчик,щиток,светодиодная лента,гирлянда,органайзер,подоконник,цветы,обувь,чемодан,фен,штукатурка,удлинитель,сетевой фильтр,
 стеллаж,этажерка,тёплый пол,стяжка,кирпичная перегородка,короб,люк,счётчик воды,котёл,газовая колонка,электросамокат,тарелка,чашка,бокал,вилка,ложка,дрель,ригель,балка,арка,пандус,робот-пылесос,люстра,спот,розетка,выключатель,
+цветок,тапочки,горшок,стульчик для кормления,пеленальный стол,вантуз,веник,совок,прищепки,ножницы,очки,лупа,пальто,шапка,кукла,лего,поводок,бритва,рояль,playstation,led лента,wi-fi,сигнализация,кофеварка,спортивный инвентарь,ручка для письма,
 балконная дверь,натяжной потолок,вентканал,душевая штора,глазок`.split(",").map((word) => word.trim());
 test("каждое слово из пожеланий находит предмет или место, где это настраивают", () => {
   const lost = WORDS.filter((word) => {

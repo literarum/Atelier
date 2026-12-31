@@ -3,6 +3,7 @@ import { ellipse } from "../geometry.js";
 import { run } from "./carcass.js";
 import { HOBBY } from "./extras-hobby.js";
 import { SMALL } from "./extras-small.js";
+import { SOFT } from "./extras-soft.js";
 
 const Z = { turn: [90, 0, 0] };
 const X = { turn: [0, 0, -90] };
@@ -197,7 +198,7 @@ const PIPING = {
   },
 };
 const ALL = {};
-for (const group of [BATH, COOL, SCREENS, { pipework: PIPING }, HOBBY, SMALL]) for (const [name, own] of Object.entries(group)) ALL[name] = { ...ALL[name], ...own };
+for (const group of [BATH, COOL, SCREENS, { pipework: PIPING }, HOBBY, SMALL, SOFT]) for (const [name, own] of Object.entries(group)) ALL[name] = { ...ALL[name], ...own };
 /** Насколько подставка поднимает предмет, м. */
 const STAND = 0.022;
 const PEDESTALS = {
@@ -205,10 +206,27 @@ const PEDESTALS = {
   square: (k, w, d) => k.box("legs", [0, 0, 0], [w * 1.1, STAND, d * 1.12], 0.002),
   tiers: (k, w, d) => { k.box("legs", [0, 0, 0], [w * 1.2, STAND * 0.55, d * 1.22], 0.002); k.box("legs", [0, STAND * 0.54, 0], [w * 1.06, STAND * 0.46, d * 1.08], 0.002); },
 };
+/** Насколько поднять основу, чтобы колёса и подставка стояли на полу, а не уходили в него, м. Верх предмета остаётся на своей отметке. */
+const RISE = {
+  bathware: (p) => (p.kind === "hamper" && p.wheels ? 0.044 : 0),
+  crib: (p) => (p.wheels ? 0.026 : 0),
+  changing: (p) => (p.wheels ? 0.03 : 0),
+  coatrack: (p) => (p.kind === "rail" && p.wheels ? 0.026 : 0),
+  terrace: (p) => (p.what === "chest" && p.wheels ? 0.028 : 0),
+  digital: (p, { h }) => (p.kind === "headphones" && p.stand ? (h * 0.34) / 1.34 : 0),
+};
+/** Эти предметы стоят или лежат: ни одна их деталь не должна уходить в пол или столешницу. */
+const STANDING = new Set(["fitness", "gym", "pet", "workshop", "digital", "cleaning", "decor", "everyday", "ornament"]);
+const FLOOR_ONLY = new Set(["boiler", "conditioner"]);
 /** Строит модель вместе с включёнными дополнениями. base — основа. */
 export function withExtras(k, name, o, p, base) {
   const stand = PEDESTALS[p.stand];
-  if (stand) { stand(k, o.w, o.d); k.at([0, STAND - 0.0004, 0], () => base({ ...o, h: Math.max(0.02, o.h - STAND) })); } else base(o);
+  if (stand) stand(k, o.w, o.d);
+  const under = (stand ? STAND - 0.0004 : 0) + (RISE[name]?.(p, o) ?? 0);
+  if (under) k.at([0, under, 0], () => base({ ...o, h: Math.max(0.02, o.h - under) }));
+  else base(o);
+  if (STANDING.has(name)) k.settle(0.12);
+  else if (FLOOR_ONLY.has(name) && !o.z) k.settle(0.4);
   const own = ALL[name];
   if (!own) return;
   const kind = p.kind ?? p.what;

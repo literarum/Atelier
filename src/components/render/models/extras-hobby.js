@@ -43,7 +43,7 @@ export const HOBBY = {
   workshop: {
     ":power": { box: carry, cord: (k, o) => cable(k, o), battery(k, { w }) { k.at([w / 2 + 0.09, 0, 0], () => { k.box("print", [0, 0, 0], [0.12, 0.03, 0.1], 0.006, { steps: 3 }); k.box("accent", [0, 0.029, 0],
       [0.075, 0.05, 0.085], 0.01, { steps: 3 }); for (let i = 0; i < 3; i++) k.cyl("leaf", [-0.02 + i * 0.012, 0.045, 0.0426], 0.0022, 0.001, { ...Z, sides: 12 }); }); } },
-    ":hand": { rack(k, { w, h }) { for (const s of [-1, 1]) { k.cyl("steel", [s * w * 0.3, h * 0.5, -0.05], 0.003, 0.06, { ...Z, sides: 14 }); } k.box("legs", [0, -0.02, -0.056], [w + 0.08, h + 0.04, 0.012],
+    ":hand": { rack(k, { w, h }) { for (const s of [-1, 1]) { k.cyl("steel", [s * w * 0.3, h * 0.5, -0.05], 0.003, 0.06, { ...Z, sides: 14 }); } k.box("legs", [0, 0, -0.056], [w + 0.08, h + 0.04, 0.012],
       0.002, { grain: "x" }); }, spare(k, { w, d }) { k.at([0, 0, d / 2 + 0.06], () => { k.box("print", [0, 0, 0], [Math.max(0.16, w * 0.7), 0.022, 0.07],
         0.004); for (let i = 0; i < 9; i++) k.cyl(i % 3 ? "steel" : "accent", [-Math.max(0.16, w * 0.7) * 0.42 + i * Math.max(0.16, w * 0.7) * 0.105, 0.021, 0], 0.0045, 0.012 + (i % 4) * 0.004, { sides: 12 }); }); } },
     ":machine": { cord: (k, o) => cable(k, o, 1.4), cart(k, { w, d }) { k.box("metal", [0, -0.001, 0], [w + 0.05, 0.006, d + 0.05], 0.002); for (const x of [-1, 1]) for (const z of [-1, 1]) { k.box("metal",

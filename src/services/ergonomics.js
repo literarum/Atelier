@@ -17,7 +17,7 @@ import { mainPart, zoneKey, zoneParts } from "./zones.js";
 /** Свободная глубина перед предметом (сторона +d) и по бокам. */
 const FRONT = {
   toilet: 0.5, bidet: 0.5, sink: 0.6, bathtub: 0.6, shower: 0.6, washer: 0.6, wardrobe: 0.7, cabinet: 0.6, shelf: 0.5, kitchen: 0.8, kitchenrun: 0.8,
-  stove: 0.8, fridge: 0.7, desk: 0.7, sofa: 0.5, cornersofa: 0.4, piano: 0.7, hanger: 0.6,
+  stove: 0.8, fridge: 0.7, desk: 0.7, sofa: 0.5, cornersofa: 0.4, piano: 0.7, grandpiano: 0.7, hanger: 0.6,
 };
 const AXIS_GAP = { toilet: 0.38, bidet: 0.38 };
 const BED_SIDE = 0.6;

@@ -13,6 +13,7 @@ import * as cooling from "./cooling.js";
 import * as counter from "./counter.js";
 import { curtain } from "./curtains.js";
 import * as decor from "./decor.js";
+import { daily } from "./daily.js";
 import { digital } from "./digital.js";
 import * as electric from "./electric.js";
 import { everyday } from "./everyday.js";
@@ -51,7 +52,7 @@ const GENERATORS = new Map(Object.entries({
   ...cooking, ...cooling, ...counter, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
   ...lamps, ...floorlamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, ...smart, ...smallware, ...terrace, ...glowlamps, cabinet, curtain, kitchenrun, boiler, bathware,
     cleaning, homeware, trimwork, ornament, pipework, scooter, structure, worktop,
-  aquarium, digital, everyday, fitness, pet, plush, tableware, workshop,
+  aquarium, daily, digital, everyday, fitness, pet, plush, tableware, workshop,
 }));
 export const hasGenerator = (name) => GENERATORS.has(name);
 

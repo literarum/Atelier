@@ -90,7 +90,8 @@ const KINDS = {
       for (const s of [-1, 1]) k.curve("metal", [[s * side * 0.94, h * 0.62, d * 0.44], [s * side * 0.92, h * 0.9, d * 0.475], [s * side * 0.8, h * 0.985, d * 0.485], [0, h * 0.985, d * 0.485]], 0.0075, { sides: 14 });
       for (const y of [0.76, 0.86]) k.box("main", [0, h * y, d * 0.468], [w * 0.88, h * 0.055, 0.012], 0.003, { grain: "x" });
     }
-    if (p.rope !== false) k.curve("rope", [[-side, h * 0.78, -d * 0.42], [-side * 0.6, 0.012, -d * 0.49], [0, 0.006, -d * 0.495], [side * 0.6, 0.012, -d * 0.49], [side, h * 0.78, -d * 0.42]], 0.0045, { sides: 12 });
+    if (p.rope !== false) k.curve("rope", [[-side, h * 0.78, -d * 0.42], [-side * 0.72, 0.05, -d * 0.485], [-side * 0.4, 0.014, -d * 0.49], [0, 0.012, -d * 0.495], [side * 0.4, 0.014, -d * 0.49], [side * 0.72,
+      0.05, -d * 0.485], [side, h * 0.78, -d * 0.42]], 0.0045, { sides: 12 });
   },
   skates(k, { w, d, h }, p) {
     const wide = w / 2 - 0.02;

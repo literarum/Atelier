@@ -29,7 +29,7 @@ export const ENGINEERING = Object.freeze([
     ["heater_30", "Бойлер 30 л узкий", 0.34, 0.35, 0.58, WHITE, { kind: "tank" }], ["heater_80", "Бойлер 80 л", 0.45, 0.47, 0.8, WHITE, { kind: "tank", control: "screen" }],
     ["heater_lying", "Бойлер горизонтальный", 0.9, 0.45, 0.45, WHITE, { kind: "tank", lying: true }], ["heater_flat_glass", "Бойлер плоский, стеклянная панель", 0.5, 0.28, 0.9, "metal.steel", { kind: "tank",
       flat: true, front: "glass", control: "touch" }],
-    ["heater_under", "Бойлер под мойку 10 л", 0.36, 0.3, 0.36, WHITE, { kind: "tank", flat: true }, { z: 0.1 }], ["heater_indirect", "Бойлер косвенного нагрева", 0.55, 0.55, 1.2, WHITE, { kind: "indirect" }, { z: 0 }],
+    ["heater_under", "Бойлер под мойку 10 л", 0.36, 0.3, 0.36, WHITE, { kind: "tank", flat: true }, { z: 0.16 }], ["heater_indirect", "Бойлер косвенного нагрева", 0.55, 0.55, 1.2, WHITE, { kind: "indirect" }, { z: 0 }],
     ["heater_instant", "Проточный нагреватель", 0.27, 0.09, 0.17, WHITE, { kind: "instant" }], ["heater_instant_glass", "Проточный нагреватель, стекло", 0.38, 0.1, 0.24, GRAPHITE, { kind: "instant", front: "glass" }],
   ] },
   { ...net, sub: "Трубы", z: 0.1, items: [

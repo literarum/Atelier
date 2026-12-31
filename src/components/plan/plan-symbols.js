@@ -4,6 +4,7 @@ import { CUT_MAP } from "../../data/worktop-options.js";
 import { curtainOf } from "../../services/curtains.js";
 import { modelOf, topOf } from "../../services/furnish.js";
 import { cornerSeat, foldout } from "../../services/foldout.js";
+import { PIANO_KEYS, pianoWing } from "../../services/piano.js";
 import { contour, cutRing } from "../../services/worktop.js";
 import { KITCHEN_SYMBOLS } from "./kitchen-symbols.js";
 import { tracePolygon } from "./plan-floors.js";
@@ -213,6 +214,12 @@ Object.assign(SYMBOLS, {
     soft(ctx);
     lines(ctx, ...Array.from({ length: 11 }, (_, i) => [w * (-0.38 + i * 0.076), d * 0.1, w * (-0.38 + i * 0.076), d * 0.42]));
   },
+  grandpiano(ctx, w, d) {
+    const front = d / 2 - PIANO_KEYS;
+    box(ctx, -w / 2 + 0.06, front + 0.02, w - 0.12, PIANO_KEYS - 0.04, 0.01);
+    soft(ctx);
+    lines(ctx, [-w / 2, front, w / 2, front], ...Array.from({ length: 15 }, (_, i) => [w * (-0.42 + i * 0.06), front + 0.02, w * (-0.42 + i * 0.06), d / 2 - 0.02]));
+  },
   treadmill(ctx, w, d) {
     box(ctx, -w * 0.3, -d * 0.34, w * 0.76, d * 0.68, 0.03);
     soft(ctx);
@@ -299,6 +306,7 @@ export function drawFurniture(ctx, o, { palette, px, selected }) {
   if (top && ["worktop", "table", "desk", "roundtable"].includes(shape)) worktopPath(ctx, top);
   else if (round) ellipse(ctx, 0, 0, o.w / 2, o.d / 2);
   else if (shape === "cornersofa") cornerSofaPath(ctx, o);
+  else if (shape === "grandpiano") tracePolygon(ctx, [[-o.w / 2, o.d / 2], [o.w / 2, o.d / 2], ...pianoWing(o.w, o.d).slice(1), [-o.w / 2, o.d / 2 - PIANO_KEYS]]);
   else if (TANK.has(shape)) box(ctx, -o.w / 2, -o.d / 2, o.w, o.d * 0.26, 0.03);
   else box(ctx, -o.w / 2, -o.d / 2, o.w, o.d, Math.min(0.08, o.w / 7, o.d / 7));
   if (overhead) ctx.globalAlpha *= 0.35;

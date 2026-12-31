@@ -136,8 +136,8 @@ function plumbing(k, { w, d, h }, { kind, feed = "side", head = "thermo", left, 
 function cover(k, { w, d, h }, fillKind) {
   const [a, b, z] = [w + 0.2, h + 0.07, d / 2 + 0.05];
   k.box("metal", [0, b, 0.01], [a + 0.03, 0.02, d + 0.13], 0.004, { grain: "x" });
-  for (const s of [-1, 1]) k.box("metal", [s * (a / 2 - 0.01), -0.02, 0.01], [0.02, b + 0.02, d + 0.1], 0.003);
-  for (const y of [-0.02, b - 0.06]) k.box("metal", [0, y, z], [a - 0.04, 0.06, 0.018], 0.002);
+  for (const s of [-1, 1]) k.box("metal", [s * (a / 2 - 0.01), 0, 0.01], [0.02, b, d + 0.1], 0.003);
+  for (const y of [0, b - 0.06]) k.box("metal", [0, y, z], [a - 0.04, 0.06, 0.018], 0.002);
   const tall = b - 0.1;
   if (fillKind === "slats") for (let i = 0, n = Math.round(a / 0.036); i < n; i++) k.box("metal", [-a / 2 + 0.03 + ((a - 0.06) * (i + 0.5)) / n, 0.04, z], [0.018, tall, 0.014], 0.003, { grain: "y" });
   if (fillKind === "frame") { k.box("cane", [0, 0.04, z], [a - 0.04, tall, 0.004], 0.0005); for (const x of [-1, 0, 1]) k.box("metal", [x * (a / 2 - 0.04), 0.04, z], [0.04, tall, 0.018], 0.002, { grain: "y" }); }

@@ -3,7 +3,7 @@ import { ellipse, roundedRect } from "../geometry.js";
 
 const DEGREE = 180 / Math.PI;
 const GROUP = "foldup";
-const steps = (list) => ({ kind: "steps", group: GROUP, steps: list });
+export const steps = (list) => ({ kind: "steps", group: GROUP, steps: list });
 
 /** Две рамы крест-накрест на общей оси и столешница либо сиденье, которое ложится вдоль них. */
 export function crossed(k, { w, d, h }, { t = 0.022, round, slot = "main" } = {}) {

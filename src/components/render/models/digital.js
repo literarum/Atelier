@@ -36,10 +36,12 @@ const KINDS = {
     return body();
   },
   tablet(k, { w, d, h }, p) {
-    const body = () => { k.slab("main", [0, 0, 0], roundedRect(w, d, 0.012), 0.006, { r: 0.002 }); k.slab("blackglass", [0, 0.006, 0], roundedRect(w * 0.985, d * 0.98, 0.01), 0.0003, { r: 0.0001 }); k.at([0,
-      0.0064, 0], () => apps(k, 0, w * 0.93, d * 0.91, 6, 3)); };
+    const deep = p.keys ? Math.min(d, w * 0.7) : d;
+    const body = () => { k.slab("main", [0, 0, 0], roundedRect(w, deep, 0.012), 0.006, { r: 0.002 }); k.slab("blackglass", [0, 0.006, 0], roundedRect(w * 0.985, deep * 0.98, 0.01), 0.0003, { r: 0.0001 }); k.at([0,
+      0.0064, 0], () => apps(k, 0, w * 0.93, deep * 0.91, 6, 3)); };
     if (p.keys) { k.slab("dark", [0, 0, d * 0.2], roundedRect(w, d * 0.94, 0.01), 0.005, { r: 0.0015 }); for (let r = 0; r < 5; r++) for (let i = 0; i < 13; i++) k.box("main", [-w * 0.44 + (i * w * 0.88) / 12,
-      0.005, d * (-0.12 + r * 0.095)], [w * 0.058, 0.0014, d * 0.078], 0.0005); k.box("print", [0, 0.005, d * 0.52], [w * 0.36, 0.0006, d * 0.2], 0.0002); return k.at([0, 0.1, -d * 0.36], () => k.at([0, 0, 0],
+      0.005, d * (-0.12 + r * 0.095)], [w * 0.058, 0.0014, d * 0.078], 0.0005); k.box("print", [0, 0.005, d * 0.52], [w * 0.36, 0.0006, d * 0.2], 0.0002); return k.at([0,
+        0.0055 + (deep / 2) * Math.sin((68 * Math.PI) / 180), -d * 0.36], () => k.at([0, 0, 0],
         body), { rx: 68 }); }
     if (p.stand) { k.slab("metal", [0, 0, 0], roundedRect(w * 0.5, h * 0.5, 0.012), 0.005, { r: 0.0015 }); k.box("metal", [0, 0, -0.03], [w * 0.2, h * 0.6, 0.005], 0.0015); return k.at([0, h * 0.5, -0.008],
       body, { rx: 72 }); }
@@ -167,7 +169,8 @@ const KINDS = {
         sides: 40 }); for (let i = 0; i < 16; i++) k.box("dark", [-w * 0.4 + i * 0.011, h * 0.3, d / 2 - 0.0006], [0.005, h * 0.44, 0.0014], 0.0004); return k.at([0, 0, 0], () => k.legs(w, d,
           () => k.cyl("rubber", [0, 0, 0], 0.01, 0.012, { sides: 20 }), 0.04)); }
     if (p.form === "printer") { k.box("main", [0, 0, 0], [w, h * 0.72, d], 0.014, { steps: 4 }); k.moves({ kind: "turn", axis: "x", angle: -64 }, [0, h * 0.72, -d / 2], () => { k.box("accent", [0, 0, d * 0.5],
-      [w * 0.98, h * 0.2, d * 0.97], 0.01); }); k.inside(() => k.box("blackglass", [0, h * 0.72, 0], [w * 0.8, 0.001, d * 0.7], 0)); k.box("dark", [0, h * 0.2, d / 2], [w * 0.74, h * 0.2, 0.002],
+      [w * 0.98, h * 0.2, d * 0.998], 0.01); }); for (const s of [-1, 1]) k.box("dark", [s * w * 0.3, h * 0.72 - 0.012, -d / 2 + 0.002], [0.05, 0.022, 0.012], 0.002);
+      k.inside(() => k.box("blackglass", [0, h * 0.72, 0], [w * 0.8, 0.001, d * 0.7], 0)); k.box("dark", [0, h * 0.2, d / 2], [w * 0.74, h * 0.2, 0.002],
         0.001); k.moves({ kind: "slide", shift: [0, 0, 0.12] }, [0, h * 0.18, d * 0.3], () => { k.box("dark", [0, 0, 0], [w * 0.7, 0.006, d * 0.38], 0.002); k.box("paper", [0, 0.006, 0.01], [0.21, 0.004,
           d * 0.34], 0.0004); }); return k.at([w * 0.3, h * 0.52, d / 2], () => { k.box("blackglass", [0, 0, 0.004], [w * 0.26, h * 0.16, 0.008], 0.002); k.box("screen", [-w * 0.03, h * 0.03, 0.0083], [w * 0.14,
             h * 0.1, 0.0006], 0); }, { rx: -16 }); }

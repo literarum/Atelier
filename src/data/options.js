@@ -4,6 +4,7 @@
  */
 import { FRONTS, HANDLES } from "./cabinet-options.js";
 import { EXTRA } from "./options-extra.js";
+import { DAILY_OPTIONS } from "./options-daily.js";
 import { HOME } from "./options-home.js";
 import { SMALL } from "./options-small.js";
 import { TECH } from "./options-tech.js";
@@ -32,7 +33,7 @@ const COVER = ["cover", "Одеяло", [["made", "Заправлено до п�
 export const OPTIONS = Object.freeze({
   ...SMALL,
   ...TECH,
-  ...HOME,
+  ...HOME, daily: DAILY_OPTIONS,
   sofa: [
     FOLD,
     ["arm", "Подлокотники", [["box", "Прямые"], ["slim", "Узкие"], ["soft", "Мягкие"], ["roll", "Валиком"], ["pillow", "Подушкой"], ["none", "Без подлокотников"]]],
@@ -354,6 +355,7 @@ export const DETAILS = Object.freeze({
   lid: ["Светлое дерево", "front", "solid.birch"], cutwood: ["Ламели", "front", "solid.birch"], leather: ["Кожа", "fabric", "leather.brown"], pillow: ["Подушка", "fabric", "linen.white"],
   inside: ["Внутренняя сторона", "furniture", "plastic.white"], grill: ["Решётка", "metal", "coated.graphite"], firebrick: ["Красно-коричневые детали", "wall", "clinker.red"],
     print: ["Обозначения", "metal", "plastic.grey"],
+  skin: ["Телесный цвет", "fabric", "plastic.white"], gilt: ["Золочёная рама", "metal", "metal.gold"],
   chalk: ["Доска для мела", "wall", "paintmatt.graphite"], opal: ["Матовый плафон", "glass", "plastic.white"],
 });
 const [GREENERY, BRICK] = [

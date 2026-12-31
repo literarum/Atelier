@@ -356,11 +356,19 @@ export const TYPE_SLOTS = Object.freeze({
   mailboxes: "main metal black", sled: "main metal rope", skates_figure: "main legs accent steel print", skates_hockey: "main accent steel print", brazier: "main metal steel black pipered grill firebrick",
   brazier_shelf: "main metal steel black pipered grill firebrick", calendar_wall: "main metal accent leaf paper", calendar_desk: "main metal accent paper",
   camcorder: "main metal accent dark blackglass rubber", showertray: "main metal black", showertray_quarter: "main metal black", showertray_stone: "main metal black", urinal: "main metal steel",
-  showercurtain: "main metal", showercurtain_clear: "metal tulle", paperpack: "paper cardboard print", ledstrip: "metal cord", ledstrip_corner: "metal cord", ledstrip_bare: "cord print",
+  showercurtain: "main metal", showercurtain_clear: "metal tulle", paperpack: "paper cardboard print", ledstrip: "metal cord", ledstrip_corner: "metal cord", ledstrip_bare: "cord print", potty: "main accent",
+  potty_lid: "main accent", highchair: "main legs accent dark rubber print", highchair_wheels: "main legs metal accent clearware dark rubber wax print",
+  doll: "main accent accent2 ceramic dark pipered bloom skin", doll_loose: "main accent accent2 ceramic dark pipered bloom skin", plunger: "main legs accent rope", plunger_bellows: "main legs accent rope",
+  razor: "main legs metal steel leaf grass", razor_safety: "main legs metal ceramic steel grass", besom: "accent fringe grass", besom_long: "legs accent fringe grass",
+  besom_pan: "main accent rubber fringe grass", pegs: "main accent accent2 steel", pegs_bag: "main accent accent2 steel pipeblue leaf", scissors: "main metal steel", scissors_tailor: "main legs metal steel",
+  glasses: "main clearware steel", glasses_square: "main accent clearware steel", sunglasses: "main clearware smoke steel", magnifier: "main metal clearware", notebook: "main metal accent paper",
+  notebook_spiral: "main metal accent paper", coat: "main legs metal accent", coat_scarf: "main legs metal accent accent2", downjacket: "main legs metal accent", hat_knit: "main accent",
+  hat_fedora: "main accent", hat_cap: "main accent accent2", leash: "main legs metal accent", leash_rope: "main legs metal accent print",
+  grandpiano: "main metal accent steel copper black dark paper ivory lid gilt", grandpiano_white: "main metal accent steel copper black dark paper ivory lid gilt",
 });
 /** По виду модели во всех исполнениях. */
 export const MODEL_SLOTS = Object.freeze({
-  sofa: "main legs metal accent sheet accent2 dark fringe", cornersofa: "main legs metal accent sheet accent2 dark", armchair: "main legs metal steel dark", pouf: "main legs dark",
+  sofa: "main legs metal accent sheet accent2 dark fringe", cornersofa: "main legs metal accent sheet accent2 dark", armchair: "main legs metal accent steel dark paper", pouf: "main legs dark",
   table: "main inner legs metal dark", nesting: "main legs",
   cabinet: "main front top inner legs metal accent sheet glass plate accent2 main2 cane towel ceramic clearware smoke steel iron black dark pipeblue pipered leaf bloom2 wax paper lid " +
     "leather print",
@@ -375,16 +383,16 @@ export const MODEL_SLOTS = Object.freeze({
   oven: "metal glass smoke steel iron black dark pipered cardboard print", hood: "main legs metal accent glass steel dark blackglass print", sink: "main metal rim dark",
   dishwasher: "main metal ceramic steel black dark print", microwave: "main metal accent glass plate ceramic smoke steel black dark print", kettle: "main metal glass dark cord print",
   coffeemaker: "main metal ceramic clearware steel dark bark paper print", toaster: "main metal black dark cord cardboard lid print", mixer: "main metal steel dark rubber",
-  multicooker: "main metal steel iron dark lid print", airfryer: "main metal smoke iron black dark bloom2", worktop: "main metal ceramic steel rim black dark blackglass print", stool: "main legs metal dark",
-  bathtub: "main legs metal accent panel dark wax paper", cornerbath: "main metal panel dark", shower: "metal glass tray dark", showerset: "metal dark",
+  multicooker: "main metal steel iron dark lid print", airfryer: "main metal smoke iron black dark bloom2", worktop: "main metal ceramic steel rim black dark blackglass print",
+  stool: "main legs metal accent dark rope", bathtub: "main legs metal accent panel dark wax paper", cornerbath: "main metal panel dark", shower: "metal glass tray dark", showerset: "metal dark",
   drainlinear: "metal plate ceramic steel black dark mesh", toilet: "main metal accent panel plate seat steel dark pipeblue paper", bidet: "main metal accent", basin: "main metal accent clearware ivory",
-  faucet: "metal steel blackglass rubber pipeblue pipered", towelrail: "metal towel", washer: "main metal accent sheet plate ceramic smoke steel dark blackglass rubber cord pipegrey pipeblue print",
+  faucet: "metal steel blackglass rubber pipeblue pipered", towelrail: "metal accent towel", washer: "main metal accent sheet plate ceramic smoke steel dark blackglass rubber cord pipegrey pipeblue print",
   boiler: "main metal accent plate clearware steel dark blackglass cord pipe pipeblue pipered leaf print",
   decor: "main legs metal accent sheet glass accent2 base cane ceramic steel dark pipeblue pipered leaf stem bloom bloom2 bark wax fringe grass paper ivory lid print",
   shoerack: "metal accent ceramic dark leather", coatrack: "main legs metal accent accent2 main2 steel dark rubber", umbrella: "main legs accent dark", cornerdesk: "main legs metal dark cord",
   officechair: "main legs metal accent dark mesh", tv: "metal frame black dark", projector: "main metal black dark blackglass rubber paper print",
   monitor: "metal accent black dark blackglass rubber wax print", laptop: "metal accent glass black dark rubber cord print", pc: "main metal accent smoke steel black dark cord pipeblue leaf",
-  console_: "main metal accent smoke black dark cord pipeblue paper leather", speaker: "main metal black dark grill",
+  console_: "main metal accent smoke black dark cord pipeblue paper leather", speaker: "main metal accent black dark rubber cord grill print",
   radiator: "main legs metal accent plate cane steel dark blackglass cord pipe pipered print",
   household: "main legs metal accent sheet plate accent2 main2 towel ceramic smoke steel iron black dark blackglass rubber cord pipeblue pipered mesh leaf bark wax rope grass paper " +
     "ivory lid leather firebrick print",
@@ -404,19 +412,20 @@ export const MODEL_SLOTS = Object.freeze({
   terrace: "main legs metal accent sheet glass plate accent2 towel ceramic clearware steel dark rubber cord pipeblue pipered leaf stem bloom bloom2 bark soil wax rope paper lid",
   glowlamp: "legs metal accent glass shade clearware shadeglass steel black dark cord pipeblue leaf wax",
   structure: "main top metal accent sheet glass plate accent2 main2 base cane towel steel copper black dark pipeblue pipered insulation mesh leaf paper print",
-  pipework: "main front metal accent plate clearware smoke steel copper dark blackglass cord pipe pipegrey pipeblue pipered insulation mesh leaf paper print",
+  pipework: "main front metal accent plate clearware smoke steel copper dark blackglass cord pipe pipegrey pipeblue pipered insulation mesh leaf wax paper print",
   scooter: "main metal accent steel dark rubber cord leather",
-  bathware: "main legs metal accent sheet glass plate accent2 ceramic clearware dark blackglass pipeblue leaf wax fringe paper cardboard lid print",
+  bathware: "main legs metal accent sheet glass plate accent2 ceramic clearware dark blackglass rubber pipeblue leaf wax fringe paper cardboard lid print",
   cleaning: "main metal accent sheet plate accent2 clearware steel dark rubber cord pipeblue leaf paper ivory",
   ornament: "main legs metal accent glass plate ceramic clearware dark rubber cord pipeblue pipered leaf stem bloom bloom2 bark paper ivory print",
   fitness: "main legs metal accent plate clearware steel dark rubber cord pipeblue leaf rope ivory leather",
-  workshop: "main legs metal accent sheet plate smoke steel dark rubber cord pipeblue pipered leaf bark paper print",
-  digital: "main legs metal accent plate accent2 steel dark blackglass rubber cord pipeblue pipered leaf wax paper leather print", plush: "main legs accent accent2 dark bloom ivory",
-  pet: "main legs metal accent sheet accent2 smoke steel dark cord mesh leaf bark soil wax rope paper cardboard ivory print",
-  aquarium: "main metal accent glass accent2 clearware smoke dark pipeblue leaf bloom bark soil ivory print", trimwork: "main steel dark",
+  workshop: "main legs metal accent sheet plate smoke steel dark rubber cord pipeblue pipered leaf bark paper cardboard print",
+  digital: "main legs metal accent plate accent2 ceramic steel dark blackglass rubber cord pipeblue pipered leaf wax paper leather print", plush: "main legs accent accent2 dark bloom ivory",
+  pet: "main legs metal accent sheet accent2 ceramic smoke steel dark cord mesh leaf bloom bark soil wax rope paper cardboard ivory print",
+  aquarium: "main metal accent glass accent2 clearware smoke dark pipeblue leaf bloom bark soil ivory print", trimwork: "main metal steel dark gilt",
   homeware: "main legs metal accent sheet accent2 main2 cane towel ceramic dark blackglass rubber cord pipeblue pipered mesh net leaf bloom soil rope paper ivory lid leather print",
   tableware: "main legs metal accent accent2 clearware smoke steel black dark pipered leaf stem bark ivory inside firebrick",
   everyday: "main legs metal accent panel tulle clearware steel black dark blackglass rubber cord pipered mesh leaf rope paper cardboard grill firebrick print",
+  daily: "main legs metal accent accent2 ceramic clearware smoke steel copper black dark rubber pipeblue pipered leaf bloom wax rope fringe grass paper ivory lid print skin gilt",
 });
 /** По виду точки электрики и сантехники. */
 export const POINT_SLOTS = Object.freeze({
@@ -462,5 +471,6 @@ export const MOVING = new Set((
   "workbench_lamp toolchest toolchest_low drill_pro anglegrinder jigsaw perforator sander stepladder stepladder_low vac_shop printer printer_black speakers_shelf scratch_post pet_tree " +
   "pet_tree_big pet_tree_ceiling pet_litter pet_litter_auto pet_fountain pet_wheel aquarium aquarium_oak aquarium_reef aquarium_desk aquarium_bowl curtain_eyelets curtain_tabs " +
   "curtain_wave curtain_hidden curtain_pinch curtain_band curtain_pelmet curtain_arch curtain_single curtain_pool curtain_sill curtain_threads blind_austrian blind_zebra blind_japan " +
-  "hanger_fold purifier purifier_black purifier_cube sugarbowl tureen butterdish mills thermos thermos_handle mailbox mailboxes brazier brazier_shelf camcorder urinal "
+  "hanger_fold purifier purifier_black purifier_cube sugarbowl tureen butterdish mills thermos thermos_handle mailbox mailboxes brazier brazier_shelf camcorder urinal potty_lid " +
+  "highchair highchair_wheels scissors scissors_tailor glasses glasses_square sunglasses notebook notebook_spiral grandpiano grandpiano_white "
 ).trim().split(" "));

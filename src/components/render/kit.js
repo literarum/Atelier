@@ -177,6 +177,20 @@ export class Kit {
     return this;
   }
 
+  /** Ставит построенное на опору: нижняя точка неподвижных деталей оказывается на нуле. Провал глубже limit — это уже намеренный спуск, как провод до пола. */
+  settle(limit) {
+    let low = 0;
+    for (const list of this.root.parts.values()) for (const { geometry, matrix: { elements: m } } of list) {
+      const { array } = geometry.attributes.position;
+      for (let i = 0; i < array.length; i += 3) low = Math.min(low, m[1] * array[i] + m[5] * array[i + 1] + m[9] * array[i + 2] + m[13]);
+    }
+    if (low > -0.003 || low < -limit) return this;
+    const placed = [...this.root.parts.values()].flat().concat(this.moving);
+    for (const { matrix } of placed) matrix.elements[13] -= low;
+    for (const light of this.lights) light.position[1] -= low;
+    return this;
+  }
+
   finish() {
     const pack = ({ parts }) => new Map([...parts].map(([slot, list]) => [slot, G.merge(list, !SEE_THROUGH.has(slot))]));
     return { still: pack(this.root), moving: this.moving.map((g) => ({ motion: g.motion, matrix: g.matrix, parts: pack(g) })), lights: this.lights };

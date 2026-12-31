@@ -20,12 +20,14 @@ export const SHEETS = Object.freeze({
     "fig_head", "fig_knot", "fig_chain", "fig_arches", "casket", "casket_velvet", "casket_big", "casket_round_wood", "casket_round", "casket_chest", "clock_alarm", "clock_sun",
     "clock_pendulum", "clock_flip", "hourglass", "macrame", "wall_plates", "wall_plates_three", "wall_plates_seven", "dreamcatcher", "wall_mask", "wall_relief", "diffuser", "incense",
     "snowglobe", "model_ship", "model_plane", "vinyls", "pot_cone", "pot_tall", "pot_legs", "pot_bowl", "pot_cube", "pot_hanging", "pot_wall", "fig_owl", "fig_turtle", "fig_horse",
-    "fig_dancer", "fig_couple", "fig_stones", "fig_lighthouse", "fig_pineapple", "fig_drop", "bookends", "calendar_wall", "calendar_desk", "camcorder",
+    "fig_dancer", "fig_couple", "fig_stones", "fig_lighthouse", "fig_pineapple", "fig_drop", "bookends", "calendar_wall", "calendar_desk", "camcorder", "scissors", "scissors_tailor",
+    "glasses", "glasses_square", "sunglasses", "magnifier", "notebook", "notebook_spiral",
   ] },
   "i-detskaya": { kind: "item", group: "Детская", cell: 224, ids: [
     "crib", "crib_white", "bunk", "bunk_white", "kidbed", "changing", "kid_shelf", "kid_wardrobe", "kid_desk", "kid_table", "kid_chair", "toy_teepee", "toy_blocks", "toy_horse",
     "toy_bear", "toy_easel", "toy_slide", "lego", "railway", "dollhouse", "ballpit", "trampoline", "plush_bear", "plush_bunny", "plush_cat", "plush_dog", "plush_fox", "plush_panda",
-    "plush_elephant", "plush_unicorn", "plush_octopus", "plush_shark", "plush_dino", "plush_duck", "plush_giant", "playpen", "playpen_wood",
+    "plush_elephant", "plush_unicorn", "plush_octopus", "plush_shark", "plush_dino", "plush_duck", "plush_giant", "playpen", "playpen_wood", "potty", "potty_lid", "highchair",
+    "highchair_wheels", "doll", "doll_loose",
   ] },
   "i-gostinaya": { kind: "item", group: "Гостиная", cell: 224, ids: [
     "sofa", "sofa_soft", "sofa_chester", "sofa_chester2", "sofa_slim", "sofa_metal", "sofa_loft", "sofa_modul", "sofa_low", "sofa_velvet", "sofa_rose", "sofa_plaid", "sofa_book",
@@ -101,7 +103,7 @@ export const SHEETS = Object.freeze({
   "i-pitomcy": { kind: "item", group: "Питомцы", cell: 224, ids: [
     "birdcage", "pet_bed", "pet_bed_pink", "pet_bed_big", "pet_sofa", "pet_mat", "pet_house", "pet_hammock", "pet_crate", "pet_carrier", "pet_bag", "scratch_post", "pet_tree",
     "pet_tree_big", "pet_tree_ceiling", "scratch_board", "pet_litter", "pet_litter_open", "pet_litter_auto", "pet_bowls", "pet_bowls_one", "pet_bowls_three", "pet_feeder",
-    "pet_fountain", "pet_food", "pet_toys", "pet_wheel", "aquarium", "aquarium_oak", "aquarium_reef", "aquarium_desk", "aquarium_bowl",
+    "pet_fountain", "pet_food", "pet_toys", "pet_wheel", "aquarium", "aquarium_oak", "aquarium_reef", "aquarium_desk", "aquarium_bowl", "leash", "leash_rope",
   ] },
   "i-prihozhaya": { kind: "item", group: "Прихожая", cell: 224, ids: [
     "shoerack", "shoe_tall", "shoe_bench", "shoe_open", "hallway", "hallway_white", "console", "console_metal", "hanger", "hanger_wall", "hanger_slat", "hanger_tree", "umbrella",
@@ -110,7 +112,7 @@ export const SHEETS = Object.freeze({
     "bicycle_kids", "extinguisher", "extension", "extension_1", "extension_10", "extension_usb", "scooter", "escooter_white", "escooter_light", "escooter_comfort", "escooter_glow",
     "escooter_offroad", "escooter_power", "escooter_seat", "escooter_cargo", "escooter_teen", "escooter_kid", "escooter_three", "escooter_folded", "escooter_bag", "hanger_ball",
     "hanger_double", "hanger_flat", "hanger_peg", "hanger_fold", "hanger_shelf", "hanger_coats", "hanger_rail2", "slippers", "slippers_fur", "flipflops", "backpack", "backpack_school",
-    "robe", "mailbox", "mailboxes",
+    "robe", "mailbox", "mailboxes", "coat", "coat_scarf", "downjacket", "hat_knit", "hat_fedora", "hat_cap",
   ] },
   "i-sanuzel": { kind: "item", group: "Санузел", cell: 224, ids: [
     "bathtub", "bath_free", "bath_stone", "bath_black", "bath_claw", "cornerbath", "shower", "shower_quarter", "shower_walkin", "shower_black", "shower_bronze", "showerset",
@@ -123,7 +125,7 @@ export const SHEETS = Object.freeze({
     "bathshelf_corner", "bathshelf_wood", "toiletbrush", "toiletbrush_wall", "soap", "soap_clear", "soap_wall", "soapdish", "soapdish_wood", "soapdish_wire", "hook_single", "hook_row",
     "hook_wood", "hook_pegs", "towelbar", "towelbar_double", "grabbar", "hamper", "hamper_box", "hamper_sort", "bathmat_boucle", "bathmat_round", "bathmat_wood", "screen_plain",
     "screen_slide", "screen_panel", "screen_panel_oak", "screen_slat", "screen_tile", "showertray", "showertray_quarter", "showertray_stone", "urinal", "showercurtain",
-    "showercurtain_clear", "paperpack",
+    "showercurtain_clear", "paperpack", "plunger", "plunger_bellows", "razor", "razor_safety",
   ] },
   "i-spalnya": { kind: "item", group: "Спальня", cell: 224, ids: [
     "bed", "bed_panel", "bed_channels", "bed_tiles", "bed_tufted", "bed_wings", "bed_slats", "bed_cane", "bed_metal", "bed_podium", "bed_storage", "bed_canopy", "bed_lift_soft",
@@ -137,7 +139,7 @@ export const SHEETS = Object.freeze({
     "rower", "rower_water", "gym_station", "barbell_rack", "pullup", "dumbbells_hex", "dumbbells_vinyl", "dumbbells_disc", "kettlebell", "kettlebells", "barbell", "basketball",
     "football", "medball", "ball_rack", "ab_wheel", "foam_roller", "step", "jumprope", "bands", "yoga_rolls", "balance", "skateboard", "skis", "snowboard", "surfboard", "supboard",
     "rackets", "mannequin", "mannequin_male", "mic_desk", "mic_boom", "mic_stand", "tripod_camera", "tripod_phone", "tripod_ring", "tripod_level", "puzzle", "sled", "skates_figure",
-    "skates_hockey",
+    "skates_hockey", "grandpiano", "grandpiano_white",
   ] },
   "i-stolovaya": { kind: "item", group: "Столовая", cell: 224, ids: [
     "diningtable", "roundtable", "dine_oval", "dine_boat", "dine_live", "dine_trestle", "dine_white", "dine_glass", "dine_marble", "dine_flute", "dine_classic", "bartable", "bistro",
@@ -174,7 +176,7 @@ export const SHEETS = Object.freeze({
   "i-uborka-i-stirka": { kind: "item", group: "Уборка и стирка", cell: 224, ids: [
     "chem_set", "chem_caddy", "chem_spray", "chem_jug", "chem_duck", "chem_bottle", "chem_powder", "chem_pods", "chem_sponges", "pail", "pail_wring", "pail_spin", "basin_wash",
     "mop_flat", "mop_string", "broom_pan", "squeegee", "bin_pedal", "bin_square", "bin_sensor", "bin_swing", "bin_mesh", "bin_sort", "bin_wheels", "bin_bath", "iron", "iron_flat",
-    "iron_station", "garment_steamer", "airer_tower", "airer_tower_black", "airer_wall",
+    "iron_station", "garment_steamer", "airer_tower", "airer_tower_black", "airer_wall", "besom", "besom_long", "besom_pan", "pegs", "pegs_bag",
   ] },
   "s-beton-i-shtukaturka": { kind: "surface", group: "Бетон и штукатурка", cell: 96, ids: [
     "microcement.light", "microcement.grey", "microcement.dark", "microcement.anthracite", "microcement.warm", "microcement.ivory", "microcement.mocha", "microcement.white",

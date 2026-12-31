@@ -107,7 +107,8 @@ const KINDS = {
         puff: [0.008, 0.004, 0.012], wrinkle: 0.006 }));
       return k;
     }
-    if (p.form === "box") { k.box("main", [0, 0, 0], [w, h * 0.93, d], 0.006); for (let i = 1; i < h / 0.05; i++) for (const s of [-1, 1]) k.box("dark", [s * w * 0.3, i * 0.05, d / 2 + 0.0002], [w * 0.2, 0.012,
+    if (p.form === "box") { k.box("main", [0, 0, 0], [w, h * 0.93, d], 0.006); for (let i = 1; i * 0.05 < h * 0.93 - 0.02; i++) for (const s of [-1, 1]) k.box("dark", [s * w * 0.3, i * 0.05, d / 2 + 0.0002],
+      [w * 0.2, 0.012,
       0.001], 0.0004); }
     else {
       k.lathe("main", [0, 0, 0], [[0, 0], [w * 0.4, 0], [w * 0.42, 0.01], [w * 0.5, h * 0.9], [w * 0.5, h * 0.93], [w * 0.47, h * 0.93]], { sides: 56, sz: d / w });
