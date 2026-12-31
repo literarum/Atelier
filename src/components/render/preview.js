@@ -74,7 +74,7 @@ export class Preview {
   /** Показывает предмет. @param spec {{model, mats, size}} результат furnish() либо {build, mats} для дверей и окон */
   show(spec) {
     this.#clear();
-    const model = spec.build ? spec.build() : buildModel(spec.size, spec.model);
+    const model = spec.build ? spec.build() : buildModel({ ...spec.size, mirror: false }, spec.model);
     const add = (parts, part = null) => {
       for (const [slot, geometry] of parts) this.#mesh(geometry, this.library.part(this.room, slot, spec.mats[slot]), { slot, part });
     };

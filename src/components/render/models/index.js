@@ -58,6 +58,7 @@ export const hasGenerator = (name) => GENERATORS.has(name);
 /** @param o {{w, d, h, build}} @param model [имя, параметры] */
 export function buildModel(o, [name, options = {}]) {
   const kit = new Kit();
+  kit.flipped = Boolean(o.mirror);
   const generator = GENERATORS.get(name) ?? ((k) => k.box("main", [0, 0, 0], [o.w, o.h, o.d], 0.008, { steps: 3 }));
   withExtras(kit, name, o, options, (size) => generator(kit, size, options));
   return kit.finish();

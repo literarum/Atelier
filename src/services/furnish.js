@@ -112,7 +112,7 @@ export function furnish(o) {
   const main = item.tint ?? (cabinet ? "front" : "main");
   // Цвет предмета красит основную часть, если для неё не выбран собственный материал.
   if (o.color && !o.mats?.[main] && (o.color !== item.color || !item.model)) mats[main] = { id: mats[main]?.id ?? mats[main], color: o.color };
-  return { model, mats, size: { w: o.w, d: o.d, h: o.h, z: o.z, build: buildOf(o, model), modules: o.modules, upper: o.upper, worktop: topOf(o, model) ?? undefined } };
+  return { model, mats, size: { w: o.w, d: o.d, h: o.h, z: o.z, build: buildOf(o, model), modules: o.modules, upper: o.upper, worktop: topOf(o, model) ?? undefined, mirror: o.mirror || undefined } };
 }
 /** Состав шкафа: собранный пользователем либо подобранный по размерам. */
 export const buildOf = (o, model = modelOf(o)) => o.build ?? (model[0] === "cabinet" ? autoCabinet(model[1], o) : undefined);

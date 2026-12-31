@@ -87,3 +87,17 @@ test("дерево проекта описывает каждый файл", asy
   assert.deepEqual(silent, []);
   assert.equal(await readFile(new URL("docs/PROJECT_TREE.md", ROOT), "utf8"), text, "выполните npm run tree");
 });
+
+test("у отражённой техники время на дисплее читается, а не зеркалится", () => {
+  const shown = (mirror) => {
+    const spec = furnish({ ...newObject("microwave"), mirror });
+    const array = buildModel(spec.size, spec.model).still.get("screen").attributes.position.array;
+    const xs = [];
+    for (let i = 0; i < array.length; i += 3) xs.push(Math.round((mirror ? -1 : 1) * array[i] * 1e4) / 1e4);
+    return xs;
+  };
+  const centre = (xs) => (Math.min(...xs) + Math.max(...xs)) / 2;
+  // «12:45» несимметрично: слева узкая единица. Порядок точек от середины надписи должен совпасть с обычным предметом.
+  const profile = (xs) => [...new Set(xs.map((x) => Math.round((x - centre(xs)) * 1e3)))].sort((a, b) => a - b);
+  assert.deepEqual(profile(shown(true)), profile(shown(false)));
+});

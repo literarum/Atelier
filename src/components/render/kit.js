@@ -16,6 +16,7 @@ export class Kit {
     this.moving = [];
     this.lights = [];
     this.count = 0;
+    this.flipped = false;
   }
   get matrix() {
     return this.stack.at(-1);
@@ -96,11 +97,13 @@ export class Kit {
     const digit = Math.min(tall * 0.6, (wide * 0.8) / (text.length * 0.66));
     if (digit < 0.0045) return this.add("screen", G.roundedBox(w, h, d, 0, {}), [x, y + h / 2, z], options.turn);
     this.box("tv", [x, y, z], [w, h, d], Math.min(thin * 0.4, 0.002), options);
+    // Отражённый предмет строится зеркально, поэтому надпись отражается заранее и читается как обычно.
+    const hand = this.flipped ? -1 : 1;
     const [t, step] = [digit * 0.13, digit * 0.66];
     const print = (side) => [...text].forEach((c, i) => {
       const own = (i - (text.length - 1) / 2) * step;
       const mark = (a, b, sw, sh) => {
-        const [u, v] = [own + a, b];
+        const [u, v] = [hand * (own + a), b];
         const at = [[u, v, d / 2], [u, h / 2, -v], [side * (w / 2), v, -side * u]][flat];
         const size = [[sw, sh, 0.0004], [sw, 0.0004, sh], [0.0004, sh, sw]][flat];
         this.at([x, y + h / 2, z], () => this.add("screen", G.roundedBox(...size, 0, {}), at), { rx: options.turn?.[0], ry: options.turn?.[1], rz: options.turn?.[2] });

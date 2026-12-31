@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "92ff6195529f";
+const VERSION = "2f55f734d037";
 const FILES = {
   "./": "3cbad54628af",
   "index.html": "3cbad54628af",
@@ -133,7 +133,7 @@ const FILES = {
   "src/services/snapping.js": "a1a6c57c4510",
   "src/services/occupancy.js": "fe382eed2be7",
   "src/services/foldout.js": "9962710de9bd",
-  "src/services/furnish.js": "36c6c85776f8",
+  "src/services/furnish.js": "93e2a0385d98",
   "src/data/cabinet-options.js": "a16d5228495b",
   "src/data/options.js": "5dc7f283f19d",
   "src/data/options-extra.js": "8ce0a68913df",
@@ -176,8 +176,8 @@ const FILES = {
   "src/components/render/ar-model.js": "deaeeb7eab04",
   "vendor/three.js": "b1d72d26b6ac",
   "src/components/render/detail.js": "589d51333383",
-  "src/components/render/models/index.js": "91598cad040a",
-  "src/components/render/kit.js": "f9369a97ed68",
+  "src/components/render/models/index.js": "bf7851b8b2f5",
+  "src/components/render/kit.js": "3bb13b246ca8",
   "src/components/render/geometry.js": "fcffb245f55e",
   "src/components/render/tessellation.js": "b0985c0b9976",
   "src/components/render/soft.js": "f2470a6472a9",
@@ -398,7 +398,7 @@ const FILES = {
   "src/components/dialogs/material-dialog.js": "87e294be1b49",
   "src/services/browse.js": "0bc3ba272e2a",
   "src/components/workshop/preview-pane.js": "440b09ad6f72",
-  "src/components/render/preview.js": "aecc714956cb",
+  "src/components/render/preview.js": "88201dcdc1db",
   "src/components/workshop/cabinet-workshop.js": "e51267f7fa6e",
   "src/services/workshop-files.js": "4d8a9f5a315b",
   "src/services/cad.js": "1caee2afaaf4",
