@@ -24,7 +24,7 @@ import { SURFACE_MAP } from "./surfaces.js";
 
 /** Какую часть модели красит основной материал; для остальных моделей — main, у корпусной мебели — front. */
 const TINT = {
-  cabinet: "front", kitchenrun: "front", faucet: "metal", showerset: "metal", towelrail: "metal", drainlinear: "metal", bathware: "metal", mirror: "frame", picture: "frame", glowlamp: "metal",
+  cabinet: "front", kitchenrun: "front", faucet: "metal", showerset: "metal", towelrail: "metal", drainlinear: "metal", bathware: "metal", mirror: "metal", picture: "frame", glowlamp: "metal",
   crib: "legs", bunk: "legs", oven: "metal", laptop: "metal", monitor: "metal",
 };
 const LAMP_TINT = {
@@ -33,6 +33,23 @@ const LAMP_TINT = {
   tablelamp: { undefined: "shade", globe: "metal" }, sconce: { undefined: "shade", swing: "shade", globe: "metal", bar: "metal" },
 };
 const tintOf = (gen, { kind }) => LAMP_TINT[gen]?.[kind] ?? (kind === "hamper" ? "main" : TINT[gen]) ?? "main";
+
+/** Предметы, у которых основной материал каталога — это опоры, металл или другая часть: тела main у их модели нет. */
+const LEAD = {
+  legs: "bed_panel bed_slats bed_cane bed_podium bed_storage bed_canopy bed_lift_oak single_panel kidbed bed_boho bed_minimal bed_box bed_80 toy_easel hanger_tree " +
+    "partition partition_dark partition_white fan_ceiling fan_ceiling_wood gym_bars globe globe_lit globe_big chess railway table_moon table_salt table_turned " +
+    "table_tripod table_candle floor_shelf playpen_wood",
+  metal: "bed_metal bed_black single_metal bed_iron hob_gas radiator_floor shoe_open clotheshorse ceilingdryer lift_dryer wall_dryer bike_hook greenhouse bin_mesh " +
+    "airer_tower airer_tower_black airer_wall clock_sun gym_dumbbells pet_crate table_bottle table_cage sconce_reading sconce_candles birdcage meter_cold meter_hot",
+  tray: "shower shower_quarter shower_walkin shower_black shower_bronze",
+  pipe: "pipe_pp pipe_pair pipe_valve pipe_vert pipe_elbow riser water_node water_node_long",
+  copper: "pipe_copper",
+  pipegrey: "pipe_sewer",
+  plate: "siphon meter_power hatch_plastic",
+  steel: "siphon_pipe hammer screwdriver pliers wrench saw level tapemeasure cutter duct_flex filter_steel grater",
+  black: "grill tires",
+};
+const LEADS = new Map(Object.entries(LEAD).flatMap(([slot, types]) => types.split(" ").map((type) => [type, slot])));
 
 /** Растения на плане зелёные, хотя красится у них горшок. */
 const PLAN_COLOR = { plant: "#5b8c76" };
@@ -45,7 +62,7 @@ const PLACES = {
 
 const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map(([type, name, w, d, h, material, params = {}, own = {}]) => {
   const { gen = usual, mats: extra, ...rest } = own;
-  const tint = own.tint ?? common.tint ?? tintOf(gen, params);
+  const tint = own.tint ?? LEADS.get(type) ?? common.tint ?? tintOf(gen, params);
   const shape = own.shape ?? common.shape;
   return Object.freeze({
     type, name, group, sub, ...common, w, d, h, model: Object.freeze([gen, params]), tint, material,

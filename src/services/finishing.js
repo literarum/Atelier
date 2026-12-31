@@ -7,6 +7,7 @@ import { furnish, modelOf } from "./furnish.js";
 import { kindOf, usualOf } from "../data/options.js";
 import { finishOf } from "./finish.js";
 import { roomSlots, objectSlots, openingSlots, pointSlots } from "./slots.js";
+import { usualOptions } from "./usual.js";
 import { centred, onPlan, worktopBox } from "./worktop.js";
 import { zoneParts } from "./zones.js";
 
@@ -40,7 +41,13 @@ export function setMaterial(project, selection, target, slot, choice) {
     if (selection.kind === "object" && slot === tintOf(item)) item.color = choice ? choice.color || SURFACE_MAP.get(choice.id).color : CATALOG_MAP.get(item.type).color;
   }
 }
-const tintOf = (o) => CATALOG_MAP.get(o.type).tint ?? (["cabinet", "kitchenrun"].includes(modelOf(o)[0]) ? "front" : "main");
+/** Часть, по которой предмет узнают на плане: основная, а если её у модели нет — первая из имеющихся. */
+function tintOf(o) {
+  const spec = furnish(o);
+  const main = CATALOG_MAP.get(o.type).tint ?? (["cabinet", "kitchenrun"].includes(spec.model[0]) ? "front" : "main");
+  const slots = objectSlots(o, spec).map(({ slot }) => slot);
+  return slots.includes(main) ? main : slots[0];
+}
 
 /** Что сейчас выбрано для строки «Материалы». @returns {object | undefined} */
 export function materialAt(data, selection, item, target, slot) {
@@ -52,7 +59,7 @@ export function materialAt(data, selection, item, target, slot) {
 /** Настройка исполнения: значение из каталога в проект не записывается. */
 export function setParam(o, key, value) {
   const [name, own] = modelOf({ ...o, params: undefined });
-  const usual = own[key] ?? usualOf(name, kindOf({ ...own, ...o.params }), key);
+  const usual = own[key] ?? usualOf(name, kindOf({ ...own, ...o.params }), key) ?? usualOptions(o).values[key];
   const params = { ...o.params };
   if (value === "" || value === usual || (value === false && usual === undefined)) delete params[key];
   else params[key] = value;

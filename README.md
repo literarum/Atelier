@@ -42,13 +42,13 @@ npm start            # http://localhost:8080/Atelier/
 
 ```sh
 npm install
-npm run build        # dist/atelier8-standalone.html
+npm run build        # dist/atelier-standalone.html
 ```
 
 Приложение для iPhone и iPad: `npm run ios` соберёт архив `dist/Atelier.swiftpm.zip`, дальше — по [инструкции](ios/Atelier.swiftpm/README.md).
 GitHub проверяет его на Mac (`apple.yml`): сборка в Xcode, скан через настоящий `CapturedRoom`, запуск в симуляторе. Скорость 3D на видеоядре Apple сравнивает с прошлой версией `speed.yml`, замер — `tests/e2e/speed.mjs`.
 
-Готовый файл последнего выпуска лежит в `download/atelier8-standalone.html`.
+Готовый файл последнего выпуска лежит в `download/atelier-standalone.html`.
 
 ## Тесты
 
@@ -70,6 +70,8 @@ BROWSER=firefox npm run test:e2e   # то же в Firefox; webkit — движо
 |---|---|
 | `npm run slots` | изменились модели или их настройки: обновляет `src/data/model-slots.js` |
 | `npm run tree` | появился или удалён файл: обновляет `docs/PROJECT_TREE.md` |
+| `npm run usual` | изменились модели или их настройки: обновляет `src/data/usual.js`, обычные значения настроек |
+| `npm run cover` | изменился вид приложения: заново снимает обложку для ссылок |
 | `npm run thumbs` | изменился вид предметов или покрытий: заново рисует картинки каталога |
 | `npm run release` | выходит новая версия: поднимите номер в `src/data/release.js`, команда обновит `version.json`, `sw.js` и автономный файл в `download/` |
 | `npm run vendor` | обновилась three.js или понадобилась новая её часть: пересобирает `vendor/three.js` |
@@ -117,7 +119,7 @@ src/
   data/
     catalog.js  catalog/        предметы по разделам
     surfaces.js  surfaces/      коллекции покрытий и их оттенки
-    options.js  model-slots.js  настройки моделей и части, у которых есть материал
+    options.js  model-slots.js  usual.js  настройки моделей и части, у которых есть материал
     cabinet-options.js  worktop-options.js  opening-options.js  point-models.js
     fit-options.js  ceiling-options.js  repair-options.js  tour-options.js   двери и окна, потолки, ремонт, автообзор
     electric-options.js  price-names.js  release.js   линии и крепёж, названия прайса, версия
@@ -176,7 +178,8 @@ scripts/
   serve.mjs              локальный сервер, повторяющий Pages
   build-standalone.mjs   автономный файл
   build-ios.mjs          архив приложения для iPhone и iPad
-  build-slots.mjs  build-thumbs.mjs  build-vendor.mjs   части моделей, картинки каталога, three.js
+  build-slots.mjs  build-usual.mjs   части моделей и обычные значения настроек
+  build-thumbs.mjs  build-cover.mjs  build-vendor.mjs   картинки каталога, обложка, three.js
   update-preload.mjs     списки модулей для предзагрузки и работы без сети
 tests/
   unit/                  расчёты, 3D, архитектура

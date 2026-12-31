@@ -63,57 +63,65 @@ function mattress(k, { w, d, h }) {
 }
 const rounded = (w, d, r) => roundedRect(w, d, r, 8);
 
+const SOFT_HEADS = new Set(["soft", "channels", "tiles", "tufted", "wings"]);
+/** Из чего борта: обивка, металл или дерево. */
+const frameOf = (kind, woodRail) => (SOFT_HEADS.has(kind) && !woodRail ? "main" : kind === "metal" ? "metal" : "legs");
+
 export function bed(k, o, p) {
   if (p.kind === "mattress") return mattress(k, o);
   const { w, d, h } = o;
   const kind = p.head ?? "soft";
-  const soft = ["soft", "channels", "tiles", "tufted", "wings"].includes(kind);
-  const thick = kind === "none" ? 0 : soft ? 0.09 : 0.035;
-  const rail = p.podium ? 0.24 : 0.3;
-  const from = p.podium ? 0.05 : 0.11;
-  const slot = soft && !p.woodRail ? "main" : kind === "metal" ? "metal" : "legs";
+  const thick = kind === "none" ? 0 : SOFT_HEADS.has(kind) ? 0.09 : 0.035;
+  const [rail, from] = p.podium ? [0.24, 0.05] : [0.3, 0.11];
+  const slot = frameOf(kind, p.woodRail);
   k.at([0, 0, -d / 2 + thick / 2], () => HEADBOARDS[kind](k, w - (kind === "wings" ? 0.13 : 0), h));
   const length = d - thick;
   const zc = thick / 2;
-  if (slot === "main" && p.lift) {
-    // Под подъёмным основанием — короб, поэтому борта отдельные.
-    for (const s of [-1, 1]) k.cushion("main", [s * (w / 2 - 0.03), from, zc], [0.06, rail - from, length], { r: 0.026, puff: [0.003, 0, 0], cells: 16 });
-    k.cushion("main", [0, from, d / 2 - 0.03], [w - 0.06, rail - from, 0.06], { r: 0.026, puff: [0, 0, 0.003], cells: 16 });
-  } else if (slot === "main") {
-    k.cushion("main", [0, from, zc], [w, rail - from, length], { r: 0.026, puff: [0.003, 0, 0.003], cells: 20 });
-  } else if (slot === "metal") {
-    for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.015), 0.25, zc], [0.03, 0.045, length], 0.004);
-    k.box("metal", [0, 0.25, d / 2 - 0.015], [w, 0.045, 0.03], 0.004);
-  } else {
-    for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.014), rail - 0.17, zc], [0.028, 0.17, length], 0.004, { grain: "z" });
-    k.box("legs", [0, rail - 0.17, d / 2 - 0.014], [w, 0.17, 0.028], 0.004, { grain: "x" });
-  }
+  RAILS[slot](k, { w, d, length, zc, rail, from, lift: p.lift });
   if (p.podium) k.box("dark", [0, 0, 0.0], [w - 0.06, from + 0.006, d - 0.06], 0.004);
   else k.legs(w, d, () => (slot === "metal" ? k.cyl("metal", [0, 0, 0], 0.014, 0.26) : k.box("legs", [0, 0, 0], [0.05, from + 0.05, 0.05], 0.005)), 0.05);
   if (p.storage && !p.lift) drawers(k, slot, w, d);
   if (p.lift) box(k, w - 0.06, length - 0.06, from, zc);
-  if (p.canopy) {
-    const y = p.canopy === true ? o.h : p.canopy;
-    for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), 0, z * (d / 2 - 0.025)], [0.05, y, 0.05], 0.004, { grain: "y" });
-    for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), y - 0.05, 0], [0.05, 0.05, d - 0.1], 0.004);
-    for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
-  }
+  if (p.canopy) canopy(k, w, d, p.canopy === true ? h : p.canopy);
   const dress = [w - (slot === "main" ? 0.08 : 0.07), length - 0.08, rail - 0.05];
-  const top = () => {
-    if (p.bare) k.at([0, dress[2], zc], () => mattress(k, { w: dress[0], d: dress[1], h: p.mattress ?? 0.22 }));
-    else {
-      const [set, style] = DRESS[kind] ?? DRESS.soft;
-      bedding(k, ...dress, { z: zc, thick: p.mattress ?? 0.22, set, style, plaid: p.noplaid ? "none" : p.plaid, cover: p.cover, pillows: p.pillows, lay: p.lay, ...(p.set && { set: p.set }), ...(p.pillowStyle &&
-        { style: p.pillowStyle }) });
-    }
-  };
-  if (!p.lift) {
-    if (slot !== "main") slats(k, w - 0.056, dress[1] + 0.05, dress[2] - 0.026, zc);
-    // Средний лежень держит широкое основание.
-    if (p.podium) k.box("legs", [0, from, zc], [0.06, dress[2] - from + 0.012, length - 0.06], 0.002, { grain: "z" });
-    return top();
-  }
-  // Основание с матрасом поворачивается у изголовья: изножье уходит вверх.
+  const top = () => dressed(k, dress, zc, kind, p);
+  if (p.lift) return lifted(k, { w, d, rail, thick, zc, dress }, top);
+  if (slot !== "main") slats(k, w - 0.056, dress[1] + 0.05, dress[2] - 0.026, zc);
+  // Средний лежень держит широкое основание.
+  if (p.podium) k.box("legs", [0, from, zc], [0.06, dress[2] - from + 0.012, length - 0.06], 0.002, { grain: "z" });
+  return top();
+}
+/** Борта и изножье. */
+const RAILS = {
+  main(k, { w, d, length, zc, rail, from, lift }) {
+    if (!lift) return k.cushion("main", [0, from, zc], [w, rail - from, length], { r: 0.026, puff: [0.003, 0, 0.003], cells: 20 });
+    // Под подъёмным основанием — короб, поэтому борта отдельные.
+    for (const s of [-1, 1]) k.cushion("main", [s * (w / 2 - 0.03), from, zc], [0.06, rail - from, length], { r: 0.026, puff: [0.003, 0, 0], cells: 16 });
+    return k.cushion("main", [0, from, d / 2 - 0.03], [w - 0.06, rail - from, 0.06], { r: 0.026, puff: [0, 0, 0.003], cells: 16 });
+  },
+  metal(k, { w, d, length, zc }) {
+    for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.015), 0.25, zc], [0.03, 0.045, length], 0.004);
+    k.box("metal", [0, 0.25, d / 2 - 0.015], [w, 0.045, 0.03], 0.004);
+  },
+  legs(k, { w, d, length, zc, rail }) {
+    for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.014), rail - 0.17, zc], [0.028, 0.17, length], 0.004, { grain: "z" });
+    k.box("legs", [0, rail - 0.17, d / 2 - 0.014], [w, 0.17, 0.028], 0.004, { grain: "x" });
+  },
+};
+function canopy(k, w, d, y) {
+  for (const x of [-1, 1]) for (const z of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), 0, z * (d / 2 - 0.025)], [0.05, y, 0.05], 0.004, { grain: "y" });
+  for (const x of [-1, 1]) k.box("legs", [x * (w / 2 - 0.025), y - 0.05, 0], [0.05, 0.05, d - 0.1], 0.004);
+  for (const z of [-1, 1]) k.box("legs", [0, y - 0.05, z * (d / 2 - 0.025)], [w - 0.1, 0.05, 0.05], 0.004);
+}
+/** Матрас с бельём либо голый матрас. */
+function dressed(k, dress, z, kind, p) {
+  const thick = p.mattress ?? 0.22;
+  if (p.bare) return k.at([0, dress[2], z], () => mattress(k, { w: dress[0], d: dress[1], h: thick }));
+  const [set, style] = DRESS[kind] ?? DRESS.soft;
+  return bedding(k, ...dress, { z, thick, set: p.set || set, style: p.pillowStyle || style, plaid: p.noplaid ? "none" : p.plaid, cover: p.cover, pillows: p.pillows, lay: p.lay });
+}
+/** Основание с матрасом поворачивается у изголовья: изножье уходит вверх. */
+function lifted(k, { w, d, rail, thick, zc, dress }, top) {
   const hinge = [0, rail - 0.03, -d / 2 + thick + 0.12];
   for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - 0.045), rail - 0.09, hinge[2]], [0.06, 0.06, 0.06], 0.003);
   return k.moves({ kind: "turn", axis: "x", angle: -38 }, hinge, () => k.at(hinge.map((v) => -v), () => {

@@ -46,16 +46,11 @@ export function buildCeiling(data, room, parts) {
       }
       fan(q, rest, y, origin);
     }
-  for (const [side] of niches) {
-    const { w } = over.niche;
-    const flat = side === "top" || side === "bottom";
-    const at = side === "top" ? [box.x + box.w / 2, box.y + w] : side === "bottom" ? [box.x + box.w / 2, box.y + box.d - w] : side === "left" ? [box.x + w, box.y + box.d / 2] : [box.x + box.w - w, box.y + box.d / 2];
-    if (up > y + 0.002) k.box("main", [at[0], y, at[1]], flat ? [box.w, up - y, 0.006] : [0.006, up - y, box.d], 0.001);
-  }
+  // Бортик ниши под карниз.
+  if (up > y + 0.002) for (const [, [axis, at]] of niches) k.box("main", axis ? [box.x + box.w / 2, y, at] : [at, y, box.y + box.d / 2], axis ? [box.w, up - y, 0.006] : [0.006, up - y, box.d], 0.001);
   if (over.frame) tier(k, box, y, over);
   if (over.base === "slats") ribs(k, box, y, 0.1);
-  if (over.base === "cassette") for (const [n, along] of [[box.w, 0], [box.d, 1]])
-    for (let i = 0.6; i < n; i += 0.6) k.box("main", along ? [box.x + box.w / 2, y - 0.003, box.y + i] : [box.x + i, y - 0.003, box.y + box.d / 2], along ? [box.w, 0.004, 0.024] : [0.024, 0.004, box.d], 0.0008);
+  if (over.base === "cassette") cassettes(k, box, y);
   for (const line of over.lines) lightLine(k, line, box, y);
   for (const { x, y: z, r } of over.spots) {
     k.at([box.x + x, y, box.y + z], () => {
@@ -74,6 +69,11 @@ function tier(k, { x, y: z, w, d }, y, { frame }) {
   if (!frame.lit) return;
   for (const [cx, cz, a, b] of [[x + w / 2, z + f - 0.03, w - 2 * f, 0.012], [x + w / 2, z + d - f + 0.03, w - 2 * f, 0.012], [x + f - 0.03, z + d / 2, 0.012, d - 2 * f], [x + w - f + 0.03, z + d / 2, 0.012,
     d - 2 * f]]) glowUp(k, [cx, y - 0.044, cz], a, b);
+}
+/** Стыки плит 600 × 600. */
+function cassettes(k, { x, y: z, w, d }, y) {
+  for (let i = 0.6; i < w; i += 0.6) k.box("main", [x + i, y - 0.003, z + d / 2], [0.024, 0.004, d], 0.0008);
+  for (let i = 0.6; i < d; i += 0.6) k.box("main", [x + w / 2, y - 0.003, z + i], [w, 0.004, 0.024], 0.0008);
 }
 function ribs(k, { x, y: z, w, d }, y, step) {
   for (let i = 0; i < Math.floor(w / step); i++) k.box("main", [x + (i + 0.5) * step, y - 0.012, z + d / 2], [step - 0.012, 0.012, d], 0.002, { grain: "z" });

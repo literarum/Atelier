@@ -70,53 +70,65 @@ export class PlanPainter {
     const { ctx, palette } = this;
     const { settings } = data;
     this.px = 1 / scale;
-    const look = { palette, px: this.px };
     const isSelected = (kind, item) => (selection?.kind === "group" ? kind === "object" && selection.ids.includes(item.id) : selection?.kind === kind && selection.id === item.id);
-    const space = new LabelSpace();
     const furniture = shownObjects(data, "plan").sort((a, b) => isFlat(b) - isFlat(a) || (a.z ?? 0) - (b.z ?? 0));
+    const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
     ctx.group?.("Помещения");
     this.#rooms(data, selection, scale);
     if (settings.reference) this.#underlay(data, overlay.underlaySrc);
-    const thin = (share, draw) => {
-      if (share <= 0) return;
-      ctx.globalAlpha = share;
-      draw();
-      ctx.globalAlpha = 1;
-    };
-    const layer = (id) => shareOf(settings, id, "plan");
-    const furnish = (o) => thin(objectShare(settings, o, "plan"), () => drawFurniture(ctx, o, { ...look, selected: isSelected("object", o) }));
-    for (const o of furniture.filter(isFlat)) furnish(o);
+    this.#furniture(settings, furniture.filter(isFlat), isSelected);
     ctx.group?.("Стены и проёмы");
-    if (settings.walls) thin(layer("walls"), () => this.#walls(data, selection));
-    const openings = settings.phase === "plan" ? data.openings : activeOpenings(data);
-    if (settings.openings) thin(layer("openings"), () => openings.forEach((o) => drawOpening(ctx, o, { ...look, sweeps: settings.sweeps !== false, inside: o.sections ? insideOf(o, data) : 1,
-      selected: isSelected("opening", o) })));
+    this.#building(data, selection, openings, isSelected);
     ctx.group?.("Мебель");
-    for (const o of furniture.filter((f) => !isFlat(f))) furnish(o);
+    this.#furniture(settings, furniture.filter((o) => !isFlat(o)), isSelected);
     ctx.group?.("Сети");
-    if (settings.ceilings) drawCeilings(ctx, data, look);
-    if (settings.wiring) drawNetwork(ctx, data, look);
-    if (settings.mounts) drawMounts(ctx, data, look);
-    if (settings.utilities && data.points?.length) {
-      thin(layer("utilities"), () => {
-        drawLinks(ctx, data.points, look);
-        for (const p of data.points) drawPoint(ctx, p, { ...look, selected: isSelected("point", p) });
-      });
-    }
+    this.#networks(data, isSelected);
     ctx.group?.("Подписи и размеры");
-    // На чертеже-подложке названия уже напечатаны.
-    if (settings.labels && !settings.reference) drawLabels(ctx, data, scale, palette, space);
-    if (settings.notes) for (const a of data.annotations) this.#measurement(a, isSelected("annotation", a), space);
-    if (settings.openings) this.#openingWidths(openings, isSelected, settings.dimensions && scale >= MIN_SCALE_FOR_WIDTHS, space);
-    if (settings.dimensions) this.#dimensions(data, space);
-    if (overlay.hover?.opening) {
-      ctx.globalAlpha = 0.6;
-      drawOpening(ctx, overlay.hover.opening, { ...look, selected: true });
-      ctx.globalAlpha = 1;
-    }
+    this.#labels(data, openings, isSelected, scale);
+    if (overlay.hover?.opening) this.#faint(0.6, () => drawOpening(ctx, overlay.hover.opening, { ...this.#look, selected: true }));
     if (settings.comments !== false && !overlay.printing) drawComments(ctx, data.comments ?? [], this.px, palette, selection?.kind === "comment" ? selection.id : "");
     if (overlay.people?.length) drawPeople(ctx, data, overlay.people, this.px, palette);
     new OverlayPainter(ctx, palette, this.px).paint(data, selection, overlay);
+  }
+  get #look() {
+    return { palette: this.palette, px: this.px };
+  }
+  /** Рисует слой с заданной непрозрачностью. */
+  #faint(share, draw) {
+    if (share <= 0) return;
+    this.ctx.globalAlpha = share;
+    draw();
+    this.ctx.globalAlpha = 1;
+  }
+  #furniture(settings, list, isSelected) {
+    for (const o of list) this.#faint(objectShare(settings, o, "plan"), () => drawFurniture(this.ctx, o, { ...this.#look, selected: isSelected("object", o) }));
+  }
+  #building(data, selection, openings, isSelected) {
+    const { settings } = data;
+    if (settings.walls) this.#faint(shareOf(settings, "walls", "plan"), () => this.#walls(data, selection));
+    if (settings.openings) this.#faint(shareOf(settings, "openings", "plan"), () => openings.forEach((o) => drawOpening(this.ctx, o, {
+      ...this.#look, sweeps: settings.sweeps !== false, inside: o.sections ? insideOf(o, data) : 1, selected: isSelected("opening", o),
+    })));
+  }
+  #networks(data, isSelected) {
+    const { ctx } = this;
+    const { settings, points } = data;
+    if (settings.ceilings) drawCeilings(ctx, data, this.#look);
+    if (settings.wiring) drawNetwork(ctx, data, this.#look);
+    if (settings.mounts) drawMounts(ctx, data, this.#look);
+    if (settings.utilities && points?.length) this.#faint(shareOf(settings, "utilities", "plan"), () => {
+      drawLinks(ctx, points, this.#look);
+      for (const p of points) drawPoint(ctx, p, { ...this.#look, selected: isSelected("point", p) });
+    });
+  }
+  #labels(data, openings, isSelected, scale) {
+    const { settings } = data;
+    const space = new LabelSpace();
+    // На чертеже-подложке названия уже напечатаны.
+    if (settings.labels && !settings.reference) drawLabels(this.ctx, data, scale, this.palette, space);
+    if (settings.notes) for (const a of data.annotations) this.#measurement(a, isSelected("annotation", a), space);
+    if (settings.openings) this.#openingWidths(openings, isSelected, settings.dimensions && scale >= MIN_SCALE_FOR_WIDTHS, space);
+    if (settings.dimensions) this.#dimensions(data, space);
   }
 
   #grid(gridStep, view, width, height) {

@@ -12,6 +12,7 @@ import { modelOf } from "./furnish.js";
 import { contains, footprint } from "./geometry.js";
 import { frame, pointAt, project as onLine } from "./lines.js";
 import { styleOf } from "./openings.js";
+import { usualOptions } from "./usual.js";
 import { activeOpenings, activeWalls, wallAtPoint, wallThickness } from "./walls.js";
 import { atSink, nearGas, roomKind, socketNorms, wallSpots } from "./wiring-norms.js";
 import { isBalcony, mainPart, zoneKey } from "./zones.js";
@@ -116,7 +117,7 @@ export function route(from, points, level) {
   return { segments, length };
 }
 
-const lumens = (o) => modelOf(o)[1].lm ?? 900;
+const lumens = (o) => modelOf(o)[1].lm ?? usualOptions(o).values.lm ?? 900;
 /** Нагрузка освещения помещения: светильники и подсветка потолка, кВт. */
 function lightLoad(data, rooms) {
   const keys = new Set(rooms.map(zoneKey));

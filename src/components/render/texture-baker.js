@@ -8,6 +8,14 @@ import { FULLSCREEN, paintShader, RESOLVE_SHADER } from "./surface-shader.js";
 
 const linear = (hex) => new Color(hex);
 
+/** Чего нет в описании материала, то берётся отсюда. */
+const USUAL = Object.freeze({
+  joint: 0, bevel: 0, roughBase: 0.5, rings: 1, knots: 0, brushed: 0, wide: 1, veins: 1, veinScale: 1, coarse: 0, fine: 0, trowel: 0, pits: 0, holes: 0, soft: 0, wave: 0, vary: 0.04, motif: 0,
+  weave: 0, yarn: 0.001, pile: 0, pitch: 1, depth: 0,
+});
+/** В базе материалов эти величины записаны короче. */
+const SHORT = Object.freeze({ roughBase: "rough", veins: "v", veinScale: "s" });
+
 export class TextureBaker {
   constructor(renderer) {
     this.renderer = renderer;
@@ -54,12 +62,7 @@ export class TextureBaker {
     u.T.value = linear(s.third ?? s.color);
     u.G.value = linear(s.grout ?? "#241c15");
     if (s.tile) u.tile.value.set(...s.tile);
-    const { v, s: scale, rough } = s;
-    for (const [key, value] of Object.entries({
-      joint: s.joint ?? 0, bevel: s.bevel ?? 0, roughBase: rough ?? 0.5, rings: s.rings ?? 1, knots: s.knots ?? 0, brushed: s.brushed ?? 0, wide: s.wide ?? 1, veins: v ?? 1, veinScale: scale ?? 1,
-      coarse: s.coarse ?? 0, fine: s.fine ?? 0, trowel: s.trowel ?? 0, pits: s.pits ?? 0, holes: s.holes ?? 0, soft: s.soft ?? 0, wave: s.wave ?? 0, vary: s.vary ?? 0.04, motif: s.motif ?? 0,
-      weave: s.weave ?? 0, yarn: s.yarn ?? 0.001, pile: s.pile ?? 0, pitch: s.pitch ?? 1, depth: s.depth ?? 0,
-    })) set(key, value);
+    for (const [key, usual] of Object.entries(USUAL)) set(key, s[SHORT[key] ?? key] ?? usual);
 
     const { renderer } = this;
     const previous = renderer.getRenderTarget();

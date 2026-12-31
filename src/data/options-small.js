@@ -86,7 +86,9 @@ export const SMALL = {
     off("dentils", "Сухарики", "cornice"), off("lit", "Скрытая подсветка", "plinth", "cornice"), off("channel", "Видимый крепёж", "plinth"), pick("form", "Вид", [["rail", "Рейка"], ["frame", "Рамки"]], "molding"),
     of(count(1, 8, "Рамок в ряд"), "molding"), off("double", "Вторая рамка внутри", "molding"), pick("form", "Вид", [["flat", "Ровный стык"], ["step", "Перепад высот"]], "threshold"), pick("form", "Рисунок",
       [["petals", "Лепестки"], ["rings", "Кольца"]], "rosette"),
-    of(count(6, 32, "Лепестков"), "rosette"), pick("form", "Рисунок", [["waves", "Волны"], ["diamonds", "Ромбы"], ["bubbles", "Сферы"], ["flutes", "Каннелюры"]], "relief"), ["cell", "Шаг рисунка", { min: 0.08,
+    of(count(6, 32, "Лепестков"), "rosette"),
+    pick("form", "Силуэт", [["scroll", "Завиток"], ["straight", "Косынка"], ["steps", "Ступени"]], "corbel"), of(count(0, 5, "Рёбер"), "corbel"), on("shelf", "Верхняя площадка", "corbel"),
+      pick("form", "Рисунок", [["waves", "Волны"], ["diamonds", "Ромбы"], ["bubbles", "Сферы"], ["flutes", "Каннелюры"]], "relief"), ["cell", "Шаг рисунка", { min: 0.08,
       max: 0.6, step: 0.01, unit: "мм" }, ["relief"]],
   ],
   homeware: [

@@ -16,7 +16,7 @@ export const check = (id, label, checked = false) => html`<label class="switch">
 export const act = (name, iconName, label, { id = "", modifier = "", disabled = false } = {}) => html`
   <button type="button" class="btn ${modifier}" data-act="${name}" data-id="${id}" ${disabled && html`disabled`}>${iconName && icon(iconName)}<span>${label}</span></button>`;
 export const table = (label, head, rows) => html`<div class="table-scroll" tabindex="0" role="region" aria-label="${label}"><table>
-  <thead><tr>${head.map((name) => html`<th scope="col">${name}</th>`)}</tr></thead>
+  <thead><tr>${head.map((name) => html`<th scope="col">${name || html`<span class="visually-hidden">Показатель</span>`}</th>`)}</tr></thead>
   <tbody>${rows.map((row) => html`<tr>${row.map((cell) => html`<td>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
 
 export function read(id, label) {

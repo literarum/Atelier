@@ -323,14 +323,9 @@ export class SceneView {
     const gap = now - this.last;
     const seconds = Math.min(0.15, Math.max(0.001, gap / 1000));
     this.last = now;
-    let moving = now - this.touched < CALM_MS || this.dragging;
-    if (this.flight) {
-      const t = Math.min(1, (now - this.flight.start) / FLIGHT_MS);
-      this.orbit.blend(this.flight.from, this.flight.to, ease(Math.max(0, t)));
-      if (t === 1) this.flight = null;
-      moving = true;
-    }
-    if (this.walking && this.walk.frame(seconds, now)) moving = true;
+    const flying = this.#glide(now);
+    const walked = this.walking && this.walk.frame(seconds, now);
+    const moving = now - this.touched < CALM_MS || this.dragging || flying || walked;
     let again = false;
     try {
       again = this.render({ seconds, moving });
@@ -349,15 +344,24 @@ export class SceneView {
       this.mapDrawn = true;
     }
     this.actions.onProgress(this.engine.ready ? 1 : this.engine.progress);
-    const slow = this.engine.ready && this.pace.note(moving && this.wasMoving ? gap : 0);
+    this.#keepPace(moving, gap);
+    if (again || moving || (this.walking && this.walk.polling)) this.requestRender();
+  }
+  /** Перелёт камеры к новому ракурсу. @returns идёт ли он */
+  #glide(now) {
+    if (!this.flight) return false;
+    const t = Math.min(1, (now - this.flight.start) / FLIGHT_MS);
+    this.orbit.blend(this.flight.from, this.flight.to, ease(Math.max(0, t)));
+    if (t === 1) this.flight = null;
+    return true;
+  }
+  #keepPace(moving, gap) {
+    if (this.engine.ready && this.pace.note(moving && this.wasMoving ? gap : 0)) this.tooSlow = true;
     this.wasMoving = moving;
     // Во время жеста холст не меняется: иначе жест оборвётся.
-    if (slow) this.tooSlow = true;
-    if (this.tooSlow && !moving) {
-      this.tooSlow = false;
-      this.#slowDown();
-    }
-    if (again || moving || (this.walking && this.walk.polling)) this.requestRender();
+    if (!this.tooSlow || moving) return;
+    this.tooSlow = false;
+    this.#slowDown();
   }
 
   /** Один кадр. @returns {boolean} есть ли что доводить дальше */

@@ -64,7 +64,7 @@ const USUAL = new Map([
   ...same(["pendant", "ceilinglamp", "floorlamp", "tablelamp", "sconce", "garland"], { main: "coated.black" }),
   ...same(["rug"], { main: "loop.oat", accent: "loop.graphite" }),
   ...same(["curtain"], { main: "linen.ecru" }),
-  ...same(["mirror"], { frame: "metal.steel" }),
+  ...same(["mirror"], { metal: "metal.steel" }),
   ...same(["picture"], { frame: "solid.oak" }),
   ...same(["plant"], { main: "porcelainmatt.white" }),
   // Цветные детали мелких вещей и техники — пластик, а не ткань.
@@ -96,7 +96,7 @@ export function paramsValid(o) {
 /** Материалы частей: { часть: код } либо { часть: { id, color } }. */
 export const matValid = (m) => (typeof m === "string" ? SURFACE_MAP.has(m) : Boolean(m && typeof m === "object" && SURFACE_MAP.has(m.id) && (m.color === undefined || isHexColor(m.color))));
 export const matsValid = (mats) => mats === undefined || Boolean(mats && typeof mats === "object" && !Array.isArray(mats) &&
-  Object.entries(mats).length <= 16 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}\d?$/i.test(slot) && matValid(value)));
+  Object.entries(mats).length <= 40 && Object.entries(mats).every(([slot, value]) => /^[a-z]{2,16}\d?$/i.test(slot) && matValid(value)));
 
 /** У открытой мебели корпус виден целиком: он одного материала с фасадами, пока не назначен свой. */
 const OPEN_FRONT = new Set(["bookcase", "bookdoors", "vitrine", "wallopen", "openwardrobe", "wine", "bench"]);

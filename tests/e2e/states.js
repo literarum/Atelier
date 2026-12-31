@@ -116,6 +116,59 @@ export const DIALOGS = {
   },
   "несколько предметов": inspector((studio) => studio.select({ kind: "group", ids: studio.store.data.objects.slice(0, 3).map((o) => o.id) })),
   "инструмент стены": (page) => page.locator('.tool[data-tool="wall"]').click(),
+  "точные размеры": async (page) => {
+    await select(page, "object");
+    await inStudio(page, (studio) => studio.commands.run("size"));
+  },
+  "размеры квартиры": command("size"),
+  калибровка: command("calibrate"),
+  "сдвиг границы": command("boundary"),
+  "дверь по координатам": command("addOpening"),
+  "размер по координатам": command("addMeasurement"),
+  "ведомость проёмов": command("openingSchedule"),
+  обновления: command("updates"),
+  точки: async (page) => {
+    await command("networks")(page);
+    await page.locator('#dialog [data-act="add"]').click();
+    await page.locator('#dialog [data-id="points"]').click();
+  },
+  трубы: async (page) => {
+    await command("networks")(page);
+    await page.locator('#dialog [data-id="pipes"]').click();
+  },
+  сравнение: async (page) => {
+    await inStudio(page, (studio) => studio.projects.demo());
+    await command("projects")(page);
+    await page.locator('#dialog [data-act="compare"]').click();
+  },
+  "удаление помещения": async (page) => {
+    await select(page, "room");
+    await inStudio(page, (studio) => studio.commands.run("remove"));
+  },
+  очистка: command("reset"),
+  "остекление балкона": (page) => inStudio(page, async (studio) => {
+    const { glazing } = await import(new URL("src/services/walls.js", document.baseURI));
+    const balcony = studio.store.data.rooms.find((room) => room.kind === "balcony");
+    studio.store.commit((project) => void (project.rooms.find((room) => room.id === balcony.id).shell = { glass: "warm" }));
+    studio.commands.run("glazing", { value: glazing({ ...studio.store.data, openings: [] })[0].glazing });
+  }),
+  "столешница предмета": async (page) => {
+    await inStudio(page, (studio) => {
+      studio.edits.addObject("kitchenrun");
+      studio.toast.hide();
+      studio.commands.run("worktop");
+    });
+    await page.locator("#dialog[open]").waitFor();
+  },
+  "материал предмета": async (page) => {
+    await select(page, "object");
+    await page.locator('#inspectorBody [data-action="material"]').first().click();
+  },
+  "выбран свет": inspector((studio) => {
+    studio.edits.addObject("chandelier");
+    studio.toast.hide();
+  }),
+  "меню инструментов": (page) => page.locator("#toolMore").click(),
   "свет в 3D": async (page) => {
     await page.locator('.segment [data-view="scene"]').click();
     await loadScene(page);

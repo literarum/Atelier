@@ -25,6 +25,31 @@ function mesh(k, x0, x1, d, y) {
   for (let z = -d / 2 + 0.02; z < d / 2; z += 0.05) k.tube("steel", [[x0 + 0.004, y + 0.003, z], [x1, y + 0.003, z]], 0.0016, { sides: 6 });
 }
 
+function waterPipe(k, p, { open, step, d, y, screed }) {
+  const r = Math.min(0.008, screed * 0.24);
+  const pipe = p.mesh === false ? y + r : y + r + 0.0062;
+  const pitch = Math.min(p.pitch ?? 0.09, d / 2 - 0.04);
+  snake(k, "pipered", { x0: open + Math.min(step * 0.9, pitch / 2 + 0.03), x1: open + step * 1.05, d, y: pipe, r, step: pitch });
+}
+function cableMat(k, p, { shell, step, d, y }) {
+  k.box("mesh", [shell + step * 0.5, y + 0.0006, 0], [step * 0.94, 0.0008, d - 0.03], 0);
+  snake(k, "pipered", { x0: shell + 0.05, x1: shell + step * 1.02, d: d - 0.02, y: y + 0.0024, r: 0.0019, step: p.pitch ? p.pitch * 0.6 : 0.08 });
+}
+function heatFilm(k, { shell, step, d, y }) {
+  k.box("black", [shell + step * 0.52, y + 0.0002, 0], [step * 0.98, 0.0008, d - 0.03], 0);
+  for (const z of [-1, 1]) k.box("copper", [shell + step * 0.52, y + 0.0008, z * (d / 2 - 0.03)], [step * 0.98, 0.0005, 0.012], 0);
+  for (let x = shell + 0.02; x < shell + step - 0.005; x += 0.018) k.box("dark", [x, y + 0.0008, 0], [0.012, 0.0004, d - 0.1], 0);
+}
+
+/** Плитка либо доска. */
+function covering(k, { w, d, y, top, cut }, tile) {
+  const x0 = -w / 2 + cut;
+  const wide = w / 2 - x0;
+  const [nx, nz] = tile ? [Math.max(1, Math.round(wide / 0.2)), Math.max(1, Math.round(d / 0.2))] : [1, Math.max(2, Math.round(d / 0.14))];
+  const gap = tile ? 0.002 : 0.0006;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.box("main", [x0 + (wide * (i + 0.5)) / nx, y, -d / 2 + (d * (j + 0.5)) / nz], [wide / nx - gap, top, d / nz - gap], 0.0008, { grain: "x" });
+}
+
 /**
  * heat: none, water (труба в стяжке), cable (мат в клее), film (плёнка под ламинатом).
  * finish: tile, board, none; insulate — утеплитель; mesh — сетка; damper — демпферная лента у стены.
@@ -56,29 +81,11 @@ export function layers(k, { w, d, h }, p) {
   }
   const open = -w / 2 + cut - step;
   if (p.mesh !== false) mesh(k, open + 0.02, open + step * 1.02, d, y + 0.0016);
-  if (heat === "water") {
-    const r = Math.min(0.008, screed * 0.24);
-    const pipe = p.mesh === false ? y + r : y + r + 0.0062;
-    const pitch = Math.min(p.pitch ?? 0.09, d / 2 - 0.04);
-    snake(k, "pipered", { x0: open + Math.min(step * 0.9, pitch / 2 + 0.03), x1: open + step * 1.05, d, y: pipe, r, step: pitch });
-  }
+  if (heat === "water") waterPipe(k, p, { open, step, d, y, screed });
   const shell = layer("accent", screed);
-  if (heat === "cable") {
-    k.box("mesh", [shell + step * 0.5, y + 0.0006, 0], [step * 0.94, 0.0008, d - 0.03], 0);
-    snake(k, "pipered", { x0: shell + 0.05, x1: shell + step * 1.02, d: d - 0.02, y: y + 0.0024, r: 0.0019, step: p.pitch ? p.pitch * 0.6 : 0.08 });
-  }
-  if (film) {
-    k.box("black", [shell + step * 0.52, y + 0.0002, 0], [step * 0.98, 0.0008, d - 0.03], 0);
-    for (const z of [-1, 1]) k.box("copper", [shell + step * 0.52, y + 0.0008, z * (d / 2 - 0.03)], [step * 0.98, 0.0005, 0.012], 0);
-    for (let x = shell + 0.02; x < shell + step - 0.005; x += 0.018) k.box("dark", [x, y + 0.0008, 0], [0.012, 0.0004, d - 0.1], 0);
-  }
+  if (heat === "cable") cableMat(k, p, { shell, step, d, y });
+  if (film) heatFilm(k, { shell, step, d, y });
   layer(finish === "tile" ? "print" : "paper", glue);
-  if (top) {
-    const x0 = -w / 2 + cut;
-    const wide = w / 2 - x0;
-    const [nx, nz] = finish === "tile" ? [Math.max(1, Math.round(wide / 0.2)), Math.max(1, Math.round(d / 0.2))] : [1, Math.max(2, Math.round(d / 0.14))];
-    const gap = finish === "tile" ? 0.002 : 0.0006;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.box("main", [x0 + (wide * (i + 0.5)) / nx, y, -d / 2 + (d * (j + 0.5)) / nz], [wide / nx - gap, top, d / nz - gap], 0.0008, { grain: "x" });
-  }
+  if (top) covering(k, { w, d, y, top, cut }, finish === "tile");
   if (p.damper !== false) k.box("leaf", [w / 2 + 0.004, slab, 0], [0.008, h - slab + 0.012, d], 0.002);
 }

@@ -24,6 +24,10 @@ const PROBLEM = "Из таких размеров шкаф не собрать";
 export function openCabinet(o) {
   new CabinetWorkshop(o).open();
 }
+/** Размер каждой части — «сколько останется». */
+const allFree = (list, side) => list.map((part) => ({ ...part, [side]: null }));
+/** Хотя бы одна часть, последняя, занимает остаток: иначе сумма размеров не сошлась бы с изделием. */
+const lastFree = (list, side) => list.map((part, i) => (i === list.length - 1 ? { ...part, [side]: null } : part));
 
 class CabinetWorkshop {
   constructor(o) {
@@ -53,7 +57,7 @@ class CabinetWorkshop {
         this.pane?.close();
         this.canvas?.close();
       },
-      onAct: (data, button) => this.#act(data, button),
+      onAct: (data) => this.#act(data),
       onChange: (input) => input.dataset.set && this.#set(...readSetting(input)),
       onConfirm: () => (this.#valid(this.state) ? this.onSave({ ...this.state, name: this.name.trim() }, this.keep && (this.pane.snapshot() ?? true)) : PROBLEM),
     });
@@ -121,71 +125,89 @@ class CabinetWorkshop {
     this.pane.show(this.furnish(state));
   }
 
-  #act({ act, value, slot }, button) {
-    const { build } = this.state;
-    const [ci, qi] = this.at;
-    const { columns } = build;
-    const { cells } = columns[ci];
-    if (act === "tab") {
+  #act({ act, value, slot }) {
+    if (act === "undo" || act === "redo") this.#restore(this.steps.move(act === "undo" ? -1 : 1));
+    else (this.#acts[act] ?? this.#layout[act])?.(act === "material" ? slot : value);
+  }
+  #acts = {
+    tab: (value) => {
       this.tab = value;
       this.dialog.update(this.#body());
-    } else if (act === "undo" || act === "redo") this.#restore(this.steps.move(act === "undo" ? -1 : 1));
-    else if (act === "doors") {
-      const open = this.pane.toggleDoors();
-      button.setAttribute("aria-pressed", String(open));
-      button.querySelector("span").textContent = open ? "Закрыть дверцы" : "Открыть дверцы";
-    } else if (act === "preset") {
-      const { build: next, w, d, h } = CABINET_PRESETS.find((p) => p.id === value);
-      this.#commit({ build: structuredClone(next), ...(this.fresh && { w, d, h, z: CABINET_PRESETS.find((p) => p.id === value).z ?? 0 }) }, [0, 0]);
-    } else if (act === "columnAdd") {
-      if (columns.length >= L.columns) throw Error(`Не больше ${L.columns} колонок`);
-      this.#commit(this.#columns(columns.toSpliced(ci + 1, 0, { w: null, cells: [{ ...NEW_CELL }] }).map((c) => ({ ...c, w: null }))), [ci + 1, 0]);
-    } else if (act === "columnCopy") {
-      if (columns.length >= L.columns) throw Error(`Не больше ${L.columns} колонок`);
-      this.#commit(this.#columns(columns.toSpliced(ci + 1, 0, structuredClone(columns[ci])).map((c) => ({ ...c, w: null }))), [ci + 1, qi]);
-    } else if (act === "columnRemove") this.#commit(this.#columns(columns.toSpliced(ci, 1).map((c, i, all) => (all.length === 1 || i === all.length - 1 ? { ...c, w: null } : c))));
-    else if (act === "columnMove") {
+    },
+    doors: () => this.pane.toggleDoors(),
+    preset: (value) => {
+      const { build, w, d, h, z = 0 } = CABINET_PRESETS.find((p) => p.id === value);
+      this.#commit({ build: structuredClone(build), ...(this.fresh && { w, d, h, z }) }, [0, 0]);
+    },
+    material: (slot) => {
+      const { mats } = this.state;
+      const [, label, purpose] = CABINET_SLOTS.find(([key]) => key === slot);
+      this.pickMaterial(slot, label, purpose, mats[slot], (choice) => this.#commit({ mats: { ...this.state.mats, [slot]: choice } }));
+    },
+    worktop: () => this.editTop(this.state, (worktop, top) => this.#commit({ worktop: { ...worktop, fit: [this.state.w, this.state.d] }, mats: { ...this.state.mats, top } })),
+    plainTop: () => this.#commit({ worktop: undefined }),
+    csv: () => downloadText("detalirovka.csv", cabinetCsv(this.state.build, this.state, this.title), "text/csv;charset=utf-8"),
+  };
+  /** Колонки и секции: добавить, скопировать, передвинуть, выровнять, убрать. */
+  #layout = {
+    columnAdd: () => this.#insertColumn({ w: null, cells: [{ ...NEW_CELL }] }, 0),
+    columnCopy: () => this.#insertColumn(structuredClone(this.#chosen), this.at[1]),
+    columnRemove: () => this.#commit(this.#columns(lastFree(this.state.build.columns.toSpliced(this.at[0], 1), "w"))),
+    columnMove: (value) => {
+      const [ci, qi] = this.at;
       const to = ci + Number(value);
-      this.#commit(this.#columns(columns.toSpliced(ci, 1).toSpliced(to, 0, columns[ci])), [to, qi]);
-    } else if (act === "columnEven") this.#commit(this.#columns(columns.map((c) => ({ ...c, w: null }))));
-    else if (act === "cellAdd") {
+      this.#commit(this.#columns(this.state.build.columns.toSpliced(ci, 1).toSpliced(to, 0, this.#chosen)), [to, qi]);
+    },
+    columnEven: () => this.#commit(this.#columns(allFree(this.state.build.columns, "w"))),
+    cellAdd: () => {
+      const { cells } = this.#chosen;
+      const [ci, qi] = this.at;
       if (cells.length >= L.cells) throw Error(`Не больше ${L.cells} секций в колонке`);
-      const next = cells.toSpliced(qi + 1, 0, { ...NEW_CELL, front: cells[qi].front });
-      this.#commit(this.#column({ cells: next.map((q) => ({ ...q, h: null })) }), [ci, qi + 1]);
-    } else if (act === "cellRemove") this.#commit(this.#column({ cells: cells.toSpliced(qi, 1).map((q, i, all) => (i === all.length - 1 ? { ...q, h: null } : q)) }));
-    else if (act === "cellMove") {
+      this.#commit(this.#column({ cells: allFree(cells.toSpliced(qi + 1, 0, { ...NEW_CELL, front: cells[qi].front }), "h") }), [ci, qi + 1]);
+    },
+    cellRemove: () => this.#commit(this.#column({ cells: lastFree(this.#chosen.cells.toSpliced(this.at[1], 1), "h") })),
+    cellMove: (value) => {
+      const { cells } = this.#chosen;
+      const [ci, qi] = this.at;
       const to = qi + Number(value);
       this.#commit(this.#column({ cells: cells.toSpliced(qi, 1).toSpliced(to, 0, cells[qi]) }), [ci, to]);
-    } else if (act === "cellEven") this.#commit(this.#column({ cells: cells.map((q) => ({ ...q, h: null })) }));
-    else if (act === "material") {
-      const [, label, purpose] = CABINET_SLOTS.find(([key]) => key === slot);
-      this.pickMaterial(slot, label, purpose, this.state.mats[slot], (choice) => this.#commit({ mats: { ...this.state.mats, [slot]: choice } }));
-    } else if (act === "worktop") this.editTop(this.state, (worktop, top) => this.#commit({ worktop: { ...worktop, fit: [this.state.w, this.state.d] }, mats: { ...this.state.mats, top } }));
-    else if (act === "plainTop") this.#commit({ worktop: undefined });
-    else if (act === "csv") downloadText("detalirovka.csv", cabinetCsv(build, this.state, this.title), "text/csv;charset=utf-8");
+    },
+    cellEven: () => this.#commit(this.#column({ cells: allFree(this.#chosen.cells, "h") })),
+  };
+  #insertColumn(column, cell) {
+    const { columns } = this.state.build;
+    const at = this.at[0] + 1;
+    if (columns.length >= L.columns) throw Error(`Не больше ${L.columns} колонок`);
+    this.#commit(this.#columns(allFree(columns.toSpliced(at, 0, column), "w")), [at, cell]);
   }
 
   #set(key, value) {
-    const { build } = this.state;
-    const need = (v) => {
-      if (v === null) throw Error("Введите размер");
-      return v;
-    };
-    if (["w", "d", "h"].includes(key)) this.#commit({ [key]: need(value) });
-    else if (["baseH", "top", "over"].includes(key)) this.#commit(this.#build({ [key]: need(value) }));
-    else if (["t", "edge", "sliding"].includes(key)) this.#commit(this.#build({ [key]: Number(value) }));
-    else if (key === "base") this.#commit(this.#build({ base: value, baseH: value === "none" ? 0 : build.baseH || 0.1 }));
-    else if (["back", "rails", "style", "handle"].includes(key)) this.#commit(this.#build({ [key]: value }));
-    else if (key === "hasTop") this.#commit(this.#build({ top: value ? 0.026 : 0, over: value ? 0.01 : 0 }));
+    if (key === "name" || key === "keep") this[key] = value;
     else if (key === "column") this.#select(Number(value), 0);
     else if (key === "cell") this.#select(this.at[0], Number(value));
-    else if (key === "cw") this.#commit(this.#column({ w: value }));
-    else if (key === "ch") this.#commit(this.#cell({ h: value }));
-    else if (key === "fill") this.#commit(this.#cell({ fill: value, n: COUNTED[value] ? Math.max(1, this.#current.n) : 1, ...(value === "drawers" && { front: "none", glass: undefined }) }));
-    else if (key === "n") this.#commit(this.#cell({ n: Math.round(need(value)) }));
-    else if (key === "front") this.#commit(this.#cell({ front: value }));
-    else if (key === "glass" || key === "open") this.#commit(this.#cell({ [key]: value || undefined }));
-    else if (key === "name" || key === "keep") this[key] = value;
+    else if (value === null && !["cw", "ch"].includes(key)) throw Error("Введите размер");
+    else {
+      const next = this.#fields[key]?.(value);
+      if (next) this.#commit(next);
+    }
+  }
+  /** Поле панели → что меняется в изделии. */
+  #fields = {
+    ...Object.fromEntries(["w", "d", "h"].map((key) => [key, (v) => ({ [key]: v })])),
+    ...Object.fromEntries(["baseH", "top", "over", "back", "rails", "style", "handle"].map((key) => [key, (v) => this.#build({ [key]: v })])),
+    ...Object.fromEntries(["t", "edge", "sliding"].map((key) => [key, (v) => this.#build({ [key]: Number(v) })])),
+    base: (base) => this.#build({ base, baseH: base === "none" ? 0 : this.state.build.baseH || 0.1 }),
+    hasTop: (on) => this.#build({ top: on ? 0.026 : 0, over: on ? 0.01 : 0 }),
+    cw: (w) => this.#column({ w }),
+    ch: (h) => this.#cell({ h }),
+    fill: (fill) => this.#cell({ fill, n: COUNTED[fill] ? Math.max(1, this.#current.n) : 1, ...(fill === "drawers" && { front: "none", glass: undefined }) }),
+    n: (v) => this.#cell({ n: Math.round(v) }),
+    front: (front) => this.#cell({ front }),
+    glass: (on) => this.#cell({ glass: on || undefined }),
+    open: (on) => this.#cell({ open: on || undefined }),
+  };
+  get #chosen() {
+    return this.state.build.columns[this.at[0]];
   }
   get #current() {
     return this.state.build.columns[this.at[0]].cells[this.at[1]];
@@ -199,7 +221,7 @@ class CabinetWorkshop {
       <div class="studio__main">
         <div class="studio__bar">${stepButtons(this.steps)}<p class="hint">Нажмите на секцию, чтобы настроить её. Перегородки и полки между секциями можно двигать.</p></div>
         <svg id="cabinetSvg" class="shop-canvas" tabindex="0" role="application" aria-label="Вид спереди. Стрелки выбирают секцию" data-live></svg>
-        ${previewPane("Мебель в объёме", { doors: true })}
+        ${previewPane("Мебель в объёме", { opens: "дверцы" })}
       </div>
       <div class="studio__side">
         ${tabsRow("tab", TABS, tab, "Раздел мастерской")}

@@ -139,18 +139,23 @@ function rebuildLines(data) {
   return lines;
 }
 
+/** Чем проём считается в смете: окном, входной, балконной или обычной дверью. */
+function trimOf(o, wall, beside) {
+  if (o.kind === "window") return "window";
+  // Дверь на балкон: с одной стороны комната, с другой — балкон, поэтому квартира за ней не кончается.
+  if (beside.some((r) => r.kind === "balcony")) return "balcony";
+  return wall?.exterior || o.design === "entry" ? "entry" : styleOf(o);
+}
 const NAMES = { entry: "Входная дверь", balcony: "Балконная дверь" };
 function openingLines(data) {
   const walls = allWalls(data);
   return data.openings.filter((o) => o.status !== "demolish").flatMap((o) => {
     const wall = walls.find((w) => onWall(o, w));
     if (wall?.status === "demolish") return [];
-    const sides = wall ? Object.values(roomsBeside(wall, data)).filter((r) => r && r.kind !== "balcony") : [];
-    const outside = wall?.exterior;
-    // Дверь на балкон: с одной стороны комната, с другой — балкон, поэтому квартира за ней не кончается.
-    const balcony = o.kind === "door" && wall && Object.values(roomsBeside(wall, data)).some((r) => r?.kind === "balcony");
-    const entry = !balcony && o.kind === "door" && (outside || o.design === "entry" || styleOf(o) === "entry");
-    const style = o.kind === "window" ? "window" : entry ? "entry" : balcony ? "balcony" : styleOf(o);
+    const beside = wall ? Object.values(roomsBeside(wall, data)).filter(Boolean) : [];
+    const sides = beside.filter((r) => r.kind !== "balcony");
+    const style = trimOf(o, wall, beside);
+    const entry = style === "entry";
     // Окна, балконный блок и входная дверь в квартире уже стоят; новый проём без них не обойдётся.
     const usual = ["window", "entry", "balcony"].includes(style) && o.status !== "new" && wall?.status !== "new" ? "have" : "plan";
     const size = `${Math.round(o.width * 1000)} × ${Math.round(o.height * 1000)} мм`;

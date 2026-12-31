@@ -36,7 +36,7 @@ function zip(files) {
 }
 
 await mkdir(new URL("Editor/", folder), { recursive: true });
-await writeFile(new URL("Editor/atelier8-standalone.html", folder), await buildStandalone());
+await writeFile(new URL("Editor/atelier-standalone.html", folder), await buildStandalone());
 const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !f.name.startsWith("."))
   .map((f) => `${f.parentPath}/${f.name}`.replaceAll("//", "/").split(`${APP}/`)[1]).sort();
 const files = await Promise.all(names.map(async (name) => ({ name: `${APP}/${name}`, data: await readFile(new URL(name, folder)) })));

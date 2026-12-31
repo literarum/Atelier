@@ -26,7 +26,7 @@ export const DECOR = Object.freeze([
     ["blind_white", "Жалюзи белые", 1.3, 0.06, 1.4, "enamelmatt.white", { kind: "blinds" }, { z: 0.9 }],
     ["blind_vertical", "Жалюзи вертикальные", 1.8, 0.12, 2.1, "linen.lightgrey", { kind: "vertical" }, { z: 0.3 }],
   ] },
-  { group: "Декор", sub: "Зеркала", room: "Спальня", shape: "mirror", icon: "mirror", gen: "mirror", mats: { frame: "coated.black" }, tint: "frame", items: [
+  { group: "Декор", sub: "Зеркала", room: "Спальня", shape: "mirror", icon: "mirror", gen: "mirror", tint: "metal", items: [
     ["mirror", "Зеркало", 0.6, 0.04, 1.6, "metal.steel", {}, { z: 0.2 }],
     ["mirror_round", "Зеркало круглое", 0.8, 0.03, 0.8, "coated.black", { shape: "round" }, { z: 1.1 }],
     ["mirror_arch", "Зеркало-арка", 0.7, 0.04, 1.7, "metal.brass", { shape: "arch" }, { z: 0.1 }],

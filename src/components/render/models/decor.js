@@ -8,6 +8,8 @@ const TAU = Math.PI * 2;
 /** Повторяемая псевдослучайность: растение при каждом открытии одно и то же. */
 const dice = (seed) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 374761393) >>> 0) / 4294967296;
 
+/** Рама зеркала: толщина в долях глубины и ширина сечения. */
+const MIRROR_FRAMES = { thin: { thick: 0.55, flat: 1 }, wide: { thick: 0.95, flat: 2 }, none: null };
 export function mirror(k, o, p) {
   const { w, d, h } = o;
   const r = Math.min(0.016, d * 0.6);
@@ -39,8 +41,13 @@ export function mirror(k, o, p) {
     [0, h / 2, -d / 2 + 0.004 + (p.floor ? h * 0.0436 : 0)],
     () => {
       k.slab("mirror", [0, 0, 0.012], shape.map(([x, y]) => [x * 0.995, -y * 0.995]), 0.005, { r: 0.001, turn: [90, 0, 0] });
-      if (p.frame !== false)
-        k.tube("metal", shape.map(([x, y]) => [x, y, r * 0.9]), r * (p.thick ?? 0.55), { closed: true, sides: 14 });
+      const band = MIRROR_FRAMES[p.frame ?? "thin"];
+      if (band) {
+        const [thick, flat] = [r * band.thick, band.flat];
+        // Широкая рама идёт внутрь: наружный размер зеркала остаётся заданным.
+        const inset = flat > 1 ? thick * flat : 0;
+        k.tube("metal", shape.map(([x, y]) => [x * (1 - (2 * inset) / w), y * (1 - (2 * inset) / h), r * 0.9]), thick, { closed: true, sides: flat > 1 ? 24 : 14, flat });
+      }
       if (p.light) {
         k.tube("glow", shape.map(([x, y]) => [x * 0.94, y * 0.94, 0.0184]), 0.0045, { closed: true, sides: 10, flat: 0.3 });
       }

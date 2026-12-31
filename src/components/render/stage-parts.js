@@ -1,6 +1,8 @@
 /** Части сцены: настройки покрытий, точки сетей, мягкая тень под квартирой. */
 import { poseMatrix } from "./pose.js";
 import { Mesh, PlaneGeometry, ShaderMaterial } from "../../../vendor/three.js";
+import { COLORS } from "../../core/constants.js";
+import { finishOf } from "../../services/finish.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { wallThickness } from "../../services/walls.js";
 import { pointModel } from "../../services/furnish.js";
@@ -16,6 +18,13 @@ export function faded(room, share) {
   const own = veils.get(room);
   if (!own.has(share)) own.set(share, Object.assign(Object.create(room), { id: `${room.id}~${share}`, fade: share, main: room.main ?? room }));
   return own.get(share);
+}
+
+/** Откосы отделаны так же, как стена, в которую смотрит проём. */
+export function plasterOf(o, { a, b }) {
+  const { type, color } = ((o.flip ? a : b) ?? a ?? b)?.finish ?? { type: "paint", color: COLORS.wall };
+  const [id, look] = finishOf(type, color);
+  return { id, color: look.color };
 }
 
 export function pointSpec(p, wallHeight) {

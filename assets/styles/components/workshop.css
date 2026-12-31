@@ -459,6 +459,14 @@
   .studio--shop .preview__canvas {
     height: 170px;
   }
+  /* Полная подпись закрывала бы саму модель. */
+  .preview__what {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .shop-canvas {
     height: 240px;
   }

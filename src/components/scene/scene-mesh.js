@@ -16,25 +16,29 @@ const NOTHING = new Set();
 export function buildSceneMesh(data, selection, { cutSides = [], hidden = NOTHING, accent, ceiling = data.settings.ceiling }) {
   const mesh = new MeshBuilder();
   const { settings } = data;
-  const selected = selection?.kind === "room" ? data.rooms.find((r) => r.id === selection.id) : null;
-  for (const r of data.rooms) {
+  const chosen = (kind) => (selection?.kind === kind ? selection.id : null);
+  const shown = (layer) => settings[layer] && shareOf(settings, layer, "scene");
+  addRooms(mesh, data, data.rooms.find((r) => r.id === chosen("room")), ceiling);
+  if (shown("walls")) addWalls(mesh, data, { cutSides, hidden, accent, selectedId: chosen("wall") });
+  if (settings.furniture) {
+    const marked = new Set(selection?.kind === "group" ? selection.ids : [chosen("object")]);
+    for (const o of shownObjects(data, "scene")) {
+      addFurniture(mesh, o);
+      if (marked.has(o.id)) addSelectionFrame(mesh, o, accent);
+    }
+  }
+  if (shown("utilities")) addPoints(mesh, data, selection, accent);
+  markOpening(mesh, data.openings.find((o) => o.id === chosen("opening")), accent);
+  return mesh.result();
+}
+function addRooms(mesh, { rooms, settings }, selected, ceiling) {
+  for (const r of rooms) {
     const balcony = r.kind === "balcony";
     const top = balcony ? -0.05 : 0;
     const highlighted = selected && zoneKey(selected) === zoneKey(r);
     mesh.slab(outline(r), top - 0.12, top, highlighted ? SELECTED_FLOOR : r.color);
     if (ceiling && !balcony) mesh.slab(outline(r), settings.wallHeight, settings.wallHeight + 0.06, CEILING);
   }
-  if (settings.walls && shareOf(settings, "walls", "scene")) addWalls(mesh, data, { cutSides, hidden, accent, selectedId: selection?.kind === "wall" ? selection.id : null });
-  if (settings.furniture) {
-    const chosen = new Set(selection?.kind === "group" ? selection.ids : selection?.kind === "object" ? [selection.id] : []);
-    for (const o of shownObjects(data, "scene")) {
-      addFurniture(mesh, o);
-      if (chosen.has(o.id)) addSelectionFrame(mesh, o, accent);
-    }
-  }
-  if (settings.utilities && shareOf(settings, "utilities", "scene")) addPoints(mesh, data, selection, accent);
-  if (selection?.kind === "opening") markOpening(mesh, data.openings.find((o) => o.id === selection.id), accent);
-  return mesh.result();
 }
 
 function addPoints(mesh, data, selection, accent) {

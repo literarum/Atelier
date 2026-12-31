@@ -1,5 +1,5 @@
 /**
- * Собирает dist/atelier8-standalone.html — один файл, который открывается двойным щелчком.
+ * Собирает dist/atelier-standalone.html — один файл, который открывается двойным щелчком.
  * Для GitHub Pages сборка не нужна: сайт работает прямо из исходников.
  */
 import { createHash } from "node:crypto";
@@ -61,9 +61,12 @@ export async function buildStandalone() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // С --release файл ложится рядом с сайтом: оттуда его скачивает окно «Обновления и установка».
-  const target = new URL(`${process.argv.includes("--release") ? "download" : "dist"}/atelier8-standalone.html`, ROOT);
+  const release = process.argv.includes("--release");
+  const target = new URL(`${release ? "download" : "dist"}/atelier-standalone.html`, ROOT);
   await mkdir(new URL(".", target), { recursive: true });
   const content = await buildStandalone();
   await writeFile(target, content);
+  // Копии, скачанные до версии 10.2, ищут обновление по прежнему адресу.
+  if (release) await writeFile(new URL("atelier8-standalone.html", target), content);
   console.log(`${fileURLToPath(target)} — ${Math.round(Buffer.byteLength(content) / 1024)} КБ`);
 }

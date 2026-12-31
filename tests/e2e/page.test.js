@@ -95,7 +95,7 @@ test("неизвестный адрес показывает 404.html с раб�
 });
 
 test("автономный файл работает по file://, а исходный index.html объясняет отказ", async () => {
-  const path = join(await mkdtemp(join(tmpdir(), "atelier-")), "atelier8.html");
+  const path = join(await mkdtemp(join(tmpdir(), "atelier-")), "atelier.html");
   await writeFile(path, await buildStandalone());
   const page = await env.browser.newPage();
   page.setDefaultTimeout(60000);

@@ -234,7 +234,12 @@ export class MaterialLibrary {
   part(room, slot, choice) {
     const picked = choice?.id ?? choice;
     const own = { body: true, ...(layerOf(slot) && { layer: layerOf(slot) }), ...(choice?.color && { color: choice.color }) };
-    if (picked && SURFACE_MAP.has(picked)) return this.surface(room, picked, own);
+    if (picked && SURFACE_MAP.has(picked)) {
+      const base = SURFACE_MAP.get(picked);
+      // Тюль, сетка и вода остаются прозрачными: выбранный материал даёт им только цвет.
+      if (slot !== "shade" && THIN[slot]) return this.slot(room, slot, choice?.color || base.color);
+      return this.surface(room, picked, own);
+    }
     if (PLAIN[slot] || GLOW[slot] || THIN[slot] || CLEAR[slot] || slot === "mirror") return this.slot(room, slot, choice?.color ?? null);
     const id = FALLBACK[slot] ?? FALLBACK.main;
     return this.surface(room, id, own);

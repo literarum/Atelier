@@ -61,13 +61,19 @@ const KINDS = {
     const back = -d / 2;
     k.box("main", [0, 0, back + 0.004], [w, h, 0.008], 0.002);
     for (let x = 0.03; x < w - 0.02; x += 0.05) for (let y = 0.03; y < h - 0.02; y += 0.05) k.box("dark", [-w / 2 + x, y - 0.006, back + 0.0082], [0.005, 0.012, 0.0006], 0);
+    if (p.shelf) { k.box("legs", [0, h - 0.018, 0.02], [w, 0.018, d + 0.04], 0.002, { grain: "x" }); for (const s of [-1, 1]) k.box("steel", [s * w * 0.4, h - 0.1, back + 0.05], [0.018, 0.082, 0.08], 0.002); }
     if (p.empty) return;
-    const rows = Math.max(1, Math.floor(h / 0.42));
+    const rows = p.rows ?? Math.max(1, Math.floor(h / 0.42));
     for (let r = 0; r < rows; r++) { let x = -w / 2 + 0.07; let i = r * 3; while (x < w / 2 - 0.06) { const what = LIST[i % LIST.length]; const l = Math.min(LONG[what], (h / rows) * 0.86); k.at([x,
       (h * r) / rows + ((h / rows) - l) / 2, back + 0.034], () => HAND[what](k, l)); for (const s of [-1, 1]) k.tube("steel", [[x + s * 0.004, (h * r) / rows + (h / rows) / 2, back + 0.006], [x + s * 0.004,
         (h * r) / rows + (h / rows) / 2, back + 0.03]], 0.0018, { sides: 7 }); k.tube("steel", [[x - 0.016, (h * r) / rows + (h / rows + l) / 2 - 0.05, back + 0.008], [x - 0.016,
         (h * r) / rows + (h / rows + l) / 2 - 0.05, back + 0.05]], 0.0018, { sides: 7 }); x += what === "saw" ? 0.17 : what === "hammer" || what === "tape" ? 0.12 : 0.085; i++; } }
-    for (let i = 0; i < 3; i++) { k.box("accent", [-w * 0.3 + i * w * 0.3, 0.01, back + 0.05], [0.11, 0.05, 0.08], 0.004); k.box("dark", [-w * 0.3 + i * w * 0.3, 0.052, back + 0.05], [0.098, 0.009, 0.068], 0.001); }
+    const bins = p.bins ?? 3;
+    for (let i = 0; i < bins; i++) {
+      const [x, wide] = [bins === 3 ? -w * 0.3 + i * w * 0.3 : ((i + 0.5) / bins - 0.5) * w * 0.9, Math.min(0.11, (w * 0.86) / Math.max(1, bins))];
+      k.box("accent", [x, 0.01, back + 0.05], [wide, 0.05, 0.08], 0.004);
+      k.box("dark", [x, 0.052, back + 0.05], [wide - 0.012, 0.009, 0.068], 0.001);
+    }
   },
   /** Верстак с тисками и ящиками. */
   bench(k, { w, d, h }, p) {

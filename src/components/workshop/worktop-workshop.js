@@ -103,45 +103,61 @@ class WorktopWorkshop {
   }
 
   #act({ act, value }) {
-    const { spec, selected } = this;
-    const box = worktopBox(spec);
-    if (act === "tab") {
+    if (act === "undo" || act === "redo") this.#restore(this.steps.move(act === "undo" ? -1 : 1), null);
+    else (this.#acts[act] ?? this.#files[act])?.(value);
+  }
+  #acts = {
+    tab: (value) => {
       this.tab = value;
       this.selected = null;
       this.dialog.update(this.#body());
       this.canvas.draw();
-    } else if (act === "undo" || act === "redo") this.#restore(this.steps.move(act === "undo" ? -1 : 1), null);
-    else if (act === "preset") {
+    },
+    preset: (value) => {
+      const { t, edge } = this.spec;
       const next = presetWorktop(value);
       // Форма вписывается в мебель, на которой лежит; отдельная столешница берёт обычные размеры заготовки.
-      this.#commit({ ...(this.body ? scaled(next, this.body.w, this.body.d) : next), t: spec.t, edge: spec.edge }, null);
-    } else if (act === "mirror") this.#commit(mirrored(spec), null);
-    else if (act === "radius") this.#commit(this.#point({ r: Number(value) / 1000 }));
-    else if (act === "radiusAll") this.#commit({ ...spec, points: spec.points.map((p) => ({ ...p, r: spec.points[selected.index].r })) });
-    else if (act === "split") this.#commit(splitSide(spec, selected.index), { kind: "point", index: selected.index + 1 });
-    else if (act === "remove") this.#remove();
-    else if (act === "addCut") this.#addCut(value, box);
-    else if (act === "copyCut") {
-      const c = structuredClone(spec.cuts[selected.index]);
-      this.#commit({ ...spec, cuts: [...spec.cuts, { ...c, x: round(c.x + c.w + 0.06) }] }, { kind: "cut", index: spec.cuts.length });
-    } else if (act === "centreX") this.#commit(this.#cut({ x: round(box.x + box.w / 2) }));
-    else if (act === "centreY") this.#commit(this.#cut({ y: round(box.y + box.d / 2) }));
-    else if (act === "cutPoint") this.#commit(this.#cut({ points: longestSplit(spec.cuts[selected.index].points) }));
-    else if (act === "pick") this.#select({ kind: "cut", index: Number(value) });
-    else if (act === "svg") downloadText("stoleshnitsa.svg", worktopSvg(spec, this.title), "image/svg+xml");
-    else if (act === "dxf") downloadText("stoleshnitsa.dxf", worktopDxf(spec), "application/dxf");
-    else if (act === "csv") downloadText("stoleshnitsa.csv", worktopCsv(spec, this.material.id, this.title), "text/csv;charset=utf-8");
-    else if (act === "reset") {
+      this.#commit({ ...(this.body ? scaled(next, this.body.w, this.body.d) : next), t, edge }, null);
+    },
+    mirror: () => this.#commit(mirrored(this.spec), null),
+    radius: (value) => this.#commit(this.#point({ r: Number(value) / 1000 })),
+    radiusAll: () => {
+      const { points } = this.spec;
+      this.#commit({ ...this.spec, points: points.map((p) => ({ ...p, r: points[this.selected.index].r })) });
+    },
+    split: () => this.#commit(splitSide(this.spec, this.selected.index), { kind: "point", index: this.selected.index + 1 }),
+    remove: () => this.#remove(),
+    addCut: (value) => this.#addCut(value, worktopBox(this.spec)),
+    copyCut: () => {
+      const { cuts } = this.spec;
+      const c = structuredClone(cuts[this.selected.index]);
+      this.#commit({ ...this.spec, cuts: [...cuts, { ...c, x: round(c.x + c.w + 0.06) }] }, { kind: "cut", index: cuts.length });
+    },
+    centreX: () => {
+      const { x, w } = worktopBox(this.spec);
+      this.#commit(this.#cut({ x: round(x + w / 2) }));
+    },
+    centreY: () => {
+      const { y, d } = worktopBox(this.spec);
+      this.#commit(this.#cut({ y: round(y + d / 2) }));
+    },
+    cutPoint: () => this.#commit(this.#cut({ points: longestSplit(this.spec.cuts[this.selected.index].points) })),
+    pick: (value) => this.#select({ kind: "cut", index: Number(value) }),
+    reset: () => {
       this.onReset();
       this.dialog.close();
-    } else if (act === "material") {
-      this.pickMaterial(this.material, (material) => {
-        this.material = material;
-        this.#restore(this.spec, this.selected);
-        this.dirty = true;
-      });
-    }
-  }
+    },
+    material: () => this.pickMaterial(this.material, (material) => {
+      this.material = material;
+      this.#restore(this.spec, this.selected);
+      this.dirty = true;
+    }),
+  };
+  #files = {
+    svg: () => downloadText("stoleshnitsa.svg", worktopSvg(this.spec, this.title), "image/svg+xml"),
+    dxf: () => downloadText("stoleshnitsa.dxf", worktopDxf(this.spec), "application/dxf"),
+    csv: () => downloadText("stoleshnitsa.csv", worktopCsv(this.spec, this.material.id, this.title), "text/csv;charset=utf-8"),
+  };
   #addCut(kind, box) {
     const { spec } = this;
     if (spec.cuts.length >= 24) throw Error("Не больше 24 вырезов");
@@ -187,38 +203,45 @@ class WorktopWorkshop {
     }
   }
   #set(key, value) {
-    const { spec, selected } = this;
-    const box = worktopBox(spec);
-    const need = (v) => {
-      if (v === null) throw Error("Введите размер");
-      return v;
-    };
-    if (key === "w") this.#commit(this.#keepPlace(scaled(spec, need(value), box.d), box));
-    else if (key === "d") this.#commit(this.#keepPlace(scaled(spec, box.w, need(value)), box));
-    else if (key === "t" || key === "skirt" || key === "splash" || key === "grain") this.#commit({ ...spec, [key]: Number(need(value)) });
-    else if (key === "name" || key === "keep") this[key] = value;
-    else if (key === "edge") this.#commit({ ...spec, edge: value });
-    else if (key === "px") this.#commit(this.#point({ x: round(need(value) + box.x, 4) }));
-    else if (key === "py") this.#commit(this.#point({ y: round(need(value) + box.y, 4) }));
-    else if (key === "r") this.#commit(this.#point({ r: need(value) }));
-    else if (key === "side" || key === "bulge") this.#commit(this.#point({ [key]: need(value) }));
-    else if (key === "length") this.#commit(setSideLength(spec, selected.index, need(value)));
-    else if (key === "kind") {
+    if (key === "name" || key === "keep") this[key] = value;
+    else if (value === null) throw Error("Введите размер");
+    else {
+      const next = this.#fields[key]?.(value, worktopBox(this.spec), key);
+      if (next) this.#commit(next);
+    }
+  }
+  /** Поле панели → новая столешница. */
+  #fields = {
+    w: (v, box) => this.#keepPlace(scaled(this.spec, v, box.d), box),
+    d: (v, box) => this.#keepPlace(scaled(this.spec, box.w, v), box),
+    ...Object.fromEntries(["t", "skirt", "splash", "grain"].map((key) => [key, (v) => ({ ...this.spec, [key]: Number(v) })])),
+    edge: (edge) => ({ ...this.spec, edge }),
+    px: (v, box) => this.#point({ x: round(v + box.x, 4) }),
+    py: (v, box) => this.#point({ y: round(v + box.y, 4) }),
+    r: (r) => this.#point({ r }),
+    side: (side) => this.#point({ side }),
+    bulge: (bulge) => this.#point({ bulge }),
+    length: (v) => setSideLength(this.spec, this.selected.index, v),
+    kind: (value) => {
       const { w, d, r } = CUT_MAP.get(value);
-      const { x, y, angle } = spec.cuts[selected.index];
-      this.#commit({ ...spec, cuts: spec.cuts.with(selected.index, { ...newCut(value, x, y, { w, d, r, angle }), ...(value === "free" &&
-        { points: [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] }) }) });
-    } else if (key === "cx") this.#commit(this.#cut({ x: round(need(value) + box.x, 4) }));
-    else if (key === "cy") this.#commit(this.#cut({ y: round(need(value) + box.y, 4) }));
-    else if (key === "cw" || key === "cd") {
-      const c = spec.cuts[selected.index];
-      const side = key === "cw" ? "w" : "d";
-      const k = need(value) / c[side];
-      const points = c.points?.map(([x, y]) => (side === "w" ? [round(x * k, 4), y] : [x, round(y * k, 4)]));
-      this.#commit(this.#cut({ [side]: value, ...(points && { points, ...sizeOf(points) }) }));
-    } else if (key === "cr") this.#commit(this.#cut({ r: need(value) }));
-    else if (key === "angle") this.#commit(this.#cut({ angle: need(value) }));
-    else if (key === "bare") this.#commit(this.#cut({ bare: !value || undefined }));
+      const { index } = this.selected;
+      const { x, y, angle } = this.spec.cuts[index];
+      const free = value === "free" && { points: [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] };
+      return { ...this.spec, cuts: this.spec.cuts.with(index, { ...newCut(value, x, y, { w, d, r, angle }), ...free }) };
+    },
+    cx: (v, box) => this.#cut({ x: round(v + box.x, 4) }),
+    cy: (v, box) => this.#cut({ y: round(v + box.y, 4) }),
+    cw: (v) => this.#cutSide("w", 0, v),
+    cd: (v) => this.#cutSide("d", 1, v),
+    cr: (r) => this.#cut({ r }),
+    angle: (angle) => this.#cut({ angle }),
+    bare: (v) => this.#cut({ bare: !v || undefined }),
+  };
+  /** Размер выреза; вырез по точкам растягивается вместе с ним. */
+  #cutSide(side, axis, value) {
+    const c = this.spec.cuts[this.selected.index];
+    const points = c.points?.map((p) => p.with(axis, round((p[axis] * value) / c[side], 4)));
+    return this.#cut({ [side]: value, ...(points && { points, ...sizeOf(points) }) });
   }
   /** Растянутая столешница остаётся прижатой к стене и к левому краю. */
   #keepPlace(spec, before) {

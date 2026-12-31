@@ -46,33 +46,43 @@ const restsOn = (o, data) => data.objects.some((q) => q !== o && Math.abs((q.z ?
 /** @returns {{kind, mass, points, each, fastener, note, wall, height} | null} kind: wall, ceiling, tip — страховка от опрокидывания */
 export function mountOf(o, data) {
   const [name, params] = modelOf(o);
+  return isHung(o) || (name === "structure" && params.kind === "beam") ? slabMount(o, data, name) : wallMount(o, data, name);
+}
+function slabMount(o, data, name) {
+  const mass = massOf(o, name);
+  const slab = data.settings.wallHeight;
+  const room = data.rooms.find((r) => contains(r, o.x, o.y));
+  const [, , heavy, light, about] = SLABS.find(([key]) => key === (data.settings.slab ?? ""));
+  const gap = room ? round(slab - ceilingHeight(data.settings, room), 3) : 0;
+  const n = name === "structure" || mass > 8 ? 4 : 2;
+  const usual = isLight(o) ? HOOK : "Держится за плиту, а не за штукатурку.";
+  return {
+    kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? heavy : light,
+    note: gap > 0 ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.` : usual, about,
+    ...(isLight(o) && { proof: proofLoad(mass) }),
+  };
+}
+/** Как предмет держится за стену: висит, стоит рядом кухни или только притянут от опрокидывания. */
+function gripOf(o, data, name, wall) {
+  if (!wall) return null;
+  if ((o.z ?? 0) > 0.06 && !STANDING.has(name) && !restsOn(o, data)) return "hung";
+  if ((name === "cabinet" || name === "fridge") && o.h > 1.3 && o.h > o.d * 2.4) return "tip";
+  return name === "kitchenrun" ? "run" : null;
+}
+function wallMount(o, data, name) {
   const mass = massOf(o, name);
   const z = o.z ?? 0;
-  const top = z + o.h;
-  const room = data.rooms.find((r) => contains(r, o.x, o.y));
-  if (isHung(o) || (name === "structure" && params.kind === "beam")) {
-    const slab = data.settings.wallHeight;
-    const [, , heavy, light, about] = SLABS.find(([key]) => key === (data.settings.slab ?? ""));
-    const gap = room ? round(slab - ceilingHeight(data.settings, room), 3) : 0;
-    const stretch = gap > 0;
-    const n = name === "structure" ? 4 : mass > 8 ? 4 : 2;
-    return {
-      kind: "ceiling", mass, height: round(slab, 3), each: round(mass / n, 1), points: ring(o, n, slab), wall: null, fastener: mass > 8 ? heavy : light,
-      note: stretch ? `До натяжения полотна к плите крепят площадку или крюк на ${Math.round(gap * 1000)} мм ниже плиты, в полотне ставят термокольцо. К самому полотну ничего не вешают.`
-        : isLight(o) ? HOOK : "Держится за плиту, а не за штукатурку.", about,
-      ...(isLight(o) && { proof: proofLoad(mass) }),
-    };
-  }
   const wall = wallBehind(o, data);
-  const hung = z > 0.06 && wall && !STANDING.has(name) && !restsOn(o, data);
-  const tip = !hung && wall && (name === "cabinet" || name === "fridge") && o.h > 1.3 && o.h > o.d * 2.4;
-  const run = name === "kitchenrun" && wall;
-  if (!hung && !tip && !run) return null;
+  const grip = gripOf(o, data, name, wall);
+  if (!grip) return null;
+  const tip = grip === "tip";
+  // Навесные шкафы кухни висят на рейке у самого верха.
+  const run = name === "kitchenrun";
   const spots = tip ? pairs(0.4, 0.97) : (MARKS[name] ?? pairs(0.3, 0.9));
   const [main, small, note] = FASTENERS[wall.material ?? ""] ?? FASTENERS[""];
   return {
     kind: tip ? "tip" : "wall", mass, wall, each: round(mass / spots.length, 1), fastener: mass > 12 || tip ? main : small, height: round(run ? o.h - 0.06 : z + o.h * Math.max(...spots.map(([, y]) => y)), 3),
-    points: spots.map(([x, y]) => place(o, x * o.w, run ? top - 0.06 : z + y * o.h)), note: tip ? `Высокую мебель притягивают к стене уголками, иначе она может опрокинуться. ${note}` : note,
+    points: spots.map(([x, y]) => place(o, x * o.w, run ? z + o.h - 0.06 : z + y * o.h)), note: tip ? `Высокую мебель притягивают к стене уголками, иначе она может опрокинуться. ${note}` : note,
   };
 }
 const place = (o, x, z) => {

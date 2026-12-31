@@ -6,8 +6,8 @@ const LAYS = { flat: { rx: -80, back: 0.5 }, lean: { rx: -24, back: 0.2 }, stack
 /** Декоративные наборы: [место по ширине в долях, ряд, номер в наборе]. */
 const SETS = { none: [], pair: [[-0.24, 0, 0], [0.24, 0, 0]], trio: [[-0.25, 0, 0], [0.25, 0, 0], [0, 1, 1]], five: [[-0.3, 0, 0], [0, 0, 0], [0.3, 0, 0], [-0.15, 1, 1], [0.15, 1, 1]] };
 
-/** Спальные подушки у изголовья и декоративные перед ними. */
-function pillowsOf(k, w, head, top, { pillows, lay, set, style }) {
+/** Спальные подушки у изголовья. */
+function sleepers(k, w, head, top, pillows, lay) {
   const { rx, back, rows = 1 } = LAYS[lay] ?? LAYS.flat;
   const pw = Math.min(0.7, (w - 0.06) / Math.max(1, pillows) - 0.02);
   const thick = 0.15;
@@ -20,16 +20,26 @@ function pillowsOf(k, w, head, top, { pillows, lay, set, style }) {
       for (const s of [-1, 1]) k.tube("sheet", Array.from({ length: 9 }, (_, j) => [pw / 2 - 0.055, 0.04 + j * 0.05, s * (0.004 + thick * 0.3 * Math.sin(((j + 1) / 10) * Math.PI) ** 0.4)]), 0.0016, { sides: 6 });
     }, { rx: rx - row * 3, ry: (i % 2 ? 1 : -1) * 1.5, order: "YXZ" });
   }
+}
+/** Одна длинная подушка поперёк кровати: поясничная либо валик. */
+const LONG = {
+  lumbar: (w) => ({ shape: "long", long: Math.min(1.1, w * 0.72), h: 0.34 }),
+  bolster: (w) => ({ shape: "bolster", long: Math.min(0.95, w * 0.62), h: 0.2, round: true }),
+};
+/** На узкой кровати помещаются одна или две. */
+const setFor = (set, w) => (w < 1.25 && set !== "none" ? [[0, 0, 0], [0.16, 1, 1]].slice(0, set === "pair" ? 1 : 2) : (SETS[set] ?? []));
+
+/** Спальные подушки у изголовья и декоративные перед ними. */
+function pillowsOf(k, w, head, top, { pillows, lay, set, style }) {
+  sleepers(k, w, head, top, pillows, lay);
   const front = head + (pillows ? (lay === "lean" ? 0.34 : 0.6) : 0.14);
   const lean = pillows && lay !== "lean" ? -34 : -18;
-  if (set === "lumbar" || set === "bolster") {
-    const [shape, long] = set === "lumbar" ? ["long", Math.min(1.1, w * 0.72)] : ["bolster", Math.min(0.95, w * 0.62)];
-    const round = set === "bolster";
-    k.at([0, top + 0.004, front + (round ? 0.02 : 0)], () => throwPillow(k, "accent2", long, { shape, h: round ? 0.2 : 0.34, edge: lookOf(style, 0).edge }), { rx: round ? 0 : lean });
+  if (LONG[set]) {
+    const { shape, long, h, round } = LONG[set](w);
+    k.at([0, top + 0.004, front + (round ? 0.02 : 0)], () => throwPillow(k, "accent2", long, { shape, h, edge: lookOf(style, 0).edge }), { rx: round ? 0 : lean });
     return;
   }
-  const single = w < 1.25;
-  for (const [x, row, look] of (single && set !== "none" ? [[0, 0, 0], [0.16, 1, 1]].slice(0, set === "pair" ? 1 : 2) : (SETS[set] ?? []))) {
+  for (const [x, row, look] of setFor(set, w)) {
     const { slot, w: size, ...rest } = lookOf(style, look);
     const low = ["knot", "bolster"].includes(rest.shape);
     k.at([x * Math.min(w, 1.7), top + 0.002, front + row * 0.15 + (low ? 0.03 : 0)], () => throwPillow(k, slot, size - row * 0.03, rest), { rx: low ? 0 : lean - row * 3, ry: -x * 12, rz: x * 6, order: "YXZ" });

@@ -24,7 +24,7 @@ import { NetworkLayer } from "./network.js";
 import { advance, linked, reveal } from "./pose.js";
 import { RoomLight } from "./room-light.js";
 import { CUT_HEIGHT, cornerPosts, cornerReach, flat, openTips, shutEnds, wallFaces, wallGeometry } from "./shell.js";
-import { applySight, faceStrip, faded, groundShadow, inUse, meshesOf, placeGround, pointSpec, pose, release } from "./stage-parts.js";
+import { applySight, faceStrip, faded, groundShadow, inUse, meshesOf, placeGround, plasterOf, pointSpec, pose, release } from "./stage-parts.js";
 import { trims } from "./trims.js";
 import { roomUniforms, twinUniforms } from "./material-patch.js";
 import { LIGHTS, proxiesOf } from "./proxies.js";
@@ -249,43 +249,47 @@ export class Stage {
     const seen = data.settings.openings && data.settings.walls ? shareOf(data.settings, "openings", "scene") : 0;
     // Закрытые двери срезанных стен не видны, но свет по-прежнему держат: он не должен зависеть от того, откуда смотрят на макет.
     this.shut = [];
-    for (const source of this.openings) {
-      const wall = this.walls.find((w) => !w.balconyExterior && onWall(source, w));
+    for (const o of this.openings) {
+      const wall = this.walls.find((w) => !w.balconyExterior && onWall(o, w));
       if (!wall) continue;
-      const t = wallThickness(wall, data.settings);
       const beside = roomsBeside(wall, data);
-      if (!seen || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id)) {
-        const [x, z] = pointAt(wall, placeOn(wall, source));
-        if (source.kind === "door" && (!(beside.a && beside.b) || !standsOpen(source, beside))) this.shut.push({ o: source, matrix: this.#wallMatrix(wall, x, z) });
-        continue;
-      }
-      // Дверь на лестницу всегда с порогом: пол комнаты кончается посреди стены, и под полотном зияла бы щель.
-      const outer = source.kind === "door" && !(beside.a && beside.b);
-      const o = outer && !source.fit?.threshold ? { ...source, fit: { ...source.fit, threshold: "wood" } } : source;
-      const indoor = (r) => r && !isOutdoor(r) && !(o.glazing === undefined && isBalcony(r));
-      const inside = indoor(beside.b) ? 1 : -1;
-      const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
-      const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : (o.sections ? buildBlock : buildWindow)(o, t, inside)));
       const [x, z] = pointAt(wall, placeOn(wall, o));
-      const room = this.roomOf.get((inside > 0 ? beside.b : beside.a)?.id) ?? this.outside;
-      const both = o.kind === "door" ? (this.roomOf.get((o.flip ? beside.b : beside.a)?.id) ?? room) : room;
-      const own = (o.flip ? beside.a : beside.b) ?? beside.a ?? beside.b;
-      const { type, color } = own?.finish ?? { type: "paint", color: COLORS.wall };
-      const [plaster, look] = finishOf(type, color);
-      const mats = { reveal: { id: plaster, color: look.color }, ...openingMats(o) };
-      const landing = view.closed && outer && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
-      const holder = this.#place(group, model, {
-        room: faded(this.#pair(wall, o, t, both === this.outside ? room : both, beside, landing?.userData?.room), seen),
-        matrix: this.#wallMatrix(wall, x, z),
-        mats,
-        tag: o.glazing ? { kind: "wall", id: o.glazing } : { kind: "opening", id: o.id },
-        key: `opening:${o.id}`,
-        open: standsOpen(o, beside) ? 1 : 0,
-        cast: true,
-      });
-      holder.userData.sight = { x, y: z, w: o.width + 0.3, d: isSwinging(o) ? 2 * o.width + t : t + 0.6, rotation: frame(wall).radians / DEGREE };
-      if (landing) group.add(landing);
+      const matrix = this.#wallMatrix(wall, x, z);
+      /** Дверь, за которой нет комнаты: на лестницу или на улицу. */
+      const outer = o.kind === "door" && !(beside.a && beside.b);
+      const away = !seen || isCut(wall, this.area, view.cutSides) || view.hidden.has(wall.id);
+      if (!away) this.#opening(group, o, { wall, beside, outer, matrix, x, z, seen, closed: view.closed });
+      else if (outer || (o.kind === "door" && !standsOpen(o, beside))) this.shut.push({ o, matrix });
     }
+  }
+  /** Одна дверь или окно в видимой стене. */
+  #opening(group, source, { wall, beside, outer, matrix, x, z, seen, closed }) {
+    const { data } = this;
+    const t = wallThickness(wall, data.settings);
+    // Дверь на лестницу всегда с порогом: пол комнаты кончается посреди стены, и под полотном зияла бы щель.
+    const o = outer && !source.fit?.threshold ? { ...source, fit: { ...source.fit, threshold: "wood" } } : source;
+    const indoor = (r) => r && !isOutdoor(r) && !(o.glazing === undefined && isBalcony(r));
+    const inside = indoor(beside.b) ? 1 : -1;
+    const { id: _id, at: _at, coord: _coord, axis: _axis, angle: _angle, confidence: _c, mats: _m, ...shape } = o;
+    const model = this.#model([o.kind, shape, t, inside], () => (o.kind === "door" ? buildDoor(o, t) : (o.sections ? buildBlock : buildWindow)(o, t, inside)));
+    const landing = closed && outer && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
+    const holder = this.#place(group, model, {
+      room: faded(this.#pair(wall, o, t, this.#facing(o, inside, beside), beside, landing?.userData?.room), seen),
+      matrix,
+      mats: { reveal: plasterOf(o, beside), ...openingMats(o) },
+      tag: o.glazing ? { kind: "wall", id: o.glazing } : { kind: "opening", id: o.id },
+      key: `opening:${o.id}`,
+      open: standsOpen(o, beside) ? 1 : 0,
+      cast: true,
+    });
+    holder.userData.sight = { x, y: z, w: o.width + 0.3, d: isSwinging(o) ? 2 * o.width + t : t + 0.6, rotation: frame(wall).radians / DEGREE };
+    if (landing) group.add(landing);
+  }
+  /** Комната, чей свет падает на проём: у двери — та, куда она открывается, у окна — внутренняя. */
+  #facing(o, inside, beside) {
+    const lit = (r) => this.roomOf.get(r?.id) ?? this.outside;
+    const own = o.kind === "door" ? lit(o.flip ? beside.b : beside.a) : this.outside;
+    return own === this.outside ? lit(inside > 0 ? beside.b : beside.a) : own;
   }
 
   /** Свет проёма между двумя комнатами: каждая его сторона освещена своей. */

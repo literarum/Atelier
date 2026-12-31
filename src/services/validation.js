@@ -78,16 +78,20 @@ function checkRoom(r) {
   const badSide = (side) => !finite(side) || side < LIMITS.minRoomSide || side > LIMITS.maxRoomSide;
   if (badName || !withinPlan(r.x, r.y) || badSide(r.w) || badSide(r.d)) fail("Некорректная геометрия комнаты");
   if (r.points !== undefined) checkPoints(r);
+  checkRoomFinish(r);
+  if (r.survey !== undefined && !validSurvey(r.survey)) fail("Некорректные данные обмера");
+}
+const listed = (options, value) => value === undefined || options.some(([key]) => key === value);
+const validFinish = (f) => Boolean(f) && knownFinish(f.type) && isHexColor(f.color) && layValid(f.lay);
+function checkRoomFinish(r) {
   if ((r.floor !== undefined && !knownFinish(r.floor)) || !layValid(r.lay)) fail("Неизвестное покрытие пола");
-  if (r.ceiling !== undefined && !(r.ceiling && knownFinish(r.ceiling.type) && isHexColor(r.ceiling.color) && layValid(r.ceiling.lay))) fail("Неизвестная отделка потолка");
-  const listed = (options, value) => value === undefined || options.some(([key]) => key === value);
+  if (r.ceiling !== undefined && !validFinish(r.ceiling)) fail("Неизвестная отделка потолка");
   const trim = [r.plinthMaterial, r.corniceMaterial].every((m) => m === undefined || matValid(m));
   if (!listed(PLINTHS, r.plinth) || !listed(CORNICES, r.cornice) || !trim) fail("Неизвестный плинтус или карниз");
   if (!fitValid("trim", r.trim)) fail("Неизвестная настройка плинтуса или карниза");
   if (!fitValid("shell", r.shell)) fail("Неизвестная настройка балкона");
   if (!overValid(r.over)) fail("Неверное описание потолка");
   checkFinish(r.finish);
-  if (r.survey !== undefined && !validSurvey(r.survey)) fail("Некорректные данные обмера");
 }
 const validSurvey = (s) => s && finite(s.gap) && (s.points === undefined || validContour(s.points));
 const validContour = (points) => Array.isArray(points) && points.length >= 3 && points.length <= LIMITS.vertices &&
@@ -99,21 +103,20 @@ function checkPoints(r) {
   if (["x", "y", "w", "d"].some((key) => Math.abs(box[key] - r[key]) > 0.001)) fail("Габарит помещения не совпадает с контуром");
 }
 function checkFinish(finish) {
-  if (finish !== undefined && !(finish && knownFinish(finish.type) && isHexColor(finish.color) && layValid(finish.lay))) fail("Неизвестная отделка стены");
+  if (finish !== undefined && !validFinish(finish)) fail("Неизвестная отделка стены");
 }
 
 function checkWall(w) {
-  const line = ["h", "v", "s"].includes(w.axis) && withinPlan(w.coord, w.start, w.end) && w.end - w.start >= 0.02 &&
-    (w.axis === "s" ? finite(w.angle) && w.angle > 0 && w.angle < 180 : w.angle === undefined);
-  const thickness = w.thickness === undefined || (finite(w.thickness) && w.thickness >= 0.03 && w.thickness <= 1);
-  const known = (options, value) => value === undefined || options.some(([key]) => key === value);
-  if (!line || !thickness || !known(WALL_MATERIALS, w.material) || !known(BEARING, w.bearing) || !validStatus(w.status) ||
-    (w.free !== undefined && typeof w.free !== "boolean") || !shortText(w.note, 200)) fail("Некорректная стена");
-  const { sections, fit, mats, ...rest } = w.glass ?? {};
-  if (w.glass !== undefined && (!sectionsValid(sections) || !fitValid("window", fit) || !matsValid(mats) || Object.keys(rest).length)) fail("Некорректное остекление балкона");
+  const line = ["h", "v", "s"].includes(w.axis) && withinPlan(w.coord, w.start, w.end) && w.end - w.start >= 0.02 && (w.axis === "s" ? between(w.angle, 0.0001, 179.9999) : w.angle === undefined);
+  const thickness = w.thickness === undefined || between(w.thickness, 0.03, 1);
+  if (!line || !thickness || !listed(WALL_MATERIALS, w.material) || !listed(BEARING, w.bearing) || !validStatus(w.status) || !flag(w.free) || !shortText(w.note, 200)) fail("Некорректная стена");
+  if (w.glass !== undefined && !glassValid(w.glass ?? {})) fail("Некорректное остекление балкона");
   checkFinish(w.finishA);
   checkFinish(w.finishB);
 }
+const glassValid = ({ sections, fit, mats, ...rest }) => sectionsValid(sections) && fitValid("window", fit) && matsValid(mats) && !Object.keys(rest).length;
+const between = (value, min, max) => finite(value) && value >= min && value <= max;
+const flag = (value) => value === undefined || typeof value === "boolean";
 const validStatus = (status) => status === undefined || status === "demolish" || status === "new";
 const shortText = (text, max) => text === undefined || (typeof text === "string" && text.length <= max);
 
@@ -139,20 +142,17 @@ function checkRoomOverlaps(rooms) {
 
 function checkObject(o) {
   if (!isHexColor(o.color) || typeof o.locked !== "boolean") fail("Некорректный цвет или блокировка мебели");
-  const sizes = [o.w, o.d, o.h];
-  if (!CATALOG_MAP.has(o.type) || !withinPlan(o.x, o.y) || !sizes.every(finite) || !finite(o.rotation) ||
-    o.w < LIMITS.thinnest || o.d < LIMITS.thinnest || o.h <= 0 || Math.max(...sizes) > LIMITS.maxObjectSide) fail("Некорректный объект мебели");
-  const shape = o.shape === undefined || CUSTOM_SHAPES.some(([key]) => key === o.shape);
-  if (!shape || !shortText(o.name, LIMITS.roomName) || (o.z !== undefined && (!finite(o.z) || o.z < 0 || o.z > 4))) fail("Некорректный объект мебели");
+  if (!placeValid(o) || !listed(CUSTOM_SHAPES, o.shape) || !shortText(o.name, LIMITS.roomName) || !stateValid(o)) fail("Некорректный объект мебели");
   if (o.modules !== undefined || CATALOG_MAP.get(o.type).kitchen) checkKitchen(o);
   if (!paramsValid(o)) fail("Неизвестное исполнение предмета");
   if (!matsValid(o.mats)) fail("Неизвестный материал предмета");
   if (o.build !== undefined && !cabinetValid(o.build)) fail("Некорректная конструкция мебели");
   if (o.worktop !== undefined && !worktopValid(o.worktop)) fail("Некорректная столешница");
-  // Штора бывает задёрнута наполовину, поэтому у предметов open — и доля хода.
-  if (["off", "mirror"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean") || !(o.open === undefined || typeof o.open === "boolean" || (finite(o.open) && o.open >= 0 &&
-    o.open <= 1))) fail("Некорректный объект мебели");
 }
+const placeValid = (o) => CATALOG_MAP.has(o.type) && withinPlan(o.x, o.y) && finite(o.rotation) && (o.z === undefined || between(o.z, 0, 4)) &&
+  [o.w, o.d].every((side) => between(side, LIMITS.thinnest, LIMITS.maxObjectSide)) && between(o.h, 0, LIMITS.maxObjectSide) && o.h > 0;
+/** Штора бывает задёрнута наполовину, поэтому у предметов open — и доля хода. */
+const stateValid = (o) => flag(o.off) && flag(o.mirror) && (flag(o.open) || between(o.open, 0, 1));
 /** «Мои предметы» хранятся отдельно от проекта, поэтому проверяются сами по себе. */
 export function itemValid({ type, name, shape, w, d, h, z, color, params, mats, build, worktop, thumb }) {
   if (thumb !== undefined && !(typeof thumb === "string" && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(thumb))) return false;
@@ -172,11 +172,9 @@ function checkKitchen(o) {
 function checkOpeningShape(o, walls, all) {
   const badShape = !["h", "v", "s"].includes(o.axis) || (o.axis === "s" && !finite(o.angle)) || !validStatus(o.status) || !["door", "window"].includes(o.kind) ||
     ![o.coord, o.at, o.width, o.height, o.sill].every(finite) ||
-    (o.leafWidth !== undefined && !finite(o.leafWidth)) ||
-    ["flip", "open"].some((key) => o[key] !== undefined && typeof o[key] !== "boolean") ||
-    !fitValid(o.kind, o.fit) || (o.sections !== undefined && !sectionsValid(o.sections)) ||
-    (o.confidence !== undefined && !["estimated", "measured"].includes(o.confidence));
-  if (!matsValid(o.mats) || (o.design !== undefined && !DOOR_DESIGNS.some(([key]) => key === o.design))) fail("Неизвестное исполнение двери или окна");
+    (o.leafWidth !== undefined && !finite(o.leafWidth)) || !flag(o.flip) || !flag(o.open) ||
+    !fitValid(o.kind, o.fit) || (o.sections !== undefined && !sectionsValid(o.sections)) || ![undefined, "estimated", "measured"].includes(o.confidence);
+  if (!matsValid(o.mats) || !listed(DOOR_DESIGNS, o.design)) fail("Неизвестное исполнение двери или окна");
   const badStyle = o.style !== undefined && !OPENING_STYLES[o.kind]?.some(([key]) => key === o.style);
   if (badShape || badStyle || checkOpening(o, walls, all)) fail("Некорректные или пересекающиеся проёмы");
 }
@@ -197,9 +195,9 @@ function checkSettings(settings) {
     if (settings[key] !== undefined && typeof settings[key] !== "boolean") fail(`Некорректный слой: ${key}`);
   }
   if (!layersValid(settings.layers)) fail("Некорректные настройки слоёв");
-  if (settings.sky !== undefined && !SKIES.some(([key]) => key === settings.sky)) fail("Некорректное освещение");
-  if (settings.phase !== undefined && !PHASES.some(([key]) => key === settings.phase)) fail("Некорректный вид перепланировки");
-  if (settings.slab !== undefined && !SLABS.some(([key]) => key === settings.slab)) fail("Некорректный вид плиты перекрытия");
+  if (!listed(SKIES, settings.sky)) fail("Некорректное освещение");
+  if (!listed(PHASES, settings.phase)) fail("Некорректный вид перепланировки");
+  if (!listed(SLABS, settings.slab)) fail("Некорректный вид плиты перекрытия");
 }
 
 function checkWiring({ wiring, stages }) {

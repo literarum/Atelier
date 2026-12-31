@@ -1,6 +1,6 @@
 {
   "name": "atelier",
-  "version": "10.1.1",
+  "version": "10.2.0",
   "description": "Редактор планировки квартиры в 2D и 3D без сервера",
   "private": true,
   "type": "module",
@@ -14,6 +14,8 @@
     "test:e2e": "node --test --test-concurrency=2 --test-timeout=600000 \"tests/e2e/*.test.js\"",
     "preload": "node scripts/update-preload.mjs",
     "thumbs": "node scripts/build-thumbs.mjs",
+    "usual": "node scripts/build-usual.mjs",
+    "cover": "node scripts/build-cover.mjs",
     "slots": "node scripts/build-slots.mjs",
     "vendor": "node scripts/build-vendor.mjs",
     "build": "node scripts/build-standalone.mjs",

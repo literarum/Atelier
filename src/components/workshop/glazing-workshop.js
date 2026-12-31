@@ -122,12 +122,8 @@ class GlazingWorkshop {
       this.#refresh();
       this.#look();
     } else if (act === "undo" || act === "redo") this.#show(this.steps.move(act === "undo" ? -1 : 1), i);
-    else if (act === "doors") {
-      const open = this.pane.toggleDoors();
-      const button = this.dialog.element.querySelector("[data-act=doors]");
-      button.setAttribute("aria-pressed", String(open));
-      button.querySelector("span").textContent = open ? "Закрыть створки" : "Открыть створки";
-    } else if (act === "scheme") {
+    else if (act === "doors") this.pane.toggleDoors();
+    else if (act === "scheme") {
       const made = this.templates.find(([key]) => key === value)[2](Math.max(2, Math.round(width / 0.75)));
       // Схема описана так, как её видно из комнаты.
       this.#commit({ ...this.state, sections: arrange(this.inside > 0 ? made : made.toReversed(), width) }, 0);
@@ -199,7 +195,7 @@ class GlazingWorkshop {
       <div class="studio__main">
         <div class="studio__bar">${stepButtons(this.steps)}${tabsRow("side", SIDES, this.side, "С какой стороны смотреть")}</div>
         <svg id="glazingSvg" class="shop-canvas" data-live tabindex="0" role="group" aria-label="Схема блока. Стрелки выбирают секцию"></svg>
-        ${previewPane("Модель блока", { doors: "Открыть створки" })}
+        ${previewPane("Модель блока", { opens: "створки" })}
       </div>
       <div class="studio__side">
         ${tabsRow("tab", TABS, this.tab, "Раздел настройки")}

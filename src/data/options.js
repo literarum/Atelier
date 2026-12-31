@@ -171,7 +171,9 @@ export const OPTIONS = Object.freeze({
   ],
   workshop: [
     ["form", "Инструмент", [["hammer", "Молоток"], ["driver", "Отвёртка"], ["pliers", "Плоскогубцы"], ["wrench", "Ключ"], ["saw", "Ножовка"], ["level", "Уровень"], ["tape", "Рулетка"], ["knife", "Нож"]], ["hand"]],
-    ["form", "Инструмент", [["drill", "Шуруповёрт"], ["grinder", "Болгарка"], ["jigsaw", "Лобзик"], ["rotary", "Перфоратор"], ["sander", "Шлифмашина"]], ["power"]], ["empty", "Без инструментов", undefined,
+    ["form", "Инструмент", [["drill", "Шуруповёрт"], ["grinder", "Болгарка"], ["jigsaw", "Лобзик"], ["rotary", "Перфоратор"], ["sander", "Шлифмашина"]], ["power"]], ["rows", "Рядов инструмента", { min: 1,
+      max: 4, step: 1 }, ["board"]], ["bins", "Лотков для мелочей", { min: 0, max: 6, step: 1 }, ["board"]],
+    ["shelf", "Полка сверху", undefined, ["board"]], ["empty", "Без инструментов", undefined,
       ["board"]], ["drawers", "Ящиков", { min: 0, max: 9, step: 1 }, ["bench", "chest"]],
     ["vice", "Тиски", undefined, ["bench"], true], ["lamp", "Лампа", undefined, ["bench"]], ["form", "Вид", [["step", "Стремянка"], ["lean", "Приставная"]], ["ladder"]], ["steps", "Ступеней", { min: 1, max: 9,
       step: 1 }, ["ladder"]], ["rail", "Поручень", undefined, ["ladder"]],
@@ -256,6 +258,8 @@ export const OPTIONS = Object.freeze({
       ON_ROD],
     ["head", "Верх штор", [["rings", "Кольца с крючками"], ["clips", "Зажимы"], ["eyelets", "Люверсы"], ["tabs", "Петли"], ["hooks", "Крючки на тесьме"], ["wave", "«Волна»"], ["pleats", "«Бантик», защипы"]], ON_ROD],
     ["part", "Полотно, доля окна", { min: 0.08, max: 0.5, step: 0.01 }, ["both", "portiere"]], ["sides", "Полотна", [["two", "Два"], ["left", "Одно слева"], ["right", "Одно справа"]], ["both", "portiere"]],
+    ["density", "Шаг нитей, мм", { min: 8, max: 40, step: 1 }, ["threads"]], ["beads", "Бусины", undefined, ["threads"]], ["swag", "Собраны подхватами", undefined, ["threads"]],
+    ["panels", "Полотен", { min: 3, max: 8, step: 1 }, ["panels"]], ["mixed", "Чередовать плотные и прозрачные", undefined, ["panels"], true], ["bars", "Горизонтальные рейки", undefined, ["panels"]],
     ["length", "Длина", [["floor", "До пола"], ["sill", "До подоконника"], ["pool", "С напуском"]], ["both", "portiere", "tulle"]],
     ["tie", "Подхваты", [["none", "Нет"], ["band", "Лента"], ["rope", "Шнур с кистью"], ["hook", "Крюк"]], ["both", "portiere"]], ["pelmet", "Ламбрекен", [["none", "Нет"], ["flat", "Прямой"], ["wave", "Волной"],
       ["arch", "Аркой"]],
@@ -270,7 +274,8 @@ export const OPTIONS = Object.freeze({
       "Злаки"], ["succulent", "Суккулент"],
       ["flowers", "Цветы"], ["hanging", "Ампельное"]]], ["pot", "Горшок", [["cone", "Конус"], ["ball", "Шар"], ["cylinder", "Цилиндр"], ["terracotta", "Терракотовый с ободком"]]], ["stand", "На подставке"],
   ],
-  mirror: [["shape", "Форма", [["rect", "Прямоугольное"], ["soft", "Скруглённое"], ["round", "Круглое"], ["arch", "Арка"], ["blob", "Свободная форма"]]], ["frame", "Рама", frames], ["light", "Подсветка"]],
+  mirror: [["shape", "Форма", [["rect", "Прямоугольное"], ["soft", "Скруглённое"], ["round", "Круглое"], ["arch", "Арка"], ["blob", "Свободная форма"]]], ["frame", "Рама", [["thin", "Тонкая"],
+    ["wide", "Широкая"], ["none", "Без рамы"]]], ["light", "Подсветка"]],
   picture: [["frame", "Рама", [...frames, ["none", "Без рамы"]]], ["art", "Сюжет", [[0, "Абстракция"], [1, "Линии"], [2, "Пейзаж"], [3, "Геометрия"]]], ["gallery", "Серия картин"]],
   coatrack: [["kind", "Вид", [["tree", "Напольная"], ["wall", "Настенная"], ["rail", "Рейл"]]], ["shelf", "Полка", undefined, ["wall", "rail"]], ["clothes", "С одеждой"],
     ["hook", "Крючки", [["double", "Двойные"], ["ball", "Шарик"], ["flat", "Плоские"], ["peg", "Деревянные колышки"], ["fold", "Откидные"], ["single", "Одинарные"]], ["wall"]], ["n", "Крючков", { min: 1,
@@ -332,6 +337,22 @@ export const SLOTS = Object.freeze({
   sheet: ["Постельное бельё", "fabric"], glass: ["Стекло", "glass"], frame: ["Рама", "frame"], shade: ["Абажур", "fabric"], panel: ["Экран", "bath"], plate: ["Клавиша", "metal"],
   accent2: ["Второй акцент", "fabric"], main2: ["Одеяло", "fabric"], unit: ["Верхние шкафы", "front"], base: ["Основание", "top"], cane: ["Плетение", "front"], towel: ["Полотенце", "fabric"],
   handle: ["Ручка", "metal"], sill: ["Подоконник", "top"], drip: ["Отлив", "metal"], railing: ["Ограждение", "metal"], casing: ["Наличник", "front"],
+});
+/** Мелкие детали: у каждой есть обычный вид, но и её можно сделать из другого материала. [подпись, назначение, образец] */
+export const DETAILS = Object.freeze({
+  tray: ["Поддон", "bath", "porcelain.white"], seat: ["Сиденье", "bath", "porcelain.white"], ceramic: ["Керамика", "bath", "porcelain.white"], tulle: ["Тюль и плёнка", "fabric", "linen.white"],
+  clearware: ["Прозрачные части", "glass", "glass.clear"], shadeglass: ["Стекло плафона", "glass", "glass.bronze"], crystal: ["Хрусталь", "glass", "glass.clear"], smoke: ["Тёмное стекло", "glass", "glass.graphite"],
+  steel: ["Сталь: крепёж, оси, направляющие", "metal", "metal.steel"], iron: ["Чугун", "metal", "coated.graphite"], copper: ["Медь", "metal", "metal.copper"], rim: ["Кант", "metal", "metal.chrome"],
+  black: ["Чёрные детали", "metal", "plastic.black"], dark: ["Тёмные детали", "metal", "plastic.black"], blackglass: ["Чёрная панель", "metal", "enamelgloss.black"], rubber: ["Резина", "metal", "plastic.black"],
+  cord: ["Шнур и провода", "metal", "plastic.black"], pipe: ["Трубы", "metal", "plastic.white"], pipegrey: ["Канализационные трубы", "metal", "plastic.grey"], pipeblue: ["Синие детали", "metal", "plastic.navy"],
+  pipered: ["Красные детали", "metal", "plastic.terracotta"], insulation: ["Утеплитель", "fabric", "plastic.grey"], mesh: ["Сетка", "fabric", "coated.black"], net: ["Тонкая сетка", "fabric", "coated.black"],
+  leaf: ["Листья", "fabric", "linen.sage"], stem: ["Стебли", "fabric", "linen.sage"], bloom: ["Цветы", "fabric", "linen.rose"], bloom2: ["Вторые цветы", "fabric", "linen.white"],
+    bark: ["Кора и ветки", "front", "solid.walnut"],
+  soil: ["Грунт", "wall", "solid.walnut"], wax: ["Воск", "fabric", "plastic.white"], rope: ["Верёвка", "fabric", "sisal.beige"], fringe: ["Бахрома", "fabric", "linen.ecru"], grass: ["Злаки", "fabric", "linen.ecru"],
+  paper: ["Бумага", "wall", "paperplain.white"], cardboard: ["Картон", "wall", "paperplain.white"], canvas: ["Холст", "wall", "linen.white"], ivory: ["Светлые детали", "furniture", "plastic.white"],
+  lid: ["Светлое дерево", "front", "solid.birch"], cutwood: ["Ламели", "front", "solid.birch"], leather: ["Кожа", "fabric", "leather.brown"], pillow: ["Подушка", "fabric", "linen.white"],
+  inside: ["Внутренняя сторона", "furniture", "plastic.white"], grill: ["Решётка", "metal", "coated.graphite"], firebrick: ["Огнеупорный кирпич", "wall", "clinker.red"], print: ["Обозначения", "metal", "plastic.grey"],
+  chalk: ["Доска для мела", "wall", "paintmatt.graphite"], opal: ["Матовый плафон", "glass", "plastic.white"],
 });
 /** Уточнения подписей и назначения для отдельных видов моделей. */
 export const SLOT_NAMES = Object.freeze({

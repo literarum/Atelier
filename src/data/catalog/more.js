@@ -46,7 +46,7 @@ export const MORE = Object.freeze([
     ["mattress_140", "Матрас 140 × 200", 1.4, 2, 0.22, "sheet.white", { kind: "mattress" }], ["mattress_180", "Матрас 180 × 200", 1.8, 2, 0.24, "sheet.white", { kind: "mattress" }],
   ]),
   g("Спальня", "Кровати односпальные", "Спальня", "singlebed", "bed", "bed", { mats: SHEET }, [
-    ["bed_80", "Кровать 80 × 200", 0.92, 2.08, 0.85, "linen.sage", { head: "panel" }], ["bed_120", "Кровать 120 × 200", 1.32, 2.1, 0.95, "velvet.blue", { head: "soft" }],
+    ["bed_80", "Кровать 80 × 200", 0.92, 2.08, 0.85, "solid.oak", { head: "panel" }, { color: "#93a08a" }], ["bed_120", "Кровать 120 × 200", 1.32, 2.1, 0.95, "velvet.blue", { head: "soft" }],
     ["mattress_90", "Матрас 90 × 200", 0.9, 2, 0.2, "sheet.white", { kind: "mattress" }],
   ]),
   g("Спальня", "Комоды и туалетные столики", "Спальня", "cabinet", "cabinet", "cabinet", {}, [
@@ -145,7 +145,7 @@ export const MORE = Object.freeze([
     ["curtain_velvet2", "Портьеры бархатные синие", 2.4, 0.18, 2.45, "velvet.blue", { kind: "portiere" }], ["curtain_white_full", "Тюль и шторы белые", 3, 0.2, 2.5, "linen.white", { kind: "both", rail: "ceiling" }],
     ["curtain_dark", "Шторы затемняющие", 2.4, 0.18, 2.5, "microfiber.graphite", { kind: "portiere", closed: true }],
   ]),
-  g("Декор", "Зеркала", "Спальня", "mirror", "mirror", "mirror", { tint: "frame", z: 1.1, mats: { frame: "coated.black" } }, [
+  g("Декор", "Зеркала", "Спальня", "mirror", "mirror", "mirror", { tint: "metal", z: 1.1 }, [
     ["mirror_round_small", "Зеркало круглое 50 см", 0.5, 0.03, 0.5, "metal.brass", { shape: "round" }, { z: 1.35 }], ["mirror_wide", "Зеркало широкое", 1.4, 0.03, 0.8, "coated.black", {}],
     ["mirror_arch_gold", "Зеркало-арка золотое", 0.7, 0.03, 1.6, "metal.gold", { shape: "arch" }, { z: 0.4 }],
   ]),

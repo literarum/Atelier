@@ -2,10 +2,11 @@
 import { html, icon } from "../../core/html.js";
 import { clamp } from "../../core/utils.js";
 
-export const previewPane = (label, { doors = false } = {}) => html`<div class="preview" data-preview>
+export const previewPane = (label, { opens = "" } = {}) => html`<div class="preview" data-preview>
   <canvas data-live class="preview__canvas" tabindex="0" role="img" aria-label="${label}"></canvas>
   <p data-live class="preview__status" role="status">Готовлю предпросмотр</p>
-  ${doors && html`<button data-live type="button" class="btn btn--small preview__doors" data-act="doors" aria-pressed="false">${icon("door")}<span>${doors === true ? "Открыть дверцы" : doors}</span></button>`}</div>`;
+  ${opens && html`<button data-live type="button" class="btn btn--small preview__doors" data-act="doors" aria-pressed="false">${icon("door")}<span>Открыть</span><span class="preview__what">${opens}</span>
+    </button>`}</div>`;
 
 /** Сторона картинки в карточке каталога, пикселей. */
 const CARD = 224;
@@ -58,7 +59,9 @@ export class PreviewPane {
   toggleDoors() {
     this.target = this.target ? 0 : 1;
     this.#request();
-    return Boolean(this.target);
+    const button = this.box.querySelector("[data-act=doors]");
+    button.setAttribute("aria-pressed", String(Boolean(this.target)));
+    button.querySelector("span").textContent = this.target ? "Закрыть" : "Открыть";
   }
   /** Снимок модели для карточки каталога. @returns {string | undefined} картинка data: или undefined, если 3D нет */
   snapshot() {

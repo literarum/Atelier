@@ -289,11 +289,7 @@ export class PlanView {
   #selectDrag(world, p) {
     const { store } = this;
     const handle = this.#handleAt(world, p);
-    if (handle?.type === "size") return sizeDrag(this, handle);
-    if (handle?.type === "rotate") return rotateDrag(this, store.selected);
-    if (handle?.type === "vertex") return vertexDrag(this, store.selected, handle.index);
-    if (handle?.type === "middle") return this.#newVertexDrag(handle);
-    if (handle?.type === "end") return wallEndDrag(this, store.selected, handle.index);
+    if (handle) return this.#handleDrag(handle);
     if (p.shift) return marqueeDrag(this, world);
     const hit = hitTest(store.data, world.x, world.y, this.#reach(p));
     const item = hit && store.find(hit);
@@ -303,6 +299,13 @@ export class PlanView {
     if (hit.kind === "wall") return store.selection?.id === hit.id && !item.balconyExterior ? wallDrag(this, item, world) : panDrag(this);
     const drag = { object: () => objectDrag(this, [item], world), opening: () => openingDrag(this, item, world), point: () => pointDrag(this, item), comment: () => commentDrag(this, item) }[hit.kind]();
     return this.#selecting(hit, drag);
+  }
+  #handleDrag(handle) {
+    const { selected } = this.store;
+    return {
+      size: () => sizeDrag(this, handle), rotate: () => rotateDrag(this, selected), vertex: () => vertexDrag(this, selected, handle.index),
+      middle: () => this.#newVertexDrag(handle), end: () => wallEndDrag(this, selected, handle.index),
+    }[handle.type]();
   }
   /** Предмет выделяется в момент, когда его действительно потащили. */
   #selecting(hit, drag) {

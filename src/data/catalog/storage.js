@@ -40,7 +40,7 @@ export const STORAGE = Object.freeze([
     ["shoerack", "Обувница", 0.8, 0.3, 0.5, "enamelmatt.white", { auto: "shoerack" }],
     ["shoe_tall", "Обувница узкая высокая", 0.6, 0.2, 1.3, "enamelmatt.greige", { auto: "shoerack", handle: "push" }],
     ["shoe_bench", "Скамья-обувница", 1, 0.38, 0.48, "veneer.oak", { auto: "bench" }],
-    ["shoe_open", "Полка для обуви", 0.8, 0.32, 0.45, "solid.oak", {}, { gen: "shoerack", shape: "shelf", icon: "shelf" }],
+    ["shoe_open", "Полка для обуви", 0.8, 0.32, 0.45, "metal.steel", {}, { color: "#c8a274", gen: "shoerack", shape: "shelf", icon: "shelf" }],
     ["hallway", "Прихожая", 1.6, 0.42, 2.2, "veneer.oak", { auto: "hallway" }, { shape: "wardrobe", icon: "wardrobe" }],
     ["hallway_white", "Прихожая белая", 2, 0.42, 2.3, "enamelmatt.white", { auto: "hallway" }, { shape: "wardrobe", icon: "wardrobe" }],
     ["console", "Консоль", 1.1, 0.35, 0.8, "solid.oak", { legs: "taper", drawers: 1 }, { gen: "table", shape: "table", icon: "table", mats: { legs: "solid.oak" } }],

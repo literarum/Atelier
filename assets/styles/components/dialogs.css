@@ -141,6 +141,12 @@
   margin-top: var(--space-1);
   font-weight: 600;
 }
+/* Два проекта сравнивают взглядом: оба столбца видны без прокрутки и на телефоне. */
+.compare + .table-scroll table {
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .versions {
   padding: 0 !important;
   list-style: none !important;

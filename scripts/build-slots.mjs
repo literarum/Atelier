@@ -6,17 +6,18 @@
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { readFile, writeFile } from "node:fs/promises";
 import { CATALOG } from "../src/data/catalog.js";
-import { kindOf, optionsOf, SLOTS } from "../src/data/options.js";
+import { DETAILS, kindOf, optionsOf, SLOTS } from "../src/data/options.js";
 import { POINT_MODELS } from "../src/data/point-models.js";
 import { newObject } from "../src/services/editing.js";
 import { furnish } from "../src/services/furnish.js";
 import { buildModel } from "../src/components/render/models/index.js";
 
 const WORKERS = 3;
+const KNOWN = [...Object.keys(SLOTS), ...Object.keys(DETAILS)];
 const slotsOf = (size, model) => {
   const { still, moving } = buildModel(size, model);
   const all = new Set([...still.keys(), ...moving.flatMap((m) => [...m.parts.keys()])]);
-  return { slots: Object.keys(SLOTS).filter((slot) => all.has(slot)), moves: moving.length > 0 };
+  return { slots: KNOWN.filter((slot) => all.has(slot)), moves: moving.length > 0 };
 };
 /** Части каталожных исполнений и всех их вариантов для каждой share-й модели из of. */
 function survey(share, of) {
@@ -50,15 +51,16 @@ const byType = Object.fromEntries(CATALOG.map(({ type }) => [type, types[type]])
 const movable = new Set(parts.flatMap((part) => part.moving));
 const moving = CATALOG.map(({ type }) => type).filter((type) => movable.has(type));
 const byModel = {};
-for (const { model: [name] } of CATALOG.map((item) => furnish(newObject(item.type)))) byModel[name] ??= Object.keys(SLOTS).filter((slot) => parts.some((part) => part.models[name]?.includes(slot)));
+for (const { model: [name] } of CATALOG.map((item) => furnish(newObject(item.type)))) byModel[name] ??= KNOWN.filter((slot) => parts.some((part) => part.models[name]?.includes(slot)));
 const points = {};
 for (const [kind, [gen, params, w, d, h]] of Object.entries(POINT_MODELS)) points[kind] = slotsOf({ w, d, h }, [gen, params]).slots.join(" ");
 const table = (name, note, map) => `/** ${note} */\nexport const ${name} = Object.freeze({\n${lines(Object.entries(map).map(([k,
   v]) => `${/^\w+$/.test(k) ? k : `"${k}"`}: "${Array.isArray(v) ? v.join(" ") : v}"`))}\n});\n`;
 function lines(list) {
   const out = [""];
-  for (const entry of list) {
-    if (out.at(-1).length + entry.length > 190) out.push("");
+  // Длинный список частей занимает несколько строк, чтобы файл оставался читаемым.
+  for (const entry of list.map((text) => (text.length > 190 ? text.replace(/^(.{1,180}) /, '$1 " +\n    "') : text))) {
+    if (out.at(-1).length + entry.length > 206) out.push("");
     out[out.length - 1] += `${out.at(-1) ? " " : "  "}${entry},`;
   }
   return out.join("\n");

@@ -6,18 +6,19 @@ import { furnish } from "./furnish.js";
 const FOLDED = { both: 0.4, portiere: 0.4, tulle: 0.4, cafe: 0.4, threads: 0.3, vertical: 0.16, blinds: 0.12 };
 const lift = (drop, folded, least = 0.6) => (drop > least ? [drop, drop * folded] : [drop, 1]);
 
-/** Доля окна под тканью в начале и в конце хода механизма. */
-const travel = ({ kind = "both", closed, part = 0.2, drop, h = 2.4, w = 2.4 }) => {
-  switch (kind) {
-    case "both": case "portiere": return closed ? [1, FOLDED[kind]] : [Math.max(part, 0.12 / w) * 2, 1];
-    case "roman": return lift(closed ? 1 : drop ?? 0.6, 0.24);
-    case "austrian": return [closed ? 1 : drop ?? 0.6, (closed ? 1 : drop ?? 0.6) * 0.3];
-    case "roller": return closed ? [1, 0.14] : (drop ?? 0.45) < 0.7 ? [drop ?? 0.45, 1] : [drop, 0.14];
-    case "pleated": return lift(closed ? 1 : drop ?? 0.55, 0.14);
-    case "panels": return [1, 1 / Math.max(3, Math.round(w / 0.6))];
-    default: return [1, FOLDED[kind] ?? 0.4];
-  }
+/** Доля окна под тканью в начале и в конце хода механизма. down — насколько опущена штора, которая ходит вверх. */
+const spread = ({ kind, closed, part, w }) => (closed ? [1, FOLDED[kind]] : [Math.max(part, 0.12 / w) * 2, 1]);
+const TRAVEL = {
+  both: spread,
+  portiere: spread,
+  roman: ({ down = 0.6 }) => lift(down, 0.24),
+  austrian: ({ down = 0.6 }) => [down, down * 0.3],
+  roller: ({ down = 0.45 }) => [down, down < 0.7 ? 1 : 0.14],
+  pleated: ({ down = 0.55 }) => lift(down, 0.14),
+  panels: ({ w }) => [1, 1 / Math.max(3, Math.round(w / 0.6))],
 };
+const travel = ({ kind = "both", closed, part = 0.2, drop, w = 2.4 }) =>
+  TRAVEL[kind]?.({ kind, closed, part, down: closed ? 1 : drop, w }) ?? [1, FOLDED[kind] ?? 0.4];
 
 export function curtainOf(o) {
   const [family, params] = furnish(o).model;

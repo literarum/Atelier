@@ -222,44 +222,50 @@ function shaft(k, { w, h, d }, { hatch }) {
 function panel(k, x, y, z, a, tall) {
   for (const e of [-1, 1]) { k.box("main", [x + (e * a) / 2, y, z], [0.022, tall, 0.014], 0.005, { steps: 3 }); k.box("main", [x, y + (e > 0 ? tall - 0.022 : 0), z], [a, 0.022, 0.014], 0.005, { steps: 3 }); }
 }
-/** Тело перегородки: гладкая, кладка с раствором, газоблок, каркас с листом, рейки, филёнки. */
-function masonry(k, w, h, d, { finish = "plain", skirt }) {
-  if (skirt) for (const s of [-1, 1]) k.box("top", [0, 0, s * (d / 2 + 0.006)], [w, 0.08, 0.012], 0.003, { steps: 2, grain: "x" });
-  if (finish === "brick" || finish === "block") {
-    const [a, b, gap] = finish === "brick" ? [0.25, 0.065, 0.01] : [0.6, 0.25, 0.003];
-    k.box("plaster", [0, 0, 0], [w - 0.008, h - 0.002, d - 0.008], 0, BLOCK);
-    const rowsOf = Math.max(1, Math.round(h / (b + gap)));
-    const step = h / rowsOf;
-    for (let j = 0; j < rowsOf; j++) {
-      // Перевязка: каждый второй ряд сдвинут на полкамня, крайние камни подрезаны.
-      let x = -w / 2 - (j % 2 ? (a + gap) / 2 : 0);
-      for (; x < w / 2 - 0.004; x += a + gap) {
-        const [l, r] = [Math.max(x, -w / 2), Math.min(x + a, w / 2)];
-        if (r - l > 0.012) k.box("main", [(l + r) / 2, j * step + gap / 2, 0], [r - l, step - gap, d], 0.0025, BLOCK);
-      }
+/** Кладка с перевязкой: кирпич либо газоблок. */
+const course = (a, b, gap) => (k, w, h, d) => {
+  k.box("plaster", [0, 0, 0], [w - 0.008, h - 0.002, d - 0.008], 0, BLOCK);
+  const rowsOf = Math.max(1, Math.round(h / (b + gap)));
+  const step = h / rowsOf;
+  for (let j = 0; j < rowsOf; j++) {
+    // Перевязка: каждый второй ряд сдвинут на полкамня, крайние камни подрезаны.
+    let x = -w / 2 - (j % 2 ? (a + gap) / 2 : 0);
+    for (; x < w / 2 - 0.004; x += a + gap) {
+      const [l, r] = [Math.max(x, -w / 2), Math.min(x + a, w / 2)];
+      if (r - l > 0.012) k.box("main", [(l + r) / 2, j * step + gap / 2, 0], [r - l, step - gap, d], 0.0025, BLOCK);
     }
-    return;
   }
-  if (finish === "frame") {
+};
+const solid = (k, w, h, d) => k.box("main", [0, 0, 0], [w, h, d], 0.002, BLOCK);
+/** Тело перегородки: гладкая, кладка с раствором, газоблок, каркас с листом, рейки, филёнки. */
+const MASONRY = {
+  plain: solid,
+  brick: course(0.25, 0.065, 0.01),
+  block: course(0.6, 0.25, 0.003),
+  frame(k, w, h, d) {
     // Со стороны спинки лист снят: видны стойки, направляющие и вата.
     for (const y of [0, h - 0.04]) k.box("steel", [0, y, 0], [w, 0.04, d - 0.026], 0.001, BLOCK);
     const n = Math.max(2, Math.ceil(w / 0.6) + 1);
     for (let i = 0; i < n; i++) k.box("steel", [-w / 2 + 0.025 + ((w - 0.05) * i) / (n - 1), 0.04, 0], [0.048, h - 0.08, d - 0.03], 0.001, BLOCK);
     for (let i = 0; i < n - 1; i++) k.cushion("insulation", [-w / 2 + 0.025 + ((w - 0.05) * (i + 0.5)) / (n - 1), 0.045, 0], [(w - 0.05) / (n - 1) - 0.056, h - 0.09, d - 0.04], { r: 0.012, puff: [0, 0, 0.004] });
     k.box("main", [0, 0, d / 2 - 0.00625], [w, h, 0.0125], 0.001, BLOCK);
-    return;
-  }
-  k.box("main", [0, 0, 0], [w, h, finish === "plain" ? d : d - 0.03], 0.002, BLOCK);
-  if (finish === "slats") {
+  },
+  slats(k, w, h, d) {
+    solid(k, w, h, d - 0.03);
     const n = Math.max(3, Math.round(w / 0.045));
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) k.box("top", [-w / 2 + (w * (i + 0.5)) / n, 0, s * (d / 2 - 0.0075)], [(w / n) * 0.6, h, 0.015], 0.002, { steps: 1, grain: "y" });
-  }
-  if (finish === "panels") {
+  },
+  panels(k, w, h, d) {
+    solid(k, w, h, d - 0.03);
     const n = Math.max(1, Math.round(w / 0.7));
     const wide = w / n;
     const rows = h > 1.6 ? [[0.1, 0.7], [0.92, h - 1.02]] : [[0.1, h - 0.2]];
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const [y, tall] of rows) panel(k, -w / 2 + wide * (i + 0.5), y, s * (d / 2 - 0.009), wide - 0.16, tall);
-  }
+  },
+};
+function masonry(k, w, h, d, { finish = "plain", skirt }) {
+  if (skirt) for (const s of [-1, 1]) k.box("top", [0, 0, s * (d / 2 + 0.006)], [w, 0.08, 0.012], 0.003, { steps: 2, grain: "x" });
+  MASONRY[finish](k, w, h, d);
 }
 const KINDS = {
   layers,

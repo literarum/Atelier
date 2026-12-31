@@ -120,19 +120,23 @@ export class Finance {
       setRate(project, scope === "family" ? family : line.article, { price, link, note });
     }
     if (!line.extra && line.pack !== 1) setRate(project, line.article, { pack });
+    this.#applyPayment(project, line, status, paid);
+  }
+  #applyPayment(project, line, status, paid) {
     const fresh = compute(project).lines.find((l) => l.key === line.key);
     const settled = status === "paid";
+    const untouched = paid === line.entry?.paid;
     if (settled && line.status !== "paid") {
       // Прежний аванс в поле — не вся сумма: полная стоимость берётся из расчёта, если человек её не исправил.
-      const whole = (paid === line.entry?.paid ? undefined : paid) ?? unitCost(fresh) ?? paid;
-      if (whole === undefined || whole === null) throw Error("Укажите, сколько оплачено: цены у этой строки нет");
+      const whole = (untouched ? undefined : paid) ?? unitCost(fresh) ?? paid ?? null;
+      if (whole === null) throw Error("Укажите, сколько оплачено: цены у этой строки нет");
       setStatus(project, { ...fresh, sum: whole }, status);
       return;
     }
     if (settled && paid === undefined) throw Error("Укажите, сколько оплачено, или смените состояние");
     if (status !== line.status) setStatus(project, fresh, status);
     // Сумма закрытой оплаты при возврате к плану стирается вместе с состоянием.
-    if (status === "have" || (line.status === "paid" && !settled && paid === line.entry?.paid)) return;
+    if (status === "have" || (line.status === "paid" && !settled && untouched)) return;
     setLine(project, line, { paid });
   }
   #showOnPlan(ref) {

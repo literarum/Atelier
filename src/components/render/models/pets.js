@@ -167,42 +167,58 @@ function fish(k, l, slot, stripe) {
   if (stripe) for (const x of [0.12, -0.1]) k.tube("ivory", ellipse(l * 0.115, l * 0.232, 28).map(([a, b]) => [x * l, b, a]), l * 0.028, { closed: true, sides: 6 });
   for (const s of [-1, 1]) k.ball("dark", [l * 0.32, l * 0.05, s * l * 0.078], l * 0.024, { sides: 10, rows: 6 });
 }
-function tank(k, { w, d, h }, p) {
+function bowl(k, w, h) {
+  k.lathe("clearware", [0, 0, 0], [[0, 0], [w * 0.3, 0], [w * 0.42, h * 0.14], [w * 0.5, h * 0.48], [w * 0.42, h * 0.82], [w * 0.33, h * 0.97], [w * 0.35, h]], { sides: 72,
+    smooth: 3 }); k.lathe("water", [0, 0.004, 0], [[0, 0], [w * 0.28, 0], [w * 0.4, h * 0.14], [w * 0.48, h * 0.48], [w * 0.42, h * 0.78], [0, h * 0.78]], { sides: 64, smooth: 3 }); k.lathe("soil", [0, 0.005,
+      0], [[0, 0], [w * 0.29, 0], [w * 0.36, h * 0.08], [0, h * 0.1]], { sides: 48 });
+}
+function hood(k, w, d, h) {
+  for (const s of [-1, 1]) k.box("dark", [s * w * 0.36, h - 0.056, -d / 2 + 0.007], [0.04, 0.02, 0.014], 0.002);
+  k.moves({ kind: "turn", axis: "x", angle: -70, group: "hood" }, [0, h - 0.05, -d / 2], () => { k.box("dark", [0, 0.003, d / 2], [w, 0.047, d], 0.004); k.box("glow", [0, 0, d / 2], [w * 0.86, 0.004,
+    d * 0.4], 0.001); });
+}
+/** Лампа на стойках над открытым аквариумом. */
+function hungLamp(k, w, d, h) {
+  k.box("metal", [0, h * 1.12, 0], [w * 0.8, 0.012, 0.07], 0.004); k.box("glow", [0, h * 1.12 - 0.002, 0], [w * 0.76, 0.003, 0.05], 0.0005); for (const s of [-1, 1]) k.pipe("metal", [[s * w * 0.36,
+      h * 1.12, 0], [s * w * 0.49, h * 1.12, 0], [s * w * 0.49, h * 0.96, 0]], 0.004, 0.02);
+}
+function glassBox(k, { w, d, h }, open) {
+  k.box("dark", [0, 0, 0], [w, 0.03, d], 0.004);
+  (open ? hungLamp : hood)(k, w, d, h);
+  const tall = open ? h - 0.034 : h - 0.08;
+  for (const s of [-1, 1]) { k.box("glass", [0, 0.03, s * (d / 2 - 0.004)], [w - 0.004, tall, 0.008], 0.001); k.box("glass", [s * (w / 2 - 0.004), 0.03, 0], [0.008, tall, d - 0.018], 0.001); }
+  k.sheet("soil", [0, 0, 0], (u, v) => [(v - 0.5) * (w - 0.02), 0.06 + 0.018 * Math.sin(v * 9) * Math.cos(u * 5) + (1 - u) * 0.02, (u - 0.5) * (d - 0.02)], 16, 32, [d, w]);
+  k.box("water", [0, 0.034, 0], [w - 0.02, h * 0.82, d - 0.02], 0.001);
+}
+function weeds(k, [rw, rd], y0, h, n, reef) {
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 0.618) % 1) - 0.5; const z = ((i * 0.38) % 1) - 0.5; const t = h * (0.24 + (0.3 * ((i * 7) % 5)) / 5); k.curve(reef && i % 2 ? ["accent", "bloom", "uiamber"][i % 3] : "leaf",
+      [[x * rw, y0, z * rd], [x * rw + 0.012, y0 + t * 0.5, z * rd], [x * rw - 0.012, y0 + t, z * rd]], (q) => (reef ? 0.0075 : 0.005) * (1 - q * 0.6), { flat: reef ? 1 : 0.3, sides: 8 }); }
+}
+function castle(k, rw, y0, h) {
+  for (const [x, t] of [[-0.12, 0.42], [0.08, 0.56], [0.24, 0.34]]) { k.cyl("ivory", [x * rw, y0 + 0.02, 0], Math.min(0.035, rw * 0.07), h * t, { sides: 28 }); k.lathe("accent", [x * rw,
+    y0 + 0.02 + h * t, 0], [[Math.min(0.042, rw * 0.085), 0], [0, h * 0.12]], { sides: 28 }); k.box("dark", [x * rw, y0 + h * t * 0.6, Math.min(0.035, rw * 0.07)], [0.008, 0.018, 0.001], 0); }
+}
+function tank(k, size, p) {
+  const { w, d, h } = size;
   const round = p.form === "bowl";
   const y0 = round ? h * 0.06 : 0.034;
-  if (round) { k.lathe("clearware", [0, 0, 0], [[0, 0], [w * 0.3, 0], [w * 0.42, h * 0.14], [w * 0.5, h * 0.48], [w * 0.42, h * 0.82], [w * 0.33, h * 0.97], [w * 0.35, h]], { sides: 72,
-    smooth: 3 }); k.lathe("water", [0, 0.004, 0], [[0, 0], [w * 0.28, 0], [w * 0.4, h * 0.14], [w * 0.48, h * 0.48], [w * 0.42, h * 0.78], [0, h * 0.78]], { sides: 64, smooth: 3 }); k.lathe("soil", [0, 0.005,
-      0], [[0, 0], [w * 0.29, 0], [w * 0.36, h * 0.08], [0, h * 0.1]], { sides: 48 }); }
-  else {
-    const open = p.lid === "none";
-    k.box("dark", [0, 0, 0], [w, 0.03, d], 0.004);
-    if (!open) {
-      for (const s of [-1, 1]) k.box("dark", [s * w * 0.36, h - 0.056, -d / 2 + 0.007], [0.04, 0.02, 0.014], 0.002);
-      k.moves({ kind: "turn", axis: "x", angle: -70, group: "hood" }, [0, h - 0.05, -d / 2], () => { k.box("dark", [0, 0.003, d / 2], [w, 0.047, d], 0.004); k.box("glow", [0, 0, d / 2], [w * 0.86, 0.004,
-        d * 0.4], 0.001); });
-    } else { k.box("metal", [0, h * 1.12, 0], [w * 0.8, 0.012, 0.07], 0.004); k.box("glow", [0, h * 1.12 - 0.002, 0], [w * 0.76, 0.003, 0.05], 0.0005); for (const s of [-1, 1]) k.pipe("metal", [[s * w * 0.36,
-      h * 1.12, 0], [s * w * 0.49, h * 1.12, 0], [s * w * 0.49, h * 0.96, 0]], 0.004, 0.02); }
-    const tall = open ? h - 0.034 : h - 0.08;
-    for (const s of [-1, 1]) { k.box("glass", [0, 0.03, s * (d / 2 - 0.004)], [w - 0.004, tall, 0.008], 0.001); k.box("glass", [s * (w / 2 - 0.004), 0.03, 0], [0.008, tall, d - 0.018], 0.001); }
-    k.sheet("soil", [0, 0, 0], (u, v) => [(v - 0.5) * (w - 0.02), 0.06 + 0.018 * Math.sin(v * 9) * Math.cos(u * 5) + (1 - u) * 0.02, (u - 0.5) * (d - 0.02)], 16, 32, [d, w]);
-    k.box("water", [0, 0.034, 0], [w - 0.02, h * 0.82, d - 0.02], 0.001);
-  }
+  if (round) bowl(k, w, h);
+  else glassBox(k, size, p.lid === "none");
   const [rw, rd] = round ? [w * 0.5, w * 0.5] : [w * 0.9, d * 0.7];
   // Камни, коряга, кораллы, замок и растения.
-  const deco = p.deco ?? "plants";
   for (const [x, z, s] of [[-0.3, 0.1, 1], [-0.2, -0.2, 0.7], [0.28, 0.16, 0.8]]) k.ball("print", [x * rw, y0 + 0.03, z * rd], [0.045 * s, 0.032 * s, 0.036 * s], { sides: 9, rows: 6 });
-  if (deco !== "castle") for (let i = 0; i < (round ? 8 : Math.round(w * 40)); i++) {
-    const x = ((i * 0.618) % 1) - 0.5; const z = ((i * 0.38) % 1) - 0.5; const t = h * (0.24 + (0.3 * ((i * 7) % 5)) / 5); k.curve(deco === "reef" && i % 2 ? ["accent", "bloom", "uiamber"][i % 3] : "leaf",
-      [[x * rw, y0, z * rd], [x * rw + 0.012, y0 + t * 0.5, z * rd], [x * rw - 0.012, y0 + t, z * rd]], (q) => (deco === "reef" ? 0.0075 : 0.005) * (1 - q * 0.6), { flat: deco === "reef" ? 1 : 0.3, sides: 8 }); }
-  if (deco === "castle") { for (const [x, t] of [[-0.12, 0.42], [0.08, 0.56], [0.24, 0.34]]) { k.cyl("ivory", [x * rw, y0 + 0.02, 0], Math.min(0.035, rw * 0.07), h * t, { sides: 28 }); k.lathe("accent", [x * rw,
-    y0 + 0.02 + h * t, 0], [[Math.min(0.042, rw * 0.085), 0], [0, h * 0.12]], { sides: 28 }); k.box("dark", [x * rw, y0 + h * t * 0.6, Math.min(0.035, rw * 0.07)], [0.008, 0.018, 0.001], 0); } }
+  if (p.deco === "castle") castle(k, rw, y0, h);
+  else weeds(k, [rw, rd], y0, h, round ? 8 : Math.round(w * 40), p.deco === "reef");
   if (!round) k.curve("bark", [[-rw * 0.1, y0 + 0.02, -rd * 0.2], [rw * 0.05, y0 + h * 0.2, -rd * 0.1], [rw * 0.22, y0 + h * 0.3, rd * 0.05], [rw * 0.36, y0 + h * 0.46, 0]], (t) => 0.018 * (1 - t * 0.75), { sides: 14 });
-  const n = p.fish ?? (round ? 1 : Math.min(12, Math.round(w * 7)));
+  shoal(k, { w, h, rw, rd, y0, round }, p.fish ?? (round ? 1 : Math.min(12, Math.round(w * 7))));
+  if (!round && p.air !== false) k.moves(run({ kind: "slide", shift: [0, 0.05, 0], loop: 1.4 }), [rw * 0.42, 0, -rd * 0.36], () => { for (let i = 0; i < 26; i++) k.ball("clearware", [0.012 * Math.sin(i * 2.1),
+    y0 + 0.03 + (i * h * 0.68) / 26, 0.012 * Math.cos(i * 1.7)], 0.0022 + 0.0016 * (i % 3) * 0.6, { sides: 8, rows: 6 }); });
+}
+function shoal(k, { w, h, rw, rd, y0, round }, n) {
   for (let i = 0; i < n; i++) { const l = round ? w * 0.24 : 0.05 + 0.022 * (i % 3); const q = Math.max(0.01, Math.min(rw, rd) * (0.16 + 0.05 * (i % 4))); const x = ((i * 0.618 + 0.3) % 1) - 0.5; k.moves(run({
     kind: "spin", axis: "y", speed: i % 2 ? 0.55 : -0.45 }), [round ? 0 : x * (rw - q * 2), y0 + h * (0.3 + 0.4 * ((i * 0.38) % 1)), 0], () => k.at([0, 0, q], () => fish(k, l,
       ["accent", "uiamber", "pipeblue", "bloom"][i % 4], i % 4 === 0), { ry: i % 2 ? 0 : 180 })); }
-  if (!round && p.air !== false) k.moves(run({ kind: "slide", shift: [0, 0.05, 0], loop: 1.4 }), [rw * 0.42, 0, -rd * 0.36], () => { for (let i = 0; i < 26; i++) k.ball("clearware", [0.012 * Math.sin(i * 2.1),
-    y0 + 0.03 + (i * h * 0.68) / 26, 0.012 * Math.cos(i * 1.7)], 0.0022 + 0.0016 * (i % 3) * 0.6, { sides: 8, rows: 6 }); });
 }
 export function aquarium(k, o, p = {}) {
   const { w, d, h } = o;

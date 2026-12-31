@@ -132,7 +132,7 @@ test("автономный файл с диска узнаёт о новой в�
   await context.route("https://literarum.github.io/**", (route) => (route.request().url().endsWith("version.json")
     ? route.fulfill({ headers: open, json: { version: NEXT, date: "2027-01-01", changes: ["Новинка с сайта"] } })
     : route.fulfill({ headers: open, contentType: "text/html", body: "<!doctype html>" })));
-  await page.goto(pathToFileURL(join(PROJECT, "download/atelier8-standalone.html")).href);
+  await page.goto(pathToFileURL(join(PROJECT, "download/atelier-standalone.html")).href);
   await ready(page);
   // Модули внутри файла снаружи не видны, поэтому дальше — только то, что делает человек.
   await page.getByRole("button", { name: "Открыть пример" }).click({ timeout: 90000 });

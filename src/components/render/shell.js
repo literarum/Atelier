@@ -38,6 +38,25 @@ function pieces(wall, openings, height) {
   return { list, holes };
 }
 
+/** Горизонтальная полоса во всю толщину стены: верх стены, низ или верх проёма. up — куда смотрит. */
+const addLevel = (body, at, t, [a, b], y, up) => body.add([at(a, y, -t), at(b, y, -t), at(b, y, t), at(a, y, t)], [0, up, 0], [[a, -t], [b, -t], [b, t], [a, t]]);
+
+/** Откосы проёма: два боковых, нижний и верхний. */
+function addReveals(body, at, wall, o, height, t) {
+  const { along } = frame(wall);
+  const middle = placeOn(wall, o);
+  const top = o.sill + o.height;
+  const [low, high] = [o.sill, Math.min(height, top)];
+  for (const sign of [-1, 1]) {
+    const s = middle + (sign * o.width) / 2;
+    if (s < wall.start || s > wall.end) continue;
+    body.add([at(s, low, -t), at(s, low, t), at(s, high, t), at(s, high, -t)], [-along[0] * sign, 0, -along[1] * sign], [[-t, low], [t, low], [t, high], [-t, high]]);
+  }
+  const span = [Math.max(wall.start, middle - o.width / 2), Math.min(wall.end, middle + o.width / 2)];
+  if (low > 0.001) addLevel(body, at, t, span, low, 1);
+  if (top < height - 0.001) addLevel(body, at, t, span, high, -1);
+}
+
 /**
  * Стена высотой height. @returns {{faces: {"-1", "1"}, body}} грани сторон и нейтральное тело: верх, торцы, откосы.
  * origins — откуда отсчитывать рисунок на каждой стороне; reach — насколько грань заходит за угол; tips — открытые торцы, которые красятся как стена;
@@ -65,8 +84,7 @@ export function wallGeometry(wall, openings, settings, height, { origins, reach,
         [[l - from, low], [r - from, low], [r - from, high], [l - from, high]].map(([u, v]) => [side > 0 ? u : -u, v]),
       );
     }
-    if (high === height)
-      body.add([at(a, high, -t), at(b, high, -t), at(b, high, t), at(a, high, t)], [0, 1, 0], [[a, -t], [b, -t], [b, t], [a, t]]);
+    if (high === height) addLevel(body, at, t, [a, b], high, 1);
   }
   for (const end of [wall.start, wall.end]) {
     const sign = end === wall.start ? -1 : 1;
@@ -80,20 +98,7 @@ export function wallGeometry(wall, openings, settings, height, { origins, reach,
       [[-t, 0], [t, 0], [t, height], [-t, height]],
     );
   }
-  for (const o of holes) {
-    const middle = placeOn(wall, o);
-    const [low, high] = [o.sill, Math.min(height, o.sill + o.height)];
-    for (const sign of [-1, 1]) {
-      const s = middle + (sign * o.width) / 2;
-      if (s < wall.start || s > wall.end) continue;
-      body.add([at(s, low, -t), at(s, low, t), at(s, high, t), at(s, high, -t)], [-along[0] * sign, 0, -along[1] * sign], [[-t, low], [t, low], [t, high], [-t, high]]);
-    }
-    const [a, b] = [Math.max(wall.start, middle - o.width / 2), Math.min(wall.end, middle + o.width / 2)];
-    if (o.sill > 0.001)
-      body.add([at(a, low, -t), at(b, low, -t), at(b, low, t), at(a, low, t)], [0, 1, 0], [[a, -t], [b, -t], [b, t], [a, t]]);
-    if (o.sill + o.height < height - 0.001)
-      body.add([at(a, high, -t), at(b, high, -t), at(b, high, t), at(a, high, t)], [0, -1, 0], [[a, -t], [b, -t], [b, t], [a, t]]);
-  }
+  for (const o of holes) addReveals(body, at, wall, o, height, t);
   return { faces: { "-1": faces[-1].geometry(), 1: faces[1].geometry() }, body: body.geometry() };
 }
 

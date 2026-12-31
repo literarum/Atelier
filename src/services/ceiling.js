@@ -22,15 +22,16 @@ const lineValid = (l) => Boolean(l && LINE_MAP.has(l.kind) && Array.isArray(l.po
   within(l.w, 0.005, 0.4) && within(l.lm, 0, 5000) && within(l.k, 1800, 10000) && (l.closed === undefined || typeof l.closed === "boolean") && (l.off === undefined || typeof l.off === "boolean") &&
     (l.heads === undefined || within(l.heads, 0, 24)));
 const spotValid = (s) => Boolean(s && spot([s.x, s.y]) && within(s.r, 0.015, 0.15) && within(s.lm, 0, 5000) && within(s.k, 1800, 10000));
+const listed = (list, key) => list.some(([id]) => id === key);
+const listValid = (list, max, valid) => Array.isArray(list) && list.length <= max && list.every(valid);
+const frameValid = (f) => f === undefined || (within(f.w, 0.05, 1.5) && within(f.drop, 0.02, 0.6));
+const nicheValid = (n) => n === undefined || (Array.isArray(n.sides) && n.sides.every((s) => listed(NICHE_SIDES, s)) && within(n.w, 0.05, 0.8) && within(n.d, 0, 1.2));
 export function overValid(v) {
   if (v === undefined) return true;
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const o = overOf({ over: v });
-  const listed = (list, key) => list.some(([id]) => id === key);
   return listed(CEILING_BASES, o.base) && listed(CEILING_EDGES, o.edge) && within(o.drop, 0, 1.2) && within(o.lm, 0, 5000) && within(o.k, 1800, 10000) &&
-    Array.isArray(o.lines) && o.lines.length <= LINE_LIMITS.lines && o.lines.every(lineValid) && Array.isArray(o.spots) && o.spots.length <= LINE_LIMITS.spots && o.spots.every(spotValid) &&
-    (o.frame === undefined || (within(o.frame.w, 0.05, 1.5) && within(o.frame.drop, 0.02, 0.6))) &&
-    (o.niche === undefined || (Array.isArray(o.niche.sides) && o.niche.sides.every((s) => listed(NICHE_SIDES, s)) && within(o.niche.w, 0.05, 0.8) && within(o.niche.d, 0, 1.2)));
+    listValid(o.lines, LINE_LIMITS.lines, lineValid) && listValid(o.spots, LINE_LIMITS.spots, spotValid) && frameValid(o.frame) && nicheValid(o.niche);
 }
 
 /** Внутренний прямоугольник зоны в чистоте: от него считаются свет и ниши. */

@@ -62,10 +62,12 @@ function arm(k, style, x, w, h, d, y) {
   k.cushion("main", [x, y, 0], [w, h, d - 0.01], { r, puff: style === "box" || style === "slim" ? [0.004, 0.004, 0.003] : [0.018, 0.02, 0.012], wrinkle: 0.001 });
 }
 
-export function sofa(k, o, p) {
-  const { w, d, h } = o;
+const ARM_WIDTH = { none: 0, slim: 0.09, box: 0.16, soft: 0.2, roll: 0.2, pillow: 0.24 };
+/** Основные размеры дивана: подлокотники, сиденье, число мест. */
+function sofaOf({ w }, p) {
   const legs = p.leg ?? 0.12;
-  const armW = p.arm === "none" ? 0 : (p.armW ?? { slim: 0.09, box: 0.16, soft: 0.2, roll: 0.2, pillow: 0.24 }[p.arm ?? "box"]);
+  const style = p.arm ?? "box";
+  const armW = style === "none" ? 0 : (p.armW ?? ARM_WIDTH[style]);
   const armH = (p.armH ?? 0.6) - legs;
   const backD = p.backD ?? 0.2;
   const seatY = p.seat ?? 0.42;
@@ -74,22 +76,26 @@ export function sofa(k, o, p) {
   const inner = w - arms.length * armW;
   const mid = arms.length === 1 ? (-arms[0] * armW) / 2 : 0;
   const n = p.n ?? Math.max(1, Math.round(inner / 0.75));
-  supports(k, w, d, legs, p.legs ?? "wood");
   const deck = Math.max(0.08, seatY - legs - 0.17);
+  // У каретной стяжки спинка цельная: подушки закрыли бы её.
+  return { legs, style, armW, armH, backD, seatY, arms, inner, mid, n, deck, loose: p.loose ?? !p.tufted, foot: p.legs ?? "wood" };
+}
+export function sofa(k, o, p) {
+  const { w, d, h } = o;
+  const { legs, style, armW, armH, backD, seatY, arms, inner, mid, n, deck, loose, foot } = sofaOf(o, p);
+  supports(k, w, d, legs, foot);
+  const armAt = (s) => arm(k, style, s * (w / 2 - armW / 2), armW, armH, d, legs);
   if (p.fold && p.fold !== "none" && !p.side) {
     for (const s of arms) {
-      const build = () => arm(k, p.arm ?? "box", s * (w / 2 - armW / 2), armW, armH, d, legs);
-      if (p.fold === "click") k.moves(armMotion(s, s * (w / 2 - armW), seatY), [0, 0, 0], build);
-      else build();
+      if (p.fold === "click") k.moves(armMotion(s, s * (w / 2 - armW), seatY), [0, 0, 0], () => armAt(s));
+      else armAt(s);
     }
     foldingSofa(k, o, p, n);
     foldPillows(k, o, p, mid, inner);
     return;
   }
   k.cushion("main", [0, legs, 0.005], [w - 0.012, deck, d - 0.02], { r: 0.02, puff: [0.003, 0, 0.004], wrinkle: 0.0008 });
-  for (const s of arms) arm(k, p.arm ?? "box", s * (w / 2 - armW / 2), armW, armH, d, legs);
-  // У каретной стяжки спинка цельная: подушки закрыли бы её.
-  const loose = p.loose ?? !p.tufted;
+  arms.forEach(armAt);
   k.cushion("main", [mid, legs + 0.02, -d / 2 + backD / 2], [inner + 0.02, h - legs - (loose ? 0.12 : 0.02), backD], { r: 0.045, puff: [0.004, 0.012, 0.01] });
   const cw = inner / n;
   const depth = d - backD - 0.005;
@@ -110,20 +116,23 @@ export function sofa(k, o, p) {
   if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner - 0.02, h - legs - deck - 0.21, 0));
   const back = loose ? { z: -d / 2 + backD + 0.185, lean: 9 } : { z: -d / 2 + backD + 0.012, lean: 1 };
   seatPillows(k, { at: mid, span: inner, y: legs + deck + 0.178, ...back }, count(p), p.pillowStyle ?? styleFor(o));
-  if (p.throwOver)
-    k.sheet(
-      "accent",
-      [w / 2 - armW / 2, 0, 0],
-      (u, v) => {
-        const t = (u - 0.5) * 1.1;
-        const half = armW / 2 + 0.012;
-        const over = Math.abs(t) < half ? 0 : Math.abs(t) - half;
-        return [Math.max(-half, Math.min(half, t)) + Math.sign(t) * over * 0.05, legs + armH + 0.008 - over + 0.004 * Math.sin(v * 40), (v - 0.5) * 0.5 + 0.02 * Math.sin(u * 9)];
-      },
-      40,
-      24,
-      [1.1, 0.5],
-    );
+  if (p.throwOver) plaid(k, w / 2 - armW / 2, armW, legs + armH + 0.008);
+}
+/** Плед, перекинутый через подлокотник. */
+function plaid(k, x, armW, top) {
+  k.sheet(
+    "accent",
+    [x, 0, 0],
+    (u, v) => {
+      const t = (u - 0.5) * 1.1;
+      const half = armW / 2 + 0.012;
+      const over = Math.abs(t) < half ? 0 : Math.abs(t) - half;
+      return [Math.max(-half, Math.min(half, t)) + Math.sign(t) * over * 0.05, top - over + 0.004 * Math.sin(v * 40), (v - 0.5) * 0.5 + 0.02 * Math.sin(u * 9)];
+    },
+    40,
+    24,
+    [1.1, 0.5],
+  );
 }
 
 /** Угловой диван: длинная часть вдоль спинки и оттоманка слева. */

@@ -1,7 +1,7 @@
 /** Из каких частей состоит предмет, проём или точка сетей и чем каждая отделана. */
 import { MODEL_SLOTS, MOVING, POINT_SLOTS, TYPE_SLOTS } from "../data/model-slots.js";
 import { OPENING_SLOTS } from "../data/opening-options.js";
-import { FALLBACK, SLOT_NAMES, SLOTS } from "../data/options.js";
+import { DETAILS, FALLBACK, SLOT_NAMES, SLOTS } from "../data/options.js";
 import { DEFAULT_FINISH, LEGACY_NAMES } from "../data/materials.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { PLAIN_CEILING, finishOf } from "./finish.js";
@@ -23,6 +23,14 @@ const PRESENT = {
 };
 const words = (text) => (text ? text.split(" ") : []);
 
+/** Строка детали предмета. Пока деталь не меняли, вместо названия материала — «обычный вид». */
+function partRow(slot, own, choice, usual) {
+  const detail = DETAILS[slot];
+  if (!detail || SLOTS[slot]) return row(slot, own ?? SLOTS[slot], choice, usual);
+  const made = row(slot, own ?? detail, choice, detail[2]);
+  return { ...made, detail: true, ...(!choice && { name: "Обычный вид" }) };
+}
+
 /** @param spec {{model: [string, object], mats: object, size: object}} результат furnish(o) */
 export function objectSlots(o, { model: [name], mats, size }) {
   const changed = o.params || o.build || o.worktop || o.type === "custom";
@@ -31,7 +39,7 @@ export function objectSlots(o, { model: [name], mats, size }) {
   const names = SLOT_NAMES[name] ?? {};
   return words(own ? TYPE_SLOTS[o.type] : MODEL_SLOTS[name])
     .filter((slot) => !build || (PRESENT[slot]?.(build) ?? true))
-    .map((slot) => row(slot, names[slot] ?? SLOTS[slot], mats[slot], FALLBACK[slot]));
+    .map((slot) => partRow(slot, names[slot], mats[slot], FALLBACK[slot]));
 }
 
 const finishRow = (target, label, purpose, type, color) => {
@@ -81,5 +89,5 @@ export function openingMats(o) {
 
 export function pointSlots(p) {
   const [name] = pointModel(p.kind) ?? [];
-  return words(POINT_SLOTS[p.kind]).map((slot) => row(slot, SLOT_NAMES[name]?.[slot] ?? SLOTS[slot], p.mats?.[slot], slot === "main" ? "plastic.white" : FALLBACK[slot]));
+  return words(POINT_SLOTS[p.kind]).map((slot) => partRow(slot, SLOT_NAMES[name]?.[slot], p.mats?.[slot], slot === "main" ? "plastic.white" : FALLBACK[slot]));
 }

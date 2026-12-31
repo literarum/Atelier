@@ -78,12 +78,8 @@ export function share(total, sizes) {
 /** Петли на дверь по высоте: таблица Hettich для дверей шириной до 600 мм. */
 export const hingeCount = (height) => (height <= 0.9 ? 2 : height <= 1.6 ? 3 : height <= 2 ? 4 : 5);
 
-/** @returns {{panels, hardware, cells}} детали с положением середины [x, y, z] и размерами [по x, по y, по z] */
-export function cabinetParts(b, { w, d, h }) {
-  const panels = [];
-  const hardware = new Map();
-  const cells = [];
-  const need = (name, count, unit = "шт.") => hardware.set(name, { name, unit, count: (hardware.get(name)?.count ?? 0) + count });
+/** Общие размеры корпуса: по ним ставятся все детали. */
+function bodyOf(b, { w, d, h }) {
   const { t } = b;
   const sliding = b.sliding > 1;
   const hasFront = sliding || b.columns.some((c) => c.cells.some((q) => q.front !== "none" || q.fill === "drawers"));
@@ -96,27 +92,35 @@ export function cabinetParts(b, { w, d, h }) {
   const low = b.base === "none" ? 0 : b.baseH;
   const high = h - b.top;
   const tall = high - low;
-  const add = (name, slot, [x, y, z], size, edges, extra = {}) => panels.push({ name, slot, at: [x, y, z], size, edges, material: "chip", ...extra });
-
   const middle = (zBack + (b.back ? BACK : 0) + zFront) / 2;
   const body = zFront - zBack - (b.back ? BACK : 0);
-  for (const side of [-1, 1]) {
-    // С цоколем боковины стоят на полу, на ножках — висят над ним.
-    const from = b.base === "plinth" ? 0 : low;
-    add("Боковина", "main", [side * (width / 2 - t / 2), (from + high) / 2, middle], [t, high - from, body], [[high - from, 1]], { grain: "y" });
-  }
   const span = width - 2 * t;
   const widths = share(span - t * (b.columns.length - 1), b.columns.map((c) => c.w));
   // Под открытым столом нет ни дна, ни цоколя: корпус есть только у закрытых колонок.
   const closed = b.columns.map((c) => !c.cells.every((q) => q.open));
   const solid = closed.every(Boolean) ? [[0, span]] : closed.map((ok, i) => ok && [-span / 2 + sum(widths.slice(0, i)) + t * i + widths[i] / 2, widths[i]]).filter(Boolean);
+  const zInner = sliding ? zFront - TRACK : zFront;
+  const innerMiddle = (zBack + (b.back ? BACK : 0) + zInner) / 2;
+  const innerDepth = zInner - zBack - (b.back ? BACK : 0);
+  return { t, w, d, h, sliding, width, zFront, zBack, low, high, tall, middle, body, span, widths, closed: closed.every(Boolean), solid, zInner, innerMiddle, innerDepth };
+}
+/** Боковины, дно, верх, задняя стенка и столешница. */
+function carcass(b, { t, w, d, h, width, zFront, zBack, low, high, tall, middle, body, span, closed, solid }, add) {
+  for (const side of [-1, 1]) {
+    // С цоколем боковины стоят на полу, на ножках — висят над ним.
+    const from = b.base === "plinth" ? 0 : low;
+    add("Боковина", "main", [side * (width / 2 - t / 2), (from + high) / 2, middle], [t, high - from, body], [[high - from, 1]], { grain: "y" });
+  }
   for (const [cx, cw] of solid) add("Дно", "main", [cx, low + t / 2, middle], [cw, t, body], [[cw, 1]], { grain: "x" });
   // Под врезную мойку и варочную панель корпус сверху держат две царги: крышка перерезала бы чашу.
   if (b.rails) for (const z of [zBack + (b.back ? BACK : 0) + RAIL / 2, zFront - RAIL / 2]) add("Царга", "main", [0, high - t / 2, z], [span, t, RAIL], [[span, 1]], { grain: "x" });
-  else if (!b.top || closed.every(Boolean)) add("Крышка корпуса", "main", [0, high - t / 2, middle], [span, t, body], [[span, 1]], { grain: "x" });
+  else if (!b.top || closed) add("Крышка корпуса", "main", [0, high - t / 2, middle], [span, t, body], [[span, 1]], { grain: "x" });
   if (b.back) add("Задняя стенка", "inner", [0, low + tall / 2, zBack + BACK / 2], [width - 0.004, tall - 0.004, BACK], [], { material: "hdf", grain: "y" });
   if (b.top)
     add("Столешница", "top", [0, h - b.top / 2, 0], [w, b.top, d], [[w, 1], [d, 2]], { material: "top", grain: "x" });
+}
+/** Цоколь либо ножки. */
+function support(b, { t, width, zFront, zBack, low, solid }, add, need) {
   if (b.base === "plinth" && low > 0) {
     for (const [cx, cw] of solid) {
       add("Цоколь передний", "main", [cx, low / 2, zFront - 0.05], [cw - 0.002, low - 0.002, t], [[cw - 0.002, 1]], { grain: "x" });
@@ -124,55 +128,67 @@ export function cabinetParts(b, { w, d, h }) {
     }
     need("Опора регулируемая", Math.max(4, 2 * (Math.ceil(width / 0.6) + 1)));
   } else if (b.base !== "none" && low > 0) need(b.base === "metal" ? "Опора металлическая" : "Ножка деревянная", width > 1.3 ? 6 : 4);
-
-  const zInner = sliding ? zFront - TRACK : zFront;
-  const innerMiddle = (zBack + (b.back ? BACK : 0) + zInner) / 2;
-  const innerDepth = zInner - zBack - (b.back ? BACK : 0);
-  let x = -span / 2;
-  b.columns.forEach((column, ci) => {
-    const cw = widths[ci];
-    const cx = x + cw / 2;
-    if (ci) add("Перегородка", "main", [x - t / 2, low + tall / 2, sliding ? innerMiddle : middle], [t, tall - 2 * t, sliding ? innerDepth : body], [[tall - 2 * t, 1]], { grain: "y" });
-    // Ячейки описаны сверху вниз, как их видят на экране.
-    const heights = share(tall - 2 * t - t * (column.cells.length - 1), column.cells.map((q) => q.h));
-    let y = high - t;
-    column.cells.forEach((q, qi) => {
-      const ch = heights[qi];
-      const cy = y - ch / 2;
-      if (qi) add("Горизонт", "main", [cx, y + t / 2, sliding ? innerMiddle : middle], [cw, t, sliding ? innerDepth : body], [[cw, 1]], { grain: "x" });
-      const first = ci === 0;
-      const last = ci === b.columns.length - 1;
-      // Накладной фасад закрывает половину каждой перегородки, а у края — боковину целиком.
-      const box = {
-        left: x - (first ? t : t / 2) + GAP / 2,
-        right: x + cw + (last ? t : t / 2) - GAP / 2,
-        top: y + (qi ? t / 2 : t) - GAP / 2,
-        bottom: y - ch - (qi === column.cells.length - 1 ? t : t / 2) + GAP / 2,
-      };
-      const cell = { column: ci, index: qi, x: cx, y: cy, z: innerMiddle, w: cw, h: ch, d: innerDepth, front: box, zFront: zFront + t / 2, fill: q.fill };
-      cells.push(cell);
-      fillCell(q, cell, { b, add, need, zInner });
-      if (!sliding && q.fill !== "drawers" && q.front !== "none") closeCell(q, cell, { b, add, need });
-      y -= ch + t;
+}
+/** Двери-купе внахлёст на двух направляющих. */
+function slidingDoors(b, { t, span, tall, low, zFront }, add, need) {
+  const door = (span + (b.sliding - 1) * OVERLAP) / b.sliding;
+  const dh = tall - 2 * t - 0.012;
+  for (let i = 0; i < b.sliding; i++) {
+    add("Дверь-купе", "front", [-span / 2 + door / 2 + i * (door - OVERLAP), low + tall / 2, zFront - (i % 2 ? 0.066 : 0.026)], [door, dh, 0.016], [], {
+      grain: "y",
+      door: { kind: "slide", index: i },
+      frame: true,
     });
-    x += cw + t;
-  });
-  if (sliding) {
-    const door = (span + (b.sliding - 1) * OVERLAP) / b.sliding;
-    const dh = tall - 2 * t - 0.012;
-    for (let i = 0; i < b.sliding; i++) {
-      add("Дверь-купе", "front", [-span / 2 + door / 2 + i * (door - OVERLAP), low + tall / 2, zFront - (i % 2 ? 0.066 : 0.026)], [door, dh, 0.016], [], {
-        grain: "y",
-        door: { kind: "slide", index: i },
-        frame: true,
-      });
-      need("Ролик нижний", 2);
-      need("Ролик верхний", 2);
-      need("Доводчик двери-купе", 1);
-    }
-    need("Направляющая купе, верх и низ", 2);
-    need("Профиль-ручка вертикальный", b.sliding * 2);
+    need("Ролик нижний", 2);
+    need("Ролик верхний", 2);
+    need("Доводчик двери-купе", 1);
   }
+  need("Направляющая купе, верх и низ", 2);
+  need("Профиль-ручка вертикальный", b.sliding * 2);
+}
+/** Фасад ячейки: закрывает половину каждой перегородки, а у края — боковину целиком. */
+const frontOf = (t, [x, cw, first, last], [y, ch, top, bottom]) => ({
+  left: x - (first ? t : t / 2) + GAP / 2, right: x + cw + (last ? t : t / 2) - GAP / 2, top: y + (top ? t : t / 2) - GAP / 2, bottom: y - ch - (bottom ? t : t / 2) + GAP / 2,
+});
+/** Колонка ci: перегородка слева, ячейки сверху вниз, как их видят на экране, их наполнение и фасады. */
+function columnParts(b, frame, ci, x, { cells, add, need }) {
+  const { t, sliding, high, low, tall, middle, body, zInner, innerMiddle, innerDepth, zFront } = frame;
+  const { cells: list } = b.columns[ci];
+  const cw = frame.widths[ci];
+  const cx = x + cw / 2;
+  const [z, deep] = sliding ? [innerMiddle, innerDepth] : [middle, body];
+  if (ci) add("Перегородка", "main", [x - t / 2, low + tall / 2, z], [t, tall - 2 * t, deep], [[tall - 2 * t, 1]], { grain: "y" });
+  const heights = share(tall - 2 * t - t * (list.length - 1), list.map((q) => q.h));
+  let y = high - t;
+  list.forEach((q, qi) => {
+    const ch = heights[qi];
+    if (qi) add("Горизонт", "main", [cx, y + t / 2, z], [cw, t, deep], [[cw, 1]], { grain: "x" });
+    const front = frontOf(t, [x, cw, ci === 0, ci === b.columns.length - 1], [y, ch, qi === 0, qi === list.length - 1]);
+    const cell = { column: ci, index: qi, x: cx, y: y - ch / 2, z: innerMiddle, w: cw, h: ch, d: innerDepth, front, zFront: zFront + t / 2, fill: q.fill };
+    cells.push(cell);
+    fillCell(q, cell, { b, add, need, zInner });
+    if (!sliding && q.fill !== "drawers" && q.front !== "none") closeCell(q, cell, { b, add, need });
+    y -= ch + t;
+  });
+}
+
+/** @returns {{panels, hardware, cells}} детали с положением середины [x, y, z] и размерами [по x, по y, по z] */
+export function cabinetParts(b, size) {
+  const panels = [];
+  const hardware = new Map();
+  const cells = [];
+  const need = (name, count, unit = "шт.") => hardware.set(name, { name, unit, count: (hardware.get(name)?.count ?? 0) + count });
+  const add = (name, slot, [x, y, z], box, edges, extra = {}) => panels.push({ name, slot, at: [x, y, z], size: box, edges, material: "chip", ...extra });
+  const frame = bodyOf(b, size);
+  const { t, span, widths, width, tall } = frame;
+  carcass(b, frame, add);
+  support(b, frame, add, need);
+  let x = -span / 2;
+  b.columns.forEach((_, ci) => {
+    columnParts(b, frame, ci, x, { cells, add, need });
+    x += widths[ci] + t;
+  });
+  if (frame.sliding) slidingDoors(b, frame, add, need);
   need("Стяжка конфирмат 7 × 50", 2 * 4 + (b.columns.length - 1) * 4 + sum(b.columns, (c) => (c.cells.length - 1) * 4));
   if (b.back) need("Саморез для задней стенки", Math.ceil((2 * (width + tall)) / 0.15));
   return { panels, hardware: [...hardware.values()], cells };

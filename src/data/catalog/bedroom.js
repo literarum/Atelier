@@ -16,7 +16,7 @@ export const BEDROOM = Object.freeze([
     ["bed_canopy", "Кровать с балдахином", 1.75, 2.1, 2.1, "solid.walnut", { head: "panel", canopy: true }, { mats: { legs: "solid.walnut" } }],
     ["bed_lift_soft", "Кровать с подъёмным механизмом", 1.72, 2.14, 1.05, "velvet.grey", { head: "soft", lift: true }],
     ["bed_lift_oak", "Кровать дубовая подъёмная", 1.7, 2.1, 1, "veneer.oak", { head: "panel", lift: true }],
-    ["bed_box", "Кровать без изголовья", 1.6, 2, 0.45, "chenille.lightgrey", { head: "none" }],
+    ["bed_box", "Кровать без изголовья", 1.6, 2, 0.45, "solid.oak", { head: "none" }, { color: "#c0c0bd" }],
     ["bed_leather", "Кровать кожаная", 1.85, 2.2, 1.05, "leather.graphite", { head: "soft" }],
     ["bed_king", "Кровать 200 × 200", 2.15, 2.2, 1.15, "chenille.beige", { head: "channels" }],
   ] },

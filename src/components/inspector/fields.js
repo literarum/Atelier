@@ -50,7 +50,7 @@ export function optionField([key, label, spec, , on], value, usual = on, prefix 
   if (Array.isArray(spec)) return selectField(label, control, [...(usual === undefined ? [["", "Обычное"]] : []), ...spec], current ?? "");
   const unit = spec.unit ? `, ${spec.unit}` : "";
   return html`<div class="field"><label for="control-${control}">${label}${unit}</label><input id="control-${control}" data-control="${control}" type="number" inputmode="decimal"
-    min="${spec.min}" max="${spec.max}" step="${spec.step}" placeholder="обычно" value="${current ?? ""}"></div>`;
+    min="${spec.min}" max="${spec.max}" step="${spec.step}" placeholder="по размеру" value="${current ?? ""}"></div>`;
 }
 
 /** Свёрнутые разделы тонкой настройки: groups — [название, поля], open — ключи раскрытых. */

@@ -19,7 +19,7 @@ const load = async (file) => {
 
 const worker = await readFile("sw.js", "utf8");
 const list = JSON.parse(worker.match(/const FILES = (\{[^}]*\});/)[1].replace(/,\s*\}$/, "}"));
-const extra = ["sw.js", "version.json", "404.html", "download/atelier8-standalone.html"];
+const extra = ["sw.js", "version.json", "404.html", "download/atelier-standalone.html", "download/atelier8-standalone.html"];
 const expected = new Map([...Object.entries(list), ...(await Promise.all(extra.map(async (file) => [file, mark(await readFile(file))])))]);
 
 async function stale() {

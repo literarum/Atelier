@@ -97,9 +97,9 @@ export const OBJECT_SWATCHES = Object.freeze([
  * в справочном приложении Б ГОСТ 475-2016 (с 01.10.2026 заменён на ГОСТ 475-2026).
  */
 export const DOOR_PRESETS = Object.freeze([
-  { id: "compact", label: "Узкая · полотно 600 мм", leaf: 0.6, opening: 0.71 },
-  { id: "interior", label: "Межкомнатная · полотно 700 мм", leaf: 0.7, opening: 0.81 },
-  { id: "entry", label: "Входная · полотно 800 мм", leaf: 0.8, opening: 0.91 },
+  { id: "compact", label: "Узкая", leaf: 0.6, opening: 0.71 },
+  { id: "interior", label: "Межкомнатная", leaf: 0.7, opening: 0.81 },
+  { id: "entry", label: "Входная", leaf: 0.8, opening: 0.91 },
 ]);
 
 export const LAYERS = Object.freeze([

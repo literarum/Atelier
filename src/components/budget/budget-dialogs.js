@@ -45,44 +45,50 @@ function guideNote(line) {
  * @param actions {{save(patch), show(), remove()}}
  */
 export function lineDialog(line, { count, place, canShow }, actions) {
-  const initial = line.extra ? (line.total !== undefined ? "total" : "line") : scopeOf(line);
-  const own = line.total ?? (line.source && line.source !== "guide" ? line.price : "");
-  const shared = initial === "article" || initial === "family";
-  const known = shared ? line.rate : line.entry;
   return {
     title: line.name,
     action: "Сохранить",
     onAct: ({ act: name }) => actions[name](),
-    onConfirm: () => {
-      if (line.orphan) return actions.save({ paid: optional("cost-paid", "Оплачено") });
-      const status = $("cost-status").value;
-      const paid = optional("cost-paid", "Оплачено");
-      return actions.save({
-        status, paid, scope: $("cost-scope").value, price: optional("cost-price", "Цена"), link: readLink(), note: $("cost-note").value.trim() || undefined,
-        memo: $("cost-memo").value.trim() || undefined, links: parseLinks($("cost-links").value),
-        qty: optional("cost-qty", "Количество", BUDGET_LIMITS.qty) || undefined, ...($("cost-pack") && { pack: optional("cost-pack", "В упаковке", BUDGET_LIMITS.qty) || undefined }),
-      });
-    },
+    onConfirm: () => actions.save(line.orphan ? { paid: optional("cost-paid", "Оплачено") } : readLine()),
     body: html`<p>${[KINDS[line.kind], place, line.place].filter(Boolean).join(" · ")}</p>
-      ${line.orphan ? html`<p class="notice">${icon("info")}<span>Элемента на плане больше нет, но за него заплачено. Очистите сумму, чтобы убрать строку из сметы.</span></p>
-        ${amount("cost-paid", "Оплачено, ₽", line.sum)}` : html`
-      <div class="field-pair">${amount("cost-price", `Цена, ₽ за ${line.unit}`, own, line.source === "guide" ? `ориентир ${line.price}` : "нет цены")}
-        ${select("cost-scope", "К чему относится цена", scopes(line, count), initial)}</div>
-      ${!line.extra && guideNote(line)}
-      <div class="field-pair">${select("cost-status", "Состояние", LINE_STATUSES, line.status)}${amount("cost-paid", "Оплачено, ₽", line.entry?.paid, "0")}</div>
-      <div class="field-pair">${amount("cost-qty", `Количество, ${line.unit}`, line.entry?.qty, quantity(line.computed, "").trim())}
-        ${line.pack && line.pack !== 1 && amount("cost-pack", `В упаковке, ${line.unit}`, line.rate?.pack, String(line.pack))}</div>
-      ${text("cost-link", "Ссылка на товар или мастера", known?.link ?? line.entry?.link ?? line.rate?.link ?? "", BUDGET_LIMITS.link, "https://")}
-      ${text("cost-note", "Заметка", known?.note ?? line.entry?.note ?? line.rate?.note ?? "", BUDGET_LIMITS.text, "Артикул, оттенок, срок")}
-      <div class="field"><label for="cost-memo">Заметки только к этой строке</label>
-        <textarea id="cost-memo" rows="3" maxlength="${BUDGET_LIMITS.memo}" placeholder="Что уточнить, с кем договорились">${line.entry?.memo ?? ""}</textarea></div>
-      <div class="field"><label for="cost-links">Другие ссылки, по одной в строке</label>
-        <textarea id="cost-links" rows="3" spellcheck="false" placeholder="Магазин https://…">${writeLinks(line.entry?.links)}</textarea></div>
-      <p class="hint">Сейчас: ${sourceName(line)}. Пустое поле возвращает расчётное значение. «Оплачено» закрепляет сумму: новая цена её уже не изменит.</p>`}
+      ${line.orphan ? orphanFields(line) : lineFields(line, count)}
       <div class="button-row">${openLink(line)}${canShow && act("show", "view-top", "Показать на плане")}
         ${line.extra && act("edit", "edit", "Изменить строку")}${line.extra && act("remove", "trash", "Удалить строку", { modifier: "btn--danger-quiet" })}</div>`,
   };
 }
+const orphanFields = (line) => html`<p class="notice">${icon("info")}<span>Элемента на плане больше нет, но за него заплачено. Очистите сумму, чтобы убрать строку из сметы.</span></p>
+  ${amount("cost-paid", "Оплачено, ₽", line.sum)}`;
+
+/** К чему сейчас относится цена, сама цена и запись, из которой берутся ссылка с заметкой. */
+function knownOf(line) {
+  const initial = line.extra ? (line.total !== undefined ? "total" : "line") : scopeOf(line);
+  const known = ["article", "family"].includes(initial) ? line.rate : line.entry;
+  const say = (key) => [known, line.entry, line.rate].find((record) => record?.[key] !== undefined && record[key] !== null)?.[key] ?? "";
+  return { initial, own: line.total ?? (line.source && line.source !== "guide" ? line.price : ""), link: say("link"), note: say("note") };
+}
+function lineFields(line, count) {
+  const { initial, own, link, note } = knownOf(line);
+  const { entry = {} } = line;
+  return html`
+    <div class="field-pair">${amount("cost-price", `Цена, ₽ за ${line.unit}`, own, line.source === "guide" ? `ориентир ${line.price}` : "нет цены")}
+      ${select("cost-scope", "К чему относится цена", scopes(line, count), initial)}</div>
+    ${!line.extra && guideNote(line)}
+    <div class="field-pair">${select("cost-status", "Состояние", LINE_STATUSES, line.status)}${amount("cost-paid", "Оплачено, ₽", entry.paid, "0")}</div>
+    <div class="field-pair">${amount("cost-qty", `Количество, ${line.unit}`, entry.qty, quantity(line.computed, "").trim())}
+      ${line.pack && line.pack !== 1 && amount("cost-pack", `В упаковке, ${line.unit}`, line.rate?.pack, String(line.pack))}</div>
+    ${text("cost-link", "Ссылка на товар или мастера", link, BUDGET_LIMITS.link, "https://")}
+    ${text("cost-note", "Заметка", note, BUDGET_LIMITS.text, "Артикул, оттенок, срок")}
+    <div class="field"><label for="cost-memo">Заметки только к этой строке</label>
+      <textarea id="cost-memo" rows="3" maxlength="${BUDGET_LIMITS.memo}" placeholder="Что уточнить, с кем договорились">${entry.memo ?? ""}</textarea></div>
+    <div class="field"><label for="cost-links">Другие ссылки, по одной в строке</label>
+      <textarea id="cost-links" rows="3" spellcheck="false" placeholder="Магазин https://…">${writeLinks(entry.links)}</textarea></div>
+    <p class="hint">Сейчас: ${sourceName(line)}. Пустое поле возвращает расчётное значение. «Оплачено» закрепляет сумму: новая цена её уже не изменит.</p>`;
+}
+const readLine = () => ({
+  status: $("cost-status").value, paid: optional("cost-paid", "Оплачено"), scope: $("cost-scope").value, price: optional("cost-price", "Цена"), link: readLink(),
+  note: $("cost-note").value.trim() || undefined, memo: $("cost-memo").value.trim() || undefined, links: parseLinks($("cost-links").value),
+  qty: optional("cost-qty", "Количество", BUDGET_LIMITS.qty) || undefined, ...($("cost-pack") && { pack: optional("cost-pack", "В упаковке", BUDGET_LIMITS.qty) || undefined }),
+});
 const openLink = (line) => {
   const link = line.entry?.link ?? line.rate?.link;
   return html`${linkList(line)}${link && html`<a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">${icon("share")}<span>Открыть ссылку</span></a>`}`;

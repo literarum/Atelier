@@ -12,7 +12,7 @@ import { wallThickness } from "../../services/walls.js";
 import { indoorArea, roomArea } from "../../services/zones.js";
 import { check, number, read, select } from "./form-parts.js";
 
-const STEPS = [50, 75, 90, 110, 125, 150, 200];
+const STEPS = [50, 75, 90, 100, 110, 125, 150, 200];
 const FURNITURE = [["follow", "Прежних размеров, у своих стен"], ["scale", "Растёт вместе с комнатой"], ["stay", "Стоит на месте"]];
 const MODES = [["push", "Раздвинуть квартиру: соседи не меняются"], ["share", "Подвинуть стену: соседи отдают место"]];
 const NAMES = { w: "Ширина, м", d: "Глубина, м", h: "Высота, м", width: "Ширина, м", height: "Высота, м", sill: "Низ над полом, м", length: "Длина, м", thickness: "Толщина, м", area: "Площадь, м²" };
@@ -118,7 +118,7 @@ export function sizeDialog({ data, selection, item, apply }) {
       ${linked.length > 1 && !subject.fixed && check("sizeLock", "Сохранять пропорции", true)}
       ${clear && check("sizeClear", "Размеры между стенами, а не по осям")}
       ${linked.length > 0 && html`<div class="field"><span class="field__label" id="sizeStepsLabel">Быстро</span><div class="chips chips--even" role="group" aria-labelledby="sizeStepsLabel">
-        ${STEPS.map((step) => html`<button type="button" class="chip" data-act="percent" data-id="${step}">${step} %</button>`)}<button type="button" class="chip" data-act="percent" data-id="100">Вернуть</button>
+        ${STEPS.map((step) => html`<button type="button" class="chip" data-act="percent" data-id="${step}">${step} %</button>`)}
           </div></div>`}
       <p class="size-change" id="sizeChange" aria-live="polite"></p>
       ${subject.anchor && html`<div class="field-pair">${ends("sizeAnchorX", subject.anchor[0], subject.anchor[1])}${ends("sizeAnchorY", subject.anchor[2], subject.anchor[3])}</div>`}

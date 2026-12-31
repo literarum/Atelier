@@ -1,0 +1,75 @@
+/* Меню конструкций под кнопкой «Ещё». */
+.tool-menu {
+  position: absolute;
+  z-index: 6;
+  right: calc(8px + var(--safe-right));
+  bottom: calc(68px + var(--safe-bottom));
+  left: calc(8px + var(--safe-left));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  transform-origin: 50% 100%;
+  animation: menu-in var(--normal) var(--ease-in-view);
+}
+.tool-menu[hidden] {
+  display: none;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.tool-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: var(--space-2) 2px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 550;
+}
+.tool-tile[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .tool-tile:hover:not([aria-pressed="true"]) {
+    background: var(--surface-3);
+  }
+}
+@media (max-width: 359px) {
+  /* Кнопки здесь в два ряда: меню встаёт над ними и не заходит на кнопки вида. */
+  .tool-menu {
+    bottom: calc(100px + var(--safe-bottom));
+    overflow-y: auto;
+    max-height: calc(100dvh - 218px - var(--safe-bottom));
+    gap: 0;
+  }
+  .workspace:has(.tool-menu:not([hidden])) .tool-options {
+    visibility: hidden;
+  }
+  .tool-tile {
+    min-height: 54px;
+    padding-block: 0;
+  }
+}
+@media (min-width: 700px) {
+  .tool-menu {
+    top: 64px;
+    right: auto;
+    bottom: auto;
+    left: 12px;
+    grid-template-columns: repeat(4, 92px);
+    transform-origin: 30% 0;
+  }
+}

@@ -7,6 +7,7 @@ import { setKitchenModules } from "../../services/editing.js";
 import { setParam } from "../../services/finishing.js";
 import { modelOf } from "../../services/furnish.js";
 import { objectSlots } from "../../services/slots.js";
+import { usualOptions } from "../../services/usual.js";
 import { worktopBox } from "../../services/worktop.js";
 import { quoteSection } from "../budget/cost-parts.js";
 import { materialRow, optionField } from "../inspector/fields.js";
@@ -39,7 +40,7 @@ class KitchenWorkshop {
         this.pane.show(this.furnish(this.item));
       },
       onClose: () => this.pane?.close(),
-      onAct: (data, button) => this.#act(data, button),
+      onAct: (data) => this.#act(data),
       onChange: (input) => this.#change(input),
       onConfirm: () => this.onSave(this.item, this.keep && (this.pane.snapshot() ?? true), this.name.trim()),
     });
@@ -59,7 +60,7 @@ class KitchenWorkshop {
   #modules(change) {
     this.#commit((item) => setKitchenModules(item, change(item.modules)));
   }
-  #act({ act, value, slot }, button) {
+  #act({ act, value, slot }) {
     const { at } = this;
     if (act === "tab" || act === "module") {
       this[act === "tab" ? "tab" : "at"] = act === "tab" ? value : Number(value);
@@ -68,11 +69,8 @@ class KitchenWorkshop {
     } else if (act === "undo" || act === "redo") {
       this.steps.move(act === "undo" ? -1 : 1);
       this.#draw();
-    } else if (act === "doors") {
-      const open = this.pane.toggleDoors();
-      button.setAttribute("aria-pressed", String(open));
-      button.querySelector("span").textContent = open ? "Закрыть дверцы" : "Открыть дверцы";
-    } else if (act === "add") {
+    } else if (act === "doors") this.pane.toggleDoors();
+    else if (act === "add") {
       this.at += 1;
       this.#modules((list) => list.toSpliced(at + 1, 0, { kind: "base", w: 0.6 }));
     } else if (act === "remove") this.#modules((list) => list.toSpliced(at, 1));
@@ -118,7 +116,7 @@ class KitchenWorkshop {
         <div class="studio__bar">${stepButtons(this.steps)}<p class="hint">Нажмите на модуль, чтобы настроить его. Ряд идёт слева направо, если смотреть на фасады.</p></div>
         <div class="kitchen-row" role="group" aria-label="Модули">${item.modules.map((m, i) => html`<button type="button" class="kitchen-module" data-act="module" data-value="${i}" data-grow="${m.w}"
           aria-pressed="${String(i === this.at)}" aria-label="${i + 1}. ${KITCHEN_MODULES[m.kind].name}, ${millimetres(m.w)} мм">${icon(ICONS[m.kind])}<span>${millimetres(m.w)}</span></button>`)}</div>
-        ${previewPane("Кухня в объёме", { doors: true })}
+        ${previewPane("Кухня в объёме", { opens: "дверцы" })}
       </div>
       <div class="studio__side">${tabsRow("tab", TABS, tab, "Раздел мастерской")}
         ${{ row: () => this.#rowPanel(), look: () => this.#lookPanel(), top: () => this.#topPanel(), price: () => quoteSection("Стоимость кухни", this.quote(item)) }[tab]()}
@@ -140,7 +138,7 @@ class KitchenWorkshop {
   }
   #lookPanel() {
     const { item } = this;
-    const usual = modelOf({ ...item, params: undefined })[1];
+    const usual = { ...usualOptions(item).values, ...modelOf({ ...item, params: undefined })[1] };
     return html`<section><h3 class="label">Исполнение</h3>${optionsOf("kitchenrun").map((option) => optionField(option, item.params?.[option[0]], usual[option[0]]))}</section>
       <section><h3 class="label">Материалы</h3><ul class="list">${objectSlots(item, this.furnish(item)).map((row) => materialRow(row.label, "slot", row, row.slot))}</ul></section>`;
   }

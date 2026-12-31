@@ -116,44 +116,55 @@ function pelmet(k, kind, w, h, d) {
     0.004, { sides: 7 });
 }
 
-function textile(k, o, p, kind) {
-  const { w, d, h } = o;
-  const wall = -d / 2 - 0.02;
+/** Насколько ткань ниже карниза: зависит от того, на чём она висит. */
+const HANG = { eyelets: 0.045, tabs: -0.075, rings: -0.045, clips: -0.05 };
+/** Крепления, которые годятся и для потолочного карниза. */
+const CEILING_HEADS = new Set(["hooks", "wave", "pleats"]);
+const LOW = { sill: (h) => h * 0.36, pool: () => 0.002 };
+const SIDES = { left: [-1], right: [1] };
+
+/** Размеры текстильной шторы: карниз, верх и низ ткани, крепление. */
+function hangOf({ w, h }, p, kind) {
   const ceiling = p.rail === "ceiling" || p.rail === "hidden";
-  const head = p.head ?? (ceiling ? "hooks" : "rings");
   const cafe = kind === "cafe";
-  const y = cafe ? h * 0.62 : ceiling ? h - 0.014 : h - 0.04;
-  const fixed = ceiling && !["hooks", "wave", "pleats"].includes(head) ? "hooks" : head;
-  const top = fixed === "eyelets" ? y + 0.045 : fixed === "tabs" ? y - 0.075 : fixed === "rings" ? y - 0.045 : fixed === "clips" ? y - 0.05 : y - 0.012;
-  const low = p.length === "sill" ? h * 0.36 : p.length === "pool" ? 0.002 : cafe ? 0.02 : 0.012;
-  const both = kind === "both";
+  const head = p.head ?? (ceiling ? "hooks" : "rings");
+  const fixed = ceiling && !CEILING_HEADS.has(head) ? "hooks" : head;
+  const y = cafe ? h * 0.62 : h - (ceiling ? 0.014 : 0.04);
+  return { ceiling, fixed, y, top: y + (HANG[fixed] ?? -0.012), low: LOW[p.length]?.(h) ?? (cafe ? 0.02 : 0.012), full: w / 2 - 0.012, whole: p.closed || cafe };
+}
+function rails(k, { w, d, h }, p, { ceiling, y }, both) {
   if (p.rail === "ceiling") k.box("metal", [0, h - 0.022, 0], [w, 0.022, d * 0.7], 0.002);
   else if (p.rail === "hidden") k.box("metal", [0, h - 0.009, 0], [w, 0.009, d * 0.96], 0.001);
-  else if (!ceiling) {
-    rod(k, w, y, both ? d * 0.2 : 0, wall, p.end ?? "ball");
-    // Тюль висит на своей, задней штанге.
-    if (both) k.tube("metal", [[-w / 2 + 0.02, y, -d * 0.24], [w / 2 - 0.02, y, -d * 0.24]], 0.007, { sides: 18 });
-  }
-  const panel = (slot, s, width, z, own) => {
-    const edge = s * (w / 2 - 0.01);
-    const [from, to] = s < 0 ? [0, width] : [-width, 0];
-    const target = p.closed || cafe || slot === "tulle" ? w * 0.2 : w / 2 - 0.012;
-    const held = p.tie && p.tie !== "none" && slot === "main" && !p.closed;
-    const build = () => {
-      const n = drape(k, slot, { from, to, top, low, z, ...own, head: fixed, side: s, gather: held ? h * 0.42 : 0 });
-      for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, from + ((to - from) * (i + (fixed === "eyelets" || fixed === "wave" ? 0.5 : 0.25))) / n, y, z, top);
-    };
-    k.moves({ kind: "size", to: [target / width, 1, 1], group: "drape" }, [edge, 0, 0], build);
-    if (held) k.moves({ kind: "away", group: "drape" }, [0, 0, 0], () => holdback(k, p.tie, edge - s * width * 0.11, h * 0.42, z, wall, s));
-  };
-  const pitch = HEADS[fixed];
-  const full = w / 2 - 0.012;
+  if (ceiling) return;
+  rod(k, w, y, both ? d * 0.2 : 0, -d / 2 - 0.02, p.end ?? "ball");
+  // Тюль висит на своей, задней штанге.
+  if (both) k.tube("metal", [[-w / 2 + 0.02, y, -d * 0.24], [w / 2 - 0.02, y, -d * 0.24]], 0.007, { sides: 18 });
+}
+/** Полотнище у стороны s, которое сдвигается к краю. */
+function clothPanel(k, { w, d, h }, p, { fixed, y, top, low, whole }, { slot, s, width, z, own }) {
+  const edge = s * (w / 2 - 0.01);
+  const [from, to] = s < 0 ? [0, width] : [-width, 0];
+  const target = whole || slot === "tulle" ? w * 0.2 : w / 2 - 0.012;
+  const held = p.tie && p.tie !== "none" && slot === "main" && !p.closed;
+  const start = fixed === "eyelets" || fixed === "wave" ? 0.5 : 0.25;
+  k.moves({ kind: "size", to: [target / width, 1, 1], group: "drape" }, [edge, 0, 0], () => {
+    const n = drape(k, slot, { from, to, top, low, z, ...own, head: fixed, side: s, gather: held ? h * 0.42 : 0 });
+    for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, from + ((to - from) * (i + start)) / n, y, z, top);
+  });
+  if (held) k.moves({ kind: "away", group: "drape" }, [0, 0, 0], () => holdback(k, p.tie, edge - s * width * 0.11, h * 0.42, z, -d / 2 - 0.02, s));
+}
+function textile(k, o, p, kind) {
+  const { w, d, h } = o;
+  const hang = hangOf(o, p, kind);
+  const { fixed, y, low, full } = hang;
+  const both = kind === "both";
+  rails(k, o, p, hang, both);
   if (both) for (const s of [-1, 1]) drape(k, "tulle", { from: s < 0 ? -w / 2 + 0.02 : 0, to: s < 0 ? 0 : w / 2 - 0.02, top: y - 0.012, low, z: -d * 0.24, amp: d * 0.13, pitch: 0.085, head: "hooks" });
-  if (kind === "tulle") for (const s of [-1, 1]) panel("tulle", s, full, 0, { amp: d * 0.16, pitch: 0.085 });
-  if (kind !== "tulle") {
-    const width = p.closed || cafe ? full : Math.max(0.12, w * (p.part ?? 0.2));
-    const sides = p.sides === "left" ? [-1] : p.sides === "right" ? [1] : [-1, 1];
-    for (const s of sides) panel("main", s, width, both ? d * 0.2 : 0, { amp: d * (fixed === "wave" ? 0.3 : 0.25), pitch });
+  if (kind === "tulle") for (const s of [-1, 1]) clothPanel(k, o, p, hang, { slot: "tulle", s, width: full, z: 0, own: { amp: d * 0.16, pitch: 0.085 } });
+  else {
+    const width = hang.whole ? full : Math.max(0.12, w * (p.part ?? 0.2));
+    const own = { amp: d * (fixed === "wave" ? 0.3 : 0.25), pitch: HEADS[fixed] };
+    for (const s of SIDES[p.sides] ?? [-1, 1]) clothPanel(k, o, p, hang, { slot: "main", s, width, z: both ? d * 0.2 : 0, own });
   }
   if (p.pelmet && p.pelmet !== "none") pelmet(k, p.pelmet, w, h, d + 0.02);
 }
@@ -224,27 +235,36 @@ const LIFTS = {
     for (const s of [-0.42, 0.42]) k.tube("cord", [[s * w, 0.012, 0], [s * w, h - 0.02, 0]], 0.0007, { sides: 5 });
   },
   /** Японские панели едут по рельсу друг за другом. */
-  panels(k, { w, h }) {
-    const n = Math.max(3, Math.round(w / 0.6));
+  panels(k, { w, h }, p) {
+    const n = p.panels ?? Math.max(3, Math.round(w / 0.6));
     const own = w / n + 0.04;
     k.box("metal", [0, h - 0.02, 0], [w, 0.02, 0.07], 0.002);
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + own / 2 + (i * (w - own)) / (n - 1);
       const z = ((i % 3) - 1) * 0.02;
       k.moves({ kind: "slide", shift: [-w / 2 + own / 2 - x, 0, 0], group: "drape" }, [x, 0, z], () => {
-        k.box(i % 2 ? "main" : "tulle", [0, 0.045, 0], [own, h - 0.07, 0.0014], 0.0004);
+        k.box(i % 2 || p.mixed === false ? "main" : "tulle", [0, 0.045, 0], [own, h - 0.07, 0.0014], 0.0004);
+        if (p.bars) for (let j = 1; j < 6; j++) k.box("legs", [0, (h * j) / 6, 0.002], [own, 0.014, 0.004], 0.001, { grain: "x" });
         for (const y of [0.03, h - 0.045]) k.box("metal", [0, y, 0], [own, 0.024, 0.008], 0.002);
       });
     }
   },
   /** Нитяные: сотни шнуров на тесьме. */
-  threads(k, { w, h }) {
+  threads(k, { w, h }, p) {
     rod(k, w, h - 0.04, 0, -0.08, "cap", 0.009);
-    const n = Math.round(w / 0.013);
+    const step = (p.density ?? 13) / 1000;
+    const n = Math.round(w / step);
+    // Подхват стягивает нити к краю окна на уровне пояса.
+    const pull = (t) => (p.swag ? 1 - 0.62 * Math.exp(-(((t - 0.42) / 0.2) ** 2)) : 1);
     for (const s of [-1, 1]) k.moves({ kind: "size", to: [0.3, 1, 1], group: "drape" }, [s * (w / 2 - 0.01), 0, 0], () => {
       k.box("main", [(-s * (w / 2 - 0.012)) / 2, h - 0.07, 0], [w / 2 - 0.012, 0.045, 0.003], 0.001);
-      for (let i = 0; i < n / 2; i++) k.tube("main", [[-s * i * 0.013, h - 0.06, 0], [-s * i * 0.013 + 0.003 * Math.sin(i * 2.1), h * 0.5, 0.005 * Math.sin(i * 1.3)], [-s * i * 0.013,
-        0.02 + 0.01 * Math.sin(i * 5), 0.007 * Math.sin(i * 2.7)]], 0.0014, { sides: 5 });
+      for (let i = 0; i < n / 2; i++) {
+        const x = -s * i * step;
+        const [mid, low] = [0.003 * Math.sin(i * 2.1), 0.02 + 0.01 * Math.sin(i * 5)];
+        const bends = p.swag ? [0.75, 0.6, 0.5, 0.42, 0.34, 0.22] : [0.5];
+        k.tube("main", [[x, h - 0.06, 0], ...bends.map((t) => [x * pull(t) + mid, h * t, 0.005 * Math.sin(i * 1.3)]), [x * pull(0), low, 0.007 * Math.sin(i * 2.7)]], 0.0014, { sides: 5 });
+        if (p.beads) for (let j = 0; j < 5; j++) { const t = 0.16 + 0.16 * j + 0.05 * Math.sin(i * 3.1 + j); k.ball("accent", [x * pull(t) + mid * (1 - Math.abs(t - 0.5) * 2), h * t, 0], 0.0048, { sides: 8, rows: 6 }); }
+      }
     });
   },
   blinds: (k, o, p) => slatted(k, o, p, false),

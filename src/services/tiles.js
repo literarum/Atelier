@@ -54,25 +54,30 @@ function hash(x, y) {
 const mod = (a, n) => ((a % n) + n) % n;
 const rect = (x, y, w, d) => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
 
-/** Плитки, которые попадают в прямоугольник box, в системе координат рисунка. */
-function* pattern(lay, [w, d], box) {
-  const [x0, y0, x1, y1] = [box.x, box.y, box.x + box.w, box.y + box.d];
-  const rows = (step) => [Math.floor(y0 / step), Math.ceil(y1 / step)];
-  if (["grid", "brick2", "brick3", "random", "plank"].includes(lay)) {
-    const period = Math.round(textureSpan({ lay, tile: [w, d] })[1] / d);
-    const shift = {
-      grid: () => 0, brick2: (r) => mod(r, 2) / 2, brick3: (r) => mod(r, 3) / 3,
-      random: (r) => hash(mod(r, period), 5), plank: (r) => mod(mod(r, period) * 0.381966, 1) * 0.8 + hash(mod(r, period), 5) * 0.2,
-    }[lay];
-    const [from, to] = rows(d);
-    for (let r = from; r < to; r++) {
-      const s = shift(r) * w;
-      for (let c = Math.floor((x0 + s) / w); c < Math.ceil((x1 + s) / w); c++) yield rect(c * w - s, r * d, w, d);
-    }
-  } else if (lay === "strip") {
-    const [from, to] = rows(d);
-    for (let r = from; r < to; r++) yield rect(x0, r * d, x1 - x0, d);
-  } else if (lay === "herring") {
+/** Прямые ряды: сдвиг ряда r в долях плитки. */
+const SHIFTS = {
+  grid: () => 0,
+  brick2: (r) => mod(r, 2) / 2,
+  brick3: (r) => mod(r, 3) / 3,
+  random: (r, period) => hash(mod(r, period), 5),
+  plank: (r, period) => mod(mod(r, period) * 0.381966, 1) * 0.8 + hash(mod(r, period), 5) * 0.2,
+};
+const rowsIn = (step, { y0, y1 }) => [Math.floor(y0 / step), Math.ceil(y1 / step)];
+function* straight(lay, w, d, box) {
+  const period = Math.round(textureSpan({ lay, tile: [w, d] })[1] / d);
+  const [from, to] = rowsIn(d, box);
+  for (let r = from; r < to; r++) {
+    const s = SHIFTS[lay](r, period) * w;
+    for (let c = Math.floor((box.x0 + s) / w); c < Math.ceil((box.x1 + s) / w); c++) yield rect(c * w - s, r * d, w, d);
+  }
+}
+const LAYOUTS = {
+  *strip(w, d, box) {
+    const [from, to] = rowsIn(d, box);
+    for (let r = from; r < to; r++) yield rect(box.x0, r * d, box.x1 - box.x0, d);
+  },
+  /** Ёлочка. */
+  *herring(w, d, { x0, y0, x1, y1 }) {
     const k = Math.max(1, Math.round(w / d));
     for (let y = Math.floor(y0 / d) - k; y <= Math.ceil(y1 / d); y++) {
       for (let x = Math.floor(x0 / d) - k; x <= Math.ceil(x1 / d); x++) {
@@ -81,7 +86,9 @@ function* pattern(lay, [w, d], box) {
         else if (s === 2 * k - 1) yield rect(x * d, y * d, d, k * d);
       }
     }
-  } else if (lay === "chevron") {
+  },
+  /** Французская ёлка. */
+  *chevron(w, d, { x0, y0, x1, y1 }) {
     const [cw, rh] = [w * Math.SQRT1_2, d * Math.SQRT2];
     for (let c = Math.floor(x0 / cw); c < Math.ceil(x1 / cw); c++) {
       const side = mod(c, 2) < 0.5 ? 1 : -1;
@@ -89,12 +96,16 @@ function* pattern(lay, [w, d], box) {
       for (let r = Math.floor((y0 - cw) / rh); r < Math.ceil((y1 + cw) / rh); r++)
         yield [[c * cw, r * rh - drop], [(c + 1) * cw, r * rh + drop], [(c + 1) * cw, (r + 1) * rh + drop], [c * cw, (r + 1) * rh - drop]];
     }
-  } else if (lay === "basket") {
+  },
+  /** Корзинка. */
+  *basket(w, d, { x0, y0, x1, y1 }) {
     const k = Math.max(1, Math.round(w / d));
     for (let r = Math.floor(y0 / w); r < Math.ceil(y1 / w); r++)
       for (let c = Math.floor(x0 / w); c < Math.ceil(x1 / w); c++)
         for (let i = 0; i < k; i++) yield mod(c + r, 2) ? rect(c * w + (i * w) / k, r * w, w / k, w) : rect(c * w, r * w + (i * w) / k, w, w / k);
-  } else if (lay === "hex") {
+  },
+  /** Соты. */
+  *hex(w, d, { x0, y0, x1, y1 }) {
     const g = [w, d * 1.5];
     for (const half of [0, 0.5])
       for (let r = Math.floor(y0 / g[1]) - 1; r <= Math.ceil(y1 / g[1]); r++)
@@ -102,10 +113,16 @@ function* pattern(lay, [w, d], box) {
           const [x, y] = [(c + half) * g[0], (r + half) * g[1]];
           yield [[0, -d / 2], [w / 2, -d / 4], [w / 2, d / 4], [0, d / 2], [-w / 2, d / 4], [-w / 2, -d / 4]].map(([a, b]) => [x + a, y + b]);
         }
-  }
+  },
+};
+/** Плитки, которые попадают в прямоугольник box, в системе координат рисунка. */
+function* pattern(lay, [w, d], box) {
+  const edges = { x0: box.x, y0: box.y, x1: box.x + box.w, y1: box.y + box.d };
+  if (SHIFTS[lay]) yield* straight(lay, w, d, edges);
+  else if (LAYOUTS[lay]) yield* LAYOUTS[lay](w, d, edges);
 }
 /** Раскладки, для которых рисунок состоит из прямых плиток; остальные продаются листами. */
-export const countable = (lay) => ["grid", "brick2", "brick3", "random", "plank", "strip", "herring", "chevron", "basket", "hex"].includes(lay);
+export const countable = (lay) => lay in SHIFTS || lay in LAYOUTS;
 
 const turner = (angle) => {
   const a = (angle * Math.PI) / 180;

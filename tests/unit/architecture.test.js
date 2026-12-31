@@ -90,7 +90,15 @@ test("список частей моделей соответствует кат
   await promisify(execFile)(process.execPath, [new URL("../../scripts/build-slots.mjs", import.meta.url).pathname, "--check"]);
 });
 
+test("обычные значения настроек соответствуют моделям (npm run usual)", async () => {
+  const { promisify } = await import("node:util");
+  const { execFile } = await import("node:child_process");
+  await promisify(execFile)(process.execPath, [new URL("../../scripts/build-usual.mjs", import.meta.url).pathname, "--check=60"]);
+});
+
 test("автономный файл для скачивания собран из этой версии (npm run release)", async () => {
-  const [{ VERSION }, file] = await Promise.all([import("../../src/data/release.js"), read("download/atelier8-standalone.html")]);
+  const [{ DOWNLOAD, VERSION }, former] = await Promise.all([import("../../src/data/release.js"), read("download/atelier8-standalone.html")]);
+  const file = await read(DOWNLOAD);
   assert.ok(file.includes(`"${VERSION}"`), "в download/ лежит прежняя версия");
+  assert.ok(file === former, "по прежнему адресу лежит другой файл");
 });

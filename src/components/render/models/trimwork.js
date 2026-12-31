@@ -48,6 +48,12 @@ function frame(k, x, y, w, h, back, d, wide) {
     k.at([x, y + h / 2, 0], () => draw(k, "main", RAIL, [-long / 2, long / 2], { y: -across / 2, back, d, h: wide, cut: 1 }), { rz: turn });
   }
 }
+/** Вылет кронштейна на глубине t сверху вниз, в долях. */
+const CORBELS = {
+  scroll: (t) => 0.92 - 0.72 * t ** 0.7 + 0.07 * Math.sin(t * TAU),
+  straight: (t) => 0.92 - 0.78 * t,
+  steps: (t) => 0.92 - 0.25 * Math.min(3, Math.floor(t * 4)),
+};
 const KINDS = {
   plinth(k, { w, d, h }, p) {
     const channel = p.channel ? 0.012 : 0;
@@ -114,11 +120,12 @@ const KINDS = {
     k.sheet("main", [0, 0, 0], (u, v) => [w * (v - 0.5), h * u, back + base + lift * f(w * v, h * u) * Math.max(0, calm(w * v, w) * calm(h * u, h))], rows, cols, [h, w]);
   },
   /** Кронштейн-консоль: завиток под полку или карниз. */
-  corbel(k, { w, d, h }) {
-    k.box("main", [0, h * 0.92, 0], [w, h * 0.08, d], 0.002, { steps: 3 });
-    const side = Array.from({ length: 25 }, (_, i) => { const t = i / 24; return [d * (0.92 - 0.72 * t ** 0.7 + 0.07 * Math.sin(t * TAU)), h * 0.92 * (1 - t)]; });
+  corbel(k, { w, d, h }, p) {
+    if (p.shelf !== false) k.box("main", [0, h * 0.92, 0], [w, h * 0.08, d], 0.002, { steps: 3 });
+    const side = Array.from({ length: 25 }, (_, i) => { const t = i / 24; return [d * CORBELS[p.form ?? "scroll"](t), h * 0.92 * (1 - t)]; });
     k.at([0, 0, -d / 2], () => k.plate("main", [0, 0, -w * 0.4], [[0, 0], [0, h * 0.92], ...side], w * 0.8, { r: 0.003 }), { ry: -90, rz: 0 });
-    for (const x of [-0.2, 0, 0.2]) k.curve("main", side.filter((_, i) => i % 4 === 0).map(([z, y]) => [x * w, y, -d / 2 + z]), w * 0.05, { sides: 12, steps: 4 });
+    const ribs = p.n ?? 3;
+    for (let j = 0; j < ribs; j++) k.curve("main", side.filter((_, i) => i % 4 === 0).map(([z, y]) => [(j - (ribs - 1) / 2) * Math.min(0.2, 0.6 / ribs) * w, y, -d / 2 + z]), w * 0.05, { sides: 12, steps: 4 });
   },
 };
 export function trimwork(k, o, p) {

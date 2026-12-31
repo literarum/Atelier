@@ -9,6 +9,31 @@ import { projectValid } from "./validation.js";
 
 const validFactor = (n) => finite(n) && n >= 0.2 && n <= 5;
 
+const mul = (value, factor) => round(value * factor, 6);
+const scale = (item, keys, factor) => {
+  for (const key of keys) item[key] = mul(item[key], factor);
+};
+function scaleRoom(r, fx, fy) {
+  if (r.points) {
+    setPoints(r, r.points.map(([x, y]) => [mul(x, fx), mul(y, fy)]));
+    return;
+  }
+  // Масштабируем обе грани, а не ширину: иначе округление развело бы соседние стены.
+  const right = mul(r.x + r.w, fx);
+  const bottom = mul(r.y + r.d, fy);
+  scale(r, ["x"], fx);
+  scale(r, ["y"], fy);
+  r.w = round(right - r.x, 6);
+  r.d = round(bottom - r.y, 6);
+}
+/** Проём в прямой стене: along — множитель вдоль неё, across — поперёк. */
+function scaleStraight(o, along, across) {
+  scale(o, ["coord"], across);
+  scale(o, ["at", "width"], along);
+  if (o.kind === "door" && o.leafWidth !== undefined) scale(o, ["leafWidth"], along);
+  markEstimated(o);
+}
+
 export function calibratedData(data, actual, model, actualY = actual, modelY = model) {
   const fx = actual / model;
   const fy = actualY / modelY;
@@ -19,23 +44,7 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
   const totalY = (previous.factorY ?? previous.factor ?? 1) * fy;
   if (!validFactor(totalX) || !validFactor(totalY)) throw Error("Суммарный коэффициент вне диапазона");
 
-  const mul = (value, factor) => round(value * factor, 6);
-  const scale = (item, keys, factor) => {
-    for (const key of keys) item[key] = mul(item[key], factor);
-  };
-  for (const r of next.rooms) {
-    if (r.points) {
-      setPoints(r, r.points.map(([x, y]) => [mul(x, fx), mul(y, fy)]));
-      continue;
-    }
-    // Масштабируем обе грани, а не ширину: иначе округление развело бы соседние стены.
-    const right = mul(r.x + r.w, fx);
-    const bottom = mul(r.y + r.d, fy);
-    scale(r, ["x"], fx);
-    scale(r, ["y"], fy);
-    r.w = round(right - r.x, 6);
-    r.d = round(bottom - r.y, 6);
-  }
+  next.rooms.forEach((r) => scaleRoom(r, fx, fy));
   const scaled = ([x, y]) => [x * fx, y * fy];
   for (const w of next.walls ?? []) {
     const line = lineOf(...endpoints(w).map(scaled));
@@ -43,15 +52,8 @@ export function calibratedData(data, actual, model, actualY = actual, modelY = m
     Object.assign(w, lineFields(line));
   }
   for (const o of next.openings) {
-    if (o.axis === "s") {
-      scaleSlanted(o, scaled);
-      continue;
-    }
-    const [along, across] = o.axis === "h" ? [fx, fy] : [fy, fx];
-    scale(o, ["coord"], across);
-    scale(o, ["at", "width"], along);
-    if (o.kind === "door" && o.leafWidth !== undefined) scale(o, ["leafWidth"], along);
-    markEstimated(o);
+    if (o.axis === "s") scaleSlanted(o, scaled);
+    else scaleStraight(o, ...(o.axis === "h" ? [fx, fy] : [fy, fx]));
   }
   for (const item of [...next.objects, ...(next.points ?? []), ...(next.comments ?? [])]) {
     scale(item, ["x"], fx);

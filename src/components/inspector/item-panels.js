@@ -12,6 +12,7 @@ import { curtainOf } from "../../services/curtains.js";
 import { foldout } from "../../services/foldout.js";
 import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
 import { usualValue } from "../../services/fit.js";
+import { usualOptions } from "../../services/usual.js";
 import { gapsOf } from "../../services/gaps.js";
 import { mountOf } from "../../services/mounting.js";
 import { moves, objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
@@ -96,12 +97,21 @@ function workshopSection(o, { model }) {
     ${top && actionButton("worktop", "vector", o.worktop ? "Изменить столешницу" : "Настроить столешницу")}</div>
     ${o.build && html`<p class="hint">Собрано в мастерской: секции, ящики и двери заданы вами.</p>`}</section>`;
 }
-const slotsSection = (rows, target) => rows.length > 0 && html`<section><h3 class="label">Материалы</h3><ul class="list">${rows.map((row) => materialRow(row.label, target, row, row.slot))}</ul></section>`;
+function slotsSection(rows, target) {
+  if (!rows.length) return false;
+  const list = (part) => html`<ul class="list">${part.map((row) => materialRow(row.label, target, row, row.slot))}</ul>`;
+  const [main, small] = [rows.filter((row) => !row.detail), rows.filter((row) => row.detail)];
+  return html`<section><h3 class="label">Материалы</h3>${main.length > 0 && list(main)}
+    ${small.length > 0 && (main.length ? html`<details class="fold" data-fold="details"><summary>Мелкие детали: ${small.length}${icon("chevron")}</summary><div class="fold__body">${list(small)}</div>
+      </details>` : list(small))}</section>`;
+}
 
 function optionsSection(o, { model: [name] }) {
-  const usual = modelOf({ ...o, params: undefined })[1];
-  const list = optionsOf(name, o.params?.kind ?? kindOf(usual));
-  const field = (option) => optionField(option, o.params?.[option[0]], usual[option[0]]);
+  const own = modelOf({ ...o, params: undefined })[1];
+  const { values, idle } = usualOptions(o);
+  // Настройка, которая у этого предмета ничего не меняет, только сбивает с толку.
+  const list = optionsOf(name, o.params?.kind ?? kindOf(own)).filter(([key]) => !idle.has(key) || o.params?.[key] !== undefined);
+  const field = (option) => optionField(option, o.params?.[option[0]], own[option[0]] ?? option[4] ?? values[option[0]]);
   // У собранного в мастерской шкафа фасады и ручки задаются там же.
   const look = o.build ? [] : list.filter(([, , spec]) => !spec?.light);
   const light = list.filter(([, , spec]) => spec?.light);
@@ -149,33 +159,39 @@ function opened(o, data) {
 }
 export function openingPanel(o, data) {
   const isDoor = o.kind === "door";
-  const leaf = isDoor && hasLeaf(o);
   return html`
-    <section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
-      ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
-      ${leaf && styleOf(o) !== "folding" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? (styleOf(o) === "entry" ? "entry" : "flat"))}</section>
-    ${!isDoor && html`<section>${actionButton("glazing", "window", o.sections ? "Конструктор блока" : "Собрать из секций")}
-      <p class="hint">${o.sections ? "Секции, створки, цвет рамы с двух сторон и модель." : "Дверь, окна разной высоты, фрамуги и панели в одной раме."}</p></section>`}
+    ${openingKind(o, isDoor)}
     ${slotsSection(openingSlots(o), "slot")}
-    <section><h3 class="label">Размеры</h3>
-      ${isDoor && styleOf(o) === "swing" && doorFields(o)}
-      ${fieldPair(
-        numberField("Ширина проёма, м", "width", o.width, { min: 0.35, max: 6 }),
-        numberField("Высота, м", "height", o.height, { min: 0.5, max: 3.6 }))}
-      ${actionButton("size", "scale", "Точные размеры и масштаб")}
-      ${leaf && numberField(styleOf(o) === "double" ? "Ширина обоих полотен, м" : "Ширина полотна, м", "leafWidth", doorLeaf(o), { min: 0.35, max: 5.95 })}
-      ${!isDoor && !o.sections && numberField("Низ над полом, м", "sill", o.sill, { min: 0, max: 3 })}
-    </section>
-    <section><h3 class="label">Положение</h3>
-      ${numberField(`Центр вдоль стены${o.axis === "s" ? "" : ` (${o.axis === "h" ? "X" : "Y"})`}, м`, "at", o.at)}
-      <p class="hint">${wallNote(o)} Проём можно перетаскивать по этой стене; для другой стены поставьте новый.</p>
-      ${leaf && doorDirection(o)}
-      ${(leaf || (!isDoor && styleOf(o) !== "fixed")) && checkField(isDoor ? "Открыта в 3D" : "Открыто в 3D", "open", opened(o, data))}
-      ${checkField("Размеры сверены мной на месте", "measured", o.confidence === "measured")}
-      <p class="hint">Ваша отметка, а не независимая проверка. Изменение геометрии её снимает.</p>
-    </section>
-    ${isDoor ? styleOf(o) !== "empty" && doorFit(o, leaf) : windowFit(o)}
+    ${openingSize(o, isDoor)}
+    ${openingPlace(o, data, isDoor)}
+    ${isDoor ? styleOf(o) !== "empty" && doorFit(o, hasLeaf(o)) : windowFit(o)}
     <section>${actionButton("remove", "trash", isDoor ? "Удалить дверь" : "Удалить окно", "btn--danger-quiet")}</section>`;
+}
+const openingKind = (o, isDoor) => html`<section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
+    ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
+    ${isDoor && hasLeaf(o) && styleOf(o) !== "folding" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? (styleOf(o) === "entry" ? "entry" : "flat"))}</section>
+  ${!isDoor && html`<section>${actionButton("glazing", "window", o.sections ? "Конструктор блока" : "Собрать из секций")}
+    <p class="hint">${o.sections ? "Секции, створки, цвет рамы с двух сторон и модель." : "Дверь, окна разной высоты, фрамуги и панели в одной раме."}</p></section>`}`;
+
+const openingSize = (o, isDoor) => html`<section><h3 class="label">Размеры</h3>
+  ${isDoor && styleOf(o) === "swing" && doorFields(o)}
+  ${fieldPair(numberField("Ширина проёма, м", "width", o.width, { min: 0.35, max: 6 }), numberField("Высота, м", "height", o.height, { min: 0.5, max: 3.6 }))}
+  ${actionButton("size", "scale", "Точные размеры и масштаб")}
+  ${isDoor && hasLeaf(o) && numberField(styleOf(o) === "double" ? "Ширина обоих полотен, м" : "Ширина полотна, м", "leafWidth", doorLeaf(o), { min: 0.35, max: 5.95 })}
+  ${!isDoor && !o.sections && numberField("Низ над полом, м", "sill", o.sill, { min: 0, max: 3 })}
+</section>`;
+
+function openingPlace(o, data, isDoor) {
+  const axis = { h: " (X)", v: " (Y)" }[o.axis] ?? "";
+  const opens = isDoor ? hasLeaf(o) : styleOf(o) !== "fixed";
+  return html`<section><h3 class="label">Положение</h3>
+    ${numberField(`Центр вдоль стены${axis}, м`, "at", o.at)}
+    <p class="hint">${wallNote(o)} Проём можно перетаскивать по этой стене; для другой стены поставьте новый.</p>
+    ${isDoor && opens && doorDirection(o)}
+    ${opens && checkField(isDoor ? "Открыта в 3D" : "Открыто в 3D", "open", opened(o, data))}
+    ${checkField("Размеры сверены мной на месте", "measured", o.confidence === "measured")}
+    <p class="hint">Ваша отметка, а не независимая проверка. Изменение геометрии её снимает.</p>
+  </section>`;
 }
 const SWING_ONLY = new Set(["edge", "split", "angle", "hinges", "hingeN", "stopper", "eye"]);
 function doorFit(o, leaf) {
@@ -195,7 +211,7 @@ const wallNote = (o) => (o.axis === "s" ? "Наклонная стена."
 
 const doorFields = (o) => html`${selectField("Типоразмер", "doorPreset", [
   ["custom", "Нестандартный"],
-  ...DOOR_PRESETS.map((p) => [p.id, `${p.label}, проём ${millimetres(p.opening)} мм`]),
+  ...DOOR_PRESETS.map((p) => [p.id, `${p.label} ${millimetres(p.leaf)}, проём ${millimetres(p.opening)}`]),
 ], doorPreset(o)?.id ?? "custom")}
   <p class="hint">Проёмы 710/810/910 мм — справочные значения приложения Б ГОСТ 475-2016. Новую дверь подбирайте по обмеру и документации изготовителя.</p>`;
 

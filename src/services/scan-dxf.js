@@ -5,6 +5,27 @@ const WALLS = /wall|стен|room|помещ|floor|contour|контур/i;
 const MAX = 2500;
 
 export function parseDxf(text) {
+  const drawing = readDxf(text);
+  if (!drawing) return null;
+  const useful = lineWork(drawing.items).filter(({ layer, line }) => !SKIP.test(layer) && line.flat().every(Number.isFinite));
+  const walls = useful.filter(({ layer }) => WALLS.test(layer));
+  // Если слой стен назван понятно, остальное (двери, техника) только мешает.
+  const chosen = (walls.length >= 3 ? walls : useful).map(({ line }) => line);
+  if (!chosen.length) return null;
+  if (chosen.length > MAX) throw Error(`В чертеже слишком много линий (${chosen.length}): оставьте в файле только стены`);
+  const scale = UNITS[drawing.unit] ?? guessScale(chosen);
+  // В DXF ось Y смотрит вверх, на плане — вниз.
+  const segments = chosen.map((line) => line.map(([x, y]) => [x * scale, -y * scale])).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.02);
+  return { source: "DXF", segments };
+}
+/** Единицы в файле не указаны: миллиметры, сантиметры или метры понятны по размеру чертежа. */
+function guessScale(lines) {
+  const xs = lines.flat().map((p) => p[0]);
+  const size = Math.max(...xs) - Math.min(...xs);
+  return size > 1000 ? 0.001 : size > 80 ? 0.01 : 1;
+}
+/** Файл — пары «код, значение». Нужен раздел ENTITIES и единицы из заголовка. */
+function readDxf(text) {
   const lines = text.split(/\r\n|\r|\n/);
   const pairs = [];
   for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([Number(lines[i]), lines[i + 1].trim()]);
@@ -21,6 +42,10 @@ export function parseDxf(text) {
       items.push({ type: value, codes: [] });
     } else items.at(-1)?.codes.push(pairs[i]);
   }
+  return { unit, items };
+}
+/** Отрезки и ломаные всех видов. */
+function lineWork(items) {
   const found = [];
   let chain = null;
   const close = () => {
@@ -43,17 +68,6 @@ export function parseDxf(text) {
     else if (type === "SEQEND") close();
   }
   close();
-  const useful = found.filter(({ layer, line }) => !SKIP.test(layer) && line.flat().every(Number.isFinite));
-  const walls = useful.filter(({ layer }) => WALLS.test(layer));
-  // Если слой стен назван понятно, остальное (двери, техника) только мешает.
-  const chosen = (walls.length >= 3 ? walls : useful).map(({ line }) => line);
-  if (!chosen.length) return null;
-  if (chosen.length > MAX) throw Error(`В чертеже слишком много линий (${chosen.length}): оставьте в файле только стены`);
-  const xs = chosen.flat().map((p) => p[0]);
-  const size = Math.max(...xs) - Math.min(...xs);
-  const scale = UNITS[unit] ?? (size > 1000 ? 0.001 : size > 80 ? 0.01 : 1);
-  // В DXF ось Y смотрит вверх, на плане — вниз.
-  const segments = chosen.map((line) => line.map(([x, y]) => [x * scale, -y * scale])).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.02);
-  return { source: "DXF", segments };
+  return found;
 }
 const links = (points, closed, layer) => points.flatMap((p, i) => (i + 1 < points.length || closed ? [{ layer, line: [p, points[(i + 1) % points.length]] }] : []));

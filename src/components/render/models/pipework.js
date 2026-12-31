@@ -70,26 +70,33 @@ function reducer(k, [x, y, z], r) {
   k.at([x, y, z + r + 0.0235], () => k.box("pipered", [0, 0, 0], [0.0011, 0.014, 0.0005], 0), { rz: 42 });
 }
 
+/** Цвет трубы i: в паре вторая — холодная, если труба не металлическая. */
+const pipeSlot = (p, look, n, i) => (p.wrap ? "insulation" : n > 1 && !["copper", "inox"].includes(p.pipe) && i % 2 ? "pipeblue" : look.slot);
+/** Голая труба: полоса и соединения через шаг. */
+function bareLine(k, look, at, own, i, { long, axis, step = 1.2 }) {
+  // Полоса на полипропилене отмечает армированную трубу для горячей воды.
+  if (look === PIPES.pp) k.tube(i % 2 ? "plate" : "pipered", [at(0), at(1)].map(([x, y, z]) => [x, y, z + own * 0.985]), own * 0.09, { sides: 6 });
+  for (let j = 1; j * step < long; j++) joint(k, look, at((j * step) / long), own, axis);
+}
+
 const KINDS = {
   /** Прямая труба с муфтами, хомутами и краном. Идёт по длинной стороне. */
   pipe(k, { w, d, h }, p) {
     const look = PIPES[p.pipe] ?? PIPES.pp;
     const flat = w >= h;
+    const axis = flat ? "x" : "y";
     const [long, r] = flat ? [w, Math.min(h, d) / 2] : [h, Math.min(w, d) / 2];
     const n = Math.max(1, p.n ?? 1);
     const own = (r / n) * (n > 1 ? 0.62 : 0.72);
     const bore = p.wrap ? own * 1.5 : own;
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i - (n - 1) / 2) * ((2 * r) / n) * 1;
-      const slot = p.wrap ? "insulation" : n > 1 && p.pipe !== "copper" && p.pipe !== "inox" && i % 2 ? "pipeblue" : look.slot;
       const at = (t) => (flat ? [-long / 2 + long * t, h / 2 + off, 0] : [off, long * t, 0]);
-      k.tube(slot, [at(0), at(1)], bore, { sides: 32 });
-      // Полоса на полипропилене отмечает армированную трубу для горячей воды.
-      if (look === PIPES.pp && !p.wrap) k.tube(i % 2 ? "plate" : "pipered", [at(0), at(1)].map(([x, y, z]) => [x, y, z + own * 0.985]), own * 0.09, { sides: 6 });
-      if (!p.wrap) for (let j = 1; j * (p.step ?? 1.2) < long; j++) joint(k, look, at((j * (p.step ?? 1.2)) / long), own, flat ? "x" : "y");
+      k.tube(pipeSlot(p, look, n, i), [at(0), at(1)], bore, { sides: 32 });
+      if (!p.wrap) bareLine(k, look, at, own, i, { long, axis, step: p.step });
       const every = Math.max(2, Math.round(long / 0.8) + 1);
-      if (p.clamps !== false) for (let j = 0; j < every; j++) clamp(k, at((j + 0.5) / every), bore, -d / 2, flat ? "x" : "y");
-      if (p.valve) valve(k, at(0.5), own * 0.9, flat ? "x" : "y", i % 2 ? "pipeblue" : "pipered");
+      if (p.clamps !== false) for (let j = 0; j < every; j++) clamp(k, at((j + 0.5) / every), bore, -d / 2, axis);
+      if (p.valve) valve(k, at(0.5), own * 0.9, axis, i % 2 ? "pipeblue" : "pipered");
     }
   },
   /** Поворот на 90°: труба выходит снизу и уходит вбок. */
