@@ -63,7 +63,11 @@ void surface(vec2 p, vec2 z, vec3 q){
 uniform float veins, veinScale;
 float vein(vec2 p, float f, float w, float sharp){
   vec2 d = vec2(fbm(p + .7, vec2(f * .9), 4), fbm(p + 1.9, vec2(f * .9), 4)) - .5;
-  float n = fbm(p + d * w / f, vec2(f * .8, f * 1.25), 5); return pow(1. - abs(2. * n - 1.), sharp);
+  vec2 at = p + d * w / f, wave = vec2(f * .8, f * 1.25);
+  float n = fbm(at, wave, 5), e = .06 / f;
+  // Где шум почти плоский, прожилка расплылась бы пятном: там она сужается до обычной ширины.
+  float slope = length(vec2(fbm(at + vec2(e, 0.), wave, 3), fbm(at + vec2(0., e), wave, 3)) - fbm(at, wave, 3)) / .06;
+  return pow(1. - min(1., abs(2. * n - 1.) * clamp(.75 / max(slope, .02), 1., 9.)), sharp);
 }
 void surface(vec2 p, vec2 z, vec3 q){
   float s = veinScale * 1.7; vec2 r = p; float t = .55 + q.x * .25;

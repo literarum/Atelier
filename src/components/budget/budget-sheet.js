@@ -13,11 +13,15 @@ const ROW = 5.6;
 /** Правые края столбцов «Количество», «Цена», «Сумма». */
 const COLUMNS = { room: 104, qty: 146, price: 170, sum: W - EDGE.right };
 
-/** @returns {Generator<HTMLCanvasElement>} по одному листу: на телефоне память под все сразу не выделить */
-export function* budgetSheets(cost, names, title) {
+/** @returns {{count: number, sheets: Generator<HTMLCanvasElement>}} листы рисуются по одному: на телефоне память под все сразу не выделить */
+export function budgetSheets(cost, names, title) {
   const rows = tableRows(cost, names);
   const pages = paginate(rows);
-  for (const [index, page] of pages.entries()) yield drawPage(page, { title, number: index + 1, count: pages.length });
+  const count = pages.length;
+  const draw = function* () {
+    for (const [index, page] of pages.entries()) yield drawPage(page, { title, number: index + 1, count });
+  };
+  return { count, sheets: draw() };
 }
 
 function tableRows(cost, names) {

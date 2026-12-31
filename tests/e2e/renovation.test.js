@@ -163,7 +163,7 @@ scenario("прайс: своя цена меняет смету, «Начать 
 });
 
 scenario("автообзор: настройка, пауза, шаг вперёд и выход", {}, async (page) => {
-  await page.locator('[data-view="scene"]').click();
+  await page.locator('.segment [data-view="scene"]').click();
   await loadScene(page);
   await run(page, "tour");
   await act(page, "preset").first().click();

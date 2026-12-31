@@ -108,7 +108,7 @@ const KINDS = {
     for (const y of [0.1, 0.5]) k.cyl("steel", [-w / 2 + 0.01, 0.06 + h * y, d / 2 - 0.0195], 0.005, 0.045, { sides: 16 });
     k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 + 0.01, 0.06, d / 2 - 0.0175], () => {
       k.box("main", [w / 2 - 0.01, 0, 0.004], [w - 0.02, h * 0.55, 0.02], 0.006, { steps: 4 });
-      for (let i = 0; i < 7; i++) k.box("dark", [w / 2 - 0.01, 0.03 + i * 0.014, 0.0145], [w * 0.6, 0.005, 0.001], 0);
+      for (let i = 0; i < 7 && 0.05 + i * 0.014 < h * 0.55; i++) k.box("dark", [w / 2 - 0.01, 0.03 + i * 0.014, 0.0145], [w * 0.6, 0.005, 0.001], 0);
       k.box("metal", [w - 0.05, h * 0.3, 0.02], [0.014, 0.08, 0.012], 0.004);
     });
     controls(k, p.control ?? "dials", w, h * 0.82, d / 2 - 0.0225);
@@ -187,8 +187,13 @@ const KINDS = {
     const face = p.flat ? d / 2 + 0.002 : -d / 2 + r * 2;
     if ((p.control ?? "dials") === "dials") {
       k.at([lying ? w * 0.3 : 0, 0, 0], () => dial(k, [0, h * (lying ? 0.5 : 0.2), face - 0.002], 0.022, 30));
-      k.cyl("glowred", [lying ? w * 0.3 + 0.05 : 0.05, h * (lying ? 0.5 : 0.2), face - 0.003], 0.0035, 0.003, { turn: [90, 0, 0], sides: 16 });
-    } else controls(k, p.control, Math.min(w, 0.4), h * (lying ? 0.5 : 0.24), face);
+      k.cyl("glowred", [lying ? w * 0.3 - 0.05 : 0.05, h * (lying ? 0.5 : 0.2), (p.flat ? face : Math.sqrt(r * r - (lying ? 0 : 0.0025)) - d / 2 + r) - 0.003], 0.0035, 0.004, { turn: [90, 0, 0], sides: 16 });
+    } else {
+      // На круглом баке панель стоит на приливе: плоская накладка иначе торчала бы по краям.
+      const y = h * (lying ? 0.5 : 0.24);
+      if (!p.flat && p.control !== "none") k.box("main", [0, y - 0.042, face - 0.02], [lying ? Math.min(w, 0.4) * 0.92 : 0.21, 0.084, 0.04], 0.01, { steps: 4 });
+      controls(k, p.control, p.flat || lying ? Math.min(w, 0.4) : 0.22, y, face);
+    }
     k.at([0, 0, -d / 2 + r], () => {
       for (const [s, slot] of [[-1, "pipeblue"], [1, "pipered"]]) stub(k, slot, [s * 0.05, 0.004, 0], p.pipes === false ? 0.02 : 0.15);
       // Предохранительный клапан с дренажом на холодной воде.
@@ -202,7 +207,8 @@ const KINDS = {
 export function boiler(k, o, p) {
   (KINDS[p.kind] ?? KINDS.tank)(k, o, p);
   // Индикатор нагрева загорается, когда котёл или бак работает.
-  if (p.kind !== "indirect" && !k.moving.length) k.moves(run({ kind: "show" }), [0, o.h * (o.w > o.h ? 0.5 : 0.3), Math.min(o.w, o.h, o.d) - o.d / 2 - 0.004], () => k.cyl("glowblue", [0, 0, 0], 0.0028, 0.006, {
+  if (p.kind !== "indirect" && !k.moving.length) k.moves(run({ kind: "show" }), [0, o.h * (p.lying ?? o.w > o.h ? 0.5 : 0.3), (p.kind === "tank" && !p.flat ? Math.min(o.w > o.h || p.lying ? o.h : o.w,
+    o.d) - o.d / 2 : o.d / 2) - 0.004], () => k.cyl("glowblue", [0, 0, 0], 0.0028, 0.006, {
     turn: [90, 0, 0],
     sides: 14 }));
 }

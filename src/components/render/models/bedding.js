@@ -82,7 +82,7 @@ export function bedding(k, w, d, y, look = {}) {
   }
   if (plaid === "foot") k.sheet("accent", [0, 0, z], (u, v) => {
     const long = Math.min(0.62, d * 0.3);
-    const p = drape((u - 0.5) * 2 * (reach + 0.026 + drop * 0.86), d / 2 - long + (long - 0.16) * v, 0.026, false);
+    const p = drape((u - 0.5) * 2 * (reach + 0.026 + drop * 0.86), d / 2 - long + (long - 0.16) * v, cover === "none" ? 0.004 : 0.026, false);
     p[1] -= (v < 0.03 ? 0.03 - v : v > 0.965 ? v - 0.965 : 0) * 0.42;
     return p;
   }, 72, 20, [2 * (reach + drop), 0.46]);

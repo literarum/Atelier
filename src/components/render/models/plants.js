@@ -44,8 +44,10 @@ export const spray = (k, n, seed, build) => {
 
 /** Кашпо на деревянной подставке: четыре стойки, крестовина под дном и обруч у верха. */
 function onStand(k, o, { stand: _stand, ...p }) {
-  const lift = Math.min(0.2, o.h * 0.2);
-  const inner = { ...o, h: o.h - lift };
+  // У ампельного чаша и без подставки висит на высоте: стойки доходят до неё, шнуры не нужны.
+  const hung = p.kind === "hanging";
+  const lift = hung ? o.h * 0.45 : Math.min(0.2, o.h * 0.2);
+  const inner = hung ? o : { ...o, h: o.h - lift };
   const potH = p.potH ?? Math.min(inner.h * 0.3, 0.34);
   const potR = p.potR ?? Math.min(o.w * 0.31, potH * 0.62);
   const r = potR + 0.014;
@@ -54,7 +56,7 @@ function onStand(k, o, { stand: _stand, ...p }) {
     k.cyl("legs", [Math.cos(a) * r, 0, Math.sin(a) * r], 0.0095, lift + potH * 0.72, { sides: 20 });
   }
   for (const turn of [45, -45]) k.at([0, lift - 0.022, 0], () => k.box("legs", [0, 0, 0], [r * 2, 0.02, 0.022], 0.003, { grain: "x" }), { ry: turn });
-  k.at([0, lift, 0], () => plant(k, inner, { ...p, potH, potR }));
+  k.at([0, hung ? 0 : lift, 0], () => plant(k, inner, { ...p, potH, potR, cords: false }));
 }
 
 export function plant(k, o, p) {
@@ -65,7 +67,7 @@ export function plant(k, o, p) {
   const potR = p.potR ?? Math.min(r * 0.62, potH * 0.62);
   if (p.kind === "hanging") {
     k.at([0, h * 0.45, 0], () => pot(k, "ball", potR, potH));
-    for (let i = 0; i < 3; i++) {
+    if (p.cords !== false) for (let i = 0; i < 3; i++) {
       const a = (i / 3) * TAU;
       k.tube("cord", [[Math.cos(a) * potR * 0.92, h * 0.45 + potH * 0.9, Math.sin(a) * potR * 0.92], [0, h, 0]], 0.0018, { sides: 6 });
     }
@@ -79,9 +81,10 @@ export function plant(k, o, p) {
         [Math.cos(a) * potR * 1.25, Math.max(0.01, h * 0.45 + potH - long), Math.sin(a) * potR * 1.25],
       ];
       k.curve("stem", path, 0.0016, { steps: 4, sides: 5 });
+      const stalk = curve(path, 4);
       for (let j = 0; j < 7; j++) {
         const t = 0.12 + j * 0.13;
-        const q = path[1].map((v, n) => v + (path[3][n] - v) * t);
+        const q = stalk[Math.round((0.36 + 0.64 * t) * 12)];
         k.at(q, () => leaf(k, 0.05, 0.038, { bend: 0.9, tip: 1.2 }), { ry: (-a * 180) / Math.PI + 90 + (j % 2 ? 55 : -55), rx: 40 });
       }
     });
@@ -105,11 +108,13 @@ export function plant(k, o, p) {
         const mid = [end[0] * 0.5, y + tall * 0.07, end[2] * 0.5];
         // Ветка начинается внутри ствола: он слегка изогнут.
         const bow = Math.min(1, Math.max(0, ((y - 0.02 - top) / tall - 0.42) / 0.31));
-        k.curve("bark", [[-0.015 + 0.02 * bow, y - 0.02, -0.01 * (1 - bow)], mid, end], (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
+        const branch = [[-0.015 + 0.02 * bow, y - 0.02, -0.01 * (1 - bow)], mid, end];
+        const along = curve(branch, 12);
+        k.curve("bark", branch, (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
         for (let j = 0; j < (small ? 26 : 13); j++) {
           const t = 0.25 + 0.75 * rnd();
           // Лист держится черешком за ветку: точка на ветке, рядом с ней — основание листа.
-          const from = [end[0] * t, y - 0.02 + (tall * 0.07 + 0.02) * 4 * t * (1 - t) + (end[1] - y + 0.02) * t * (2 * t - 1), end[2] * t];
+          const from = along[Math.round(t * 24)];
           const q = from.map((v) => v + (rnd() - 0.5) * r * 0.24);
           k.tube("stem", [from, q], 0.0011, { sides: 3 });
           k.at(q, () => leaf(k, small ? 0.055 : 0.17 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.105, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });

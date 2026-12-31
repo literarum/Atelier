@@ -3,7 +3,9 @@ import { ellipse } from "../geometry.js";
 import { run } from "./carcass.js";
 
 export function radiator(k, o, p) {
-  const { w, d, h } = o;
+  const { w, d } = o;
+  // Конвектор в полу ниже ладони: остальным видам нужна обычная высота.
+  const h = p.kind === "floor" ? o.h : Math.max(o.h, 0.28);
   if (p.kind === "panel") {
     k.box("main", [0, 0.03, d * 0.2], [w, h - 0.03, 0.02], 0.004);
     k.box("main", [0, 0.03, -d * 0.24], [w, h - 0.03, 0.018], 0.003);
@@ -52,9 +54,10 @@ export function radiator(k, o, p) {
     for (const y of [0.07, h - 0.06])
       k.tube("main", [[-w / 2 - 0.012, y, 0], [w / 2 + 0.012, y, 0]], 0.018, { sides: 24 });
   }
-  if (p.kind !== "floor" && p.kind !== "electric" && !p.bare && p.feed !== "none") plumbing(k, o, p);
-  if (p.cover && p.cover !== "none") cover(k, o, p.cover);
-  if (p.towel) k.sheet("accent", [-w * 0.2, h + 0.004, 0], (u, v) => { const t = u * 2 - 1; const down = Math.max(0, Math.abs(t) - 0.12); return [(v - 0.5) * Math.min(0.42, w * 0.5), -down * h * 0.72,
+  if (p.kind !== "floor" && p.kind !== "electric" && !p.bare && p.feed !== "none") plumbing(k, { ...o, h }, p);
+  if (p.cover && p.cover !== "none") cover(k, { ...o, h }, p.cover);
+  if (p.towel) k.sheet("accent", [-w * 0.2, p.kind === "tubes" || p.kind === "vertical" ? h - 0.0125 : h + 0.004, 0], (u, v) => { const t = u * 2 - 1; const down = Math.max(0,
+    Math.abs(t) - 0.12); return [(v - 0.5) * Math.min(0.42, w * 0.5), -down * h * 0.72,
     Math.sign(t) * Math.min(d / 2 + 0.006, Math.abs(t) * d * 4.2) + 0.004 * Math.sin(v * 14) * Math.min(1, down * 4)]; }, 40, 16, [0.8, 0.4]);
 }
 /** Подводка: трубы с гайками, вентиль на подаче, запорный на обратке, перемычка у стояка, кран Маевского. */
@@ -107,7 +110,8 @@ function cover(k, { w, d, h }, fillKind) {
 }
 
 export function conditioner(k, o, p) {
-  const { w, d, h } = o;
+  const { w, d } = o;
+  const h = p.kind === "floor" ? Math.max(o.h, 0.6) : o.h;
   if (p.kind === "floor") {
     k.box("main", [0, 0.03, 0], [w, h - 0.03, d], 0.03, { steps: 7 });
     k.legs(w, d, () => k.ball("dark", [0, 0.018, 0], 0.018, { sides: 20, rows: 12 }));
@@ -271,7 +275,7 @@ export function appliancebox(k, o, p) {
   }
   if (p.kind === "humidifier") {
     if (p.night) k.moves(run({ kind: "show" }), [0, 0, 0], () => k.lathe("glow", [0, h * 0.395, 0], [[w * 0.502, 0], [w * 0.505, 0.006], [w * 0.502, 0.012]], { sides: 72 }));
-    if (p.oil) k.moves({ kind: "slide", shift: [0, 0, 0.08] }, [0, h * 0.03, w * 0.42], () => k.box("dark", [0, 0, 0], [0.06, 0.024, 0.03], 0.006));
+    if (p.oil) k.moves({ kind: "slide", shift: [0, 0, 0.08] }, [0, h * 0.03, w * 0.42], () => k.box("dark", [0, 0, -0.045], [0.06, 0.024, 0.12], 0.006));
     k.lathe(
       "main",
       [0, 0, 0],

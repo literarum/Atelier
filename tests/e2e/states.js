@@ -55,7 +55,7 @@ export const DIALOGS = {
   "список креплений": command("mountList"),
   "AR и обмер": command("ar"),
   автообзор: async (page) => {
-    await page.locator('[data-view="scene"]').click();
+    await page.locator('.segment [data-view="scene"]').click();
     await loadScene(page);
     await inStudio(page, (studio) => studio.commands.run("tour"));
     await page.locator("#tour-pace, #dialogBody").first().waitFor();
@@ -108,7 +108,7 @@ export const DIALOGS = {
   "несколько предметов": inspector((studio) => studio.select({ kind: "group", ids: studio.store.data.objects.slice(0, 3).map((o) => o.id) })),
   "инструмент стены": (page) => page.locator('.tool[data-tool="wall"]').click(),
   "свет в 3D": async (page) => {
-    await page.locator('[data-view="scene"]').click();
+    await page.locator('.segment [data-view="scene"]').click();
     await loadScene(page);
     await page.locator("#lightToggle").click();
   },

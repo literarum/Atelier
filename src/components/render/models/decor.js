@@ -1,7 +1,7 @@
 /** Зеркала, картины, книги и мелочи. */
 import { run } from "./carcass.js";
 import { throwPillow } from "./pillows.js";
-import { ellipse, roundedRect } from "../geometry.js";
+import { curve, ellipse, roundedRect } from "../geometry.js";
 import { spray } from "./plants.js";
 
 const TAU = Math.PI * 2;
@@ -167,14 +167,15 @@ export function decor(k, o, p) {
         k.tube("main", ellipse(r * 0.78, h * 0.39, 64).map(([x, y]) => [x, y + h * 0.44, 0]), r * 0.2, { closed: true, sides: 28 });
         k.cyl("main", [0, h * 0.82, 0], r * 0.16, h * 0.18, { sides: 32 });
       } else k.lathe("main", [0, 0, 0], forms[p.form ?? "tall"], { sides: 72, smooth: 6 });
-      if (p.flowers) {
+      if (p.flowers && p.flowers !== "none") {
         // Букет: стебли из горла, головки разной высоты, листья на стеблях.
         const [n, tint] = [p.flowers === "tulips" ? 9 : 7, { tulips: "pipered", roses: "bloom", daisies: "ceramic" }[p.flowers]];
         for (let i = 0; i < n; i++) {
           const [a, q] = [i * 2.4, 0.03 + 0.09 * Math.sqrt(i / n)];
           const tip = [Math.cos(a) * q, h * 1.5 + (i % 3) * 0.035 - q * 0.4, Math.sin(a) * q];
-          k.curve("stem", [[0, h * 0.5, 0], [tip[0] * 0.3, h * 1.05, tip[2] * 0.3], tip], 0.0022, { sides: 7 });
-          k.at([tip[0] * 0.6, h * 1.25, tip[2] * 0.6], () => k.ball("leaf", [0.02, 0.012, 0], [0.032, 0.0025, 0.011], { sides: 12, rows: 7 }), { ry: -a * 57 + 40, rz: 48, order: "YXZ" });
+          const stalk = [[0, h * 0.5, 0], [tip[0] * 0.3, h * 1.05, tip[2] * 0.3], tip];
+          k.curve("stem", stalk, 0.0022, { sides: 7 });
+          k.at(curve(stalk, 10)[15], () => k.ball("leaf", [0.03, 0, 0], [0.032, 0.0025, 0.011], { sides: 12, rows: 7 }), { ry: -a * 57 + 40, rz: 48, order: "YXZ" });
           k.at(tip, () => {
             if (p.flowers === "tulips") for (let j = 0; j < 6; j++) k.at([0, 0, 0], () => k.ball(i % 3 ? tint : "wax", [0.009, 0.02, 0], [0.007, 0.022, 0.013], { sides: 14, rows: 9 }), { ry: j * 60 });
             else if (p.flowers === "roses") { k.ball(tint, [0, 0.014, 0], [0.018, 0.019, 0.018], { sides: 20 }); for (let j = 0; j < 9; j++) k.at([0, 0.006, 0], () => k.ball(tint, [0.017, 0.007, 0], [0.006,
@@ -193,10 +194,9 @@ export function decor(k, o, p) {
             [Math.cos(a) * (0.1 + q() * 0.08), h * (1.6 + q() * 0.6), Math.sin(a) * (0.1 + q() * 0.08)],
           ];
           k.curve("grass", path, 0.0014, { steps: 7, sides: 5 });
+          const twig = curve(path, 16);
           for (let j = 0; j < 16; j++) {
-            const t = 0.55 + (j / 16) * 0.45;
-            const f = (t - 0.5) * 2;
-            k.ball("grass", path[1].map((v, m) => v + (path[2][m] - v) * f + (q() - 0.5) * 0.016), [0.0045, 0.008, 0.0045], { sides: 8, rows: 6 });
+            k.ball("grass", twig[17 + j].map((v) => v + (q() - 0.5) * 0.006), [0.0045, 0.008, 0.0045], { sides: 8, rows: 6 });
           }
         });
       break;
@@ -217,10 +217,15 @@ export function decor(k, o, p) {
       );
       if (p.keys) { k.tube("steel", ellipse(0.02, 0.02, 24).map(([a, b]) => [a, h * 0.2, b]), 0.0014, { closed: true, sides: 6 }); for (let i = 0; i < 3; i++) k.at([0.02, h * 0.2, 0], () => k.box("steel",
         [0.026, 0, 0], [0.05, 0.002, 0.012], 0.0006), { ry: i * 24 }); }
+      // Пять плодов лежат на стенке чаши, шестой — на них.
+      const low = 0.044 + 0.23 * (h * 0.52 - 0.014);
+      const lift = Math.sqrt(Math.max(0.0009, 0.0049 - (w * 0.21) ** 2));
       if (p.fruit)
         for (let i = 0; i < 6; i++) {
           const a = i * 1.257;
-          k.ball(i % 2 ? "accent" : "bloom", [Math.cos(a) * w * (i ? 0.21 : 0), h * (i ? 0.72 : 1.05), Math.sin(a) * w * (i ? 0.21 : 0)], [0.037, 0.034, 0.037]);
+          k.ball(i % 2 ? "accent" : "bloom", [Math.cos(a) * w * (i ? 0.21 : 0), i ? low : low + lift, Math.sin(a) * w * (i ? 0.21 : 0)], [0.037, 0.034, 0.037]);
+          k.tube("bark", [[Math.cos(a) * w * (i ? 0.21 : 0), (i ? low : low + lift) + 0.031, Math.sin(a) * w * (i ? 0.21 : 0)], [Math.cos(a) * w * (i ? 0.21 : 0) + 0.004, (i ? low : low + lift) + 0.046,
+            Math.sin(a) * w * (i ? 0.21 : 0)]], 0.0013, { sides: 6 });
         }
       break;
     case "clock":

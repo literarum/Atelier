@@ -3,6 +3,7 @@ import { Color, Float32BufferAttribute, Mesh, MeshBasicMaterial } from "../../..
 import { contains } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
 import { placeOn } from "../../services/walls.js";
+import { roomUniforms } from "./material-patch.js";
 import { Quads } from "./quads.js";
 
 const DEPTH = 1.7;
@@ -15,7 +16,20 @@ const LAMP = [0, 2.32, DEPTH * 0.55];
 const material = new MeshBasicMaterial({ vertexColors: true });
 /** Дежурный свет на площадке слабее комнатного. На экране он не ярче полутона: глаз, привыкший к темноте, не должен слепнуть от приоткрытой двери. */
 const [DIM, MOST] = [0.16, 0.42];
-export const dimLanding = (exposure) => void material.color.setScalar(Math.min(DIM, MOST / exposure));
+const lampLight = new Color();
+export function dimLanding(exposure) {
+  const level = Math.min(DIM, MOST / exposure);
+  material.color.setScalar(level);
+  lampLight.setRGB(1, 0.94, 0.82).multiplyScalar(level * Math.PI);
+}
+/** Свет наружной стороны двери, коробки и порога: их освещает лампа площадки, а не уличное небо. */
+function landingRoom(x, z) {
+  const uniforms = roomUniforms();
+  uniforms.skyGain.value = 0;
+  uniforms.lampAt.value[0].set(x, LAMP[1], z, 1);
+  uniforms.lampColor.value[0] = lampLight;
+  return { id: `landing:${x.toFixed(2)},${z.toFixed(2)}`, uniforms };
+}
 
 /** @param out куда смотрит наружная сторона стены: 1 или −1 @returns {Mesh | null} null, если снаружи тесно: там другое помещение */
 export function buildLanding(wall, door, thickness, out, rooms) {
@@ -75,11 +89,12 @@ function landing(wall, at, half, thickness, out) {
   const mesh = new Mesh(geometry, material);
   const { across, radians } = frame(wall);
   const [x, z] = at;
+  const lampAt = [x, z].map((v, i) => v + across[i] * out * (thickness / 2 + LAMP[2]));
   mesh.position.set(x + across[0] * out * (thickness / 2), 0, z + across[1] * out * (thickness / 2));
   mesh.rotation.y = -radians + (out > 0 ? 0 : Math.PI);
   mesh.castShadow = true;
   mesh.updateMatrix();
   // При расчёте света площадка закрывает вход: иначе в прихожую светило бы небо.
-  Object.assign(mesh.userData, { own: true, plug: () => geometry.clone().applyMatrix4(mesh.matrix) });
+  Object.assign(mesh.userData, { own: true, room: landingRoom(...lampAt), plug: () => geometry.clone().applyMatrix4(mesh.matrix) });
   return mesh;
 }

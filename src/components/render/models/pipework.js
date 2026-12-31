@@ -298,6 +298,7 @@ const KINDS = {
         k.box("main", [0, y0, -d / 2 + 0.001], [long, wide, 0.002], 0.0003);
         for (const y of [y0, wide - 0.0015]) k.box("main", [0, y, 0], [long, 0.0015, d], 0.0003);
         for (let i = 0; i < 3; i++) k.tube(["cord", "pipeblue", "plate"][i], [[-long / 2, wide * (0.3 + i * 0.2), 0], [long / 2, wide * (0.3 + i * 0.2), 0]], Math.min(0.004, wide * 0.09), { sides: 10 });
+        for (const x of [-0.36, 0, 0.36]) k.box("plate", [x * long, wide * 0.2, 0], [0.012, wide * 0.6, d - 0.003], 0);
         k.moves({ kind: "slide", shift: [0, 0, 0.08] }, [0, 0, 0], () => k.box("main", [0, y0 - 0.0008, d / 2], [long, wide + 0.0016, 0.0018], 0.0006));
       }
       const n = p.corners === false ? 0 : 2;

@@ -19,9 +19,14 @@ export function flat(rooms, y, up, origin) {
   return q.geometry();
 }
 
+/** На одной прямой бывает несколько стен: чужой проём не должен оставлять откосы за краем этой. */
+function reaches(wall, o) {
+  const at = placeOn(wall, o);
+  return at + o.width / 2 > wall.start && at - o.width / 2 < wall.end;
+}
 /** Участки грани по вертикали: сплошные места, под окном и над проёмом. */
 function pieces(wall, openings, height) {
-  const holes = openings.filter((o) => onWallLine(o, wall)).flatMap((o) => cutouts(o)).filter((o) => o.sill < height);
+  const holes = openings.filter((o) => onWallLine(o, wall)).flatMap((o) => cutouts(o)).filter((o) => o.sill < height && reaches(wall, o));
   const list = solidSpans(wall, holes).map(([a, b]) => [a, b, 0, height]);
   for (const o of holes) {
     const at = placeOn(wall, o);
@@ -80,9 +85,10 @@ export function wallGeometry(wall, openings, settings, height, { origins, reach,
     const [low, high] = [o.sill, Math.min(height, o.sill + o.height)];
     for (const sign of [-1, 1]) {
       const s = middle + (sign * o.width) / 2;
+      if (s < wall.start || s > wall.end) continue;
       body.add([at(s, low, -t), at(s, low, t), at(s, high, t), at(s, high, -t)], [-along[0] * sign, 0, -along[1] * sign], [[-t, low], [t, low], [t, high], [-t, high]]);
     }
-    const [a, b] = [middle - o.width / 2, middle + o.width / 2];
+    const [a, b] = [Math.max(wall.start, middle - o.width / 2), Math.min(wall.end, middle + o.width / 2)];
     if (o.sill > 0.001)
       body.add([at(a, low, -t), at(b, low, -t), at(b, low, t), at(a, low, t)], [0, 1, 0], [[a, -t], [b, -t], [b, t], [a, t]]);
     if (o.sill + o.height < height - 0.001)

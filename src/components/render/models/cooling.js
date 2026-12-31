@@ -188,7 +188,7 @@ export function winecooler(k, o, p) {
     if (!p.empty) for (let j = 0; j < across; j++) k.at([-(across - 1) * 0.046 + j * 0.092, 0.05, -(d - 0.14) / 2], () => bottle(k, j % 3 ? "leaf" : "pipered", [0, 0, 0], Math.min(0.31, d - 0.16), 0.037), { rx: 90 });
   });
   k.box(p.light === "warm" ? "glow" : p.light === "red" ? "glowred" : "glowblue", [0, h - 0.034, 0], [w * 0.6, 0.003, 0.02], 0.001);
-  for (const y of [0.026, h - 0.003]) k.box("metal", [-w / 2 + 0.012, y, d / 2 - 0.03], [0.024, y > 0.1 ? 0.003 : 0.006, 0.05], 0.001);
+  for (const y of [0.026, h - 0.0036]) k.box("metal", [-w / 2 + 0.012, y, d / 2 - 0.03], [0.024, y > 0.1 ? 0.003 : 0.006, 0.05], 0.001);
   k.moves({ kind: "turn", axis: "y", angle: -105 }, [-w / 2, 0.03, d / 2 - 0.02], () => {
     for (const x of [0.02, w - 0.02]) k.box("main", [x, 0, 0], [0.04, h - 0.03, 0.036], 0.003);
     for (const y of [0, h - 0.07]) k.box("main", [w / 2, y, 0], [w - 0.08, 0.04, 0.036], 0.002);

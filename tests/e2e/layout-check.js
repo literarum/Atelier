@@ -38,6 +38,8 @@ export const inspect = (env, sizes, states) =>
         // Флажок внутри подписи нажимается вместе с ней: считается вся строка.
         .map((el) => (/^(checkbox|radio)$/.test(el.type) && el.closest("label")) || el);
       const scope = document.querySelector("dialog[open]") ?? document;
+      // Прилипшая к низу строка кнопок непрозрачна: текст под ней прокручивается, а не налезает.
+      const pinned = (el) => { for (let e = el; e && e !== scope; e = e.parentElement) if (getComputedStyle(e).position === "sticky") return true; return false; };
       // Буквы под чужой кнопкой: содержимое ничего не обрезает, но прочитать его нельзя.
       const covered = [...scope.querySelectorAll(".budget, .panel__scroll, .dialog__body")].filter(visible).flatMap((area) => {
         const controls = [...area.querySelectorAll("button, input, select")].filter(visible).map((el) => [el, el.getBoundingClientRect()]);
@@ -47,7 +49,7 @@ export const inspect = (env, sizes, states) =>
           // Многоточие прячет хвост строки: видна только часть внутри самого элемента.
           const edge = getComputedStyle(el).overflowX === "visible" ? Infinity : el.getBoundingClientRect().right;
           return [...range.getClientRects()].some((a) => controls.some(([owner, b]) =>
-            !owner.contains(el) && !el.contains(owner) && Math.min(a.right, b.right, edge) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3));
+            !owner.contains(el) && !el.contains(owner) && !pinned(owner) && Math.min(a.right, b.right, edge) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3));
         }).map(label);
       });
       return {

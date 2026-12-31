@@ -98,7 +98,7 @@ function holdback(k, kind, x, y, z, wall, side) {
     const a = v * TAU;
     return [Math.cos(a) * 0.075, (u - 0.5) * (kind === "rope" ? 0.02 : 0.075) + 0.02 * Math.cos(a) * side, Math.sin(a) * 0.058];
   }, 3, 36, [0.075, 0.42]);
-  if (kind === "rope") k.at([x - side * 0.05, y - 0.03, z + 0.062], () => {
+  if (kind === "rope") k.at([x - side * 0.055, y - 0.018, z + 0.062], () => {
     k.ball("accent", [0, 0, 0], 0.015, { sides: 18, rows: 12 });
     k.lathe("accent", [0, -0.12, 0], [[0, 0], [0.021, 0], [0.017, 0.06], [0.008, 0.115]], { sides: 22 });
   });
@@ -279,8 +279,9 @@ function slatted(k, { w, h }, p, vertical) {
       }, { ry: turn });
       k.cyl("plate", [step * (i + 0.5), h - 0.05, 0], 0.003, 0.02, { sides: 10 });
     }
-    // Лесенка из шнура держит каждую полосу.
-    if (!vertical) for (const s of [-0.38, 0.38]) for (const z of [-1, 1]) k.tube("cord", [[s * w, 0, z * slat * 0.42], [s * w, -(h - 0.07), z * slat * 0.42]], 0.0007, { sides: 5 });
+    // Лесенка из шнура идёт по кромкам полос, как бы они ни были повёрнуты.
+    const edge = slat * 0.485 * Math.sin((turn * Math.PI) / 180) + 0.001;
+    if (!vertical) for (const s of [-0.38, 0.38]) for (const z of [-edge, edge]) k.tube("cord", [[s * w, 0.01, z], [s * w, -(h - 0.05), z]], 0.0007, { sides: 5 });
   });
   if (vertical) return;
   k.moves({ kind: "slide", shift: [0, (h - 0.055) * 0.86, 0], group: "slats" }, [0, 0, 0], () => k.box(slot, [0, 0, 0], [w - 0.012, 0.014, slat], 0.003));

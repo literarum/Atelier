@@ -258,8 +258,9 @@ export class Stage {
       const { type, color } = own?.finish ?? { type: "paint", color: COLORS.wall };
       const [plaster, look] = finishOf(type, color);
       const mats = { reveal: { id: plaster, color: look.color }, ...openingMats(o) };
+      const landing = view.closed && outer && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
       const holder = this.#place(group, model, {
-        room: faded(this.#pair(wall, o, t, both === this.outside ? room : both, beside), seen),
+        room: faded(this.#pair(wall, o, t, both === this.outside ? room : both, beside, landing?.userData?.room), seen),
         matrix: this.#wallMatrix(wall, x, z),
         mats,
         tag: o.glazing ? { kind: "wall", id: o.glazing } : { kind: "opening", id: o.id },
@@ -268,14 +269,13 @@ export class Stage {
         cast: true,
       });
       holder.userData.sight = { x, y: z, w: o.width + 0.3, d: isSwinging(o) ? 2 * o.width + t : t + 0.6, rotation: frame(wall).radians / DEGREE };
-      const landing = view.closed && outer && buildLanding(wall, o, t, beside.a ? 1 : -1, data.rooms);
       if (landing) group.add(landing);
     }
   }
 
   /** Свет проёма между двумя комнатами: каждая его сторона освещена своей. */
-  #pair(wall, o, thickness, main, beside) {
-    const [a, b] = [beside.a, beside.b].map((r) => (r && this.roomOf.get(r.id)) ?? this.outside);
+  #pair(wall, o, thickness, main, beside, yard = this.outside) {
+    const [a, b] = [beside.a, beside.b].map((r) => (r && this.roomOf.get(r.id)) ?? yard);
     const other = main === a ? b : a;
     if (other === main) return main;
     const { across } = frame(wall);

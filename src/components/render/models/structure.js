@@ -1,4 +1,5 @@
 /** Строительные элементы: балки, ригели, колонны, арки, пандусы, ступени, подиумы, короба, ниши и перегородки. */
+import { layers } from "./floor-layers.js";
 import { runners } from "./carcass.js";
 import { fill } from "./stuff.js";
 
@@ -259,6 +260,7 @@ function masonry(k, w, h, d, { finish = "plain", skirt }) {
   }
 }
 const KINDS = {
+  layers,
   beam: (k, o, p) => BEAMS[p.profile ?? "rect"](k, o.w, o.h, o.d, 0.003),
   column: (k, o, p) => COLUMNS[p.profile ?? "rect"](k, o.w, o.h, o.d, 0.002),
   arch, ramp, steps, platform, niches, screen, shaft,

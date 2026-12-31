@@ -1,6 +1,6 @@
 /** Балкон и лоджия: сушка, хранение, мебель у перил, растения, спорт и всё, что помогает жить на трёх метрах. */
 import { bin, bottle } from "./carcass.js";
-import { ellipse } from "../geometry.js";
+import { curve, ellipse } from "../geometry.js";
 
 /** Кустик в ящике: листья и цветы по кругу. */
 const tuft = (k, [x, y, z], r, h, flower, n = 9) => {
@@ -22,9 +22,10 @@ const THINGS = {
     const n = Math.max(2, Math.round(w / 0.14));
     if (!["none", "trailing"].includes(p.planting)) for (let i = 0; i < n; i++) tuft(k, [-w / 2 + (w * (i + 0.5)) / n, h * 0.43, 0], d * 0.44, h * 0.5,
       (p.planting ?? (p.herbs ? "herbs" : "flowers")) === "herbs" ? null : ["bloom", "bloom2", "wax"][i % 3], 10);
-    if (p.planting === "trailing") for (let i = 0; i < n * 5; i++) { const x = -w / 2 + (w * (i + 0.5)) / (n * 5); const long = h * (0.35 + 0.3 * Math.abs(Math.sin(i * 2.3))); k.curve("stem", [[x, h * 0.46,
-      d * 0.3], [x + 0.01, h * 0.56, d * 0.52], [x + 0.02 * Math.sin(i), h * 0.5 - long, d * 0.56]], 0.0016, { sides: 5 }); for (let q = 0; q < 6; q++) k.ball(q % 3 ? "leaf" : "bloom",
-        [x + 0.02 * Math.sin(i) * (q / 5) + 0.008 * (q % 2 ? 1 : -1), h * 0.52 - (long * q) / 5, d * 0.555], [0.01, 0.012, 0.005], { sides: 8, rows: 6 }); }
+    if (p.planting === "trailing") for (let i = 0; i < n * 5; i++) { const x = -w / 2 + (w * (i + 0.5)) / (n * 5); const long = h * (0.35 + 0.3 * Math.abs(Math.sin(i * 2.3))); const lash = [[x, h * 0.46, d * 0.3],
+      [x + 0.01, h * 0.56, d * 0.52], [x + 0.02 * Math.sin(i), h * 0.5 - long, d * 0.56]]; k.curve("stem", lash, 0.0016, { sides: 5 }); const at = curve(lash,
+        6); for (let q = 0; q < 6; q++) k.ball(q % 3 ? "leaf" : "bloom",
+        at[7 + q].map((v, m) => v + (m ? 0 : 0.008 * (q % 2 ? 1 : -1))), [0.01, 0.012, 0.005], { sides: 8, rows: 6 }); }
     if (p.rail) railHook(k, w, h * 0.62, d);
   },
   railtable(k, { w, h, d }, p) {
@@ -79,10 +80,12 @@ const THINGS = {
     const drop = h - 0.05;
     for (const s of [-1, 1]) k.box("metal", [s * (w / 2 - 0.02), h - 0.04, 0], [0.03, 0.04, d], 0.006);
     const n = p.n ?? Math.max(3, Math.round(d / 0.09));
-    if (p.laundry) for (let i = 0; i < 4; i++) k.sheet(["sheet", "accent", "accent2", "towel"][i], [w * (-0.33 + i * 0.22), h - 0.062, -d / 2 + (d * ((i % n) + 0.5)) / n], (u, v) => {
-      const t = (u - 0.5) * 2; const down = Math.max(0, Math.abs(t) - 0.03); return [(v - 0.5) * w * 0.19, -down * (t < 0 ? 0.42 : 0.55), Math.sign(t) * Math.min(0.012,
-        Math.abs(t) * 0.3) + 0.007 * Math.sin(v * 13 + i) * Math.min(1, down * 3)]; }, 30, 16, [1, 0.2]);
+    // Бельё едет вниз вместе со своим прутом.
     const fall = Math.min(0.9, drop + 0.4);
+    if (p.laundry) for (let i = 0; i < 4; i++) k.moves({ kind: "slide", shift: [0, -fall, 0], group: `rod${i % n}` }, [0, 0, 0], () => k.sheet(["sheet", "accent", "accent2", "towel"][i], [w * (-0.33 + i * 0.22),
+      h - 0.062, -d / 2 + (d * ((i % n) + 0.5)) / n], (u, v) => {
+      const t = (u - 0.5) * 2; const down = Math.max(0, Math.abs(t) - 0.03); return [(v - 0.5) * w * 0.19, -down * (t < 0 ? 0.42 : 0.55), Math.sign(t) * Math.min(0.012,
+        Math.abs(t) * 0.3) + 0.007 * Math.sin(v * 13 + i) * Math.min(1, down * 3)]; }, 30, 16, [1, 0.2]));
     for (let i = 0; i < n; i++) for (const s of [-1, 1])
       k.moves({ kind: "size", to: [1, (fall + 0.04) / 0.04, 1], group: `rod${i}` }, [s * (w / 2 - 0.02), h - 0.03, -d / 2 + (d * (i + 0.5)) / n], () => k.tube("cord", [[0, -0.04, 0], [0, 0, 0]], 0.0012, { sides: 5 }));
     for (let i = 0; i < n; i++) k.moves({ kind: "slide", shift: [0, -fall, 0], group: `rod${i}` }, [0, h - 0.07, -d / 2 + (d * (i + 0.5)) / n], () => {
@@ -123,8 +126,7 @@ const THINGS = {
   parasol(k, { w, h }, p) {
     const ribs = p.n ?? 8;
     if (p.crank !== false) { k.box("metal", [0.024, h * 0.5, 0], [0.036, 0.07, 0.036], 0.008); k.pipe("metal", [[0.04, h * 0.53, 0], [0.09, h * 0.53, 0], [0.09, h * 0.47, 0]], 0.004, 0.01); }
-    if (p.lights) { for (let i = 0; i < ribs; i++) for (let q = 1; q < 4; q++) k.ball("glow", [Math.cos((i * 6.2832) / ribs) * w * 0.12 * q, h - 0.1 - 0.105 * q, Math.sin((i * 6.2832) / ribs) * w * 0.12 * q],
-      0.009, { sides: 10, rows: 7 }); k.light([0, h - 0.4, 0], { power: 220, kelvin: 2700 }); }
+    if (p.lights) k.light([0, h - 0.4, 0], { power: 220, kelvin: 2700 });
     k.lathe("dark", [0, 0, 0], [[0, 0], [0.22, 0], [0.22, 0.05], [0.04, 0.09], [0.028, 0.3]], { sides: 48 });
     k.cyl("legs", [0, 0, 0], 0.019, h - 0.01);
     k.cyl("metal", [0, 0.27, 0], 0.03, 0.045, { bevel: 0.004 });
@@ -133,6 +135,9 @@ const THINGS = {
       k.lathe("main", [0, 0, 0], [[w / 2, -0.44], [w * 0.36, -0.29], [w * 0.2, -0.13], [0.02, 0]], { sides: ribs, smooth: false });
       if (p.valance) k.lathe("accent", [0, -0.44, 0], [[w / 2 + 0.002, -0.14], [w / 2, 0]], { sides: ribs, smooth: false });
       for (let i = 0; i < ribs; i++) k.at([0, 0, 0], () => k.tube("legs", [[0.02, -0.02, 0], [w * 0.49, -0.44, 0]], 0.006), { ry: (i * 360) / ribs });
+      // Лампочки закреплены на спицах снизу.
+      if (p.lights) for (let i = 0; i < ribs; i++) k.at([0, 0, 0], () => [0.3, 0.55, 0.8].forEach((t) => k.ball("glow", [0.02 + (w * 0.49 - 0.02) * t, -0.034 - 0.42 * t, 0], 0.009, { sides: 10, rows: 7 })), {
+        ry: (i * 360) / ribs });
     });
   },
   greenhouse(k, { w, h, d }, p) {
@@ -208,7 +213,8 @@ const THINGS = {
   },
   astroturf(k, { w, d }, p) {
     const tall = p.pile ?? 0.02;
-    if (p.flowers) for (let i = 0; i < Math.round(w * d * 24); i++) k.at([(((i * 0.7548777) % 1) - 0.5) * (w - 0.06), 0.008 + tall, (((i * 0.5698403) % 1) - 0.5) * (d - 0.06)], () => { k.ball("uiamber", [0, 0,
+    if (p.flowers) for (let i = 0; i < Math.round(w * d * 24); i++) k.at([(((i * 0.7548777) % 1) - 0.5) * (w - 0.06), 0.008 + tall, (((i * 0.5698403) % 1) - 0.5) * (d - 0.06)], () => { k.tube("leaf", [[0, 0, 0],
+      [0, -tall, 0]], 0.0008, { sides: 4 }); k.ball("uiamber", [0, 0,
       0], 0.0035, { sides: 8, rows: 6 }); for (let q = 0; q < 6; q++) k.ball("ceramic", [Math.cos(q * 1.05) * 0.007, 0, Math.sin(q * 1.05) * 0.007], [0.004, 0.0014, 0.004], { sides: 8, rows: 5 }); });
     k.box("main", [0, 0, 0], [w, 0.012, d], 0.002);
     const n = Math.min(900, Math.round(w * d * 420));
@@ -229,7 +235,12 @@ const THINGS = {
   privacy(k, { w, h, d }, p) {
     for (const s of [-1, 1]) k.box("legs", [s * (w / 2 - 0.02), 0, 0], [0.04, h, d], 0.004, { grain: "y" });
     const n = p.n ?? Math.round(h / 0.03);
-    if (p.ivy) for (let i = 0; i < Math.round(w * h * 90); i++) k.at([(((i * 0.618034) % 1) - 0.5) * w * 0.94, ((i * 0.7548777) % 1) * h * 0.94, d / 2 + 0.006], () => k.ball(i % 5 ? "leaf" : "stem", [0, 0, 0],
+    // Плети поднимаются от пола, листья сидят по обе стороны от них.
+    const vines = Math.max(2, Math.round(w / 0.13));
+    const vine = (j, y) => -w * 0.45 + (w * 0.9 * j) / (vines - 1) + 0.03 * Math.sin(y * 7 + j * 2.1);
+    if (p.ivy) for (let j = 0; j < vines; j++) k.tube("stem", Array.from({ length: 30 }, (_, i) => [vine(j, (h * 0.95 * i) / 29), (h * 0.95 * i) / 29, d / 2 + 0.006]), 0.0022, { sides: 6 });
+    if (p.ivy) for (let i = 0; i < Math.round(w * h * 90); i++) k.at([vine(i % vines, 0.03 + ((i * 0.7548777) % 1) * h * 0.9) + (i % 2 ? 0.014 : -0.014), 0.03 + ((i * 0.7548777) % 1) * h * 0.9, d / 2 + 0.006],
+      () => k.ball(i % 5 ? "leaf" : "stem", [0, 0, 0],
       [0.024, 0.03, 0.004], { sides: 9, rows: 6 }), { rz: (i * 57) % 90 - 45, rx: -18 });
     // Ламели поворачиваются все вместе: от прикрытых до раскрытых.
     for (let i = 0; i < n; i++) k.at([0, (h * (i + 0.5)) / n, 0], () => k.moves({ kind: "turn", axis: "x", angle: 58, group: "slats" }, [0, 0, 0], () => k.box("main", [0, -0.012, 0], [w - 0.08, Math.min(0.026,
@@ -252,7 +263,7 @@ const THINGS = {
   birdfeeder(k, { w, h, d }, p) {
     if (p.rim !== false) { for (const s of [-1, 1]) { k.box("main", [s * w / 2, 0, 0], [0.008, 0.028, d], 0.002); k.box("main", [0, 0, (s * d) / 2], [w, 0.028, 0.008], 0.002); } }
     k.curve("rope", [[0, h * 0.9, 0], [0, h * 1.1, 0], [0.01, h * 1.3, 0]], 0.0025);
-    if (p.bird) k.at([w * 0.2, 0.05, d * 0.3], () => { k.ball("uiamber", [0, 0, 0], [0.026, 0.026, 0.036], { sides: 26 }); k.ball("ink", [0, 0.026, 0.026], 0.018, { sides: 22 }); k.ball("ceramic", [0, 0.022,
+    if (p.bird) k.at([w * 0.2, 0.0385, d * 0.3], () => { k.ball("uiamber", [0, 0, 0], [0.026, 0.026, 0.036], { sides: 26 }); k.ball("ink", [0, 0.026, 0.026], 0.018, { sides: 22 }); k.ball("ceramic", [0, 0.022,
       0.034], [0.017, 0.01, 0.011], { sides: 18 }); k.lathe("dark", [0, 0.026, 0.043], [[0.004, 0], [0, 0.01]], { sides: 10, turn: [90, 0, 0] }); k.box("pipeblue", [0, -0.004, -0.05], [0.014, 0.005, 0.05],
         0.002); for (const s of [-1, 1]) k.ball("pipeblue", [s * 0.024, 0.004, -0.006], [0.006, 0.016, 0.028], { sides: 16 }); });
     k.box("main", [0, 0, 0], [w, 0.014, d], 0.003);

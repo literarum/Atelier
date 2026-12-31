@@ -69,7 +69,7 @@ export function drawCeilings(ctx, data, { px, palette }) {
       ctx.strokeRect(...{ top: [0, 0, w, n], bottom: [0, d - n, w, n], left: [0, 0, n, d], right: [w - n, 0, n, d] }[side]);
     }
     ctx.setLineDash([]);
-    for (const line of o.lines) for (const [color, width] of [[palette.ink, Math.max(line.w, 4 * px) + 2 * px], [palette.lit, Math.max(line.w, 4 * px)]]) {
+    for (const line of o.lines) for (const [color, width] of [[palette.note, 3.5 * px], [palette.lit, 2 * px]]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.beginPath();

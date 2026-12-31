@@ -133,3 +133,7 @@
   gap: var(--space-1);
   margin-bottom: var(--space-2);
 }
+.repair-build .tool-tile {
+  padding-inline: 0;
+  font-size: 0.6875rem;
+}

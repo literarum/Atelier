@@ -120,7 +120,7 @@ export const PASTIMES = {
     bin(k, "main", [0, 0, 0], [w, h * 0.55, d], 0.005);
     for (const s of [-1, 1]) { k.box("accent", [s * w * 0.32, h * 0.4, d / 2 + 0.002], [0.045, h * 0.24, 0.008], 0.002); k.box("metal", [s * w * 0.32, h * 0.46, d / 2 + 0.0065], [0.03, 0.012, 0.004], 0.001); }
     if (p.drawer) k.moves({ kind: "slide", shift: [0, 0, d * 0.6] }, [0, h * 0.05, 0], () => { k.box("dark", [0, 0, d / 2 + 0.003], [w * 0.9, h * 0.22, 0.008], 0.002); k.box("metal", [0, h * 0.09,
-      d / 2 + 0.009], [w * 0.3, 0.01, 0.008], 0.003); bin(k, "dark", [0, 0, 0], [w * 0.88, h * 0.2, d * 0.92]); });
+      d / 2 + 0.009], [w * 0.3, 0.01, 0.008], 0.003); bin(k, "dark", [0, 0, d * 0.04], [w * 0.88, h * 0.2, d * 0.92]); });
     k.inside(() => k.at([0, h * 0.34, 0], () => {
       // На съёмном лотке — молоток, разводной ключ, пассатижи и отвёртки.
       k.box("dark", [0, 0, 0], [w - 0.008, 0.005, d - 0.008], 0.001);
@@ -274,7 +274,9 @@ export const PASTIMES = {
       for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; const b = a + (i % 4 < 2 ? 0.5 : -0.5); const s = i % 2 ? 1 : -1; k.tube("metal", [[Math.cos(b) * 0.024, Math.sin(b) * 0.024, s * 0.03],
         [Math.cos(a) * (r - fat * 2.2), Math.sin(a) * (r - fat * 2.2), 0]], 0.0009, { sides: 4 }); }
       if (steer || kind !== "city") { k.cyl("steel", [0, 0, -0.0445], 0.075, 0.0018, { turn: [90, 0, 0], sides: 48 }); }
-      for (const q of [0.6, 0.6 + Math.PI]) k.at([0, 0, 0], () => k.box("uiamber", [0, r * 0.62, 0], [0.036, 0.016, 0.012], 0.003), { rz: (q * 180) / Math.PI - 90 });
+      // Катафоты пристёгнуты к двум спицам.
+      for (const i of [3, 17]) { const a = (i / 28) * Math.PI * 2; const b = a + (i % 4 < 2 ? 0.5 : -0.5); const at = [Math.cos, Math.sin].map((f) => f(b) * 0.0096 + f(a) * (r - fat * 2.2) * 0.6);
+        k.at([...at, 0.012], () => k.box("uiamber", [0, -0.008, 0], [0.036, 0.016, 0.012], 0.003), { rz: (a * 180) / Math.PI - 90 }); }
     }));
     wheel(back, false); wheel(front, true);
     const [bb, seat] = [[-w * 0.05, r * 0.92, 0], [-w * 0.15, h * (kind === "lady" ? 0.66 : 0.74), 0]];
@@ -314,7 +316,8 @@ export const PASTIMES = {
       if (bar === "swept") { k.pipe("metal", [[hx, hy, 0], [hx + 0.01, hy + 0.03, s * d * 0.22], [hx - 0.05, hy + 0.04, s * d * 0.42], [hx - 0.13, hy + 0.035, s * d * 0.47]], 0.0115, 0.05); k.tube("rubber",
         [[hx - 0.09, hy + 0.0375, s * d * 0.448], [hx - 0.19, hy + 0.032, s * d * 0.485]], 0.0155); }
       if (bar === "drop") k.pipe("rubber", [[hx, hy, 0], [hx, hy, s * d * 0.4], [hx + 0.08, hy - 0.01, s * d * 0.44], [hx + 0.09, hy - 0.1, s * d * 0.46], [hx - 0.02, hy - 0.13, s * d * 0.48]], 0.014, 0.04);
-      k.at([0, bar === "swept" ? 0.034 : 0, 0], () => k.pipe("dark", [[hx + (bar === "swept" ? -0.02 : 0.004), hy, s * d * 0.3], [hx + 0.05, hy - 0.012, s * d * 0.32], [hx + 0.045, hy - 0.02, s * d * 0.46]],
+      k.at([0, bar === "swept" ? 0.034 : 0, 0], () => k.pipe("dark", [[hx + { swept: -0.02, flat: -0.018, drop: -0.006 }[bar], hy, s * d * 0.3], [hx + 0.05, hy - 0.012, s * d * 0.32], [hx + 0.045, hy - 0.02,
+        s * d * 0.46]],
         0.0036, 0.014));
       k.curve("cord", [[hx - 0.004, hy + (bar === "swept" ? 0.034 : 0), s * d * 0.28], [hx + 0.07, hy - 0.08, s * 0.04], [neck[0] + 0.01, neck[1] + 0.02, s * 0.022]], 0.0022, { sides: 6 });
     }
@@ -326,8 +329,17 @@ export const PASTIMES = {
     if (p.rack) { for (const s of [-1, 1]) { k.tube("dark", [[back - 0.1, r * 2 + 0.06, s * 0.05], [back + 0.24, r * 2 + 0.06, s * 0.05]], 0.0055); k.tube("dark", [[back, r, s * 0.056], [back - 0.02,
       r * 2 + 0.06, s * 0.05]], 0.0045); } for (let i = 0; i < 5; i++) k.tube("dark", [[back - 0.1 + i * 0.08, r * 2 + 0.06, -0.05], [back - 0.1 + i * 0.08, r * 2 + 0.06, 0.05]], 0.0045); }
     if (p.basket) k.at([hx + 0.13, hy - 0.2, 0], () => wireBasket(k, "dark", [0, 0, 0], [0.24, 0.2, Math.min(0.34, d * 0.7)], 0.035));
-    if (p.bottle) k.at([w * 0.06, h * 0.5, 0], () => k.lathe("accent", [0, 0, 0], [[0, 0], [0.034, 0], [0.035, 0.1], [0.03, 0.115], [0.034, 0.13], [0.034, 0.16], [0.012, 0.175], [0.012, 0.19], [0, 0.19]], {
-      sides: 32 }), { rz: -38 });
+    if (p.bottle) {
+      // Фляга лежит вдоль нижней трубы в держателе.
+      const [dx, dy] = [neck[0] - bb[0], neck[1] - bb[1]];
+      const long = Math.hypot(dx, dy);
+      k.at([bb[0] + dx * 0.34, bb[1] + dy * 0.34, 0], () => {
+        const x = -(tube * 1.15 + 0.04);
+        k.lathe("accent", [x, 0, 0], [[0, 0], [0.034, 0], [0.035, 0.1], [0.03, 0.115], [0.034, 0.13], [0.034, 0.16], [0.012, 0.175], [0.012, 0.19], [0, 0.19]], { sides: 32 });
+        for (const y of [0.02, 0.09]) k.tube("steel", ellipse(0.037, 0.037, 40).map(([a, b]) => [x + a, y, b]), 0.0025, { closed: true, sides: 8 });
+        k.box("steel", [x + 0.038, 0.01, 0], [0.006, 0.12, 0.014], 0.002);
+      }, { rz: (-Math.asin(dx / long) * 180) / Math.PI });
+    }
     k.tube("dark", [[-w * 0.08, r * 0.8, 0.04], [-w * 0.16, 0.012, 0.14]], 0.007);
     if (kind === "kids") for (const s of [-1, 1]) { k.pipe("metal", [[back, r, s * 0.06], [back, r, s * 0.14], [back, 0.06, s * 0.17]], 0.007, 0.02); k.cyl("rubber", [back, 0.055, s * 0.17 - 0.012], 0.055,
       0.024, { turn: [90, 0, 0], sides: 36 }); }
@@ -381,7 +393,7 @@ export const PASTIMES = {
         [half * 0.28 - 0.012, h * 0.17 - 0.012, 0.002], 0); }
     });
     if (p.chimney !== false) { k.box("pipered", [w * 0.28, h * 0.72, -d * 0.2], [w * 0.09, h * 0.24, d * 0.16], 0.002); k.box("main", [w * 0.28, h * 0.95, -d * 0.2], [w * 0.11, 0.012, d * 0.2], 0.002); }
-    if (p.lights) { for (const x of [-1, 1]) for (const y of [h * 0.33, h * 0.67]) k.ball("glow", [x * w * 0.25, y, 0], 0.008, { sides: 14 }); k.light([0, h * 0.4, d * 0.3], { power: 60, kelvin: 2700 }); }
+    if (p.lights) { for (const x of [-1, 1]) for (const y of [h * 0.35 - 0.006, h * 0.7 - 0.006]) k.ball("glow", [x * w * 0.25, y, 0], 0.008, { sides: 14 }); k.light([0, h * 0.4, d * 0.3], { power: 60, kelvin: 2700 }); }
     // Комнаты: внизу столовая и гостиная, наверху спальня и ванная.
     const [low, up] = [0.012, h * 0.35 + 0.012];
     k.box("legs", [-w * 0.25, low + 0.05, 0], [w * 0.2, 0.006, d * 0.4], 0.002);

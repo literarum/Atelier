@@ -69,6 +69,21 @@ test("торцы стен не строятся там, где их закрыв
   assert.equal(quads() - quads(ends(full, right)), 12);
 });
 
+test("проём соседней стены на той же прямой не оставляет откосов за краем этой", () => {
+  const settings = { wallThickness: 0.2 };
+  const wall = { id: "w", axis: "v", coord: 9, start: 0, end: 2 };
+  const door = (at) => ({ id: "d", kind: "door", axis: "v", coord: 9, at, width: 0.9, height: 2, sill: 0 });
+  const span = (at) => {
+    const { body } = wallGeometry(wall, [door(at)], settings, 2.5);
+    body.computeBoundingBox();
+    return [body.index.count, body.boundingBox.max.z];
+  };
+  const [plain] = [wallGeometry(wall, [], settings, 2.5).body.index.count];
+  assert.deepEqual(span(4)[0], plain);
+  assert.ok(span(4)[1] < 2.01);
+  assert.ok(span(1)[0] > plain);
+});
+
 test("отражения снимаются со свободного места, а не изнутри шкафа", () => {
   const room = { id: "r", x: 0, y: 0, w: 4, d: 3 };
   const wardrobe = { x: 2, y: 1.5, w: 1.8, d: 0.6, h: 2.3, z: 0, rotation: 90 };

@@ -132,7 +132,7 @@ export function toilet(k, o, p) {
 
 export function bidet(k, o, p) {
   if (p.lid) k.moves({ kind: "turn", axis: "x", angle: -96 }, [0, o.h + 0.002, -o.d * 0.24], () => k.slab("main", [0, 0, o.d * 0.36], ellipse(o.w * 0.48, o.d * 0.37, 56, 2.4), 0.02, { r: 0.008 }));
-  if (p.towel) k.pipe("metal", [[o.w * 0.42, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, 0.15]], 0.005, 0.01);
+  if (p.towel) k.pipe("metal", [[o.w * 0.24, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, -0.15], [o.w * 0.5 + 0.004, o.h * 0.64, 0.15]], 0.005, 0.01);
   if (p.towel) k.sheet("accent", [o.w * 0.5, o.h * 0.65, 0], (u, v) => [0.004 + 0.006 * Math.sin(v * 12), -u * o.h * 0.5, (v - 0.5) * 0.26], 12, 16, [0.3, 0.3]);
   k.cyl("metal", [0, o.h - 0.128, 0.05], 0.02, 0.003, { sides: 32 });
   const { w, d } = o;
@@ -240,6 +240,7 @@ export function bathtub(k, o, p) {
     );
     k.box("panel", [0, 0.02, b - 0.02], [w - 0.01, h - 0.06, 0.02], 0.003);
     for (const s of [-1, 1]) k.box("panel", [s * (a - 0.02), 0.02, 0], [0.02, h - 0.06, d - 0.05], 0.003);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("dark", [x * a * 0.6, 0, z * b * 0.38], 0.02, 0.125, { sides: 20 });
   }
   if (p.kind === "claw")
     k.legs(
@@ -264,7 +265,7 @@ export function bathtub(k, o, p) {
     k.curve("metal", [[a * 0.3, h + 0.28, -b - 0.06], [a * 0.3, h + 0.4, -b - 0.02], [a * 0.3, h + 0.4, -b + 0.09], [a * 0.3, h + 0.33, -b + 0.13]], 0.014);
   }
   if (p.tap === "wall") {
-    k.at([a * 0.55, h - 0.002, -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: h * 0.6 }));
+    k.at([a * 0.55, h - 0.004, free ? -b * 0.9 + 0.085 : -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: h * 0.6 }));
   }
   if (p.water) {
     // Кромка воды заходит в стенку чаши на высоте налива.
@@ -278,7 +279,7 @@ export function cornerbath(k, o, p) {
   if (p.jets) for (let i = 0; i < 7; i++) { const a = 0.2 + i * 0.75; k.at([-0.09 * o.w + Math.cos(a) * o.w * 0.35, o.h - 0.11, -0.09 * o.d + Math.sin(a) * o.d * 0.35], () => { k.cyl("metal", [0, 0, 0], 0.024,
     0.008, { turn: [90, 0, 0], sides: 32 }); k.cyl("dark", [0, 0, 0.008], 0.01, 0.0012, { turn: [90, 0, 0], sides: 20 }); }, { ry: -90 - (a * 180) / Math.PI }); }
   if (p.pillow) k.cushion("dark", [-o.w * 0.33, o.h - 0.02, -o.d * 0.33], [0.3, 0.07, 0.14], { r: 0.032, puff: [0.004, 0.012, 0.004], turn: [0, 45, 0] });
-  if (p.lights) for (const [x, z] of [[0.1, -0.34], [-0.34, 0.1]]) k.cyl("glowblue", [x * o.w, o.h - 0.03, z * o.d], 0.02, 0.006, { sides: 24 });
+  if (p.lights) for (const [x, z] of [[-0.09, -0.462], [-0.462, -0.09]]) k.cyl("glowblue", [x * o.w, o.h - 0.076, z * o.d], 0.02, 0.006, { sides: 24 });
   k.cyl("metal", [-o.w * 0.4, o.h - 0.002, -o.d * 0.4], 0.022, 0.012, { sides: 32 });
   const { w, d, h } = o;
   const arc = (r) => [

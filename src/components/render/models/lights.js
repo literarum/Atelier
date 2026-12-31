@@ -31,7 +31,7 @@ export function pendant(k, o, p) {
       k.lathe("main", [0, 0, 0], profile, { sides: 80 });
       k.lathe("inside", [0, 0, 0], profile.map(([a, b]) => [Math.max(0.004, a - 0.003), b - 0.001]).toReversed(), { sides: 80 });
       k.tube("main", ring(r - 0.0015, 0), 0.0022, { closed: true, sides: 8 });
-      k.cyl("metal", [0, tall - 0.004, 0], 0.024, 0.055, { bevel: 0.006 });
+      k.cyl("metal", [0, tall - 0.004, 0], Math.max(0.024, profile.at(-1)[0] + 0.002), 0.055, { bevel: 0.006 });
       cord(0, 0, tall + 0.04);
       bulb(k, [0, tall * 0.42, 0], Math.min(0.035, r * 0.32), { type: p.bulb });
       holder(k, [0, tall * 0.42 + Math.min(0.035, r * 0.32), 0], tall);
@@ -58,8 +58,8 @@ export function pendant(k, o, p) {
           ? [[r, 0, 0]]
           : [
               [r, 0, 4],
-              [r * 0.72, 0.16, -7],
-              [r * 0.46, 0.3, 9],
+              [r * 0.72, h * 0.2, -7],
+              [r * 0.46, h * 0.38, 9],
             ];
       for (const [q, y, tilt] of list)
         k.at(
@@ -70,10 +70,14 @@ export function pendant(k, o, p) {
           },
           { rz: tilt },
         );
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * TAU;
-        k.tube("cord", [[Math.cos(a) * r * 0.97, 0.06, Math.sin(a) * r * 0.97], [0, h - 0.02, 0]], 0.0009, { sides: 5 });
-      }
+      // Каждое кольцо висит на своих трёх тросах.
+      for (const [q, y, tilt] of list)
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * TAU;
+          const [x, lean] = [Math.cos(a) * (q - 0.007), (tilt * TAU) / 360];
+          const up = y + 0.03 + 0.032 * Math.cos(lean) + x * Math.sin(lean);
+          k.tube("cord", [[x * Math.cos(lean) - 0.032 * Math.sin(lean), up, Math.sin(a) * (q - 0.007)], [Math.cos(a) * 0.03, h - 0.02, Math.sin(a) * 0.03]], 0.0009, { sides: 5 });
+        }
       break;
     }
     case "bar":
@@ -96,7 +100,7 @@ export function pendant(k, o, p) {
         k.cyl("metal", [x, y + 2 * g - 0.008, z], 0.017, 0.045);
         cord(x, z, y + 2 * g + 0.03);
       }
-      k.cyl("metal", [0, h - 0.03, 0], r * 0.7, 0.03, { sides: 64 });
+      k.cyl("metal", [0, h - 0.03, 0], r * 0.79, 0.03, { sides: 64 });
       break;
     }
     case "sputnik": {
@@ -160,19 +164,21 @@ export function pendant(k, o, p) {
           k.tube("shade", ring(r * Math.sqrt(1 - y * y) + 0.0008, tall / 2 + (y * tall) / 2), 0.0011, { closed: true, sides: 5 });
         }
       } else {
+        // Прутья проходят ровно через обручи: высота, радиус и закрутка в долях.
+        const rib = [[0, 0.98, 0], [0.1, 1, 0.03], [0.25, 1, 0.08], [0.42, 0.93, 0.13], [0.58, 0.83, 0.19], [0.75, 0.65, 0.24], [0.9, 0.36, 0.2], [1, 0.2, 0.08]];
         for (let i = 0; i < 44; i++)
           k.at(
             [0, 0, 0],
             () =>
-              k.curve("main", [[r * 0.98, 0, 0], [r * 1.0, tall * 0.25, 0.02], [r * 0.72, tall * 0.7, 0.06], [0.05, tall, 0.02]], 0.0028, { steps: 8, sides: 7 }),
+              k.curve("main", rib.map(([y, q, z]) => [r * q, tall * y, r * z]), 0.0028, { steps: 4, sides: 7 }),
             { ry: i * (360 / 44) },
           );
-        for (const [y, q] of [[0, 0.98], [0.1, 1.0], [0.25, 1.0], [0.42, 0.93], [0.58, 0.83], [0.75, 0.65], [0.9, 0.36]])
-          k.tube("main", ring(r * q, y * tall), 0.0034, { closed: true, sides: 7 });
+        for (const [y, q, z] of rib.slice(0, -1))
+          k.tube("main", ring(r * Math.hypot(q, z), y * tall), 0.0034, { closed: true, sides: 7 });
       }
       // Сверху плафон держит кольцо со спицами или плетёная розетка.
       if (p.kind === "paper") for (let i = 0; i < 3; i++) k.at([0, tall * 0.992, 0], () => k.tube("metal", [[0, 0, 0], [r * 0.165, 0, 0]], 0.0018, { sides: 6 }), { ry: i * 120 });
-      else k.cyl("main", [0, tall - 0.004, 0], 0.058, 0.008, { sides: 40 });
+      else k.cyl("main", [0, tall - 0.004, 0], r * 0.232, 0.008, { sides: 40 });
       cord(0, 0, tall * 0.99);
       bulb(k, [0, tall * 0.5, 0], 0.036);
       holder(k, [0, tall * 0.5 + 0.036, 0], tall * 0.994);
@@ -193,7 +199,7 @@ export function ceilinglamp(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "spot") {
     k.lathe("main", [0, 0, 0], [[w * 0.36, h], [w * 0.36, 0.012], [w * 0.5, 0.003], [w * 0.5, 0], [w * 0.37, 0], [w * 0.33, 0.006], [w * 0.32, h * 0.6]], { sides: 56 });
-    k.cyl("glow", [0, h * 0.35, 0], w * 0.32, 0.004, { sides: 40 });
+    k.cyl("glow", [0, h * 0.35, 0], w * 0.327, 0.004, { sides: 40 });
   } else if (p.kind === "tube") {
     k.cyl("main", [0, 0.002, 0], w / 2, h - 0.002, { sides: 56 });
     k.cyl("glow", [0, 0, 0], w * 0.38, 0.003, { sides: 40 });

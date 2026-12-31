@@ -47,6 +47,9 @@ export const BUILD = Object.freeze([
     ["niche_arch", "Арочные ниши", 1.6, 0.25, 2.5, "venetian.milk", { kind: "niches", n: 2, rows: 1, arched: true }, { free: false }],
     ["bath_niche", "Полка-ниша в ванной", 1.2, 0.16, 1.2, "marble60.carrara", { kind: "niches", n: 1, rows: 1 }, { free: false, room: "С/У" }],
   ] },
+  { ...base, sub: "Пол в разрезе", items: [
+    ["floor_water", "Тёплый пол водяной, разрез", 0.9, 0.45, 0.16, "porcelainmatt.greige", { kind: "layers", heat: "water", finish: "tile" }, { mats: { base: "rawconcrete.grey", accent: "screed.grey" } }],
+  ] },
   { ...base, sub: "Перегородки", items: [
     ["wall_block", "Стена-блок", 1.5, 0.12, 2.5, W, { kind: "wall" }], ["wall_low", "Полустенок с полкой", 1.4, 0.14, 1.1, W, { kind: "halfwall" }, { mats: { top: "solid.oak" } }],
     ["wall_curve", "Стена дугой", 1.8, 0.1, 2.5, W, { kind: "curve", depth: 0.5 }], ["screen_loft", "Перегородка лофт", 2.4, 0.05, 2.5, "coated.black", { kind: "screen" }],

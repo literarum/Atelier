@@ -9,6 +9,11 @@ const move = (steps) => ({ kind: "steps", group: "bed", steps });
 function row(k, n, [w, h, d], [x, y, z], own = {}) {
   for (let i = 0; i < n; i++) k.cushion("main", [x - w / 2 + (w * (i + 0.5)) / n, y, z], [w / n - 0.005, h, d], { ...PAD, ...own });
 }
+/** Спинка из подушек с каркасом внутри: скруглённые низ спинки и край сиденья не оставляют просвета. */
+function rest(k, f, n, z, own = { puff: [0.004, 0.012, 0.018] }, thick = f.backD, tall = f.rise, dip = 0.05) {
+  row(k, n, [f.inner, tall, thick], [0, f.seat, z], own);
+  k.box("main", [0, f.seat - dip, z], [f.inner - 0.004, tall * 0.6, Math.max(0.03, thick * 0.45)], 0.01);
+}
 /** Короб для белья: фанерные стенки, дно, одеяло и подушка. */
 function linen(k, f, d, top) {
   const [w, z] = [f.inner - 0.03, -d / 2 + f.backD + f.seatD / 2 - 0.02];
@@ -43,7 +48,7 @@ function falls(k, f, n, d, step) {
     if (!step) for (const z of [back + f.backD + 0.08, d / 2 - 0.1]) wheels(k, f, z);
   });
   // Ось падения — у задней стенки на высоте сиденья: тыльная сторона спинки становится спальным местом.
-  k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back], from: 0.5, to: 1 }]), [0, 0, 0], () => row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] }));
+  k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back], from: 0.5, to: 1 }]), [0, 0, 0], () => rest(k, f, n, back + f.backD / 2));
   k.box("ply", [0, f.leg, back + 0.01], [f.inner, f.seat - f.leg - f.backD - 0.01, 0.018], 0.001);
   for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.02), f.leg, back + f.backD / 2], [0.03, f.seat - f.leg - f.backD - 0.01, f.backD - 0.03], 0.001);
   rails(k, f, back + d / 2, d - 0.06, f.leg + 0.02);
@@ -58,8 +63,7 @@ function leans(k, f, n, d) {
   k.box("main", [0, f.leg, d / 2 - 0.02], [f.inner, base - f.leg, 0.03], 0.008);
   k.moves(move([{ axis: "x", angle: -38, at: hinge, from: 0, to: 0.4 }, { axis: "x", angle: 38, at: hinge, from: 0.6, to: 1 }]), [0, 0, 0], () => row(k, n, [f.inner, T, f.seatD], [0, base,
     back + f.backD + f.seatD / 2]));
-  k.moves(move([{ axis: "x", angle: -90, at: [0, f.seat, back + f.backD], from: 0.2, to: 0.95 }]), [0, 0, 0], () => row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012,
-    0.018] }));
+  k.moves(move([{ axis: "x", angle: -90, at: [0, f.seat, back + f.backD], from: 0.2, to: 0.95 }]), [0, 0, 0], () => rest(k, f, n, back + f.backD / 2));
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.025), f.leg + 0.05, hinge[2]], [0.02, base - f.leg - 0.04, 0.09], 0.003);
   // Стойка держит петлю спинки, пластина качается вместе с ней.
   const axis = f.seat - f.backD;
@@ -79,12 +83,12 @@ function accordion(k, f, n, d) {
     for (const z of [back + f.backD + 0.08, d / 2 - 0.1]) wheels(k, f, z);
   });
   const own = { puff: [0.003, 0.008, 0.008], r: 0.03 };
-  k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half / 2], own));
-  k.moves(move([{ sway: f.rise * 2 - f.backD, angle: 90 }, { axis: "x", angle: -90, at: [0, f.seat, back + f.backD] }]), [0, 0, 0], () => row(k, 1, [f.inner, f.rise - 0.004, half], [0, f.seat, back + half * 1.5], own));
+  k.moves(move([{ axis: "x", angle: 90, at: [0, f.seat, back] }]), [0, 0, 0], () => rest(k, f, 1, back + half / 2, own, half, f.rise - 0.004, 0.045));
+  k.moves(move([{ sway: f.rise * 2 - f.backD, angle: 90 }, { axis: "x", angle: -90, at: [0, f.seat, back + f.backD] }]), [0, 0, 0], () => rest(k, f, 1, back + half * 1.5, own, half, f.rise - 0.004, 0.045));
   for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.014), f.leg, back + 0.05], [0.028, f.seat - f.leg - f.backD, 0.06], 0.002);
   k.box("ply", [0, f.leg, back + 0.014], [f.inner, f.seat - f.leg - f.backD - 0.005, 0.018], 0.001);
   // Пластины петли держат нижнее звено спинки за тыльную сторону.
-  for (const s of [-1, 1]) k.box("metal", [s * f.inner * 0.36, f.leg + 0.01, back + 0.004], [0.05, f.seat - f.leg + 0.05, 0.008], 0.001);
+  for (const s of [-1, 1]) k.box("metal", [s * f.inner * 0.36, f.leg + 0.01, back + half * 0.3], [0.05, f.seat - f.leg - 0.014, half * 0.6], 0.001);
   // Выдвижные направляющие связывают задние опоры с уехавшим вперёд сиденьем.
   const [mid, len] = [back + d / 2, d - 0.08];
   rails(k, f, mid, len, f.leg + 0.02);
@@ -99,7 +103,7 @@ function under(k, f, n, d, mode) {
   const base = f.seat - T;
   const thick = Math.max(0.1, Math.min(0.15, base - 0.07));
   const low = base - thick - 0.015;
-  row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] });
+  rest(k, f, n, back + f.backD / 2);
   // Задняя стенка заходит за подлокотники и держит спинку.
   k.box("ply", [0, f.leg, back + 0.02], [f.inner + 0.05, f.seat - f.leg + 0.02, 0.018], 0.001);
   rails(k, f, mid, f.seatD - 0.04, low - 0.025);
@@ -138,7 +142,7 @@ function cot(k, f, n, d) {
   const [z0, z1] = [back + f.backD + 0.03, back + f.backD + 0.03 + s];
   const w = f.inner - 0.06;
   const base = f.seat - T;
-  row(k, n, [f.inner, f.rise, f.backD], [0, f.seat, back + f.backD / 2], { puff: [0.004, 0.012, 0.018] });
+  rest(k, f, n, back + f.backD / 2);
   k.box("ply", [0, f.leg, back + f.backD / 2], [f.inner, 0.018, f.backD], 0.001);
   k.box("ply", [0, f.leg, back + 0.02], [f.inner, f.seat - f.leg + 0.02, 0.018], 0.001);
   // Подушки сиденья снимают и ставят к спинке.
@@ -169,6 +173,9 @@ function cot(k, f, n, d) {
 /** Раскладная часть дивана между подлокотниками. */
 export function foldingSofa(k, o, p, n) {
   const f = sofaFrame(o, p);
+  // Нижняя рама связывает спинку, опоры и направляющие: на ней стоит и диван без подлокотников.
+  for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.03), f.leg - 0.016, 0], [0.05, 0.02, o.d - 0.03], 0.002);
+  for (const s of [-1, 1]) k.box("ply", [s * (f.inner / 2 - 0.03), f.leg, -o.d / 2 + 0.035], [0.05, f.seat - f.leg - (["euro", "panto", "accordion"].includes(p.fold) ? f.backD + 0.01 : 0), 0.03], 0.002);
   if (p.fold === "euro" || p.fold === "panto") falls(k, f, n, o.d, p.fold === "panto");
   else if (p.fold === "book" || p.fold === "click") leans(k, f, n, o.d);
   else if (p.fold === "accordion") accordion(k, f, n, o.d);

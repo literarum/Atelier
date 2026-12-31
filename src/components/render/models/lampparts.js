@@ -20,6 +20,8 @@ export function bulb(k, [x, y, z], r = 0.028, { type = "a60", up = false } = {})
   k.at([x, y, z], () => {
     const clear = type === "edison" || type === "tube";
     k.lathe(clear ? "clearware" : "glow", [0, 0, 0], glass.map(([a, b]) => [a * r, b * r]), { sides: 28, smooth: 3 });
+    // Нить держит стеклянная ножка, выходящая из цоколя.
+    if (clear) k.lathe("plate", [0, 0, 0], [[r * 0.43, base], [r * 0.17, base + r * 0.12], [r * 0.13, base * 0.72], [0, base * 0.7]], { sides: 14 });
     if (clear) for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU;
       k.tube("glow", [[Math.cos(a) * r * 0.12, base * 0.8, Math.sin(a) * r * 0.12], [Math.cos(a) * r * 0.32, r * 0.2, Math.sin(a) * r * 0.32], [0, r * 0.95, 0]], 0.0009, { sides: 5 });

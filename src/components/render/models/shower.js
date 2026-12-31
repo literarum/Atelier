@@ -159,7 +159,7 @@ export function towelrail(k, o, p) {
 export function drainlinear(k, o, p) {
   const pattern = p.pattern ?? "slots";
   k.box("metal", [0, 0, 0], [o.w, o.h, o.d], 0.001);
-  k.box("dark", [0, o.h - 0.001, 0], [o.w - 0.02, 0.0012, o.d - 0.016], 0.0004);
+  k.box("dark", [0, o.h - 0.001, 0], [o.w - 0.02, 0.0018, o.d - 0.016], 0.0004);
   // Решётка снимается: под ней лоток и сифон с сеткой для волос.
   k.moves({ kind: "slide", shift: [0, 0.09, 0.05] }, [0, o.h, 0], () => {
     k.box("metal", [0, 0.0004, 0], [o.w - 0.022, 0.0014, o.d - 0.018], 0.0004);

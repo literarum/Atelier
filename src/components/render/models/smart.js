@@ -79,8 +79,10 @@ const STATIONS = {
 };
 /** Робот у станции: начало координат — середина общего пятна. */
 export function robotvac(k, o, p) {
-  const { w, d, h } = o;
+  const { w, d } = o;
   const station = p.station ?? "charge";
+  // Станции с баками выше самого робота, какой бы размер ни был у зарядной.
+  const h = Math.max(o.h, { empty: 0.34, wash: 0.42 }[station] ?? 0);
   const tall = station === "charge" ? h : Math.min(p.body ?? 0.1, h);
   const r = Math.min(p.r ?? 0.175, w / 2);
   const back = -d / 2 + { none: 0, charge: 0.03, empty: 0.09, wash: 0.1 }[station];
@@ -263,7 +265,7 @@ export const gizmo = (k, o, p) => DEVICES[p.what](k, o, p);
 const VACS = {
   stick(k, { w, h, d }, { dock, tools, laser, screen }) {
     if (laser !== false) k.moves(run({ kind: "show" }), [0, 0.004, d * 0.28 + 0.07], () => k.box("leaf", [0, 0, 0.06], [w * 0.9, 0.0008, 0.12], 0));
-    if (tools) for (const s of [-1, 1]) { k.box("dark", [s * 0.09, h * 0.46, -d * 0.34], [0.05, 0.02, 0.05], 0.006); if (s > 0) k.box("dark", [s * 0.09, h * 0.3, -d * 0.34], [0.05, h * 0.18, 0.028], 0.01, {
+    if (tools) for (const s of [-1, 1]) { k.box("dark", [s * 0.078, h * 0.46, -d * 0.36], [0.08, 0.02, 0.06], 0.006); if (s > 0) k.box("dark", [s * 0.09, h * 0.3, -d * 0.34], [0.05, h * 0.18, 0.028], 0.01, {
       steps: 4 }); else { k.cyl("dark", [s * 0.09, h * 0.34, -d * 0.34], 0.018, h * 0.13, { sides: 24 }); k.cyl("grass", [s * 0.09, h * 0.31, -d * 0.34], 0.022, 0.05, { sides: 24 }); } }
     k.cyl("dark", [0, h * 0.62 + h * 0.18 - 0.02, d * 0.2 - 0.075], 0.026, 0.06, { turn: [90, 0, 0], sides: 32 });
     if (screen !== false) k.cyl("screen", [0, h * 0.62 + h * 0.225, d * 0.2 - 0.088], 0.022, 0.003, { sides: 36 });
@@ -311,7 +313,8 @@ const VACS = {
     k.tube("dark", [[0, h * 0.8, -d * 0.243], [0, h, -d * 0.306]], 0.016);
   },
   bucket(k, { w, h, d }, p) {
-    if (p.wringer) { k.lathe("dark", [w * 0.16, h * 0.72, 0], [[w * 0.12, 0], [w * 0.2, h * 0.26], [w * 0.22, h * 0.26], [w * 0.135, -0.006]], { sides: 36 }); for (let i = 0; i < 12; i++) k.at([w * 0.16,
+    if (p.wringer) { k.box("dark", [w * 0.445, h * 0.965, 0], [w * 0.07, 0.008, w * 0.2], 0.002); k.lathe("dark", [w * 0.22, h * 0.72, 0], [[w * 0.12, 0], [w * 0.2, h * 0.26], [w * 0.22, h * 0.26], [w * 0.135,
+      -0.006]], { sides: 36 }); for (let i = 0; i < 12; i++) k.at([w * 0.22,
       h * 0.8, 0], () => k.box("black", [0, 0, w * 0.168], [0.012, h * 0.1, 0.004], 0.001), { ry: i * 30 }); }
     if (p.cloth) k.sheet("accent2", [0, 0, d * 0.47], (u, v) => [(v - 0.5) * w * 0.4, h * 1.01 - (u < 0.2 ? 0 : (u - 0.2) * h * 0.6), (u - 0.2) * (u < 0.2 ? 0.12 : 0.02) + 0.005 * Math.sin(v * 12)], 14, 14, [0.3, 0.2]);
     for (let i = 1; i < 5; i++) k.box("print", [0, h * i * 0.18, w * (0.36 + i * 0.02) * (d / w) * 1.002], [0.02, 0.0015, 0.0012], 0);

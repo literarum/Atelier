@@ -178,10 +178,13 @@ export function umbrella(k, o, p) {
 export function toy(k, o, p) {
   const { w, d, h } = o;
   if (p.kind === "teepee") {
-    if (p.lights) { for (let i = 0; i < 26; i++) { const t = i / 26; const a = t * Math.PI * 8; const q = (1 - t) * 0.9 + 0.06; k.ball("glow", [Math.cos(a) * w * 0.33 * q, h * 0.05 + h * 0.76 * t,
-      Math.sin(a) * d * 0.33 * q], 0.009, { sides: 10, rows: 7 }); } k.light([0, h * 0.4, 0], { power: 120, kelvin: 2500 }); }
-    if (p.flags) for (let i = 0; i < 7; i++) k.plate(["accent", "accent2", "wax"][i % 3], [(i - 3) * w * 0.09, h * 0.46 - 0.012 * Math.cos((i - 3) * 0.5) + (Math.abs(i - 3) * h) / 90, d * 0.27], [[-w * 0.035,
-      0], [w * 0.035, 0], [0, -w * 0.08]], 0.002);
+    if (p.lights) { const at = (t) => { const a = t * Math.PI * 8; const q = (1 - t) * 0.9 + 0.06; return [Math.cos(a) * w * 0.33 * q, h * 0.05 + h * 0.76 * t, Math.sin(a) * d * 0.33 * q]; };
+      // Гирлянда спущена спиралью с перекрестья жердей.
+      k.tube("cord", [...Array.from({ length: 105 }, (_, i) => at(i / 104)), [0, h * 0.855, 0]], 0.0014, { sides: 5 });
+      for (let i = 0; i < 26; i++) k.ball("glow", at(i / 26), 0.009, { sides: 10, rows: 7 }); k.light([0, h * 0.4, 0], { power: 120, kelvin: 2500 }); }
+    if (p.flags) for (let i = 0; i < 7; i++) k.plate(["accent", "accent2", "wax"][i % 3], [(i - 3) * w * 0.062, h * (0.44 + 0.02 * ((i - 3) / 3) ** 2), d * 0.235], [[-w * 0.028,
+      0], [w * 0.028, 0], [0, -w * 0.07]], 0.002);
+    if (p.flags) k.tube("cord", Array.from({ length: 13 }, (_, i) => [((i - 6) / 6) * w * 0.217, h * (0.44 + 0.02 * ((i - 6) / 5.4) ** 2), d * 0.232]), 0.002, { sides: 6 });
     const top = h * 0.84;
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
       k.tube("legs", [[x * w * 0.47, 0, z * d * 0.47], [-x * w * 0.08, h, -z * d * 0.08]], 0.0115);
@@ -227,7 +230,7 @@ export function toy(k, o, p) {
       h * 0.62, -d * 0.02], [s * w * 0.31, h * 0.36, 0]], 0.006, { flat: 0.5 }); k.tube("metal", ellipse(0.028, 0.032, 24).map(([a, b]) => [s * w * 0.31, h * 0.32 + b, a]), 0.0045, { closed: true, sides: 8 }); } }
     for (let i = 0; i < 9; i++) { const t = i / 8; k.at([0, h * (0.66 + 0.29 * t), d * (0.235 + 0.09 * t)], () => k.ball("accent", [0, 0, 0], [0.013, 0.03, 0.026], { sides: 14 }), { rx: -36 }); }
     for (const s of [-1, 1]) k.ball("black", [s * 0.037, h * 0.885, d * 0.43], 0.0085, { sides: 14 });
-    if (p.back) k.pipe("legs", [[-w * 0.24, h * 0.6, -d * 0.24], [-w * 0.24, h * 0.86, -d * 0.3], [w * 0.24, h * 0.86, -d * 0.3], [w * 0.24, h * 0.6, -d * 0.24]], 0.014, 0.05);
+    if (p.back) k.pipe("legs", [[-w * 0.16, h * 0.58, -d * 0.2], [-w * 0.24, h * 0.86, -d * 0.3], [w * 0.24, h * 0.86, -d * 0.3], [w * 0.16, h * 0.58, -d * 0.2]], 0.014, 0.05);
     for (const s of [-1, 1]) {
       k.curve("legs", [[s * w * 0.32, 0.1, -d * 0.5], [s * w * 0.32, 0.026, -d * 0.18], [s * w * 0.32, 0.026, d * 0.18], [s * w * 0.32, 0.1, d * 0.5]], 0.0155);
       for (const z of [-1, 1])
@@ -243,7 +246,7 @@ export function toy(k, o, p) {
   if (p.kind === "bear") {
     const s = h / 0.5;
     if (p.scarf) k.tube("accent2", ellipse(0.085 * s, 0.08 * s, 40).map(([a, b]) => [a, 0.292 * s, b + 0.004]), 0.02 * s, { closed: true, sides: 14 });
-    if (p.bow) for (const q of [-1, 1]) k.at([0, 0.285 * s, 0.1 * s], () => k.ball("pipered", [q * 0.03 * s, 0, 0], [0.03 * s, 0.018 * s, 0.01 * s], { sides: 18 }), { rz: q * 14 });
+    if (p.bow) for (const q of [-1, 1]) k.at([0, 0.285 * s, 0.07 * s], () => k.ball("pipered", [q * 0.03 * s, 0, 0], [0.03 * s, 0.018 * s, 0.01 * s], { sides: 18 }), { rz: q * 14 });
     const ball = (x, y, z, a, b = a, c = a, slot = "main") => k.ball(slot, [x * s, y * s, z * s], [a * s, b * s, c * s], { sides: 36 });
     ball(0, 0.16, 0, 0.13, 0.15, 0.115);
     ball(0, 0.37, 0.01, 0.105, 0.098, 0.098);
@@ -270,10 +273,11 @@ export function toy(k, o, p) {
     return k.box("legs", [0, h * 0.38, d * 0.3], [w * 0.86, 0.02, 0.09], 0.003);
   }
   if (p.kind === "slide") {
-    if (p.hoop) { k.box("accent", [w * 0.4, h * 0.9, -d * 0.24], [0.04, h * 0.45, 0.04], 0.01); k.box("ceramic", [w * 0.62, h * 1.12, -d * 0.24], [0.016, 0.24, 0.32], 0.004, { turn: [0, 0,
+    if (p.hoop) { k.box("accent", [w * 0.4, h * 0.9, -d * 0.24], [0.04, h * 0.45, 0.04], 0.01); k.box("accent", [w * 0.51, h * 1.2, -d * 0.24], [w * 0.22 + 0.02, 0.04, 0.04], 0.006); k.box("ceramic", [w * 0.62,
+      h * 1.12, -d * 0.24], [0.016, 0.24, 0.32], 0.004, { turn: [0, 0,
       0] }); k.tube("pipered", ellipse(0.1, 0.1, 40).map(([a, b]) => [w * 0.62 + 0.11 + a, h * 1.16, -d * 0.24 + b]), 0.008, { closed: true, sides: 10 }); }
-    if (p.swing) { for (const x of [0.75, 1.75]) k.pipe("accent", [[w * x, 0, -d * 0.4], [w * x, h * 1.3, -d * 0.2], [w * x, 0, 0]], 0.03, 0.06); k.tube("accent", [[w * 0.75, h * 1.27, -d * 0.2], [w * 1.75,
-      h * 1.27, -d * 0.2]], 0.026); for (const s of [-1, 1]) k.tube("rope", [[w * 1.25 + s * 0.15, h * 1.25, -d * 0.2], [w * 1.25 + s * 0.15, h * 0.4, -d * 0.2]], 0.006); k.box("main", [w * 1.25, h * 0.36,
+    if (p.swing) { for (const x of [0.75, 1.75]) k.pipe("accent", [[w * x, 0.01, -d * 0.4], [w * x, h * 1.3, -d * 0.2], [w * x, 0.01, 0]], 0.03, 0.06); k.tube("accent", [[w * 0.75, h * 1.27, -d * 0.2], [w * 1.75,
+      h * 1.27, -d * 0.2]], 0.026); for (const s of [-1, 1]) k.tube("rope", [[w * 1.25 + s * 0.15, h * 1.25, -d * 0.2], [w * 1.25 + s * 0.15, h * 0.36 + 0.01, -d * 0.2]], 0.006); k.box("main", [w * 1.25, h * 0.36,
         -d * 0.2], [0.34, 0.03, 0.18], 0.01, { steps: 4 }); }
     k.sheet(
       "main",

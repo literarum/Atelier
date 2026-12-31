@@ -132,7 +132,7 @@ scenario("готовый пример: обставлен, проверяетс�
 scenario("прогулка: дверь открывается клавишей, лампа зажигается, снимок скачивается", { quality: "low", width: 900, height: 640 }, async (page) => {
   await run(page, "newProject");
   await page.locator('#dialog [data-id="demo"]').click();
-  await page.locator('[data-view="scene"]').click();
+  await page.locator('.segment [data-view="scene"]').click();
   await loadScene(page);
   await page.waitForFunction(() => document.querySelector("#sceneLoader").dataset.state !== "loading", null, { timeout: 90000 });
   await page.locator('[data-angle="walk"]').click();

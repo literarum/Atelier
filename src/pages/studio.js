@@ -179,6 +179,8 @@ export class Studio {
       else if (view) this.setView(view);
       else if (tool) this.setTool(tool);
     });
+    // Сбой в кнопке без своей обработки не должен выглядеть так, будто ничего не произошло.
+    addEventListener("unhandledrejection", ({ reason }) => reason?.name !== "AbortError" && this.notify(`Не получилось: ${reason?.message ?? "неизвестная ошибка"}`));
     $("fileInput").addEventListener("change", ({ target }) => {
       this.files.importFile(target.files[0]);
       target.value = "";

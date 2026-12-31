@@ -19,6 +19,7 @@ import { fitness } from "./fitness.js";
 import * as floorlamps from "./floorlamps.js";
 import * as glowlamps from "./glowlamps.js";
 import * as home from "./home.js";
+import { homeware } from "./homeware.js";
 import * as household from "./household.js";
 import { kitchenrun } from "./kitchen.js";
 import * as lamps from "./lamps.js";
@@ -39,13 +40,14 @@ import * as tables from "./tables.js";
 import * as tech from "./tech.js";
 import * as terrace from "./terrace.js";
 import * as textile from "./textile.js";
+import { trimwork } from "./trimwork.js";
 import { workshop } from "./workshop.js";
 import { worktop } from "./worktop.js";
 
 const GENERATORS = new Map(Object.entries({
   ...cooking, ...cooling, ...counter, ...bath, ...beds, ...chairs, ...climate, ...decor, ...electric, ...home, ...household,
   ...lamps, ...floorlamps, ...lights, ...plants, ...seating, ...shower, ...sport, ...tables, ...tech, ...textile, ...smart, ...smallware, ...terrace, ...glowlamps, cabinet, curtain, kitchenrun, boiler, bathware,
-    cleaning, ornament, pipework, scooter, structure, worktop,
+    cleaning, homeware, trimwork, ornament, pipework, scooter, structure, worktop,
   aquarium, digital, fitness, pet, plush, workshop,
 }));
 export const hasGenerator = (name) => GENERATORS.has(name);

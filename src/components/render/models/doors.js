@@ -172,7 +172,7 @@ function threshold(k, { c, fit }, thickness, wide) {
   const high = THRESHOLD[fit.threshold];
   if (!high) return;
   const slot = fit.threshold === "flat" ? "metal" : "threshold";
-  k.box(slot, [0, 0, 0], [2 * c, high, fit.threshold === "flat" ? 0.04 : thickness + (wide ? 0.02 : 0)], fit.threshold === "flat" ? 0.0015 : 0.004, { steps: 3, grain: "x" });
+  k.box(slot, [0, 0, 0], [2 * c, high, fit.threshold === "flat" ? 0.04 : thickness + (wide ? 0.02 : 0)], fit.threshold === "flat" ? 0.0015 : 0.003, { steps: 1, grain: "x" });
 }
 
 /** Распашное полотно вместе с петлями и ручкой. */

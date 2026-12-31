@@ -225,9 +225,9 @@ export class Finance {
     const { data } = this;
     const sheets = await this.studio.progress.run("Готовлю смету", async (step) => {
       const ready = [];
-      const canvases = budgetSheets(this.cost, this.names, data.meta?.title || "Без названия");
-      for (const [index, canvas] of canvases.entries()) {
-        await step((index + 0.5) / (canvases.length + 0.5), `Лист ${index + 1} из ${canvases.length}`);
+      const { count, sheets: drawn } = budgetSheets(this.cost, this.names, data.meta?.title || "Без названия");
+      for (const canvas of drawn) {
+        await step((ready.length + 0.5) / (count + 0.5), `Лист ${ready.length + 1} из ${count}`);
         ready.push(await sheetImage(canvas, [210, 297]));
       }
       return ready;

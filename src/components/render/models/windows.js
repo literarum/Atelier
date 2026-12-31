@@ -22,8 +22,10 @@ export function buildWindow(o, thickness, inside) {
   const cell = (w - 2 * profile - (n - 1) * gap) / n;
   const [ih, y0] = [h - 2 * profile, sill + profile];
   const dir = fit.outward ? -inside : inside;
-  ring(k, "main", w, h, sill, profile, slider ? depth + 0.03 : depth, z);
-  ring(k, "outer", w - 0.004, h - 0.004, sill + 0.002, profile - 0.004, 0.0024, z - inside * ((slider ? depth + 0.03 : depth) / 2 + 0.0004), 0.0008);
+  // Раздвижным створкам нужны два ряда полозьев: рама глубже.
+  const deep = slider ? Math.max(depth, 0.058) + 0.03 : depth;
+  ring(k, "main", w, h, sill, profile, deep, z);
+  ring(k, "outer", w - 0.004, h - 0.004, sill + 0.002, profile - 0.004, 0.0024, z - inside * (deep / 2 + 0.0004), 0.0008);
   sashes.forEach((type, i) => {
     // Створки считаются слева направо из комнаты.
     const x = inside * (-w / 2 + profile + cell / 2 + i * (cell + gap));
@@ -56,7 +58,7 @@ export function reveals(k, { width: w, height: h, sill }, fit, { thickness, insi
       z: (inside * thickness) / 2, turn: inside > 0 ? 0 : 180, foot: sill });
   }
   if (sill > 0.12) {
-    const board = within + fit.board;
+    const board = within + Math.max(0.002, fit.board);
     k.box("sill", [0, sill - fit.boardT + 0.004, z + inside * (half + board / 2)], [w + (fit.board > 0.005 ? 2 * fit.boardW : 0), fit.boardT, board], Math.min(0.008, fit.boardT * 0.4), { steps: 4, grain: "x" });
   }
   const out = Math.max(0.03, thickness / 2 + inside * z - 0.02);

@@ -225,10 +225,10 @@ scenario("солнце и лампы управляются из панели с
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await loadScene(page);
   await page.locator("#lightToggle").click();
-  await page.locator("#lightPanel").getByText("Солнце").first().click();
+  await page.locator("#lightPanel").getByRole("button", { name: "Ясно" }).click();
   await page.locator("#lightPanel").getByText("Лампы").first().click();
   const { settings } = await project(page);
-  assert.ok(settings.sun && settings.lamps);
+  assert.ok(settings.sky === "clear" && settings.lamps);
 });
 
 scenario("поворот на плане ручкой и клавишами", {}, async (page) => {

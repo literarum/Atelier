@@ -12,7 +12,8 @@ export function ovenFace(k, w, h, d = 0.42, p = {}) {
     knob(k, "metal", [s * w * 0.3, h / 2 - panel / 2, 0.01], Math.min(0.02, panel * 0.26), { angle: 120 });
     for (let i = 0; i < 9; i++) k.at([s * w * 0.3, h / 2 - panel / 2, 0.0102], () => k.box("print", [0, Math.min(0.026, panel * 0.34), 0], [0.0012, 0.0036, 0.0004], 0), { rz: i * 32 - 128 });
   } else for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.cyl("print", [s * w * (0.18 + i * 0.075), h / 2 - panel / 2, 0.01], 0.0052, 0.0006, { turn: [90, 0, 0], sides: 18 });
-  if (p.food) k.moves({ kind: "slide", shift: [0, 0, 0.26] }, [0, -h / 2 + (h - panel) * 0.265 + 0.01, -d / 2], () => { if (p.food === "pie") { k.cyl("cardboard", [0, 0, 0], 0.12, 0.03, { sides: 48,
+  if (p.food) k.moves({ kind: "slide", shift: [0, 0, 0.26] }, [0, -h / 2 + (h - panel - 0.004) * (p.food === "pie" ? 0.26 : 0.265) + (p.food === "pie" ? 0.0 : 0.01), -d / 2], () => { if (p.food === "pie") {
+    k.cyl("cardboard", [0, 0, 0], 0.12, 0.03, { sides: 48,
     bevel: 0.01 }); k.cyl("pipered", [0, 0.029, 0], 0.1, 0.003, { sides: 40 }); } else { k.cushion("cardboard", [0, 0, 0], [0.26, 0.11, 0.18], { r: 0.05, puff: [0.02, 0.02, 0.02] }); for (const s of [-1,
       1]) k.ball("cardboard", [s * 0.12, 0.05, 0.06], [0.05, 0.028, 0.03], { sides: 20 }); } });
   k.box("dark", [0, h / 2 - panel - 0.004, -0.03], [w - 0.02, 0.012, 0.05], 0.001);

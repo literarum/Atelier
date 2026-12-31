@@ -1,6 +1,6 @@
 {
   "name": "atelier",
-  "version": "9.4.4",
+  "version": "10.0.0",
   "description": "Редактор планировки квартиры в 2D и 3D без сервера",
   "private": true,
   "type": "module",

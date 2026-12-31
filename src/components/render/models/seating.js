@@ -142,7 +142,7 @@ export function cornersofa(k, o, p) {
   k.at([-o.w / 2 + seat / 2, 0, 0], () => {
     const legs = p.leg ?? 0.12;
     const backD = p.backD ?? 0.2;
-    const deck = (p.seat ?? 0.42) - legs - 0.17;
+    const deck = Math.max(0.08, (p.seat ?? 0.42) - legs - 0.17);
     supports(k, seat, o.d, legs, p.legs ?? "wood");
     k.cushion("main", [0, legs, 0], [seat - 0.004, deck, o.d - 0.012], { r: 0.02, puff: [0.003, 0, 0.004] });
     k.cushion("main", [0, legs + 0.02, -o.d / 2 + backD / 2], [seat, o.h - legs - 0.12, backD], { r: 0.045, puff: [0.004, 0.012, 0.01] });

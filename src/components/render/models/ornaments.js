@@ -1,6 +1,7 @@
 /** Декор с характером: вазы, фигурки, свечи, часы, шкатулки, рамки, настенные панно. */
 import { ellipse, roundedRect } from "../geometry.js";
 import { run } from "./carcass.js";
+import { STATUETTES } from "./statuettes.js";
 
 const TAU = Math.PI * 2;
 const bell = (x, middle, wide) => Math.exp(-(((x - middle) / wide) ** 2));
@@ -106,7 +107,9 @@ const KINDS = {
     if (lit) k.light([0, h + 0.03, 0], { power: 12 * (p.form === "menorah" ? 5 : p.n ?? 1), kelvin: 1900 });
   },
   /** Фигурки животных и абстракции. */
-  figure(k, { w, h, d }, p) {
+  figure(k, o, p) {
+    if (STATUETTES[p.form]) return STATUETTES[p.form](k, o);
+    const { w, h, d } = o;
     const m = "main";
     if (p.form === "elephant") {
       k.ball(m, [0, h * 0.56, -d * 0.04], [w * 0.3, h * 0.26, d * 0.3]);
@@ -250,7 +253,8 @@ const KINDS = {
               [0.01, h * 0.16, d * 0.5], 0.002); return k.box("legs", [0, 0, 0], [w * 0.5, 0.01, d * 0.6], 0.002); }
     if (p.form === "plane") { k.lathe("main", [-w * 0.42, h * 0.62, 0], [[0, 0], [w * 0.02, w * 0.02], [w * 0.062, w * 0.4], [w * 0.066, w * 0.66], [w * 0.05, w * 0.8], [0, w * 0.82]], { turn: [0, 0, -90],
       sides: 36, smooth: 3 }); for (const y of [0.52, 0.86]) k.box("accent", [w * 0.18, h * y, 0], [w * 0.17, 0.007, d], 0.003); for (const s of [-1, 1]) for (const x of [0.11, 0.25]) k.tube("legs", [[w * x,
-        h * 0.52, s * d * 0.34], [w * x, h * 0.86, s * d * 0.34]], 0.0018); k.box("accent", [-w * 0.37, h * 0.62, 0], [w * 0.1, 0.005, d * 0.34], 0.002); k.box("accent", [-w * 0.38, h * 0.62, 0], [w * 0.09,
+        h * 0.52, s * d * 0.34], [w * x, h * 0.86, s * d * 0.34]], 0.0018); k.tube("legs", [[w * 0.18, h * 0.52, 0], [w * 0.18, h * 0.62, 0]], 0.0025); k.box("accent", [-w * 0.37, h * 0.62, 0], [w * 0.1, 0.005,
+          d * 0.34], 0.002); k.box("accent", [-w * 0.38, h * 0.62, 0], [w * 0.09,
           h * 0.24, 0.005], 0.002); k.moves(run({ kind: "spin", axis: "x", speed: 14 }), [w * 0.415, h * 0.62, 0], () => k.box("legs", [0, -h * 0.26, 0], [0.004, h * 0.52, 0.014], 0.0015)); for (const s of [-1,
             1]) { k.tube("legs", [[w * 0.18, h * 0.52, s * d * 0.08], [w * 0.2, h * 0.16, s * d * 0.12]], 0.0025); k.cyl("rubber", [w * 0.2, h * 0.13, s * d * 0.12 - 0.004], h * 0.13, 0.008, { ...Z,
               sides: 28 }); } return k; }

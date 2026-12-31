@@ -78,8 +78,13 @@ const OPEN = "vec3 open(vec3 c) { return c / max(1. - max(c.r, max(c.g, c.b)), .
 /** Подмешивает кадр к накопленным: share — вес нового. */
 const GATHER = `${HEAD}
 uniform sampler2D map, shade, past; uniform float share, strength;
+float peak(ivec2 at) { vec4 s = texelFetch(map, clamp(at, ivec2(0), textureSize(map, 0) - 1), 0); return max(s.r, max(s.g, s.b)); }
 void main() {
   vec4 c = texture(map, uv);
+  // Одиночная вспышка: у кромки тоньше точки глубина и место считаются неточно, и она сверкает сквозь закрытое.
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  float near = max(max(peak(at + ivec2(1, 0)), peak(at - ivec2(1, 0))), max(peak(at + ivec2(0, 1)), peak(at - ivec2(0, 1))));
+  c.rgb *= min(1., (near * 3. + .002) / max(max(c.r, max(c.g, c.b)), 1e-5));
   float ao = mix(1., texture(shade, uv).r, strength);
   // Яркие места освещены напрямую: углы в них темнеют слабее.
   float direct = smoothstep(1.5, 7., dot(c.rgb, vec3(.21, .72, .07)));

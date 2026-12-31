@@ -3,6 +3,7 @@ import { BATH } from "./catalog/bath.js";
 import { BEDROOM } from "./catalog/bedroom.js";
 import { BUILD } from "./catalog/build.js";
 import { DRESSING } from "./catalog/dressing.js";
+import { FINISHING } from "./catalog/finishing.js";
 import { DECOR } from "./catalog/decor.js";
 import { ENGINEERING } from "./catalog/engineering.js";
 import { MOBILITY } from "./catalog/mobility.js";
@@ -17,6 +18,7 @@ import { SMALL } from "./catalog/small.js";
 import { STORAGE } from "./catalog/storage.js";
 import { TECH } from "./catalog/tech.js";
 import { GLOWLAMPS, TERRACE } from "./catalog/terrace.js";
+import { VARIANTS } from "./catalog/variants.js";
 import { SURFACE_MAP } from "./surfaces.js";
 
 /** Какую часть модели красит основной материал; для остальных моделей — main, у корпусной мебели — front. */
@@ -51,8 +53,24 @@ const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map
     ...(gen === "decor" && (own.z ?? common.z) === 0.75 && { on: PLACES.Мелочи }), ...(sub === "Настольные" && { on: PLACES.Настольные }),
   });
 });
-export const CATALOG = Object.freeze([...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY,
-  ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING].flatMap(expand));
+const ITEMS = [...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY,
+  ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING, ...FINISHING].flatMap(expand);
+
+/** Готовое исполнение наследует всё, что не изменено: место, крепление, остальные материалы. */
+const variant = (map) => ([from, type, name, w, d, h, material, params, { mats: extra, ...rest } = {}]) => {
+  const { model: [gen, usual], ...base } = map.get(from);
+  return Object.freeze({
+    ...base, ...rest, type, from, name, w, d, h, material, model: Object.freeze([gen, { ...usual, ...params }]), mats: { ...base.mats, [base.tint]: material, ...extra },
+    color: PLAN_COLOR[gen] ?? SURFACE_MAP.get(material).color, variants: undefined,
+  });
+};
+/** Исполнения стоят сразу за своей основой, чтобы похожее лежало рядом. */
+function withVariants(items) {
+  const map = new Map(items.map((item) => [item.type, item]));
+  const made = VARIANTS.reduce((rows, row) => rows.set(row[0], [...(rows.get(row[0]) ?? []), row]), new Map());
+  return items.flatMap((item) => [item, ...(made.get(item.type) ?? []).map(variant(map))]);
+}
+export const CATALOG = Object.freeze(withVariants(ITEMS));
 
 /** Свой предмет: название и форму хранит сам предмет, поэтому проект открывается и на чужом устройстве. */
 export const CUSTOM_ITEM = Object.freeze({ type: "custom", name: "Свой предмет", group: "Мои предметы", sub: "Мои предметы", room: "Гостиная", w: 1, d: 0.6, h: 0.75, color: "#b5afa3", icon: "box", free: true });

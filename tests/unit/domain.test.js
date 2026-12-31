@@ -1,8 +1,9 @@
 /** Доменная логика: обмер, стены, перепланировка, сметы, кухня, удобство, слияние, ссылка, чертежи. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CATALOG, CUSTOM_ITEM } from "../../src/data/catalog.js";
+import { CATALOG, CATALOG_MAP, CUSTOM_ITEM } from "../../src/data/catalog.js";
 import { INITIAL } from "../../src/data/initial-project.js";
+import { kindOf, optionsOf } from "../../src/data/options.js";
 import { TEMPLATES } from "../../src/data/templates.js";
 import { alignObjects, distributeObjects, pasteObjects, rotateObjects } from "../../src/services/arrange.js";
 import { diagnose } from "../../src/services/diagnostics.js";
@@ -376,4 +377,23 @@ test("вывод канализации встаёт на высоту приб�
   assert.match(advice(2.6), /до проёма меньше 30 см/);
   assert.match(advice(4.45), /сбоку меньше 12 см/);
   assert.equal(advice(3.4), "");
+});
+
+test("готовые варианты отличаются от основы и меняют только существующие настройки", () => {
+  const seen = new Set(CATALOG.map((c) => c.type));
+  assert.equal(seen.size, CATALOG.length);
+  const made = CATALOG.filter((c) => c.from);
+  assert.ok(made.length > 100);
+  for (const c of made) {
+    const base = CATALOG_MAP.get(c.from);
+    assert.ok(base && !base.from, c.type);
+    const print = (x) => JSON.stringify([x.w, x.d, x.h, x.material, x.model, x.mats]);
+    assert.notEqual(print(c), print(base), c.type);
+    const known = new Map(optionsOf(c.model[0], kindOf(c.model[1])).map(([key, , values]) => [key, values]));
+    for (const [key, value] of Object.entries(c.model[1])) {
+      if (base.model[1][key] === value) continue;
+      const values = known.get(key);
+      assert.ok(known.has(key) && (!Array.isArray(values) || values.some(([v]) => v === value)), `${c.type}: ${key}=${value}`);
+    }
+  }
 });

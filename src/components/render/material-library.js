@@ -64,6 +64,10 @@ const THIN = { tulle: ["#f7f4ec", 0.5], shade: ["#f1e6d2", 0.97], mesh: ["#26292
 const CLEAR = { glass: ["#dfeae8", 0.1, 0.03], shadeglass: ["#e4d5bd", 0.22, 0.06], clearware: ["#e9f1f3", 0.2, 0.05], water: ["#b8d6dc", 0.3, 0.02], crystal: ["#ffffff", 0.3, 0], smoke: ["#16191b", 0.62, 0.05] };
 /** Части, которые рисуются с обеих сторон сразу: сквозь них видно собственную изнанку. */
 export const SEE_THROUGH = new Set([...Object.keys(THIN), ...Object.keys(CLEAR)]);
+/** Чем выше ярус, тем ближе к зрителю рисуется деталь, лежащая в одной плоскости с другой: корпус, фурнитура, стекло экрана, бумага, краска, печать. */
+const LAYERS = [["blackglass", "tv", "panel", "canvas", "ivory"], ["paper", "chalk", "screen", "wax"], ["accent", "accent2", "uiamber", "uiteal", "uisky", "ui", "pipered", "pipeblue", "leaf", "bloom", "bloom2"],
+  ["ink", "print", "uitext", "glowblue", "glowred"]];
+const layerOf = (slot) => { const i = LAYERS.findIndex((row) => row.includes(slot)); return i < 0 ? 0 : 6 + i * 3; };
 const RAD = Math.PI / 180;
 
 /** Второй и третий цвета рисунка сдвигаются вслед за основным, который выбрал пользователь. */
@@ -168,7 +172,7 @@ export class MaterialLibrary {
     if (!base) return this.slot(room, "paper");
     if (base.recipe === "mirror") return this.slot(room, "mirror");
     if (base.recipe === "glass") return this.#keep(key, room, this.#clear(room, [options.color ?? base.color, base.opacity ?? 0.12, base.rough ?? 0.03]));
-    const { color, angle = 0, shift = [0, 0], large = false, body = false, ...rest } = options;
+    const { color, angle = 0, shift = [0, 0], large = false, body = false, layer = 0, ...rest } = options;
     const s = recolour({ ...base, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) }, color);
     const fancy = s.sheen || s.coat;
     const material = new (fancy ? MeshPhysicalMaterial : MeshStandardMaterial)({ shadowSide: body ? DoubleSide : null });
@@ -229,18 +233,20 @@ export class MaterialLibrary {
   /** Материал части предмета: выбранный пользователем, назначенный каталогом или служебный. */
   part(room, slot, choice) {
     const picked = choice?.id ?? choice;
-    if (picked && SURFACE_MAP.has(picked)) return this.surface(room, picked, { body: true, ...(choice?.color && { color: choice.color }) });
+    const own = { body: true, ...(layerOf(slot) && { layer: layerOf(slot) }), ...(choice?.color && { color: choice.color }) };
+    if (picked && SURFACE_MAP.has(picked)) return this.surface(room, picked, own);
     if (PLAIN[slot] || GLOW[slot] || THIN[slot] || CLEAR[slot] || slot === "mirror") return this.slot(room, slot, choice?.color ?? null);
     const id = FALLBACK[slot] ?? FALLBACK.main;
-    return this.surface(room, id, { body: true, ...(choice?.color && { color: choice.color }) });
+    return this.surface(room, id, own);
   }
   #keep(key, room, material) {
     material.envMap = room.env ?? null;
     material.userData.room = room;
     material.userData.key = key;
     // Две детали в одной плоскости иначе мерцали бы: мелкие служебные части всегда на волос ближе к зрителю, чем корпус, а корпус — чем стена.
-    const rank = key.includes("|#") ? 6 : key.includes('"body":true') ? 1 : 0;
-    if (rank) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -rank - (this.materials.size % 4) });
+    const service = /\|#(\w+)/.exec(key)?.[1];
+    const rank = service ? layerOf(service) || 4 : Number(/"layer":(\d+)/.exec(key)?.[1] ?? (key.includes('"body":true') ? 1 : 0));
+    if (rank) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -rank - (this.materials.size % 3) });
     if (room.fade) Object.assign(material, { transparent: true, opacity: material.opacity * room.fade, depthWrite: material.depthWrite && room.fade > 0.5 });
     this.materials.set(key, material);
     return material;

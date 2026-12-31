@@ -196,7 +196,8 @@ scenario("PDF, SVG, DXF и смета скачиваются", {}, async (page) 
   await run(page, "pdf");
   const pdf = await download(page, () => page.locator("#dialogConfirm").click());
   assert.equal(pdf.body.subarray(0, 5).toString(), "%PDF-");
-  const svg = await download(page, () => run(page, "exportSvg"));
+  await run(page, "exportSvg");
+  const svg = await download(page, () => page.locator("#dialogConfirm").click());
   assert.match(svg.body.toString(), /^<(\?xml|svg)/);
   const dxf = await download(page, () => run(page, "exportDxf"));
   assert.match(dxf.body.toString("latin1"), /AC1009/);

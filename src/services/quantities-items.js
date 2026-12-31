@@ -32,7 +32,7 @@ export function objectLines(o, room, budget) {
   const install = installation(o, item, spec.model, path);
   const works = install ? [work(key, install, { ...base, net: install === "w:cornice" ? o.w : 1, unit: install === "w:cornice" ? "м" : "шт." })] : [];
   if (model === "cabinet" && partsMode(o, budget)) return [...cabinetLines(spec, base, key), ...tops, ...works];
-  const size = NO_GUIDE.has(o.type) ? "" : SCALED[path];
+  const size = NO_GUIDE.has(rootOf(item)) ? "" : SCALED[path];
   const scale = size && round([...size].reduce((v, side) => v * o[side], 1), 3);
   const custom = o.type === "custom";
   const goods = {
@@ -42,14 +42,16 @@ export function objectLines(o, room, budget) {
   };
   return [goods, ...tops, ...works];
 }
+/** Готовое исполнение ценится и монтируется как предмет, на котором оно основано. */
+const rootOf = (item) => item.from ?? item.type;
 function guideOf(item, [model, params], path) {
-  if (item.type === "custom" || NO_GUIDE.has(item.type) || UNPRICED_MODELS.has(model)) return null;
+  if (item.type === "custom" || NO_GUIDE.has(rootOf(item)) || UNPRICED_MODELS.has(model)) return null;
   if (params.auto === "vanity") return "a:vanity";
-  if (PRICED_TYPES.includes(item.type)) return `g:${item.type}`;
+  if (PRICED_TYPES.includes(rootOf(item))) return `g:${rootOf(item)}`;
   return PRICED_MODELS.includes(model) ? `a:${model}` : `g:${path}`;
 }
 function installation(o, item, [model, params], path) {
-  if (Object.hasOwn(WORK_BY_TYPE, o.type)) return WORK_BY_TYPE[o.type];
+  if (Object.hasOwn(WORK_BY_TYPE, rootOf(item))) return WORK_BY_TYPE[rootOf(item)];
   if (params.auto === "vanity") return "w:basin";
   return WORK_BY_MODEL[model] ?? WORK_BY_SUB[path] ?? (model === "cabinet" ? "w:assembly" : null);
 }

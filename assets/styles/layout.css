@@ -16,6 +16,9 @@
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
+.topbar__actions .btn {
+  white-space: nowrap;
+}
 .topbar__actions {
   display: flex;
   align-items: center;

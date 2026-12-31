@@ -14,7 +14,7 @@ const GAP = 0.004;
 const REST = 0.006;
 
 /** Что держится не на соседней детали: у открытого предмета — столько снятых крышек и баков, а пламя, пар, воск в лампе и клавиша смыва — всегда. */
-const LIFTED = { breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, vacuum: 1, toilet: 1, trap: 1, pet_litter: 1,
+const LIFTED = { humidifier: 1, breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, vacuum: 1, toilet: 1, trap: 1, pet_litter: 1,
   cuttingboards: 4, knifeblock: 6, toiletbrush: 2, toiletbrush_wall: 2, hatch_paint: 1, boiler_chimney: 1, boiler_cond: 1, boiler_cond_glass: 1, boiler_gas: 1, boiler_retro: 1, geyser: 1, geyser_glass: 1, geyser_soft: 1, geyser_turbo: 1 };
 /** Рыбы и пузыри в воде, снежинки в шаре: им положено парить. */
 const AFLOAT = /^aquarium|^snowglobe/;
@@ -108,12 +108,12 @@ function floating(model, share, support = "floor") {
 
 test("У каждого предмета каталога все детали держатся друг за друга, за пол, стену или потолок", { timeout: 600000 }, () => {
   const wrong = [];
-  for (const { type } of CATALOG.filter((item) => !AFLOAT.test(item.type))) {
+  for (const { type, from = type } of CATALOG.filter((item) => !AFLOAT.test(item.type))) {
     const spec = furnish(newObject(type));
     const model = buildModel(spec.size, spec.model);
     for (const share of [0, 1]) {
-      const loose = floating(model, share, supportOf(type, spec)).filter(({ slots }) => !slots.has(ALWAYS[type]));
-      if (loose.length > (share ? (LIFTED[type] ?? 0) : 0))
+      const loose = floating(model, share, supportOf(type, spec)).filter(({ slots }) => !slots.has(ALWAYS[from]));
+      if (loose.length > (share ? (LIFTED[from] ?? 0) : 0))
         for (const { box, slots } of loose) wrong.push(`${type}, ${share ? "открыт" : "закрыт"}: ${[...slots].join("+")} ${box.map((v) => v.toFixed(3)).join(" ")}`);
     }
   }

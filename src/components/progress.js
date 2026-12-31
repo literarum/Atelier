@@ -6,7 +6,8 @@ import { raise } from "./toast.js";
 const DELAY_MS = 160;
 /** Появившаяся карточка должна успеть прочитаться. */
 const HOLD_MS = 700;
-const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+/** Кадр на отрисовку процента; в свёрнутой вкладке кадров нет, и дело не должно вставать. */
+const frame = () => new Promise((done) => { setTimeout(done, 120); requestAnimationFrame(() => setTimeout(done)); });
 
 export class Progress {
   constructor() {

@@ -183,7 +183,7 @@ export function table(k, o, p) {
     const rise = 0.45;
     k.moves({ kind: "slide", shift: [0, rise, 0], group: "lift" }, [0, 0, 0], () => {
       top(k, p.shape, w, d, h - t, t, "main", p.edge);
-      for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, h - t - 0.03, 0], [0.06, 0.03, d * 0.72], 0.004); k.box("legs", [s * w * 0.36, 0.03, 0], [0.05, h - t - 0.05, 0.06], 0.003); }
+      for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, h - t - 0.03, 0], [0.06, 0.03, d * 0.72], 0.004); k.box("legs", [s * w * 0.36, 0.03, 0], [0.0605, h - t - 0.05, 0.0705], 0.003); }
       k.box("legs", [0, h - t - 0.045, 0], [w * 0.7, 0.04, 0.05], 0.003);
       k.box("dark", [w * 0.36, h - t - 0.022, d / 2 - 0.02], [0.11, 0.02, 0.03], 0.003);
       k.box("screen", [w * 0.36, h - t - 0.017, d / 2 - 0.0045], [0.03, 0.01, 0.001], 0);
@@ -232,7 +232,8 @@ export function cornerdesk(k, o, p) {
   if (p.riser) { k.box("main", [-o.w * 0.1, o.h + 0.12, -o.d / 2 + 0.12], [o.w * 0.6, 0.018, 0.22], 0.002, { grain: "x" }); for (const x of [-0.38, 0.18]) k.box("main", [x * o.w, o.h, -o.d / 2 + 0.12], [0.018,
     0.12, 0.2], 0.002); }
   if (p.tray) { k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + 0.08], [o.w * 0.5, 0.004, 0.11], 0.001); for (const z of [0.026, 0.134]) k.box("metal", [o.w * 0.1, o.h - 0.13, -o.d / 2 + z], [o.w * 0.5, 0.06,
-    0.003], 0.001); k.curve("cord", [[-o.w * 0.12, o.h - 0.11, -o.d / 2 + 0.08], [o.w * 0.1, o.h - 0.1, -o.d / 2 + 0.1], [o.w * 0.32, o.h - 0.11, -o.d / 2 + 0.07]], 0.005); }
+    0.003], 0.001); for (const s of [-1, 1]) k.box("metal", [o.w * (0.1 + s * 0.2), o.h - 0.13, -o.d / 2 + 0.026], [0.03, 0.128, 0.003], 0.0008); k.curve("cord", [[-o.w * 0.12, o.h - 0.1225, -o.d / 2 + 0.08],
+      [o.w * 0.1, o.h - 0.1215, -o.d / 2 + 0.1], [o.w * 0.32, o.h - 0.1225, -o.d / 2 + 0.07]], 0.005); }
   if (p.port) k.cyl("dark", [-o.w / 2 + 0.12, o.h - 0.001, -o.d / 2 + 0.12], 0.03, 0.003, { sides: 40 });
   const t = 0.025;
   const deep = Math.min(0.6, o.d * 0.45);

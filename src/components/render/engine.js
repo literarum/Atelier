@@ -412,7 +412,7 @@ export class Engine {
     else if (this.frames % 3 === 0 || !this.metered || n === this.tier.still - 1) {
       // Вечером глаз привыкает не до конца: углы остаются тёмными, а свет ламп — светом.
       const dark = this.dayLight < 0.3;
-      const [key, power, most] = !dark ? [0.5, 0.84, 24] : this.data.settings.lamps ? [0.4, 0.8, 12] : [0.3, 0.7, 26];
+      const [key, power, most] = !dark ? [0.58, 0.84, 60] : this.data.settings.lamps ? [0.4, 0.8, 12] : [0.3, 0.7, 26];
       // В макете без крыши кадр заполняют наружные стены: днём они ярче комнат, вечером темнее, а смотрят всё равно внутрь.
       const inside = this.view.walking ? 1 : !dark ? 2.6 : this.data.settings.lamps ? 0.62 : 1.5;
       this.goal = clamp((inside * key) / this.pipeline.luminance(!this.metered || n === this.tier.still - 1) ** power, 0.12, most);

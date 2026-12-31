@@ -241,10 +241,17 @@
 .icon-row--even {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
 }
 .icon-row--even .btn {
   width: 100%;
   min-width: 0;
+}
+/* Самые узкие экраны: шесть кнопок в два равных ряда. */
+@media (max-width: 319px) {
+  .icon-row--even {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .modules {
   display: grid;

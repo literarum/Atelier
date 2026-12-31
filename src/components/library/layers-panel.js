@@ -15,15 +15,15 @@ export class LayersPanel {
     Object.assign(this, { store, actions, opened: new Set(), element: $("layersPanel") });
     this.element.addEventListener("change", ({ target }) => this.#onChange(target));
     this.element.addEventListener("click", ({ target }) => {
-      const { act, id, view } = target.closest("[data-act]")?.dataset ?? {};
-      if (act) this.#run(act, id, view);
+      const { act, id, where } = target.closest("[data-act]")?.dataset ?? {};
+      if (act) this.#run(act, id, where);
     });
   }
   #onChange(target) {
-    const { setting, number, layer, view } = target.dataset;
+    const { setting, number, layer, where } = target.dataset;
     if (setting) this.actions.setSetting(setting, target.type === "checkbox" ? target.checked : target.value);
     else if (number) this.actions.setSetting(number, Number(target.value));
-    else if (layer) this.actions.changeSettings((settings) => setLayer(settings, layer, { [view]: Number(target.value) / 100 }));
+    else if (layer) this.actions.changeSettings((settings) => setLayer(settings, layer, { [where]: Number(target.value) / 100 }));
   }
   #run(act, id, view) {
     const { actions } = this;
@@ -65,7 +65,7 @@ export class LayersPanel {
       <div class="chips">${LAYER_SETS.map(([id, name]) => html`<button type="button" class="chip" data-act="set" data-id="${id}">${name}</button>`)}</div>
       ${this.actions.layerSets().map(({ name }, i) => html`<div class="layer-set"><button type="button" class="chip" data-act="own" data-id="${i}">${name}</button>
         <button type="button" class="btn btn--icon" data-act="drop" data-id="${i}" aria-label="Удалить набор «${name}»">${icon("trash")}</button></div>`)}
-      <div class="layer-save"><input id="layerSetName" type="text" maxlength="30" aria-label="Название своего набора" placeholder="Свой набор">
+      <div class="layer-save"><input id="layerSetName" type="text" maxlength="30" aria-label="Имя набора слоёв" placeholder="Свой набор">
         <button type="button" class="btn" data-act="keep">Сохранить</button></div>
       <h3 class="label">Планировка</h3>
       ${BASE_LAYERS.map(([id, name]) => row({ id, name }))}
@@ -94,7 +94,7 @@ export class LayersPanel {
     const locked = isLockedLayer(settings, id);
     const see = ([view, where]) => {
       const on = seenLayer(settings, id, view);
-      return html`<button type="button" class="btn btn--icon btn--toggle layer__eye" data-act="see" data-id="${id}" data-view="${view}" aria-pressed="${String(on)}"
+      return html`<button type="button" class="btn btn--icon btn--toggle layer__eye" data-act="see" data-id="${id}" data-where="${view}" aria-pressed="${String(on)}"
         aria-label="${name}: показывать ${where.toLowerCase()}" title="${where}">${icon(on ? (view === "plan" ? "view-top" : "view-corner") : "eye-off")}</button>`;
     };
     return html`<div class="layer">
@@ -105,7 +105,7 @@ export class LayersPanel {
       ${open && html`<div class="layer__more">${VIEWS.map(([view, where]) => {
         const value = Math.round(shareOf(settings, id, view) * 100);
         return html`<label class="layer__share"><span>${where}</span>
-          <input type="range" min="0" max="100" step="10" value="${value}" data-layer="${id}" data-view="${view}" aria-label="${name}, плотность ${where.toLowerCase()}"><output>${value} %</output></label>`;
+          <input type="range" min="0" max="100" step="10" value="${value}" data-layer="${id}" data-where="${view}" aria-label="${name}, плотность ${where.toLowerCase()}"><output>${value} %</output></label>`;
       })}${count > 0 && html`<button type="button" class="btn btn--ghost" data-act="solo" data-id="${id}">Только этот раздел</button>`}</div>`}</div>`;
   }
 }
