@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HXvyQJLqmgONrFKEf2C+0Mjfty3neOv9wsLV8RwRRss=' 'sha256-eSQzIvOfqwnwT40ez98jnbr0AYOJ/nShwBOir4cSF8U='; style-src 'sha256-9zwUvzXPV/u5objRQTCow2askcaJAE2UE+ILe1CsVNU='; img-src data: blob:; font-src data:; connect-src https://literarum.github.io; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HXvyQJLqmgONrFKEf2C+0Mjfty3neOv9wsLV8RwRRss=' 'sha256-eSQzIvOfqwnwT40ez98jnbr0AYOJ/nShwBOir4cSF8U='; style-src 'sha256-sKBmoMBWmhLXJ/qIeLQoztj0KwPoxjk5Kx9wGECKyyM='; img-src data: blob:; font-src data:; connect-src https://literarum.github.io; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Atelier — планировка квартиры в 2D и 3D</title>
   <meta name="description" content="Редактор планировки в браузере: чертите комнаты, двери и окна, расставляйте мебель и сразу смотрите результат в 3D. Без регистрации, проект хранится на вашем устройстве.">
@@ -3510,11 +3510,11 @@ kbd {
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: var(--space-3);
 }
-.chips--even {
+.chips.chips--even {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.chips--even .chip {
+.chips.chips--even .chip {
   padding: 0 4px;
 }
 .field__label {

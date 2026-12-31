@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "d53e7381f881";
+const VERSION = "ac546a798904";
 const FILES = {
   "./": "5f4626fb9c78",
   "index.html": "5f4626fb9c78",
@@ -28,7 +28,7 @@ const FILES = {
   "assets/styles/components/stage.css": "2348b387f5a3",
   "assets/styles/components/walk.css": "b813e83d5cca",
   "assets/styles/components/overlays.css": "01b3ceea4d89",
-  "assets/styles/components/dialogs.css": "8ee21a8041ea",
+  "assets/styles/components/dialogs.css": "35449a546517",
   "assets/styles/components/library.css": "4e774f48e9c0",
   "assets/styles/components/workshop.css": "d4ff1d5ae4b2",
   "assets/styles/components/budget.css": "2457582421ff",

@@ -288,11 +288,11 @@
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: var(--space-3);
 }
-.chips--even {
+.chips.chips--even {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.chips--even .chip {
+.chips.chips--even .chip {
   padding: 0 4px;
 }
 .field__label {
