@@ -3,7 +3,7 @@ import { $ } from "../../core/dom.js";
 import { html, icon, render } from "../../core/html.js";
 import { fmt, plural } from "../../core/utils.js";
 import { CATALOG, CATALOG_MAP, CUSTOM_ITEM } from "../../data/catalog.js";
-import { matcher } from "../../services/search.js";
+import { hintsFor, matcher } from "../../services/search.js";
 import { itemThumb } from "../thumbs.js";
 import { attachCatalogDrag } from "./catalog-drag.js";
 
@@ -26,7 +26,7 @@ const TOOLS = [
 ];
 
 export class CatalogView {
-  /** @param actions {{addObject(source), dropObject, showGhost, editCustom(item), customItems(), workshop(kind)}} @param shelf {Shelf} */
+  /** @param actions {{addObject(source), dropObject, showGhost, editCustom(item), customItems(), workshop(kind), follow(action)}} @param shelf {Shelf} */
   constructor(actions, shelf) {
     Object.assign(this, { actions, shelf, group: "", limit: PAGE });
     this.list = $("catalogList");
@@ -52,8 +52,9 @@ export class CatalogView {
 
   #onClick(button) {
     if (!button) return;
-    const { group, make: tool, edit, like, more, type } = button.dataset;
-    if (group !== undefined) this.open(group);
+    const { hint, group, make: tool, edit, like, more, type } = button.dataset;
+    if (hint) this.actions.follow({ ...hintsFor($("catalogSearch").value)[Number(hint)].action, query: $("catalogSearch").value.trim() });
+    else if (group !== undefined) this.open(group);
     else if (tool === "custom") this.actions.editCustom(null);
     else if (tool) this.actions.workshop(tool);
     else if (edit) this.actions.editCustom(this.#custom(edit));
@@ -122,8 +123,13 @@ export class CatalogView {
     // Совпадение в названии важнее совпадения в разделе.
     const sorted = [...items.filter((item) => matches(item.name)), ...items.filter((item) => !matches(item.name))];
     const total = custom.length + items.length;
+    const hints = hintsFor(query);
+    const advice = hints.length > 0 && html`<section><h3 class="label">Настраивается здесь</h3><ul class="list">${hints.map(({ title, note, iconName }, index) => html`<li>
+      <button type="button" class="row" data-hint="${index}">
+      <span class="row__icon row__icon--accent">${icon(iconName)}</span><span class="row__text"><span class="row__title">${title}</span><span class="row__meta">${note}</span></span></button></li>`)}</ul></section>`;
+    if (!total && advice) return advice;
     if (!total) return html`<p class="empty">По запросу «${query}» ничего не найдено. Можно собрать предмет в мастерской или добавить свой.</p>`;
-    return html`<section><h3 class="label" role="status">${plural(total, ["Найден", "Найдено", "Найдено"])} ${total} ${plural(total, ["предмет", "предмета", "предметов"])}</h3>
+    return html`${advice}<section><h3 class="label" role="status">${plural(total, ["Найден", "Найдено", "Найдено"])} ${total} ${plural(total, ["предмет", "предмета", "предметов"])}</h3>
       <ul class="cards">${this.#customCards(custom)}${sorted.slice(0, this.limit).map((item) => card(item, { liked: this.shelf.has(item.type) }))}</ul>
       ${sorted.length > this.limit && html`<button type="button" class="btn cards__more" data-more="1">Показать ещё ${Math.min(PAGE, sorted.length - this.limit)}</button>`}</section>`;
   }

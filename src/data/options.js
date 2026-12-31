@@ -3,6 +3,8 @@
  * Запись: [ключ, подпись, варианты, виды kind, у которых настройка есть] — список, [ключ, подпись] — переключатель, [ключ, подпись, {min, max, step, unit, k}] — число.
  */
 import { FRONTS, HANDLES } from "./cabinet-options.js";
+import { EXTRA } from "./options-extra.js";
+import { HOME } from "./options-home.js";
 import { SMALL } from "./options-small.js";
 import { TECH } from "./options-tech.js";
 
@@ -30,6 +32,7 @@ const COVER = ["cover", "Одеяло", [["made", "Заправлено до п�
 export const OPTIONS = Object.freeze({
   ...SMALL,
   ...TECH,
+  ...HOME,
   sofa: [
     FOLD,
     ["arm", "Подлокотники", [["box", "Прямые"], ["slim", "Узкие"], ["soft", "Мягкие"], ["roll", "Валиком"], ["pillow", "Подушкой"], ["none", "Без подлокотников"]]],
@@ -78,19 +81,29 @@ export const OPTIONS = Object.freeze({
   bunk: [["guard", "Бортик", [["rails", "Рейки"], ["solid", "Сплошной"]]], ["flatSteps", "Широкие ступени"], ["trundle", "Выкатное третье место"], ["mattress", "Толщина матраса", cm(0.08, 0.2)],
     ["bare", "Без белья"], COVER,
     ["set", "Подушки", [["none", "Только спальная"], ["pair", "С одной декоративной"], ["trio", "С двумя"]]], PILLOWS],
-  stove: [["gas", "Газовая"]],
+  stove: [["gas", "Газовая"], ["n", "Конфорок", { min: 2, max: 5, step: 1 }], ["control", "Управление духовкой", [["knobs", "Ручки"], ["touch", "Сенсор"]]], ["grip", "Ручка дверцы", [["round", "Скоба"],
+    ["flat", "Плоская рейка"], ["edge", "Врезная сверху"]]],
+    ["food", "В духовке", [["none", "Пусто"], ["pie", "Пирог"], ["chicken", "Курица"]]], ["keys", "Поворотные ручки у варочной"], ["lid", "Стеклянная крышка у газовой", undefined, undefined, true],
+      ["drawer", "Выдвижной ящик снизу", undefined, undefined, true]],
   hob: [["gas", "Газовая"], ["n", "Конфорок", { min: 2, max: 5, step: 1 }]],
   fridge: [["kind", "Компоновка", [["combi", "Морозилка снизу"], ["top", "Морозилка сверху"], ["side", "Side-by-side"], ["french", "French Door"], ["single", "Однокамерный"]]], ["retro", "Ретро"], ["display",
     "Дисплей"]],
-  hood: [["kind", "Вид", [["dome", "Купольная"], ["slant", "Наклонная"], ["built", "Встраиваемая"], ["island", "Островная"], ["tee", "Т-образная"]]]],
-  washer: [["dark", "Тёмный люк"]],
+  hood: [["kind", "Вид", [["dome", "Купольная"], ["slant", "Наклонная"], ["built", "Встраиваемая"], ["island", "Островная"], ["tee", "Т-образная"]]], ["keys", "Управление", [["buttons", "Кнопки"],
+    ["slider", "Ползунок"], ["touch", "Сенсор"]], ["dome", "tee"]], ["lamps", "Светильников", { min: 1, max: 6, step: 1 }]],
+  washer: [["dark", "Тёмный люк"], ["control", "Панель", [["knob", "Поворотная ручка"], ["keys", "Кнопки"], ["strip", "Сплошная тёмная"]]], ["load", "Бельё в барабане", undefined, undefined, true]],
   sink: [["n", "Чаш", { min: 1, max: 2, step: 1 }], ["wing", "Крыло для сушки"], ["round", "Круглая"], ["deep", "Глубина чаши", cm(0.1, 0.25)], ["tap", "Смеситель"]],
   bathtub: [["kind", "Вид", [["built", "Встроенная с экраном"], ["free", "Отдельностоящая"], ["claw", "На лапах"]]], ["tap", "Смеситель", [["wall", "На борту"], ["floor", "Напольный"]]], ["water", "Наполнена водой"]],
   shower: [["kind", "Вид", [["cabin", "Уголок"], ["walkin", "Стеклянная перегородка"]]], ["quarter", "Четверть круга"], ["linear", "Линейный трап"]],
   showerset: [["rain", "Верхняя лейка"], ["square", "Квадратные формы"]],
-  toilet: [["wall", "Подвесной"], ["box", "Прямоугольные формы"]],
+  toilet: [["wall", "Подвесной"], ["box", "Прямоугольные формы"], ["flush", "Кнопка смыва", [["pair", "Две клавиши"], ["one", "Одна"], ["square", "Квадратная"]]]],
   basin: [["kind", "Вид", [["inset", "Встроенная"], ["vessel", "Накладная"], ["pedestal", "На пьедестале"]]], ["round", "Круглая"], ["square", "Прямоугольная"]],
-  faucet: [["kind", "Вид", [["basin", "Для раковины"], ["arc", "Высокий излив"], ["wall", "Из стены"]]]],
+  faucet: [["kind", "Вид", [["basin", "Для раковины"], ["arc", "Высокий излив"], ["wall", "Из стены"]]],
+    ["shape", "Форма излива", [["soft", "Плавная"], ["round", "Круглая труба"], ["square", "Прямоугольная"], ["open", "Открытый водопад"]], ["", "basin"]], ["shape", "Форма", [["round", "Круглая"],
+      ["square", "Прямоугольная"]], ["arc", "wall"]],
+    ["lever", "Управление", [["stick", "Рычаг"], ["cross", "Два вентиля"], ["side", "Рычаг сбоку"], ["touch", "Сенсор"]], ["", "basin", "arc"]], ["lever", "Управление", [["stick", "Рычаг"],
+      ["cross", "Два вентиля"]], ["wall"]],
+    ["plate", "Широкая накладка", undefined, ["", "basin", "arc"]], ["pull", "Выдвижная лейка", undefined, ["arc"]], ["spring", "Пружина, как в ресторане", undefined, ["arc"]], ["hand", "Ручная лейка",
+      undefined, ["wall"]]],
   towelrail: [["kind", "Вид", [["ladder", "Лесенка"], ["snake", "Змеевик"]]], ["towel", "С полотенцем"]],
   boiler: [
     ["kind", "Вид", [["tank", "Накопительный бак"], ["instant", "Проточный электрический"], ["indirect", "Косвенного нагрева"], ["geyser", "Газовая колонка"], ["wallgas", "Газовый настенный котёл"],
@@ -224,7 +237,7 @@ export const OPTIONS = Object.freeze({
     ["face", "Вид", [["bottle", "Бутылочный"], ["pipe", "Трубный"], ["chrome", "Хромированный"]], ["siphon"]], ["face", "Колбы", [["clear", "Прозрачные"], ["steel", "Стальные"]], ["filter"]],
   ],
   tv: [["stand", "На подставке"], ["frame", "Рамка-картина"]],
-  monitor: [["wide", "Широкоформатный"]],
+  monitor: [["wide", "Широкоформатный"], ["foot", "Опора", [["plate", "Пластина"], ["legs", "Лапки"], ["round", "Круглая"], ["arm", "Кронштейн на краю стола"]]]],
   pc: [["rgb", "Подсветка"]],
   radiator: [
     ["kind", "Вид", [["sections", "Секционный"], ["panel", "Панельный"], ["tubes", "Трубчатый"], ["vertical", "Вертикальный"], ["iron", "Чугунный"], ["electric", "Электрический конвектор"],
@@ -308,7 +321,7 @@ export const OPTIONS = Object.freeze({
 /** Вид модели: у посуды и мелочей он записан в what. */
 export const kindOf = (params = {}) => params.kind ?? params.what;
 /** Настройки модели с учётом её вида: у балки и арки они разные. */
-export const optionsOf = (name, kind) => (OPTIONS[name] ?? []).filter(([, , , kinds]) => !kinds || kinds.includes(kind ?? ""));
+export const optionsOf = (name, kind) => [...(OPTIONS[name] ?? []), ...(EXTRA[name] ?? [])].filter(([, , , kinds]) => !kinds || kinds.includes(kind ?? ""));
 
 /** Что включено, пока пользователь не выключил: пятое поле записи. */
 export const usualOf = (name, kind, key) => optionsOf(name, kind).find(([k]) => k === key)?.[4];

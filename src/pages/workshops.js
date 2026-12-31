@@ -41,7 +41,7 @@ export class Workshops {
   // --- материалы --------------------------------------------------------------
 
   /** Материал поверхности или части выделенного элемента. */
-  material({ target, slot }) {
+  material({ target, slot, query }) {
     const { store, edits } = this.studio;
     const { selection, selected } = store;
     const row = this.#row(selection, selected, target, slot);
@@ -49,7 +49,7 @@ export class Workshops {
     const laid = Boolean(LAID[target]);
     const place = selection.kind === "object" ? itemName(selected) : (selected.name ?? "");
     this.#pick({
-      title: place ? `${row.label}: ${place}` : row.label, purpose: row.purpose, value: row, laid, lay: LAID[target]?.(selected),
+      title: place ? `${row.label}: ${place}` : row.label, purpose: row.purpose, value: row, laid, lay: LAID[target]?.(selected), query,
       price: this.#priceFor(selection, laid, row),
       shape: target === "floor" ? floorShape(this.data, selected) : null,
       reset: selection.kind === "wall" ? "Как во всём помещении" : "Вернуть обычный материал",

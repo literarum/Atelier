@@ -218,6 +218,10 @@ function shaft(k, { w, h, d }, { hatch }) {
   k.moves({ kind: "turn", axis: "y", angle: -100 }, [-a / 2, 0.753, d / 2 + 0.001], () => k.box("main", [a / 2, 0, 0], [a, b, 0.004], 0.001));
   for (const [x, slot] of [[-0.07, "pipeblue"], [0.07, "pipered"]]) k.cyl(slot, [x, 0.74, d / 2 - deep * 0.55], 0.013, b + 0.03, { sides: 16 });
 }
+/** Филёнка в рамке из молдинга. */
+function panel(k, x, y, z, a, tall) {
+  for (const e of [-1, 1]) { k.box("main", [x + (e * a) / 2, y, z], [0.022, tall, 0.014], 0.005, { steps: 3 }); k.box("main", [x, y + (e > 0 ? tall - 0.022 : 0), z], [a, 0.022, 0.014], 0.005, { steps: 3 }); }
+}
 /** Тело перегородки: гладкая, кладка с раствором, газоблок, каркас с листом, рейки, филёнки. */
 function masonry(k, w, h, d, { finish = "plain", skirt }) {
   if (skirt) for (const s of [-1, 1]) k.box("top", [0, 0, s * (d / 2 + 0.006)], [w, 0.08, 0.012], 0.003, { steps: 2, grain: "x" });
@@ -253,10 +257,8 @@ function masonry(k, w, h, d, { finish = "plain", skirt }) {
   if (finish === "panels") {
     const n = Math.max(1, Math.round(w / 0.7));
     const wide = w / n;
-    for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const [y, tall] of h > 1.6 ? [[0.1, 0.7], [0.92, h - 1.02]] : [[0.1, h - 0.2]]) {
-      const [x, z, a] = [-w / 2 + wide * (i + 0.5), s * (d / 2 - 0.009), wide - 0.16];
-      for (const e of [-1, 1]) { k.box("main", [x + (e * a) / 2, y, z], [0.022, tall, 0.014], 0.005, { steps: 3 }); k.box("main", [x, y + (e > 0 ? tall - 0.022 : 0), z], [a, 0.022, 0.014], 0.005, { steps: 3 }); }
-    }
+    const rows = h > 1.6 ? [[0.1, 0.7], [0.92, h - 1.02]] : [[0.1, h - 0.2]];
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const [y, tall] of rows) panel(k, -w / 2 + wide * (i + 0.5), y, s * (d / 2 - 0.009), wide - 0.16, tall);
   }
 }
 const KINDS = {

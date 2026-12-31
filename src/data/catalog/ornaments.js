@@ -23,7 +23,7 @@ export const ORNAMENTS = Object.freeze([
       n: 3 }], ["candelabra", "Канделябр", 0.4, 0.14, 0.42, "metal.agedbrass", { kind: "candle", form: "menorah" }],
   ] },
   { ...base, sub: "Фигурки и скульптуры", items: [
-    ["fig_elephant", "Слон", 0.2, 0.24, 0.2, "enamelgloss.ivory", { kind: "figure", form: "elephant" }], ["fig_cat", "Кошка", 0.13, 0.14, 0.26, "enamelgloss.black", { kind: "figure", form: "cat" }],
+    ["fig_elephant", "Слон, статуэтка", 0.2, 0.24, 0.2, "enamelgloss.ivory", { kind: "figure", form: "elephant" }], ["fig_cat", "Кошка", 0.13, 0.14, 0.26, "enamelgloss.black", { kind: "figure", form: "cat" }],
       ["fig_bird", "Птица", 0.18, 0.09, 0.15, "solid.oak", { kind: "figure", form: "bird" }],
     ["fig_deer", "Олень полигональный", 0.2, 0.26, 0.34, "metal.agedbrass", { kind: "figure", form: "deer" }], ["fig_head", "Бюст", 0.2, 0.2, 0.36, "paintmatt.white", { kind: "figure", form: "head" }],
       ["fig_knot", "Узел", 0.24, 0.12, 0.24, "porcelainmatt.white", { kind: "figure", form: "knot" }],

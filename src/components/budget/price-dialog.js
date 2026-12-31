@@ -14,39 +14,10 @@ const SCOPES = [["used", "В этом проекте"], ["missing", "В прое
 const GROUP_NAMES = new Map(PRICE_GROUPS);
 const items = (n) => `${fmt(n, 0)} ${plural(n, ["позиция", "позиции", "позиций"])}`;
 
-/**
- * @param o {{rows(), budget(), hasMine(), setPrice(article, price), setGuide(on), fill(rows), scale(rows, percent), clear(rows), zero(),
- *   details(article, patch), saveMine(), loadMine(), exportCsv(rows), importCsv(file), undo()}} каждое изменение — отдельный шаг истории
- */
-export function priceDialog(o) {
-  const state = { scope: "used", group: "", query: "", limit: PAGE, open: "", message: null, percent: 10 };
-  let rows = o.rows();
-  if (!rows.some((r) => r.used)) state.scope = "all";
-  const shown = () => {
-    const match = matcher(state.query);
-    return rows.filter((r) => (!state.group || r.group === state.group) && (!match || match(`${r.name} ${r.sub} ${GROUP_NAMES.get(r.group)}`)) &&
-      ({ all: true, used: r.used, own: r.price !== null, missing: r.used && r.price === null && (r.now ?? null) === null })[state.scope]);
-  };
-  const refresh = (message = null) => {
-    state.message = message;
-    rows = o.rows();
-    draw();
-  };
-  const draw = () => {
-    render($("priceTable"), list(shown(), state));
-    // Кнопки внизу окна, а ответ на них — над списком.
-    if (state.message) $("priceTable").firstElementChild.scrollIntoView({ block: "nearest" });
-  };
-  const attempt = async (run) => {
-    try {
-      refresh(await run());
-    } catch (error) {
-      state.message = { text: error.message, bad: true };
-      draw();
-    }
-  };
-  const done = (textOf) => ({ text: textOf, undo: true });
-  const actions = {
+const done = (line) => ({ text: line, undo: true });
+/** Что делают кнопки окна. */
+function priceActions({ o, state, shown, draw, attempt, refresh }) {
+  return {
     more: () => {
       state.limit += PAGE;
       draw();
@@ -87,6 +58,40 @@ export function priceDialog(o) {
       refresh({ text: "Отменено" });
     },
   };
+}
+
+/**
+ * @param o {{rows(), budget(), hasMine(), setPrice(article, price), setGuide(on), fill(rows), scale(rows, percent), clear(rows), zero(),
+ *   details(article, patch), saveMine(), loadMine(), exportCsv(rows), importCsv(file), undo()}} каждое изменение — отдельный шаг истории
+ */
+export function priceDialog(o) {
+  const state = { scope: "used", group: "", query: "", limit: PAGE, open: "", message: null, percent: 10 };
+  let rows = o.rows();
+  if (!rows.some((r) => r.used)) state.scope = "all";
+  const shown = () => {
+    const match = matcher(state.query);
+    return rows.filter((r) => (!state.group || r.group === state.group) && (!match || match(`${r.name} ${r.sub} ${GROUP_NAMES.get(r.group)}`)) &&
+      ({ all: true, used: r.used, own: r.price !== null, missing: r.used && r.price === null && (r.now ?? null) === null })[state.scope]);
+  };
+  const refresh = (message = null) => {
+    state.message = message;
+    rows = o.rows();
+    draw();
+  };
+  const draw = () => {
+    render($("priceTable"), list(shown(), state));
+    // Кнопки внизу окна, а ответ на них — над списком.
+    if (state.message) $("priceTable").firstElementChild.scrollIntoView({ block: "nearest" });
+  };
+  const attempt = async (run) => {
+    try {
+      refresh(await run());
+    } catch (error) {
+      state.message = { text: error.message, bad: true };
+      draw();
+    }
+  };
+  const actions = priceActions({ o, state, shown, draw, attempt, refresh });
   return {
     title: "Прайс", action: "Готово", wide: true,
     body: html`

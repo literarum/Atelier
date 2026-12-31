@@ -36,7 +36,7 @@ export const KITCHEN = Object.freeze([
     ["fridge_small", "Холодильник малый", 0.5, 0.5, 0.85, "enamelmatt.white", { kind: "single" }],
   ] },
   { group: "Кухня", sub: "Плиты, духовки, вытяжки", room: "Кухня", shape: "stove", icon: "stove", gen: "stove", items: [
-    ["stove", "Плита (условно)", 0.6, 0.6, 0.86, "enamelmatt.white", {}, { variants: [["Узкая", 0.5, 0.6, 0.86]] }],
+    ["stove", "Плита", 0.6, 0.6, 0.86, "enamelmatt.white", {}, { variants: [["Узкая", 0.5, 0.6, 0.86]] }],
     ["stove_gas", "Плита газовая", 0.6, 0.6, 0.86, "metal.steel", { gas: true }],
     ["stove_wide", "Плита 90 см", 0.9, 0.6, 0.9, "metal.steel", { gas: true }],
     ["hob", "Варочная панель", 0.58, 0.51, 0.05, "glass.clear", {}, { gen: "hob", z: 0.86 }],

@@ -312,6 +312,21 @@ scenario("после разового сбоя видеодрайвера пол
   assert.equal(twice, true, "после второго рисует процессор");
 });
 
+scenario("поиск ведёт туда, где это настраивают: пол, дверь, сети", {}, async (page) => {
+  const search = page.locator("#catalogSearch");
+  const hint = (title) => page.locator("#catalogList [data-hint]", { hasText: title });
+  await search.fill("ламинат");
+  await hint("Отделка пола").click();
+  assert.match(await page.locator(".picker, dialog[open]").first().textContent(), /Пол/);
+  await page.keyboard.press("Escape");
+  await search.fill("балконная дверь");
+  await hint("Окно и балконный блок").click();
+  assert.equal(await page.locator('button[data-tool="window"]').getAttribute("aria-pressed"), "true");
+  await search.fill("канализация");
+  await hint("Инженерные сети").click();
+  await page.locator("#dialog[open]").waitFor();
+});
+
 scenario("телефон не загружает 3D, пока оно не открыто", { width: 390, height: 844, touch: true }, async (page) => {
   // Браузер помнит только 250 последних загрузок, а файлов больше, поэтому запросы считает сам тест.
   const engine = (request) => request.url().includes("render/engine.js");

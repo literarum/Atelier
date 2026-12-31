@@ -1,3 +1,4 @@
+/** Смета: ссылки, заметки и упаковки в строках. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoProject } from "../../src/data/demo-project.js";

@@ -1,3 +1,4 @@
+/** Прайс: свои цены, ориентиры, выгрузка и загрузка таблицы. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CATALOG } from "../../src/data/catalog.js";

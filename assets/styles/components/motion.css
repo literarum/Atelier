@@ -5,20 +5,20 @@
   .segment button,
   .card,
   .zoom button {
-    transition: background-color var(--instant), border-color var(--instant), color var(--instant), opacity var(--instant), box-shadow var(--fast), scale 260ms var(--ease-spring);
+    transition: background-color var(--instant), border-color var(--instant), color var(--instant), opacity var(--instant), box-shadow var(--instant), scale var(--normal) var(--ease-in-view);
   }
   .btn:active,
   .tool:active,
   .segment button:active,
   .zoom button:active {
     scale: 0.96;
-    transition-duration: 80ms;
+    transition-duration: var(--instant);
   }
   .card:active {
     scale: 0.98;
   }
   .tool .icon {
-    transition: scale 260ms var(--ease-spring);
+    transition: scale var(--normal) var(--ease-in-view);
   }
   @media (hover: hover) {
     .tool:hover .icon {
@@ -26,7 +26,7 @@
     }
   }
   .tool[aria-pressed="true"] .icon {
-    animation: pop 320ms var(--ease-spring);
+    animation: pop var(--normal) var(--ease-in-view);
   }
 
   /* Содержимое вкладки поднимается на своё место. */
@@ -37,12 +37,12 @@
     animation: settle var(--normal) var(--ease-in-view);
   }
   details[open] > :not(summary) {
-    animation: settle 240ms var(--ease-in-view);
+    animation: settle var(--normal) var(--ease-in-view);
   }
 
   /* Окно закрывается так же, как открылось: тише и быстрее. */
   .dialog {
-    transition: opacity 180ms var(--ease-out-view), transform 180ms var(--ease-out-view), overlay 180ms allow-discrete, display 180ms allow-discrete;
+    transition: opacity var(--instant) var(--ease-out-view), transform var(--instant) var(--ease-out-view), overlay var(--instant) allow-discrete, display var(--instant) allow-discrete;
   }
   .dialog:not([open]) {
     pointer-events: none;
@@ -50,7 +50,7 @@
     transform: scale(0.98);
   }
   .dialog::backdrop {
-    transition: opacity 180ms linear, overlay 180ms allow-discrete, display 180ms allow-discrete;
+    transition: opacity var(--instant) linear, overlay var(--instant) allow-discrete, display var(--instant) allow-discrete;
   }
   .dialog:not([open])::backdrop {
     pointer-events: none;
@@ -64,7 +64,7 @@
   }
 }
 @keyframes pop {
-  40% {
+  from {
     scale: 0.86;
   }
 }

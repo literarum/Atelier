@@ -1,3 +1,4 @@
+/** Сканы RoomPlan и DXF превращаются в план. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TEMPLATES } from "../../src/data/templates.js";

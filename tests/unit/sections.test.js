@@ -1,3 +1,4 @@
+/** Секции окон и балконных блоков. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoProject } from "../../src/data/demo-project.js";

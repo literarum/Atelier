@@ -70,7 +70,6 @@
 }
 .tour__progress::-webkit-progress-value {
   background: var(--accent);
-  transition: inline-size 400ms var(--ease-in-view);
 }
 .tour__progress::-moz-progress-bar {
   background: var(--accent);
@@ -93,7 +92,7 @@
   border-radius: var(--radius-m);
   background: var(--surface);
   text-align: left;
-  transition: border-color var(--fast), box-shadow var(--fast);
+  transition: border-color var(--instant), box-shadow var(--instant);
 }
 .tour-preset small {
   color: var(--ink-3);

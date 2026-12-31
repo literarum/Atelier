@@ -26,152 +26,172 @@ function top(k, shape, w, d, y, t, slot, edge = 0.004) {
   return k.slab(slot, [0, y, 0], roundedRect(w, d, shape === "soft" ? 0.12 : 0.008, shape === "soft" ? 14 : 4), t, { r: edge, steps: 4 });
 }
 
-export function legsOf(k, kind, w, d, h, slot = "legs") {
-  const inset = 0.05;
-  switch (kind) {
-    case "straight":
-      return k.legs(w, d, () => k.box(slot, [0, 0, 0], [LEG.straight, h, LEG.straight], 0.003, { grain: "y" }), inset);
-    case "taper":
-      return k.legs(
-        w,
-        d,
-        (x, z) =>
-          k.at(
-            [0, 0, 0],
-            () =>
-              // Наклонная ножка длиннее высоты: так её торец доходит до столешницы.
-              k.lathe(slot, [0, 0, 0], [[0, 0], [0.013, 0], [0.015, 0.004], [0.028, h * 0.95], [0.029, h * 1.011], [0, h * 1.011]], { sides: 32 }),
-            { rx: -z * 6, rz: x * 6 },
-          ),
-        inset + 0.03,
-      );
-    case "turned":
-      return k.legs(
-        w,
-        d,
-        () =>
-          k.lathe(
-            slot,
-            [0, 0, 0],
-            [
-              [0, 0],
-              [0.02, 0],
-              [0.026, 0.02],
-              [0.02, 0.04],
-              [0.026, 0.06],
-              [0.034, h * 0.25],
-              [0.027, h * 0.42],
-              [0.022, h * 0.52],
-              [0.034, h * 0.58],
-              [0.036, h * 0.62],
-              [0.026, h * 0.66],
-              [0.034, h * 0.7],
-              [0.036, h * 0.72],
-              [0.036, h],
-              [0, h],
-            ],
-            { sides: 40 },
-          ),
-        inset + 0.01,
-      );
-    case "hairpin":
-      return k.legs(
-        w,
-        d,
-        (x, z) =>
-          k.pipe(slot, [[x * -0.05, h, 0], [0, 0.005, 0], [0, h, z * -0.05]], 0.0055, 0.02, { sides: 12 }),
-        inset + 0.02,
-      );
-    case "sled":
-      for (const s of [-1, 1])
-        k.pipe(
-          slot,
-          [
-            [s * (w / 2 - 0.1), h, -d / 2 + 0.05],
-            [s * (w / 2 - 0.1), 0.012, -d / 2 + 0.05],
-            [s * (w / 2 - 0.1), 0.012, d / 2 - 0.05],
-            [s * (w / 2 - 0.1), h, d / 2 - 0.05],
-            [s * (w / 2 - 0.1), h, -d / 2 + 0.05],
-          ],
-          0.012,
-          0.014,
-        );
-      return k;
-    case "loft":
-      for (const s of [-1, 1]) {
-        for (const z of [-1, 1]) k.box(slot, [s * (w / 2 - 0.1), 0, z * (d / 2 - 0.06)], [0.05, h, 0.03], 0.002);
-        for (const y of [0, h - 0.03]) k.box(slot, [s * (w / 2 - 0.1), y, 0], [0.05, 0.03, d - 0.12], 0.002);
-      }
-      return k;
-    case "xframe": {
-      // Длина наклонной стойки с учётом её толщины: нижний угол встаёт ровно на пол.
-      const lean = Math.atan2(d * 0.7, h);
-      const long = (h - 0.03 * Math.sin(lean)) / Math.cos(lean);
-      for (const s of [-1, 1])
-        for (const q of [-1, 1])
-          k.at([s * (w / 2 - 0.22), h / 2, 0], () => k.box(slot, [0, -long / 2, 0], [0.06, long, 0.03], 0.003, { grain: "y" }), {
-            rx: (q * lean * 180) / Math.PI,
-          });
-      return k.box(slot, [0, h * 0.48, 0], [w - 0.44, 0.045, 0.03], 0.003);
-    }
-    case "trestle":
-      for (const s of [-1, 1]) {
-        k.box(slot, [s * (w / 2 - 0.28), 0, 0], [0.07, 0.05, d * 0.76], 0.01, { steps: 3 });
-        k.box(slot, [s * (w / 2 - 0.28), 0.05, 0], [0.05, h - 0.09, 0.13], 0.004, { grain: "y" });
-        k.box(slot, [s * (w / 2 - 0.28), h - 0.045, 0], [0.07, 0.045, d * 0.66], 0.006);
-      }
-      return k.box(slot, [0, h * 0.35, 0], [w - 0.56, 0.09, 0.03], 0.004);
-    case "pedestal":
-      return k.lathe(
-        slot,
-        [0, 0, 0],
-        [[0, 0], [w * 0.29, 0], [w * 0.295, 0.005], [w * 0.28, 0.014], [w * 0.12, 0.035], [0.05, 0.09], [0.036, h * 0.45], [0.045, h * 0.85], [w * 0.14, h - 0.006], [w * 0.14, h]],
-        { sides: 72, sz: Math.min(1, (d / w) * 1.2) },
-      );
-    case "drum":
-      return k.slab(slot, [0, 0, 0], ellipse(w * 0.3, d * 0.3, 96), h, { r: 0.006 });
-    case "cone":
-      return k.lathe(slot, [0, 0, 0], [[0, 0], [w * 0.31, 0], [w * 0.31, 0.004], [w * 0.13, h - 0.01], [w * 0.13, h]], { sides: 80, sz: Math.min(1, d / w) });
-    case "twin":
-      for (const s of [-1, 1]) k.slab(slot, [s * w * 0.27, 0, 0], ellipse(Math.min(0.2, w * 0.1), d * 0.27, 72), h, { r: 0.004 });
-      return k;
-    case "slabs":
-      for (const s of [-1, 1]) k.box(slot, [s * (w / 2 - 0.03), 0, 0], [0.045, h, d], 0.003, { grain: "y" });
-      return k;
-    case "flute":
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * Math.PI * 2;
-        k.cyl(slot, [Math.cos(a) * w * 0.27, 0, Math.sin(a) * d * 0.27], (w * 0.27 * Math.PI) / 40, h, { sides: 12, bevel: 0.001 });
-      }
-      return k;
-    case "cross":
-      k.box(slot, [0, 0, 0], [w * 0.55, h, 0.04], 0.003, { grain: "y" });
-      return k.box(slot, [0, 0, 0], [0.04, h, d * 0.55], 0.003, { grain: "y" });
-    case "tripod":
-      for (let i = 0; i < 3; i++)
+const LEGS_OFS = {
+  straight(k, { w, d, h, slot, inset }) {
+    return k.legs(w, d, () => k.box(slot, [0, 0, 0], [LEG.straight, h, LEG.straight], 0.003, { grain: "y" }), inset);
+  },
+  taper(k, { w, d, h, slot, inset }) {
+    return k.legs(
+      w,
+      d,
+      (x, z) =>
         k.at(
           [0, 0, 0],
           () =>
-            k.curve(slot, [[0, h * 0.42, 0], [w * 0.16, h * 0.3, 0], [w * 0.34, 0.02, 0], [w * 0.38, 0.012, 0]], (t) => 0.015 - 0.004 * t),
-          { ry: i * 120 + 30 },
-        );
-      return k.lathe(slot, [0, h * 0.3, 0], [[0, 0], [0.018, 0.004], [0.026, 0.05], [0.017, 0.12], [0.022, h * 0.5], [0.05, h * 0.7]], { sides: 32 });
-    case "standing":
-      for (const s of [-1, 1]) {
-        k.box(slot, [s * (w / 2 - 0.25), 0, 0], [0.08, 0.03, d * 0.86], 0.006, { steps: 3 });
-        k.box(slot, [s * (w / 2 - 0.25), 0.03, 0], [0.09, h * 0.6, 0.06], 0.006);
-        k.box("metal", [s * (w / 2 - 0.25), h * 0.55, 0], [0.076, h * 0.45, 0.046], 0.004);
-      }
-      return k.box(slot, [0, h - 0.045, 0], [w - 0.5, 0.045, 0.06], 0.004);
-    case "castors":
-      return k.legs(w, d, () => {
-        k.cyl(slot, [0, 0.062, 0], 0.014, h - 0.062, { sides: 28 });
-        k.box("metal", [0, 0.045, 0], [0.026, 0.02, 0.034], 0.004);
-        k.cyl("dark", [-0.011, 0.03, 0], 0.03, 0.022, { turn: [0, 0, -90], sides: 40, bevel: 0.003 });
-      }, inset);
-    default:
-      return k;
-  }
+            // Наклонная ножка длиннее высоты: так её торец доходит до столешницы.
+            k.lathe(slot, [0, 0, 0], [[0, 0], [0.013, 0], [0.015, 0.004], [0.028, h * 0.95], [0.029, h * 1.011], [0, h * 1.011]], { sides: 32 }),
+          { rx: -z * 6, rz: x * 6 },
+        ),
+      inset + 0.03,
+    );
+  },
+  turned(k, { w, d, h, slot, inset }) {
+    return k.legs(
+      w,
+      d,
+      () =>
+        k.lathe(
+          slot,
+          [0, 0, 0],
+          [
+            [0, 0],
+            [0.02, 0],
+            [0.026, 0.02],
+            [0.02, 0.04],
+            [0.026, 0.06],
+            [0.034, h * 0.25],
+            [0.027, h * 0.42],
+            [0.022, h * 0.52],
+            [0.034, h * 0.58],
+            [0.036, h * 0.62],
+            [0.026, h * 0.66],
+            [0.034, h * 0.7],
+            [0.036, h * 0.72],
+            [0.036, h],
+            [0, h],
+          ],
+          { sides: 40 },
+        ),
+      inset + 0.01,
+    );
+  },
+  hairpin(k, { w, d, h, slot, inset }) {
+    return k.legs(
+      w,
+      d,
+      (x, z) =>
+        k.pipe(slot, [[x * -0.05, h, 0], [0, 0.005, 0], [0, h, z * -0.05]], 0.0055, 0.02, { sides: 12 }),
+      inset + 0.02,
+    );
+  },
+  sled(k, { w, d, h, slot }) {
+    for (const s of [-1, 1])
+      k.pipe(
+        slot,
+        [
+          [s * (w / 2 - 0.1), h, -d / 2 + 0.05],
+          [s * (w / 2 - 0.1), 0.012, -d / 2 + 0.05],
+          [s * (w / 2 - 0.1), 0.012, d / 2 - 0.05],
+          [s * (w / 2 - 0.1), h, d / 2 - 0.05],
+          [s * (w / 2 - 0.1), h, -d / 2 + 0.05],
+        ],
+        0.012,
+        0.014,
+      );
+    return k;
+  },
+  loft(k, { w, d, h, slot }) {
+    for (const s of [-1, 1]) {
+      for (const z of [-1, 1]) k.box(slot, [s * (w / 2 - 0.1), 0, z * (d / 2 - 0.06)], [0.05, h, 0.03], 0.002);
+      for (const y of [0, h - 0.03]) k.box(slot, [s * (w / 2 - 0.1), y, 0], [0.05, 0.03, d - 0.12], 0.002);
+    }
+    return k;
+  },
+  xframe(k, { w, d, h, slot }) {
+    // Длина наклонной стойки с учётом её толщины: нижний угол встаёт ровно на пол.
+    const lean = Math.atan2(d * 0.7, h);
+    const long = (h - 0.03 * Math.sin(lean)) / Math.cos(lean);
+    for (const s of [-1, 1])
+      for (const q of [-1, 1])
+        k.at([s * (w / 2 - 0.22), h / 2, 0], () => k.box(slot, [0, -long / 2, 0], [0.06, long, 0.03], 0.003, { grain: "y" }), {
+          rx: (q * lean * 180) / Math.PI,
+        });
+    return k.box(slot, [0, h * 0.48, 0], [w - 0.44, 0.045, 0.03], 0.003);
+  },
+  trestle(k, { w, d, h, slot }) {
+    for (const s of [-1, 1]) {
+      k.box(slot, [s * (w / 2 - 0.28), 0, 0], [0.07, 0.05, d * 0.76], 0.01, { steps: 3 });
+      k.box(slot, [s * (w / 2 - 0.28), 0.05, 0], [0.05, h - 0.09, 0.13], 0.004, { grain: "y" });
+      k.box(slot, [s * (w / 2 - 0.28), h - 0.045, 0], [0.07, 0.045, d * 0.66], 0.006);
+    }
+    return k.box(slot, [0, h * 0.35, 0], [w - 0.56, 0.09, 0.03], 0.004);
+  },
+  pedestal(k, { w, d, h, slot }) {
+    return k.lathe(
+      slot,
+      [0, 0, 0],
+      [[0, 0], [w * 0.29, 0], [w * 0.295, 0.005], [w * 0.28, 0.014], [w * 0.12, 0.035], [0.05, 0.09], [0.036, h * 0.45], [0.045, h * 0.85], [w * 0.14, h - 0.006], [w * 0.14, h]],
+      { sides: 72, sz: Math.min(1, (d / w) * 1.2) },
+    );
+  },
+  drum(k, { w, d, h, slot }) {
+    return k.slab(slot, [0, 0, 0], ellipse(w * 0.3, d * 0.3, 96), h, { r: 0.006 });
+  },
+  cone(k, { w, d, h, slot }) {
+    return k.lathe(slot, [0, 0, 0], [[0, 0], [w * 0.31, 0], [w * 0.31, 0.004], [w * 0.13, h - 0.01], [w * 0.13, h]], { sides: 80, sz: Math.min(1, d / w) });
+  },
+  twin(k, { w, d, h, slot }) {
+    for (const s of [-1, 1]) k.slab(slot, [s * w * 0.27, 0, 0], ellipse(Math.min(0.2, w * 0.1), d * 0.27, 72), h, { r: 0.004 });
+    return k;
+  },
+  slabs(k, { w, d, h, slot }) {
+    for (const s of [-1, 1]) k.box(slot, [s * (w / 2 - 0.03), 0, 0], [0.045, h, d], 0.003, { grain: "y" });
+    return k;
+  },
+  flute(k, { w, d, h, slot }) {
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      k.cyl(slot, [Math.cos(a) * w * 0.27, 0, Math.sin(a) * d * 0.27], (w * 0.27 * Math.PI) / 40, h, { sides: 12, bevel: 0.001 });
+    }
+    return k;
+  },
+  cross(k, { w, d, h, slot }) {
+    k.box(slot, [0, 0, 0], [w * 0.55, h, 0.04], 0.003, { grain: "y" });
+    return k.box(slot, [0, 0, 0], [0.04, h, d * 0.55], 0.003, { grain: "y" });
+  },
+  tripod(k, { w, h, slot }) {
+    for (let i = 0; i < 3; i++)
+      k.at(
+        [0, 0, 0],
+        () =>
+          k.curve(slot, [[0, h * 0.42, 0], [w * 0.16, h * 0.3, 0], [w * 0.34, 0.02, 0], [w * 0.38, 0.012, 0]], (t) => 0.015 - 0.004 * t),
+        { ry: i * 120 + 30 },
+      );
+    return k.lathe(slot, [0, h * 0.3, 0], [[0, 0], [0.018, 0.004], [0.026, 0.05], [0.017, 0.12], [0.022, h * 0.5], [0.05, h * 0.7]], { sides: 32 });
+  },
+  standing(k, { w, d, h, slot }) {
+    for (const s of [-1, 1]) {
+      k.box(slot, [s * (w / 2 - 0.25), 0, 0], [0.08, 0.03, d * 0.86], 0.006, { steps: 3 });
+      k.box(slot, [s * (w / 2 - 0.25), 0.03, 0], [0.09, h * 0.6, 0.06], 0.006);
+      k.box("metal", [s * (w / 2 - 0.25), h * 0.55, 0], [0.076, h * 0.45, 0.046], 0.004);
+    }
+    return k.box(slot, [0, h - 0.045, 0], [w - 0.5, 0.045, 0.06], 0.004);
+  },
+  castors(k, { w, d, h, slot, inset }) {
+    return k.legs(w, d, () => {
+      k.cyl(slot, [0, 0.062, 0], 0.014, h - 0.062, { sides: 28 });
+      k.box("metal", [0, 0.045, 0], [0.026, 0.02, 0.034], 0.004);
+      k.cyl("dark", [-0.011, 0.03, 0], 0.03, 0.022, { turn: [0, 0, -90], sides: 40, bevel: 0.003 });
+    }, inset);
+  },
+  default(k) {
+    return k;
+  },
+};
+
+export function legsOf(k, kind, w, d, h, slot = "legs") {
+  const inset = 0.05;
+  return (LEGS_OFS[kind] ?? LEGS_OFS.default)(k, { w, d, h, slot, inset });
 }
 
 export function table(k, o, p) {

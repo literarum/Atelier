@@ -251,7 +251,34 @@ export class Engine {
   }
   /** Одна порция работы и один кадр. @param covered вид закрыт экраном загрузки: рисовать ещё незачем. @returns {boolean} нужен ли следующий кадр */
   frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0, covered = false } = {}) {
-    const { stage, pipeline, tier } = this;
+    const { pipeline, tier } = this;
+    const rough = this.#prepare(seconds, moving, covered);
+    if (covered && !this.ready) return true;
+    const motion = this.#animate(seconds);
+    const n = pipeline.count;
+    this.#sample(n, moving, motion);
+    if (n === 0) this.#outline(selection);
+    const adapting = this.#adapt(seconds, n, exposure);
+    dimLanding(this.exposure);
+    const { closed, walking } = this.view;
+    pipeline.show({
+      exposure: this.exposure,
+      moving,
+      back,
+      accent,
+      outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
+      bloom: closed && walking,
+      balance: this.#tone(),
+      depth: closed ? 1 - 0.75 * clamp((Math.log2(this.exposure) + 1) / 4, 0, 1) : 1,
+    });
+    this.frames++;
+    this.queue.push();
+    const refining = Boolean(tier.still) && pipeline.count < tier.still;
+    return [!this.ready, this.unlit, rough, this.library.checks > 0, motion > 0, adapting, this.sharing, refining].some(Boolean);
+  }
+  /** Работа до рисования: модели, лампы, свет и уровни детализации. @returns {boolean} остались ли грубые уровни */
+  #prepare(seconds, moving, covered) {
+    const { stage, pipeline } = this;
     const waiting = stage.pending.length;
     if (waiting) {
       stage.work(covered ? COVERED_MS : moving ? 6 : 24);
@@ -270,10 +297,13 @@ export class Engine {
     // Уровни подбираются до первого показа и дальше при каждой смене точки зрения.
     const rough = !waiting && (pipeline.count === 0 || this.rough) && refine(stage.items, this.camera, pipeline.size.y, covered ? COVERED_MS : 6);
     this.rough = rough;
-    if (covered && !this.ready) return true;
+    return rough;
+  }
+  /** Ход дверей, ящиков и вентиляторов. @returns {number} 0 — всё стоит, 1 — что-то вращается без конца, больше 1 — что-то открывается */
+  #animate(seconds) {
+    const { stage, pipeline } = this;
     const motion = stage.animate(seconds);
     const swinging = motion > 1;
-    const spinning = motion === 1;
     if (stage.settled) {
       // Дверь встала на место: свет пересчитывается за кадром, а на экране до готовности остаётся прежний.
       stage.settled = false;
@@ -288,40 +318,30 @@ export class Engine {
     this.#cull();
     stage.scene.updateMatrixWorld();
     // Вентилятор или барабан крутятся без конца: картинка усредняется по нескольким последним кадрам, а тени не пересчитываются.
-    if (spinning) pipeline.hold(SPIN_FRAMES);
-    const n = pipeline.count;
-    const still = tier.still && !moving && !this.unlit && !swinging;
+    if (motion === 1) pipeline.hold(SPIN_FRAMES);
+    return motion;
+  }
+  /** Ещё один снимок в общую картинку: неподвижный вид набирает их до предела качества. */
+  #sample(n, moving, motion) {
+    const { stage, pipeline, tier } = this;
+    const spinning = motion === 1;
+    const still = tier.still && !moving && !this.unlit && motion <= 1;
     const sample = spinning ? (this.frames % 32) + 1 : n;
-    if (n === 0 || (still && n < tier.still)) {
-      this.#aimSun(spinning ? 0 : n);
-      this.#jitter(n && sample);
-      GRAIN.value = sample % 64;
-      if (n === 0 || (still && n % 2 === 1)) this.mirrors.update(stage, this.camera, pipeline.size, n > 0);
-      pipeline.add(stage.scene, this.camera, (sample * 0.618034) % 97);
-      this.camera.clearViewOffset();
-      this.camera.updateProjectionMatrix();
-    }
-    if (n === 0) {
-      const meshes = stage.meshesOf(selection);
-      this.outlined = meshes.length > 0;
-      if (this.outlined || this.hadMask) pipeline.mark(meshes, this.camera);
-      this.hadMask = this.outlined;
-    }
-    const adapting = this.#adapt(seconds, n, exposure);
-    dimLanding(this.exposure);
-    pipeline.show({
-      exposure: this.exposure,
-      moving,
-      back,
-      accent,
-      outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
-      bloom: this.view.closed && this.view.walking,
-      balance: this.#tone(),
-      depth: this.view.closed ? 1 - 0.75 * clamp((Math.log2(this.exposure) + 1) / 4, 0, 1) : 1,
-    });
-    this.frames++;
-    this.queue.push();
-    return !this.ready || this.unlit || rough || this.library.checks > 0 || motion > 0 || adapting || this.sharing || (Boolean(tier.still) && pipeline.count < tier.still);
+    if (n !== 0 && !(still && n < tier.still)) return;
+    this.#aimSun(spinning ? 0 : n);
+    this.#jitter(n && sample);
+    GRAIN.value = sample % 64;
+    if (n === 0 || (still && n % 2 === 1)) this.mirrors.update(stage, this.camera, pipeline.size, n > 0);
+    pipeline.add(stage.scene, this.camera, (sample * 0.618034) % 97);
+    this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
+  /** Контур выбранного. */
+  #outline(selection) {
+    const meshes = this.stage.meshesOf(selection);
+    this.outlined = meshes.length > 0;
+    if (this.outlined || this.hadMask) this.pipeline.mark(meshes, this.camera);
+    this.hadMask = this.outlined;
   }
   /** Баланс белого: солнце чуть теплее, пасмурный день нейтрален, при лунном свете глаз почти не различает тёплых цветов. */
   #tone() {

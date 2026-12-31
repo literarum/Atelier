@@ -249,31 +249,42 @@ export const TYPE_SLOTS = Object.freeze({
   tripod_level: "main metal", puzzle: "main accent", purifier: "main", purifier_black: "main", purifier_cube: "main", pot_cone: "main", pot_tall: "main", pot_legs: "main legs",
   pot_bowl: "main", pot_cube: "main", pot_hanging: "main legs metal", pot_wall: "main", fig_owl: "main metal", fig_turtle: "main legs accent", fig_horse: "main legs metal",
   fig_dancer: "main legs metal accent", fig_couple: "main legs accent", fig_stones: "main legs accent", fig_lighthouse: "main legs metal accent", fig_pineapple: "main accent",
-  fig_drop: "main legs metal", bookends: "main legs metal accent",
+  fig_drop: "main legs metal", bookends: "main legs metal accent", plate_dinner: "main", plate_dessert: "main", plate_deep: "main", plate_coupe: "main", plate_square: "main",
+  plate_gold: "main metal", plate_stack: "main", bowl_one: "main", bowl_soup: "main", bowl_salad: "main", bowl_stack: "main", cup_tea: "main", cup_espresso: "main metal", mug: "main",
+  mug_enamel: "main metal", glass_tumbler: "", glass_high: "", glass_wine: "", glass_flute: "", glass_martini: "", glass_shot: "", glass_set: "", fork: "metal", spoon: "metal",
+  tableknife: "metal", cutlery_set: "metal", cutlery_napkin: "metal accent", cutlery_wood: "legs metal", decanter: "legs", pitcher: "main", pitcher_glass: "", sugarbowl: "main metal",
+  tureen: "main metal", butterdish: "main legs metal", saltpepper: "main metal accent", mills: "main metal accent", thermos: "main metal", thermos_handle: "main metal",
+  napkinring: "metal accent", tablecloth: "main", tablecloth_round: "main", slippers: "main accent", slippers_fur: "main accent", flipflops: "main accent", backpack: "main metal accent",
+  backpack_school: "main metal accent", robe: "main metal accent", mailbox: "main metal", mailboxes: "main metal", sled: "main metal", skates_figure: "main legs accent",
+  skates_hockey: "main accent", brazier: "main metal", brazier_shelf: "main metal", calendar_wall: "main metal accent", calendar_desk: "main metal accent", camcorder: "main metal accent",
+  showertray: "main metal", showertray_quarter: "main metal", showertray_stone: "main metal", urinal: "main metal", showercurtain: "main metal", showercurtain_clear: "metal", paperpack: "",
+  ledstrip: "metal", ledstrip_corner: "metal", ledstrip_bare: "",
 });
 /** По виду модели во всех исполнениях. */
 export const MODEL_SLOTS = Object.freeze({
-  sofa: "main legs accent accent2 metal sheet", cornersofa: "main legs metal accent sheet accent2", armchair: "main legs metal", pouf: "main legs", table: "main legs inner metal",
-  nesting: "main legs", cabinet: "main front inner metal accent sheet accent2 main2 towel plate cane legs top glass", bed: "main legs accent sheet accent2 main2 cane metal inner towel",
-  daybed: "main legs accent", vanity: "main inner legs metal", crib: "legs accent sheet accent2 metal", bunk: "legs metal accent sheet accent2 main2",
-  changing: "main inner metal accent sheet cane", chair: "main legs metal", toy: "main legs accent accent2 metal",
-  kitchenrun: "main front top inner metal glass plate unit cane main2 accent sheet accent2 towel", fridge: "main metal glass plate", stove: "main metal glass", hob: "metal",
-  oven: "metal glass", hood: "main metal", sink: "main metal", dishwasher: "main metal", microwave: "main metal glass plate accent", kettle: "main metal glass", coffeemaker: "main metal",
-  toaster: "main metal", mixer: "main metal", multicooker: "main metal", airfryer: "main metal", worktop: "main metal", stool: "main legs metal", bathtub: "main metal panel",
-  cornerbath: "main metal panel", shower: "metal glass", showerset: "metal", drainlinear: "metal", toilet: "main metal plate panel", bidet: "main metal accent", basin: "main metal",
-  faucet: "metal", towelrail: "metal towel", washer: "main metal sheet", boiler: "main metal plate accent", decor: "main metal accent accent2 base glass legs cane sheet",
-  shoerack: "metal accent", coatrack: "main legs metal accent accent2 main2", umbrella: "main legs accent", cornerdesk: "main legs metal", officechair: "main legs metal accent",
-  tv: "metal frame", projector: "main metal", monitor: "metal", laptop: "metal glass accent", pc: "main", console_: "main metal accent", speaker: "main metal",
-  radiator: "main plate metal legs cane accent", household: "main metal plate accent accent2 main2 legs sheet towel", conditioner: "main plate", fan: "main legs metal", breezer: "main",
-  appliancebox: "main metal accent plate", robotvac: "main metal", pendant: "main metal shade plate", ceilinglamp: "main legs", floorlamp: "metal shade legs base main plate",
-  tablelamp: "metal shade plate main legs", sconce: "metal shade main plate", garland: "plate", rug: "main accent", curtain: "main metal plate legs accent", mirror: "metal",
-  picture: "accent frame accent2", plant: "main legs", treadmill: "main metal", bike: "main metal accent", gym: "main legs metal accent", outdoor: "main legs accent metal",
-  gizmo: "main metal glass accent", cleaner: "main metal plate accent2 legs", gadget: "main metal glass legs", winecooler: "main legs metal",
-  smallware: "main legs accent accent2 metal plate glass sheet cane towel base", terrace: "main metal legs accent accent2 glass plate sheet towel", glowlamp: "metal legs glass shade accent",
-  structure: "main metal base accent sheet accent2 main2 cane towel top glass", pipework: "plate main metal accent front", scooter: "main metal accent",
-  bathware: "metal glass plate main legs accent sheet accent2", cleaning: "main accent plate metal sheet accent2", ornament: "main accent glass legs metal plate",
-  fitness: "main metal accent legs plate", workshop: "main legs accent plate sheet metal", digital: "main metal accent plate legs accent2", plush: "main accent accent2",
-  pet: "main accent legs metal accent2 sheet", aquarium: "main metal accent glass accent2", trimwork: "main", homeware: "main metal accent sheet accent2 main2 towel legs cane",
+  sofa: "main legs metal accent sheet accent2", cornersofa: "main legs metal accent sheet accent2", armchair: "main legs metal", pouf: "main legs", table: "main inner legs metal",
+  nesting: "main legs", cabinet: "main front top inner legs metal accent sheet glass plate accent2 main2 cane towel", bed: "main inner legs metal accent sheet accent2 main2 cane towel",
+  daybed: "main legs accent", vanity: "main inner legs metal accent", crib: "legs metal accent sheet accent2", bunk: "legs metal accent sheet accent2 main2",
+  changing: "main inner metal accent sheet cane", chair: "main legs metal", toy: "main legs metal accent accent2",
+  kitchenrun: "main front top inner metal accent sheet glass plate accent2 main2 unit cane towel", fridge: "main metal glass plate", stove: "main legs metal accent glass", hob: "metal",
+  oven: "metal glass", hood: "main legs metal accent glass", sink: "main metal", dishwasher: "main metal", microwave: "main metal accent glass plate", kettle: "main metal glass",
+  coffeemaker: "main metal", toaster: "main metal", mixer: "main metal", multicooker: "main metal", airfryer: "main metal", worktop: "main metal", stool: "main legs metal",
+  bathtub: "main legs metal accent panel", cornerbath: "main metal panel", shower: "metal glass", showerset: "metal", drainlinear: "metal plate", toilet: "main metal accent panel plate",
+  bidet: "main metal accent", basin: "main metal accent", faucet: "metal", towelrail: "metal towel", washer: "main metal accent sheet plate", boiler: "main metal accent plate",
+  decor: "main legs metal accent sheet glass accent2 base cane", shoerack: "metal accent", coatrack: "main legs metal accent accent2 main2", umbrella: "main legs accent",
+  cornerdesk: "main legs metal", officechair: "main legs metal accent", tv: "metal frame", projector: "main metal", monitor: "metal accent", laptop: "metal accent glass",
+  pc: "main metal accent", console_: "main metal accent", speaker: "main metal", radiator: "main legs metal accent plate cane",
+  household: "main legs metal accent sheet plate accent2 main2 towel", conditioner: "main metal accent plate", fan: "main legs metal", breezer: "main", appliancebox: "main metal accent plate",
+  robotvac: "main metal", pendant: "main metal shade plate", ceilinglamp: "main legs", floorlamp: "main legs metal shade plate base", tablelamp: "main legs metal shade plate",
+  sconce: "main metal shade plate", garland: "plate", rug: "main accent", curtain: "main legs metal accent plate", mirror: "metal", picture: "accent frame accent2", plant: "main legs",
+  treadmill: "main metal", bike: "main metal accent", gym: "main legs metal accent", outdoor: "main legs metal accent", gizmo: "main metal accent glass",
+  cleaner: "main legs metal accent plate accent2", gadget: "main legs metal accent glass", winecooler: "main legs metal",
+  smallware: "main legs metal accent sheet glass plate accent2 base cane towel", terrace: "main legs metal accent sheet glass plate accent2 towel", glowlamp: "legs metal accent glass shade",
+  structure: "main top metal accent sheet glass plate accent2 main2 base cane towel", pipework: "main front metal accent plate", scooter: "main metal accent",
+  bathware: "main legs metal accent sheet glass plate accent2", cleaning: "main metal accent sheet plate accent2", ornament: "main legs metal accent glass plate",
+  fitness: "main legs metal accent plate", workshop: "main legs metal accent sheet plate", digital: "main legs metal accent plate accent2", plush: "main legs accent accent2",
+  pet: "main legs metal accent sheet accent2", aquarium: "main metal accent glass accent2", trimwork: "main", homeware: "main legs metal accent sheet accent2 main2 cane towel",
+  tableware: "main legs metal accent accent2", everyday: "main legs metal accent panel",
 });
 /** По виду точки электрики и сантехники. */
 export const POINT_SLOTS = Object.freeze({
@@ -319,5 +330,5 @@ export const MOVING = new Set((
   "workbench_lamp toolchest toolchest_low drill_pro anglegrinder jigsaw perforator sander stepladder stepladder_low vac_shop printer printer_black speakers_shelf scratch_post pet_tree " +
   "pet_tree_big pet_tree_ceiling pet_litter pet_litter_auto pet_fountain pet_wheel aquarium aquarium_oak aquarium_reef aquarium_desk aquarium_bowl curtain_eyelets curtain_tabs " +
   "curtain_wave curtain_hidden curtain_pinch curtain_band curtain_pelmet curtain_arch curtain_single curtain_pool curtain_sill curtain_threads blind_austrian blind_zebra blind_japan " +
-  "hanger_fold purifier purifier_black purifier_cube "
+  "hanger_fold purifier purifier_black purifier_cube sugarbowl tureen butterdish mills thermos thermos_handle mailbox mailboxes brazier brazier_shelf camcorder urinal "
 ).trim().split(" "));

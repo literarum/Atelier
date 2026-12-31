@@ -1,6 +1,6 @@
 {
   "name": "atelier",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "description": "Редактор планировки квартиры в 2D и 3D без сервера",
   "private": true,
   "type": "module",
@@ -18,7 +18,8 @@
     "vendor": "node scripts/build-vendor.mjs",
     "build": "node scripts/build-standalone.mjs",
     "ios": "node scripts/build-ios.mjs",
-    "release": "npm run preload && node scripts/build-standalone.mjs --release"
+    "tree": "node scripts/build-tree.mjs",
+    "release": "npm run tree && npm run preload && node scripts/build-standalone.mjs --release"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

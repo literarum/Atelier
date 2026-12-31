@@ -254,7 +254,6 @@ kbd {
 .progress__bar::-webkit-progress-value {
   border-radius: 3px;
   background: var(--accent);
-  transition: width var(--normal) linear;
 }
 .progress__bar::-moz-progress-bar {
   border-radius: 3px;

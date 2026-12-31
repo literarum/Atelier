@@ -1,4 +1,5 @@
 /** Части сцены: настройки покрытий, точки сетей, мягкая тень под квартирой. */
+import { poseMatrix } from "./pose.js";
 import { Mesh, PlaneGeometry, ShaderMaterial } from "../../../vendor/three.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { wallThickness } from "../../services/walls.js";
@@ -83,4 +84,38 @@ export function placeGround(mesh, box) {
   mesh.scale.set(box.w + 8, box.d + 8, 1);
   mesh.position.set(box.x + box.w / 2, -0.13, box.y + box.d / 2);
   mesh.material.uniforms.side.value = [box.w / 2, box.d / 2];
+}
+
+/** Убирает группу со сцены вместе с её собственными сетками. */
+export function release(group) {
+  group.traverse((node) => node.userData.own && node.geometry?.dispose());
+  group.removeFromParent();
+}
+/** Ставит створку в её нынешнее положение. */
+export function pose({ node, part, state }) {
+  node.matrix.copy(poseMatrix(part, state));
+  node.matrixWorldNeedsUpdate = true;
+}
+/** Сетки выбранного элемента для контура. */
+export function meshesOf(scene, selection) {
+  if (!selection) return [];
+  const ids = new Set(selection.ids ?? [selection.id]);
+  const kind = selection.kind === "group" ? "object" : selection.kind;
+  const found = [];
+  scene.traverse((node) => {
+    const { tag } = node.userData;
+    if (node.isMesh && tag && tag.kind === kind && (tag.ids ? tag.ids.some((id) => ids.has(id)) : ids.has(tag.id))) found.push(node);
+  });
+  return found;
+}
+/** Материалы и геометрии, которые сейчас есть в сцене. */
+export function inUse(scene) {
+  const materials = new Set();
+  const geometries = new Set();
+  scene.traverse((node) => {
+    if (!node.isMesh) return;
+    materials.add(node.material);
+    geometries.add(node.geometry);
+  });
+  return { materials, geometries };
 }

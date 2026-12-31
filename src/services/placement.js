@@ -60,26 +60,31 @@ function alongWall(o, target, data) {
   const sides = zoneParts(data.rooms, target).flatMap((room) => edgesOf(outline(room)))
     .map(([a, b]) => ({ a, b, length: Math.hypot(b[0] - a[0], b[1] - a[1]) }))
     .filter((side) => side.length > o.w).sort((s, t) => t.length - s.length);
+  const away = o.d / 2 + (data.settings.wallThickness * WALL.exteriorFactor) / 2 + WALL_GAP;
   for (const avoidWindows of [true, false]) {
-    for (const { a, b, length } of sides) {
-      const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-      // Внутрь комнаты: контур может быть обведён в любую сторону.
-      const probe = [(a[0] + b[0]) / 2 - uy * 0.05, (a[1] + b[1]) / 2 + ux * 0.05];
-      const inward = contains(target, ...probe) || zoneParts(data.rooms, target).some((r) => contains(r, ...probe)) ? 1 : -1;
-      const [nx, ny] = [-uy * inward, ux * inward];
-      const away = o.d / 2 + (data.settings.wallThickness * WALL.exteriorFactor) / 2 + WALL_GAP;
-      o.rotation = round((Math.atan2(-nx, ny) * 180) / Math.PI + 360) % 360;
-      for (let shift = 0; shift <= (length - o.w) / 2; shift += WALL_STEP) {
-        for (const sign of shift ? [1, -1] : [1]) {
-          const t = length / 2 + shift * sign;
-          o.x = round(a[0] + ux * t + nx * away);
-          o.y = round(a[1] + uy * t + ny * away);
-          if (fits() && !(avoidWindows && windows.some((w) => coversWindow(o, w)))) return true;
-        }
-      }
-    }
+    const free = () => fits() && !(avoidWindows && windows.some((w) => coversWindow(o, w)));
+    for (const side of sides) if (slideAlong(o, side, inward(side, target, data), away, free)) return true;
   }
   Object.assign(o, start);
+  return false;
+}
+/** Единичная нормаль стороны внутрь комнаты: контур может быть обведён в любую сторону. */
+function inward({ a, b, length }, target, data) {
+  const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const probe = [(a[0] + b[0]) / 2 - uy * 0.05, (a[1] + b[1]) / 2 + ux * 0.05];
+  const sign = contains(target, ...probe) || zoneParts(data.rooms, target).some((r) => contains(r, ...probe)) ? 1 : -1;
+  return [-uy * sign, ux * sign];
+}
+/** Двигает предмет вдоль стены от середины к краям, пока не найдётся свободное место. */
+function slideAlong(o, { a, b, length }, [nx, ny], away, free) {
+  const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  o.rotation = round((Math.atan2(-nx, ny) * 180) / Math.PI + 360) % 360;
+  for (let shift = 0; shift <= (length - o.w) / 2; shift += WALL_STEP) for (const sign of shift ? [1, -1] : [1]) {
+    const t = length / 2 + shift * sign;
+    o.x = round(a[0] + ux * t + nx * away);
+    o.y = round(a[1] + uy * t + ny * away);
+    if (free()) return true;
+  }
   return false;
 }
 function coversWindow(o, window) {

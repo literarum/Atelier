@@ -86,6 +86,9 @@ export class Commands {
       kitchen: () => this.workshops.editKitchen(),
       worktop: () => this.workshops.editWorktop(),
       ceiling: () => this.workshops.editCeiling(),
+      pickRoom: () => this.#withRoom(() => undefined),
+      ceilingRoom: () => this.#withRoom(() => this.workshops.editCeiling()),
+      finishRoom: ({ target, query }) => this.#withRoom(() => this.workshops.material({ target, query })),
       glazing: ({ value } = {}) => {
         if (value) studio.select({ kind: "wall", id: value });
         this.workshops.editGlazing();
@@ -114,6 +117,24 @@ export class Commands {
     else this.studio.edits.run(name, options);
   }
 
+  /** Переход из поиска: инструмент плана или команда. */
+  follow({ tool, command, ...options }) {
+    const { studio } = this;
+    if (!studio.panels.isDocked("library")) studio.panels.close("library");
+    if (tool) studio.setTool(tool);
+    else this.run(command, options);
+  }
+  /** Действие над помещением: берёт выбранное, иначе самое большое. */
+  #withRoom(action) {
+    this.#withRooms(() => {
+      const { studio, data } = this;
+      if (studio.store.selection?.kind !== "room") {
+        const size = (room) => room.w * room.h;
+        studio.select({ kind: "room", id: data.rooms.reduce((best, room) => (size(room) > size(best) ? room : best)).id });
+      }
+      action();
+    });
+  }
   #withRooms(action) {
     if (this.data.rooms.length) action();
     else this.studio.notify("Сначала создайте помещение");

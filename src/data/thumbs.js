@@ -5,7 +5,7 @@ export const SHEETS = Object.freeze({
     "hammock", "hammock_fringe", "swing", "grill", "planter", "folding_set", "bench_outdoor", "rail_table", "rail_bar", "wall_table", "balcony_bar", "chest_bench", "chest_small",
     "lounger", "lounger_wheels", "balcony_sofa", "balcony_chair", "balcony_desk", "balcony_stool", "lift_dryer", "wall_dryer", "thermobox", "balcony_cabinet", "balcony_cabinet_low",
     "bike_hook", "ski_rack", "railbox_flowers", "railbox_herbs", "greenhouse", "planter_tower", "watering", "birdfeeder", "parasol", "parasol_green", "awning", "awning_green",
-    "privacy", "decking", "astroturf",
+    "privacy", "decking", "astroturf", "brazier", "brazier_shelf",
   ] },
   "i-dekor": { kind: "item", group: "Декор", cell: 224, ids: [
     "mirror", "mirror_round", "mirror_arch", "mirror_floor", "mirror_blob", "mirror_light", "mirror_round_light", "mirror_wall", "picture", "picture_black", "picture_large",
@@ -20,7 +20,7 @@ export const SHEETS = Object.freeze({
     "fig_head", "fig_knot", "fig_chain", "fig_arches", "casket", "casket_velvet", "casket_big", "casket_round_wood", "casket_round", "casket_chest", "clock_alarm", "clock_sun",
     "clock_pendulum", "clock_flip", "hourglass", "macrame", "wall_plates", "wall_plates_three", "wall_plates_seven", "dreamcatcher", "wall_mask", "wall_relief", "diffuser", "incense",
     "snowglobe", "model_ship", "model_plane", "vinyls", "pot_cone", "pot_tall", "pot_legs", "pot_bowl", "pot_cube", "pot_hanging", "pot_wall", "fig_owl", "fig_turtle", "fig_horse",
-    "fig_dancer", "fig_couple", "fig_stones", "fig_lighthouse", "fig_pineapple", "fig_drop", "bookends",
+    "fig_dancer", "fig_couple", "fig_stones", "fig_lighthouse", "fig_pineapple", "fig_drop", "bookends", "calendar_wall", "calendar_desk", "camcorder",
   ] },
   "i-detskaya": { kind: "item", group: "Детская", cell: 224, ids: [
     "crib", "crib_white", "bunk", "bunk_white", "kidbed", "changing", "kid_shelf", "kid_wardrobe", "kid_desk", "kid_table", "kid_chair", "toy_teepee", "toy_blocks", "toy_horse",
@@ -75,7 +75,10 @@ export const SHEETS = Object.freeze({
     "waffle", "thermopot", "breadmaker", "steamer", "grinder", "meatgrinder", "kitchenscale", "watercooler", "watercooler_black", "winecooler", "winecooler_slim", "winecooler_tall",
     "knifeblock", "knifebar", "cuttingboard", "board_round", "board_groove", "cuttingboards", "spicerack", "breadbox", "jars", "fruitbowl", "tableset2", "tableset", "teaset",
     "mugtree", "mugtree_white", "dishrack", "scale_flat", "fryingpan", "pan_lid", "pan_eggs", "pan_copper", "pot", "pot_copper", "pot_glass", "pot_ladle", "pot_green", "pot_red",
-    "papertowel", "winerack", "winerack_tall", "bottles", "cooktools", "grater", "servingtray",
+    "papertowel", "winerack", "winerack_tall", "bottles", "cooktools", "grater", "servingtray", "plate_dinner", "plate_dessert", "plate_deep", "plate_coupe", "plate_square",
+    "plate_gold", "plate_stack", "bowl_one", "bowl_soup", "bowl_salad", "bowl_stack", "cup_tea", "cup_espresso", "mug", "mug_enamel", "glass_tumbler", "glass_high", "glass_wine",
+    "glass_flute", "glass_martini", "glass_shot", "glass_set", "fork", "spoon", "tableknife", "cutlery_set", "cutlery_napkin", "cutlery_wood", "decanter", "pitcher", "pitcher_glass",
+    "sugarbowl", "tureen", "butterdish", "saltpepper", "mills", "thermos", "thermos_handle", "napkinring", "tablecloth", "tablecloth_round",
   ] },
   "i-masterskaya": { kind: "item", group: "Мастерская", cell: 224, ids: [
     "workbench", "workbench_drawers", "workbench_small", "workbench_lamp", "toolboard", "toolboard_small", "toolchest", "toolchest_low", "drill_pro", "anglegrinder", "jigsaw",
@@ -92,7 +95,8 @@ export const SHEETS = Object.freeze({
     "table_moon", "table_tiffany", "table_salt", "table_lava", "table_lantern", "screenbar", "lightbox", "led_kitchen", "led_vertical", "led_floor", "led_step", "picture_light",
     "mirror_bulbs", "mirror_bulbs_side", "night_plug", "neon_wave", "neon_heart", "neon_bolt", "neon_home", "table_gourd", "table_turned", "table_column", "table_bottle",
     "table_tripod", "table_banker", "table_cage", "table_portable", "table_scallop", "table_square", "table_candle", "sconce_pleat", "sconce_reading", "sconce_candles", "sconce_disc",
-    "sconce_scallop", "sconce_updown_brass", "floor_shelf", "floor_pleated", "pend_edison", "pend_dome_big", "pend_globes3", "pend_line_long",
+    "sconce_scallop", "sconce_updown_brass", "floor_shelf", "floor_pleated", "pend_edison", "pend_dome_big", "pend_globes3", "pend_line_long", "ledstrip", "ledstrip_corner",
+    "ledstrip_bare",
   ] },
   "i-pitomcy": { kind: "item", group: "Питомцы", cell: 224, ids: [
     "birdcage", "pet_bed", "pet_bed_pink", "pet_bed_big", "pet_sofa", "pet_mat", "pet_house", "pet_hammock", "pet_crate", "pet_carrier", "pet_bag", "scratch_post", "pet_tree",
@@ -105,7 +109,8 @@ export const SHEETS = Object.freeze({
     "suitcase_diamond", "suitcase_alu", "suitcase_plain", "suitcase_small", "parcel", "stroller", "stroller_walk", "bicycle", "bicycle_mtb", "bicycle_road", "bicycle_lady",
     "bicycle_kids", "extinguisher", "extension", "extension_1", "extension_10", "extension_usb", "scooter", "escooter_white", "escooter_light", "escooter_comfort", "escooter_glow",
     "escooter_offroad", "escooter_power", "escooter_seat", "escooter_cargo", "escooter_teen", "escooter_kid", "escooter_three", "escooter_folded", "escooter_bag", "hanger_ball",
-    "hanger_double", "hanger_flat", "hanger_peg", "hanger_fold", "hanger_shelf", "hanger_coats", "hanger_rail2",
+    "hanger_double", "hanger_flat", "hanger_peg", "hanger_fold", "hanger_shelf", "hanger_coats", "hanger_rail2", "slippers", "slippers_fur", "flipflops", "backpack", "backpack_school",
+    "robe", "mailbox", "mailboxes",
   ] },
   "i-sanuzel": { kind: "item", group: "Санузел", cell: 224, ids: [
     "bathtub", "bath_free", "bath_stone", "bath_black", "bath_claw", "cornerbath", "shower", "shower_quarter", "shower_walkin", "shower_black", "shower_bronze", "showerset",
@@ -117,7 +122,8 @@ export const SHEETS = Object.freeze({
     "hairdryer_diffuser", "tissuebox", "firstaid", "paperholder", "paper_lid", "paper_shelf", "paper_double", "paper_stand", "paper_recessed", "bathshelf", "bathshelf_wire",
     "bathshelf_corner", "bathshelf_wood", "toiletbrush", "toiletbrush_wall", "soap", "soap_clear", "soap_wall", "soapdish", "soapdish_wood", "soapdish_wire", "hook_single", "hook_row",
     "hook_wood", "hook_pegs", "towelbar", "towelbar_double", "grabbar", "hamper", "hamper_box", "hamper_sort", "bathmat_boucle", "bathmat_round", "bathmat_wood", "screen_plain",
-    "screen_slide", "screen_panel", "screen_panel_oak", "screen_slat", "screen_tile",
+    "screen_slide", "screen_panel", "screen_panel_oak", "screen_slat", "screen_tile", "showertray", "showertray_quarter", "showertray_stone", "urinal", "showercurtain",
+    "showercurtain_clear", "paperpack",
   ] },
   "i-spalnya": { kind: "item", group: "Спальня", cell: 224, ids: [
     "bed", "bed_panel", "bed_channels", "bed_tiles", "bed_tufted", "bed_wings", "bed_slats", "bed_cane", "bed_metal", "bed_podium", "bed_storage", "bed_canopy", "bed_lift_soft",
@@ -130,7 +136,8 @@ export const SHEETS = Object.freeze({
     "treadmill", "bike", "gym_mat", "gym_ball", "gym_bars", "gym_bench", "gym_dumbbells", "gym_bag", "piano", "piano_white", "guitar", "guitar_black", "guitar_wall", "elliptic",
     "rower", "rower_water", "gym_station", "barbell_rack", "pullup", "dumbbells_hex", "dumbbells_vinyl", "dumbbells_disc", "kettlebell", "kettlebells", "barbell", "basketball",
     "football", "medball", "ball_rack", "ab_wheel", "foam_roller", "step", "jumprope", "bands", "yoga_rolls", "balance", "skateboard", "skis", "snowboard", "surfboard", "supboard",
-    "rackets", "mannequin", "mannequin_male", "mic_desk", "mic_boom", "mic_stand", "tripod_camera", "tripod_phone", "tripod_ring", "tripod_level", "puzzle",
+    "rackets", "mannequin", "mannequin_male", "mic_desk", "mic_boom", "mic_stand", "tripod_camera", "tripod_phone", "tripod_ring", "tripod_level", "puzzle", "sled", "skates_figure",
+    "skates_hockey",
   ] },
   "i-stolovaya": { kind: "item", group: "Столовая", cell: 224, ids: [
     "diningtable", "roundtable", "dine_oval", "dine_boat", "dine_live", "dine_trestle", "dine_white", "dine_glass", "dine_marble", "dine_flute", "dine_classic", "bartable", "bistro",

@@ -1,3 +1,4 @@
+/** Общее для сценариев: сервер, браузер, частые действия и сбор ошибок страницы. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";

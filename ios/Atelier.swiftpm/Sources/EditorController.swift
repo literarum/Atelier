@@ -1,3 +1,4 @@
+/// Редактор во встроенном браузере: файлы, скан и показ в AR.
 import QuickLook
 import RoomPlan
 import UIKit

@@ -1,3 +1,4 @@
+/** Маршрут автообзора. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WalkCamera } from "../../src/components/scene/walk-camera.js";

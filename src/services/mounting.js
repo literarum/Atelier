@@ -39,7 +39,7 @@ const HOOK = "Светильник держит крюк или планка в 
   "Концы провода выводят на 10–15 см.";
 
 /** Мелочи стоят на полках, а не висят. */
-const STANDING = new Set(["faucet", "gadget", "smallware", "kettle", "coffeemaker", "toaster", "mixer", "multicooker", "microwave", "airfryer", "laptop", "monitor", "vase", "tablelamp", "plant", "hob"]);
+const STANDING = new Set(["faucet", "gadget", "smallware", "tableware", "kettle", "coffeemaker", "toaster", "mixer", "multicooker", "microwave", "airfryer", "laptop", "monitor", "vase", "tablelamp", "plant", "hob"]);
 /** Под предметом стоит другой: он опирается, а не висит. */
 const restsOn = (o, data) => data.objects.some((q) => q !== o && Math.abs((q.z ?? 0) + q.h - (o.z ?? 0)) < 0.12 && !isHung(q) && contains(footprint(q), o.x, o.y));
 

@@ -14,7 +14,7 @@ const GAP = 0.004;
 const REST = 0.006;
 
 /** Что держится не на соседней детали: у открытого предмета — столько снятых крышек и баков, а пламя, пар, воск в лампе и клавиша смыва — всегда. */
-const LIFTED = { humidifier: 1, breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, vacuum: 1, toilet: 1, trap: 1, pet_litter: 1,
+const LIFTED = { butterdish: 1, thermos: 1, thermos_handle: 1, humidifier: 1, breezer: 1, storagebox: 1, aircon_floor: 1, crate: 1, crates: 1, teaset: 1, vac_washer: 1, blender: 1, juicer: 1, steamer: 4, vacuum: 1, toilet: 1, trap: 1, pet_litter: 1,
   cuttingboards: 4, knifeblock: 6, toiletbrush: 2, toiletbrush_wall: 2, hatch_paint: 1, boiler_chimney: 1, boiler_cond: 1, boiler_cond_glass: 1, boiler_gas: 1, boiler_retro: 1, geyser: 1, geyser_glass: 1, geyser_soft: 1, geyser_turbo: 1 };
 /** Рыбы и пузыри в воде, снежинки в шаре: им положено парить. */
 const AFLOAT = /^aquarium|^snowglobe/;

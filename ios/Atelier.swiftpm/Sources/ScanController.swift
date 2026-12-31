@@ -1,3 +1,4 @@
+/// Обмер комнат лидаром через RoomPlan.
 import ARKit
 import RoomPlan
 import UIKit

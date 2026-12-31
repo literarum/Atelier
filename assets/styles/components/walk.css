@@ -240,7 +240,6 @@
 .scene-loader progress::-webkit-progress-value {
   border-radius: 2px;
   background: var(--accent);
-  transition: width var(--normal) linear;
 }
 .scene-loader progress::-moz-progress-bar {
   border-radius: 2px;

@@ -181,6 +181,7 @@ const KINDS = {
         [i * 0.022, 0.008, 0], [0.004, 0.006, 0.11 - Math.abs(i) * 0.016], 0.001); k.box("lid", [0, 0.008, i * 0.022], [0.11 - Math.abs(i) * 0.016, 0.006, 0.004], 0.001); } }, { ry: j * 20 }); for (const [x,
           z] of [[0, 0], [0.02, 0.012], [-0.012, 0.018]]) k.ball("pipered", [x, 0.041, z], 0.009, { sides: 14 }); });
     k.cyl("dark", [0, 0.01, 0], w * 0.46, h * 0.4, { bevel: 0.01, sides: 56 });
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("rubber", [x * w * 0.26, 0, z * w * 0.26], 0.011, 0.012, { sides: 24 });
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j < 12) k.box("iron", [i * w * 0.1, h * 0.42, j * w * 0.1], [w * 0.06, 0.008, w * 0.06], 0.002);
     k.moves({ kind: "turn", axis: "x", angle: -100 }, [0, h * 0.48, -w * 0.44], () => {
       k.cyl("main", [0, 0, w * 0.44], w * 0.46, h * 0.42, { bevel: 0.02, sides: 56 });

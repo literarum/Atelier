@@ -1,3 +1,4 @@
+/** Ремонт: снос, постройка, кисть отделки, этапы. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { INITIAL } from "../../src/data/initial-project.js";

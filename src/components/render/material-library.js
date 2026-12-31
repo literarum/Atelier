@@ -172,7 +172,7 @@ export class MaterialLibrary {
     if (!base) return this.slot(room, "paper");
     if (base.recipe === "mirror") return this.slot(room, "mirror");
     if (base.recipe === "glass") return this.#keep(key, room, this.#clear(room, [options.color ?? base.color, base.opacity ?? 0.12, base.rough ?? 0.03]));
-    const { color, angle = 0, shift = [0, 0], large = false, body = false, layer = 0, ...rest } = options;
+    const { color, angle = 0, shift = [0, 0], large = false, body = false, layer: _layer, ...rest } = options;
     const s = recolour({ ...base, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) }, color);
     const fancy = s.sheen || s.coat;
     const material = new (fancy ? MeshPhysicalMaterial : MeshStandardMaterial)({ shadowSide: body ? DoubleSide : null });

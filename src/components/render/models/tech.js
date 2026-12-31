@@ -61,9 +61,15 @@ export function monitor(k, o, p) {
   if (!p.wide) picture(k, [0, y + 0.007, 0.022], w - 0.014, screen - 0.014);
   else k.moves(run({ kind: "show" }), [0, y + screen / 2, 0.0006], () => wideScreen(k, w - 0.016, screen - 0.016));
   k.box("dark", [0, p.wide ? y + screen * 0.16 : y, p.wide ? -0.049 : 0.0035], [w * (p.wide ? 0.62 : 0.98), screen * (p.wide ? 0.68 : 1), p.wide ? 0.036 : 0.031], 0.008);
-  k.box("metal", [0, 0.01, -0.05], [0.06, y + screen * 0.5, 0.018], 0.004);
+  if (p.foot === "arm") {
+    k.box("metal", [0, 0, -d / 2 + 0.02], [0.09, 0.07, 0.07], 0.004);
+    k.cyl("metal", [0, 0.066, -d / 2 + 0.02], 0.018, y + screen * 0.5 - 0.09, { sides: 32 });
+    k.tube("metal", [[0, y + screen * 0.5 - 0.03, -d / 2 + 0.02], [0.05, y + screen * 0.5, -0.1], [0, y + screen * 0.5, -0.045]], 0.014, { sides: 22 });
+  } else k.box("metal", [0, 0.01, -0.05], [0.06, y + screen * 0.5, 0.018], 0.004);
   if (!p.wide) k.box("metal", [0, y + screen * 0.34, -0.027], [0.09, 0.09, 0.034], 0.004);
-  k.slab("metal", [0, 0, 0], roundedRect(w * 0.4, d, 0.03), 0.008, { r: 0.002 });
+  if (p.foot === "legs") for (const s of [-1, 1]) k.at([0, 0.004, -0.05], () => k.box("metal", [0, 0, d * 0.42], [0.032, 0.01, d * 0.92], 0.003), { ry: s * 34 });
+  else if (p.foot === "round") k.cyl("metal", [0, 0, -0.03], Math.min(w * 0.2, d * 0.5), 0.01, { sides: 72, bevel: 0.002 });
+  else if (p.foot !== "arm") k.slab("metal", [0, 0, 0], roundedRect(w * 0.4, d, 0.03), 0.008, { r: 0.002 });
 }
 
 export function laptop(k, o, p) {

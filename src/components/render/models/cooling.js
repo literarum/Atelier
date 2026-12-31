@@ -105,11 +105,14 @@ export function washer(k, o, p) {
       k.lathe("steel", [0, 0, 0], [[r * 0.96, 0], [big, -0.02], [big, -deep], [0, -deep - 0.01]], { sides: 72, turn: [90, 0, 0] });
       for (let i = 0; i < 3; i++) k.at([0, 0, 0], () => k.box("steel", [0, -big + 0.002, -deep / 2], [0.05, 0.035, deep * 0.8], 0.014, { steps: 4 }), { rz: i * 120 });
       for (let i = 0; i < 18; i++) for (let j = 0; j < 4; j++) k.at([0, 0, 0], () => k.box("dark", [0, -big + 0.0005, -deep * (0.18 + 0.2 * j)], [0.005, 0.001, 0.005], 0), { rz: i * 20 + (j % 2) * 10 });
-      k.cushion("sheet", [0.02, -big + 0.004, -deep * 0.5], [big, 0.07, deep * 0.6], { r: 0.03, puff: [0.02, 0.02, 0.02], wrinkle: 0.01 });
+      if (p.load !== false) k.cushion("sheet", [0.02, -big + 0.004, -deep * 0.5], [big, 0.07, deep * 0.6], { r: 0.03, puff: [0.02, 0.02, 0.02], wrinkle: 0.01 });
     });
   });
-  knob(k, "metal", [0, h * 0.925, z + 0.002], 0.026, { angle: 140 });
-  k.box(DISPLAY, [w * 0.27, h * 0.9, z + 0.002], [w * 0.24, 0.042, 0.002], 0.0006);
+  if (p.control === "keys") for (let i = 0; i < 7; i++) k.cyl(i === 3 ? "metal" : "print", [-w * 0.13 + i * w * 0.036, h * 0.925, z + 0.0015], i === 3 ? 0.011 : 0.006, 0.0012, { turn: [90, 0, 0], sides: 24 });
+  else if (p.control === "strip") { k.box("blackglass", [w * 0.17, h * 0.882, z + 0.0016], [w * 0.6, h * 0.09, 0.0024], 0.0006); for (let i = 0; i < 6; i++) k.cyl("print", [-w * 0.06 + i * w * 0.035, h * 0.925,
+    z + 0.0029], 0.0045, 0.0004, { turn: [90, 0, 0], sides: 18 }); }
+  else knob(k, "metal", [0, h * 0.925, z + 0.002], 0.026, { angle: 140 });
+  k.box(DISPLAY, [w * 0.27, h * 0.9, z + (p.control === "strip" ? 0.0034 : 0.002)], [w * 0.24, 0.042, 0.002], 0.0006);
   k.moves({ kind: "slide", shift: [0, 0, 0.16] }, [-w * 0.3, h * 0.882, z], () => {
     k.box("main", [0, 0, 0.002], [w * 0.28, h * 0.09, 0.006], 0.002);
     bin(k, "ceramic", [0, 0.004, -0.1], [w * 0.24, h * 0.065, 0.19]);

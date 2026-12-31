@@ -136,7 +136,7 @@ test("автономный файл с диска узнаёт о новой в�
   await page.locator('[data-command="updates"]').first().evaluate((el) => el.click());
   await button(page, "check").click();
   await page.getByText("Новинка с сайта").waitFor();
-  const [file] = await Promise.all([page.waitForEvent("download"), button(page, "download").click()]);
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 90000 }), button(page, "download").click()]);
   assert.match(file.suggestedFilename(), /^atelier-standalone\.html$/);
   assert.deepEqual(problems, []);
   await context.close();

@@ -101,41 +101,35 @@ function pricesOf(data) {
   return prices;
 }
 
-function roomStops({ data, options, grid, cost, room, from, parts, prices, seen }) {
-  const zone = zoneKey(room);
-  const own = zoneParts(data.rooms, room);
-  const inside = ([x, y]) => own.some((r) => contains(r, x, y));
-  const height = ceilingHeight(data.settings, room);
-  const price = (key) => (prices.has(key) ? `${fmt(prices.get(key), 0)} ₽` : "");
-  const meta = (...list) => list.filter(Boolean).join(" · ");
-  const spot = (look, ideal, facing) => standAt({ grid, cost, inside, look, ideal: ideal * options.near, facing });
-  const stops = [];
-  const door = nearestSpot(grid, cost, own, from);
-  if (!door) return stops;
-  const aim = centre(room);
-  if (options.around > 0) stops.push({
-    kind: "around", id: room.id, room: zone, eye: door, look: [aim[0], 1.35, aim[1]], sweep: sweepOf(own, door), seconds: options.around, acts: [], weight: 1, title: room.name,
-    meta: meta(`${fmt(zoneArea(data.rooms, room))} м²`, isBalcony(room) ? "" : `потолок ${fmt(height)} м`),
+const meta = (...list) => list.filter(Boolean).join(" · ");
+const priceOf = (prices, key) => (prices.has(key) ? `${fmt(prices.get(key), 0)} ₽` : "");
+
+/** Какие створки открыть у предмета и включить ли его. */
+function actsOf(own, options) {
+  const fronts = options.fronts === "none" || !own.fronts ? [] : options.fronts === "whole" ? ["open"] : Array.from({ length: own.fronts }, (_, i) => i);
+  return options.run && own.run ? [...fronts, "run"] : fronts;
+}
+function objectTargets({ data, options, parts, prices }, inside, height) {
+  if (!data.settings.furniture || !options.items) return [];
+  return data.objects.filter((o) => inside([o.x, o.y]) && weightOf(o) <= options.items).map((o) => {
+    const z = o.z ?? 0;
+    const acts = actsOf(parts(`object:${o.id}`), options);
+    const lamp = z > 1.7;
+    const turn = o.rotation * DEGREE;
+    return {
+      kind: "object", id: o.id, at: [o.x, o.y], look: [o.x, clamp(z + o.h * 0.55, 0.05, height), o.y], acts, weight: [1.2, 0.9, 0.6][weightOf(o) - 1],
+      ideal: clamp(Math.max(o.w * 0.8, o.h * 0.7) + 0.55, 0.75, 2.4) + (lamp ? 0.5 : o.d / 2) + (acts.length ? 0.35 : 0), facing: lamp || modelOf(o)[0] === "table" ? null : [-Math.sin(turn), Math.cos(turn)],
+      title: itemName(o), meta: meta(`${mm(o.w)} × ${mm(o.d)} × ${mm(o.h)} мм`, z > 0.05 && z + o.h >= 0.02 ? `низ на ${mm(z)} мм` : "", priceOf(prices, `object:${o.id}`)),
+    };
   });
-  if (options.finishes) for (const [target, look] of [["floor", [aim[0], 0, aim[1]]], ["finish", null], ["ceiling", [aim[0], height, aim[1]]]]) {
-    const row = roomSlots(room).find((r) => r.target === target);
-    if (isBalcony(room) && target === "ceiling") continue;
-    stops.push({ kind: "finish", id: room.id, room: zone, eye: door, look: look ?? wallAhead(own, door, aim), acts: [], weight: 0.8, title: `${row.label}: ${room.name}`, meta: SURFACE_MAP.get(row.id)?.name ?? "" });
-  }
+}
+/** Что сделать с окном или дверью: открыть целиком, каждую створку по очереди или только посмотреть. */
+function openingActs(fronts, window, mode) {
+  if (!fronts || (window && mode === "look")) return [];
+  return window && mode === "each" ? Array.from({ length: fronts }, (_, i) => i) : ["open"];
+}
+function openingTargets({ data, options, parts, prices, seen }, inside) {
   const targets = [];
-  if (data.settings.furniture && options.items) for (const o of data.objects) {
-    if (!inside([o.x, o.y]) || weightOf(o) > options.items) continue;
-    const own3d = parts(`object:${o.id}`);
-    const top = (o.z ?? 0) + o.h;
-    const acts = [...(options.fronts === "none" || !own3d.fronts ? [] : options.fronts === "whole" ? ["open"] : Array.from({ length: own3d.fronts }, (_, i) => i)), ...(options.run && own3d.run ? ["run"] : [])];
-    const lamp = (o.z ?? 0) > 1.7;
-    targets.push({
-      kind: "object", id: o.id, at: [o.x, o.y], look: [o.x, clamp((o.z ?? 0) + o.h * 0.55, 0.05, height), o.y], acts, weight: [1.2, 0.9, 0.6][weightOf(o) - 1],
-      ideal: clamp(Math.max(o.w * 0.8, o.h * 0.7) + 0.55, 0.75, 2.4) + (lamp ? 0.5 : o.d / 2) + (acts.length ? 0.35 : 0), facing: lamp || modelOf(o)[0] === "table" ? null : [-Math.sin(o.rotation * DEGREE),
-        Math.cos(o.rotation * DEGREE)],
-      title: itemName(o), meta: meta(`${mm(o.w)} × ${mm(o.d)} × ${mm(o.h)} мм`, top < 0.02 ? "" : (o.z ?? 0) > 0.05 ? `низ на ${mm(o.z)} мм` : "", price(`object:${o.id}`)),
-    });
-  }
   for (const o of activeOpenings(data)) {
     const window = o.kind === "window";
     const key = `opening:${o.id}`;
@@ -144,34 +138,69 @@ function roomStops({ data, options, grid, cost, room, from, parts, prices, seen 
     const side = [-0.3, 0.3].map((v) => pointAt(o, o.at, v)).find(inside);
     if (!side) continue;
     seen.add(key);
-    const { fronts } = parts(key);
-    const acts = !fronts || options.windows === "look" && window ? [] : window && options.windows === "each" ? Array.from({ length: fronts }, (_, i) => i) : ["open"];
     targets.push({
-      kind: "opening", id: o.id, at: side, look: [middle[0], o.sill + o.height * 0.5, middle[1]], acts, weight: 0.8, ideal: 1.35, facing: [0, 1].map((k) => (side[k] - middle[k]) / 0.3),
-      title: openingName(o), meta: meta(`${mm(o.width)} × ${mm(o.height)} мм`, price(key)),
+      kind: "opening", id: o.id, at: side, look: [middle[0], o.sill + o.height * 0.5, middle[1]], acts: openingActs(parts(key).fronts, window, options.windows), weight: 0.8, ideal: 1.35,
+      facing: [0, 1].map((k) => (side[k] - middle[k]) / 0.3), title: openingName(o), meta: meta(`${mm(o.width)} × ${mm(o.height)} мм`, priceOf(prices, key)),
     });
   }
-  if (options.points && data.settings.utilities) for (const p of data.points) {
+  return targets;
+}
+function pointTargets({ data, options, seen }, inside) {
+  if (!options.points || !data.settings.utilities) return [];
+  const targets = [];
+  for (const p of data.points) {
     const face = [Math.sin(p.rotation * DEGREE) * -0.12, Math.cos(p.rotation * DEGREE) * 0.12];
     const kind = kinds.get(p.kind);
     if (!kind || !(inside([p.x, p.y]) || inside([p.x + face[0], p.y + face[1]])) || seen.has(`point:${p.id}`)) continue;
     seen.add(`point:${p.id}`);
-    targets.push({ kind: "point", id: p.id, at: [p.x + face[0], p.y + face[1]], look: [p.x, p.height ?? kind.height ?? 0.3, p.y], acts: [], weight: 0.5, ideal: 0.95, facing: [face[0] / 0.12, face[1] / 0.12],
-      title: p.name || kind.name, meta: meta(`${mm(p.height ?? kind.height ?? 0.3)} мм от пола`, p.note) });
+    const height = p.height ?? kind.height ?? 0.3;
+    targets.push({ kind: "point", id: p.id, at: [p.x + face[0], p.y + face[1]], look: [p.x, height, p.y], acts: [], weight: 0.5, ideal: 0.95, facing: [face[0] / 0.12, face[1] / 0.12],
+      title: p.name || kind.name, meta: meta(`${mm(height)} мм от пола`, p.note) });
   }
-  // Ближайшее следующее: комната обходится без метаний из угла в угол.
-  let here = door;
+  return targets;
+}
+/** Обзор комнаты с порога и показ отделки. */
+function overview({ data, options, room }, own, door, height) {
+  const zone = zoneKey(room);
+  const aim = centre(room);
+  const stops = [];
+  if (options.around > 0) stops.push({
+    kind: "around", id: room.id, room: zone, eye: door, look: [aim[0], 1.35, aim[1]], sweep: sweepOf(own, door), seconds: options.around, acts: [], weight: 1, title: room.name,
+    meta: meta(`${fmt(zoneArea(data.rooms, room))} м²`, isBalcony(room) ? "" : `потолок ${fmt(height)} м`),
+  });
+  if (!options.finishes) return stops;
+  for (const [target, look] of [["floor", [aim[0], 0, aim[1]]], ["finish", null], ["ceiling", [aim[0], height, aim[1]]]]) {
+    if (isBalcony(room) && target === "ceiling") continue;
+    const row = roomSlots(room).find((r) => r.target === target);
+    stops.push({ kind: "finish", id: room.id, room: zone, eye: door, look: look ?? wallAhead(own, door, aim), acts: [], weight: 0.8, title: `${row.label}: ${room.name}`, meta: SURFACE_MAP.get(row.id)?.name ?? "" });
+  }
+  return stops;
+}
+/** Ближайшее следующее: комната обходится без метаний из угла в угол. */
+function inOrder(targets, from, spot) {
+  const stops = [];
+  let here = from;
   while (targets.length) {
     const near = (t) => Math.hypot(t.at[0] - here[0], t.at[1] - here[1]);
     const i = targets.reduce((best, t, k) => (near(t) < near(targets[best]) ? k : best), 0);
-    const [target] = targets.splice(i, 1);
-    const eye = spot([target.look[0], target.look[2]], target.ideal, target.facing);
+    const [{ ideal, facing, at: _at, ...stop }] = targets.splice(i, 1);
+    const eye = spot([stop.look[0], stop.look[2]], ideal, facing);
     if (!eye) continue;
-    const { ideal: _ideal, facing: _facing, at: _at, ...stop } = target;
-    stops.push({ ...stop, room: zone, eye });
+    stops.push({ ...stop, eye });
     here = eye;
   }
   return stops;
+}
+function roomStops(job) {
+  const { data, options, grid, cost, room, from } = job;
+  const own = zoneParts(data.rooms, room);
+  const door = nearestSpot(grid, cost, own, from);
+  if (!door) return [];
+  const inside = ([x, y]) => own.some((r) => contains(r, x, y));
+  const height = ceilingHeight(data.settings, room);
+  const targets = [...objectTargets(job, inside, height), ...openingTargets(job, inside), ...pointTargets(job, inside)];
+  const spot = (look, ideal, facing) => standAt({ grid, cost, inside, look, ideal: ideal * options.near, facing });
+  return [...overview(job, own, door, height), ...inOrder(targets, door, spot).map((stop) => ({ ...stop, room: zoneKey(room) }))];
 }
 
 /** Первая достижимая клетка комнаты с шагом внутрь от порога. */

@@ -39,7 +39,7 @@
   color: var(--ink-2);
   font-size: var(--text-s);
   font-weight: 600;
-  transition: background var(--fast), color var(--fast), transform var(--fast);
+  transition: background var(--instant), color var(--instant), transform var(--instant);
 }
 .repair-tool:active {
   transform: scale(0.96);

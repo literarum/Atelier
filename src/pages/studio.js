@@ -161,6 +161,7 @@ export class Studio {
       saveLayerSets: (list) => this.savePreference("layerSets", list),
       notify: (text) => this.notify(text),
       editCustom: (item) => this.commands.editCustomItem(item),
+      follow: (action) => this.commands.follow(action),
       customItems: () => this.projects.customItems(),
       onTab: () => this.repair.sync(),
       workshop: (kind) => this.commands.workshops.create(kind),

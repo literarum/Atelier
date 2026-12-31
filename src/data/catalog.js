@@ -3,6 +3,7 @@ import { BATH } from "./catalog/bath.js";
 import { BEDROOM } from "./catalog/bedroom.js";
 import { BUILD } from "./catalog/build.js";
 import { DRESSING } from "./catalog/dressing.js";
+import { EVERYDAY } from "./catalog/everyday.js";
 import { FINISHING } from "./catalog/finishing.js";
 import { DECOR } from "./catalog/decor.js";
 import { ENGINEERING } from "./catalog/engineering.js";
@@ -54,7 +55,7 @@ const expand = ({ items, group, sub, gen: usual, mats, ...common }) => items.map
   });
 });
 const ITEMS = [...LIVING, ...BEDROOM, ...KITCHEN, ...BATH, ...STORAGE, ...TECH, ...LIGHTS, ...DECOR, ...MORE, ...SMALL, ...TERRACE, ...GLOWLAMPS, ...BUILD, ...ENGINEERING, ...MOBILITY,
-  ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING, ...FINISHING].flatMap(expand);
+  ...UPKEEP, ...ORNAMENTS, ...LEISURE, ...DRESSING, ...FINISHING, ...EVERYDAY].flatMap(expand);
 
 /** Готовое исполнение наследует всё, что не изменено: место, крепление, остальные материалы. */
 const variant = (map) => ([from, type, name, w, d, h, material, params, { mats: extra, ...rest } = {}]) => {

@@ -1,3 +1,4 @@
+/** Слои: видимость, прозрачность, наборы и замок. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hitTest } from "../../src/components/plan/hit-test.js";

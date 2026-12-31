@@ -1,3 +1,4 @@
+/** Плиты со скруглённой кромкой: замкнутость и нормали. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ellipse, roundedRect, slab } from "../../src/components/render/geometry.js";

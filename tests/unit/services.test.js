@@ -1,3 +1,4 @@
+/** Расчёты и хранение: разные службы. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { escapeHtml, html } from "../../src/core/html.js";

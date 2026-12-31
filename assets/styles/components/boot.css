@@ -11,7 +11,7 @@
   padding: var(--space-5);
   background: var(--surface-2);
   text-align: center;
-  transition: opacity 600ms var(--ease-in-view), visibility 0s 600ms;
+  transition: opacity var(--slow) var(--ease-in-view), visibility 0s var(--slow);
 }
 .boot[data-state="off"] {
   opacity: 0;

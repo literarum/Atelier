@@ -1,3 +1,4 @@
+/** Ручки: каждая держится на полотне и двигается вместе с ним. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CATALOG } from "../../src/data/catalog.js";

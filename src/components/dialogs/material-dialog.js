@@ -32,7 +32,8 @@ class MaterialBrowser {
     this.lay = { ...o.lay };
     this.scope = materialsFor(o.purpose, id);
     this.group = SURFACE_MAP.get(id).group;
-    this.query = "";
+    // Слово из поиска каталога: если по нему ничего нет, показывается раздел нынешнего материала.
+    this.query = o.query && browse(this.scope, { query: o.query }).length ? o.query : "";
   }
   options() {
     return {
@@ -171,7 +172,7 @@ class MaterialBrowser {
         ${this.reset && html`<button type="button" class="btn studio__reset" data-act="reset">${icon("undo")}<span>${this.reset}</span></button>`}
       </div>
       <div class="studio__main">
-        <div class="search">${icon("search")}<input type="search" data-pick="search" placeholder="Найти среди ${SURFACES.length} материалов" aria-label="Поиск материала" autocomplete="off"></div>
+        <div class="search">${icon("search")}<input type="search" data-pick="search" value="${this.query}" placeholder="Найти среди ${SURFACES.length} материалов" aria-label="Поиск материала" autocomplete="off"></div>
         ${this.#groups()}
         <div class="picker__results" tabindex="0" role="region" aria-label="Материалы">${this.#results()}</div>
       </div></div>`;

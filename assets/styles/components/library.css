@@ -70,6 +70,11 @@
   font-weight: 650;
   text-align: left;
 }
+/* Подсказка «Нажмите, чтобы поставить» нужна, только когда есть что ставить. */
+#catalogList:not(:has(.card)) + .hint {
+  display: none;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
@@ -320,7 +325,7 @@
   flex: none;
   width: 14px;
   color: var(--ink-3);
-  transition: transform var(--fast);
+  transition: transform var(--instant);
 }
 .layer__name[aria-expanded="true"] .icon {
   transform: rotate(90deg);
@@ -337,7 +342,7 @@
 }
 .layer__more {
   padding: 0 0 var(--space-3) 22px;
-  animation: menu-in var(--fast) var(--ease-in-view);
+  animation: menu-in var(--instant) var(--ease-in-view);
 }
 .layer__share {
   display: grid;

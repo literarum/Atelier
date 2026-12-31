@@ -125,7 +125,7 @@ export const SMALL = Object.freeze([
   ] },
   { ...base, group: "Хранение", sub: "Инструменты и коробки", room: "Балкон", gen: "smallware", mats: { metal: "metal.steel", legs: "solid.oak" }, items: [
     ["toolbox", "Ящик с инструментами", 0.45, 0.24, 0.3, "plastic.mustard", { what: "toolbox" }],
-    ["drill", "Шуруповёрт", 0.2, 0.07, 0.2, "plastic.navy", { what: "drill" }, { z: 0.75 }],
+    ["drill", "Шуруповёрт компактный", 0.2, 0.07, 0.2, "plastic.navy", { what: "drill" }, { z: 0.75 }],
     ["paintcan", "Банка краски", 0.2, 0.2, 0.22, "metal.steel", { what: "paint" }],
     ["crates", "Контейнеры пластиковые", 0.6, 0.4, 0.9, "plastic.grey", { what: "crates" }, { mats: { accent: "linen.terracotta", accent2: "linen.sage" } }],
     ["crate", "Контейнер пластиковый", 0.6, 0.4, 0.3, "plastic.white", { what: "crates" }, { mats: { accent: "linen.terracotta", accent2: "linen.sage" } }],

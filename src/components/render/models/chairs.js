@@ -4,117 +4,123 @@ import { ellipse, roundedRect } from "../geometry.js";
 import { barrel, tufts } from "./seating.js";
 
 const taper = (h, top = 0.019, low = 0.012) => [[0, 0], [low * 0.85, 0], [low, 0.003], [top, h - 0.01], [top, h], [0, h]];
+function chairWood(k, { p, w, d, h, seat, kind }) {
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 - 0.022);
+    k.curve(
+      "legs",
+      [[x, 0, -d / 2 + 0.005], [x, seat * 0.5, -d / 2 + 0.035], [x, seat, -d / 2 + 0.035], [x * 0.96, h - 0.12, -d / 2 + 0.0], [x * 0.95, h - 0.02, -d / 2 - 0.018]],
+      (t) => 0.0165 - 0.003 * Math.abs(t - 0.4),
+      { sides: 18 },
+    );
+    k.lathe("legs", [x, 0, d / 2 - 0.03], taper(seat - 0.015, 0.0185, 0.013), { sides: 26 });
+    k.box("legs", [x, seat - 0.085, 0.0], [0.018, 0.05, d - 0.08], 0.003, { grain: "z" });
+    k.cyl("legs", [x, seat * 0.42, -d / 2 + 0.03], 0.009, d - 0.06, { turn: [90, 0, 0], sides: 16 });
+  }
+  for (const z of [-d / 2 + 0.035, d / 2 - 0.03]) k.box("legs", [0, seat - 0.085, z], [w - 0.06, 0.05, 0.018], 0.003, { grain: "x" });
+  if (p.soft) k.cushion("main", [0, seat - 0.03, 0.005], [w - 0.012, 0.055, d - 0.03], { r: 0.022, puff: [0.004, 0.018, 0.004] });
+  else k.slab("main", [0, seat - 0.034, 0.005], roundedRect(w - 0.005, d - 0.02, 0.05), 0.026, { r: 0.008 });
+  const y0 = seat + 0.1;
+  const zb = -d / 2 + 0.0;
+  const rail = (y, height, bow = 0.03) =>
+    k.sheet(
+      "legs",
+      [0, y, zb - (y - seat) * 0.045],
+      (u, v) => {
+        const a = v * Math.PI * 2;
+        const x = (u - 0.5) * (w - 0.05);
+        return [x, height / 2 + Math.sin(a) * height * 0.5, -bow * (1 - (2 * u - 1) ** 2) + Math.cos(a) * 0.0085 + 0.02];
+      },
+      24,
+      20,
+      [w, 0.1],
+    );
+  rail(h - 0.1, 0.085);
+  if (kind === "cross")
+    for (const s of [-1, 1])
+      k.curve("legs", [[-s * (w / 2 - 0.05), y0 - 0.07, zb + 0.03], [0, (y0 + h - 0.1) / 2, zb - 0.02], [s * (w / 2 - 0.05), h - 0.1, zb - 0.0]], 0.0085, { flat: 0.6 });
+  else if (kind === "spindle")
+    for (let i = -3; i <= 3; i++)
+      k.curve(
+        "legs",
+        [[(i * (w - 0.12)) / 7, seat - 0.01, zb + 0.035], [(i * (w - 0.11)) / 7, (seat + h) / 2, zb - 0.008], [(i * (w - 0.1)) / 7, h - 0.08, zb - 0.022]],
+        (t) => 0.0062 + 0.0028 * Math.sin(t * Math.PI),
+        { sides: 14 },
+      );
+  else {
+    // Поперечин столько, сколько помещается между сиденьем и верхней планкой.
+    const free = h - 0.1 - seat;
+    if (free > 0.3) rail(seat + free * 0.66, 0.05, 0.026);
+    rail(seat + free * 0.36, 0.05, 0.02);
+  }
+  return;
+}
+
+function chairShell(k, { p, w, d, h, seat }) {
+  const tub = false;
+  const soft = p.soft ?? tub;
+  const form = (inset) => (u, v) => {
+    const x = (v - 0.5) * 2;
+    const back = Math.max(0, u - 0.52) / 0.48;
+    const curveUp = back ** 1.35;
+    const side = Math.abs(x) ** 3;
+    const depth = d / 2 - (u / 0.52) * (d - 0.1);
+    const wide = (w / 2 - inset) * (1 - (tub ? 0.03 : 0.1) * back ** 2) * (u < 0.1 ? 0.93 + 0.7 * u : 1);
+    return [
+      x * wide,
+      seat -
+        0.02 +
+        inset * 0.7 +
+        (h - seat) * curveUp * (1 - (tub ? 0.04 : 0.2) * side * back) +
+        side * (tub ? 0.17 * Math.min(1, u * 2.4) * (1 - back) : 0.05 * (1 - back)) -
+        0.02 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - x * x) -
+        (u < 0.08 ? (0.08 - u) * 0.25 : 0),
+      (u < 0.52 ? depth : -d / 2 + 0.1 - 0.1 * Math.sin((back * Math.PI) / 2)) + inset * 0.8 * back + side * (tub ? 0.22 : 0.07) * back,
+    ];
+  };
+  k.sheet("main", [0, 0, 0], form(0), 40, 28, [1, 0.5]);
+  k.sheet("main", [0, 0, 0], form(soft ? 0.032 : 0.009), 40, 28, [1, 0.5]);
+  // Кромка соединяет лицевую и тыльную поверхности скорлупы.
+  const [a, b] = [form(0), form(soft ? 0.032 : 0.009)];
+  const rim = [...Array(29)]
+    .map((_, i) => [1, i / 28])
+    .concat([...Array(40)].map((_, i) => [1 - (i + 1) / 40, 1]), [...Array(28)].map((_, i) => [0, 1 - (i + 1) / 28]), [...Array(39)].map((_, i) => [(i + 1) / 40, 0]));
+  k.tube("main", rim.map(([u, v]) => a(u, v).map((q, i) => (q + b(u, v)[i]) / 2)), soft ? 0.017 : 0.0056, { closed: true, sides: 10 });
+  base(k, p.base ?? "wood", w, d, seat - 0.038);
+  return;
+}
+
+function chairSoft(k, { p, w, d, h, seat }) {
+  k.cushion("main", [0, seat - 0.07, 0.01], [w - 0.01, 0.09, d - 0.05], { r: 0.035, puff: [0.006, 0.018, 0.006] });
+  k.at([0, seat - 0.02, -d / 2 + 0.04], () => k.cushion("main", [0, 0, 0], [w - 0.03, h - seat + 0.01, 0.06], { r: 0.026, puff: [0.004, 0.006, 0.016] }), { rx: -8 });
+  if (p.tufted) k.at([0, seat + 0.1, -d / 2 + 0.054], () => tufts(k, w - 0.1, h - seat - 0.14, 0, 0.13), { rx: -8 });
+  if (p.arms)
+    for (const s of [-1, 1])
+      k.pipe(
+        p.base === "sled" ? "legs" : "main",
+        [[s * (w / 2 - 0.005), seat - 0.03, d / 2 - 0.12], [s * (w / 2 - 0.005), seat + 0.2, d / 2 - 0.14], [s * (w / 2 - 0.005), seat + 0.22, -d / 2 + 0.05]],
+        0.014,
+        0.05,
+      );
+  base(k, p.base ?? "wood", w, d, seat - 0.06);
+  return;
+}
+
 /** Стулья: kind задаёт конструкцию, slots — main (обивка или корпус) и legs. */
 export function chair(k, o, p) {
   const { w, d, h } = o;
   const seat = p.seat ?? Math.min(0.46, h * 0.55);
   const kind = p.kind ?? "wood";
   const splay = (list, r) => k.legs(w, d, (x, z) => k.at([0, 0, 0], () => k.lathe("legs", [0, 0, 0], list, { sides: 24 }), { rx: -z * r, rz: x * r }), 0.05);
-  if (kind === "wood" || kind === "cross" || kind === "spindle") {
-    for (const s of [-1, 1]) {
-      const x = s * (w / 2 - 0.022);
-      k.curve(
-        "legs",
-        [[x, 0, -d / 2 + 0.005], [x, seat * 0.5, -d / 2 + 0.035], [x, seat, -d / 2 + 0.035], [x * 0.96, h - 0.12, -d / 2 + 0.0], [x * 0.95, h - 0.02, -d / 2 - 0.018]],
-        (t) => 0.0165 - 0.003 * Math.abs(t - 0.4),
-        { sides: 18 },
-      );
-      k.lathe("legs", [x, 0, d / 2 - 0.03], taper(seat - 0.015, 0.0185, 0.013), { sides: 26 });
-      k.box("legs", [x, seat - 0.085, 0.0], [0.018, 0.05, d - 0.08], 0.003, { grain: "z" });
-      k.cyl("legs", [x, seat * 0.42, -d / 2 + 0.03], 0.009, d - 0.06, { turn: [90, 0, 0], sides: 16 });
-    }
-    for (const z of [-d / 2 + 0.035, d / 2 - 0.03]) k.box("legs", [0, seat - 0.085, z], [w - 0.06, 0.05, 0.018], 0.003, { grain: "x" });
-    if (p.soft) k.cushion("main", [0, seat - 0.03, 0.005], [w - 0.012, 0.055, d - 0.03], { r: 0.022, puff: [0.004, 0.018, 0.004] });
-    else k.slab("main", [0, seat - 0.034, 0.005], roundedRect(w - 0.005, d - 0.02, 0.05), 0.026, { r: 0.008 });
-    const y0 = seat + 0.1;
-    const zb = -d / 2 + 0.0;
-    const rail = (y, height, bow = 0.03) =>
-      k.sheet(
-        "legs",
-        [0, y, zb - (y - seat) * 0.045],
-        (u, v) => {
-          const a = v * Math.PI * 2;
-          const x = (u - 0.5) * (w - 0.05);
-          return [x, height / 2 + Math.sin(a) * height * 0.5, -bow * (1 - (2 * u - 1) ** 2) + Math.cos(a) * 0.0085 + 0.02];
-        },
-        24,
-        20,
-        [w, 0.1],
-      );
-    rail(h - 0.1, 0.085);
-    if (kind === "cross")
-      for (const s of [-1, 1])
-        k.curve("legs", [[-s * (w / 2 - 0.05), y0 - 0.07, zb + 0.03], [0, (y0 + h - 0.1) / 2, zb - 0.02], [s * (w / 2 - 0.05), h - 0.1, zb - 0.0]], 0.0085, { flat: 0.6 });
-    else if (kind === "spindle")
-      for (let i = -3; i <= 3; i++)
-        k.curve(
-          "legs",
-          [[(i * (w - 0.12)) / 7, seat - 0.01, zb + 0.035], [(i * (w - 0.11)) / 7, (seat + h) / 2, zb - 0.008], [(i * (w - 0.1)) / 7, h - 0.08, zb - 0.022]],
-          (t) => 0.0062 + 0.0028 * Math.sin(t * Math.PI),
-          { sides: 14 },
-        );
-    else {
-      // Поперечин столько, сколько помещается между сиденьем и верхней планкой.
-      const free = h - 0.1 - seat;
-      if (free > 0.3) rail(seat + free * 0.66, 0.05, 0.026);
-      rail(seat + free * 0.36, 0.05, 0.02);
-    }
-    return;
-  }
+  if (kind === "wood" || kind === "cross" || kind === "spindle") return chairWood(k, { p, w, d, h, seat, kind });
   if (kind === "tub") {
     barrel(k, w, d, h, seat - 0.12, 0.034, 0.34);
     k.cushion("main", [0, seat - 0.09, 0.02], [w * 0.78, 0.1, d * 0.8], { r: 0.045, puff: [0.02, 0.018, 0.03], cells: 22 });
     base(k, p.base ?? "wood", w, d, seat - 0.09);
     return;
   }
-  if (kind === "shell") {
-    const tub = false;
-    const soft = p.soft ?? tub;
-    const form = (inset) => (u, v) => {
-      const x = (v - 0.5) * 2;
-      const back = Math.max(0, u - 0.52) / 0.48;
-      const curveUp = back ** 1.35;
-      const side = Math.abs(x) ** 3;
-      const depth = d / 2 - (u / 0.52) * (d - 0.1);
-      const wide = (w / 2 - inset) * (1 - (tub ? 0.03 : 0.1) * back ** 2) * (u < 0.1 ? 0.93 + 0.7 * u : 1);
-      return [
-        x * wide,
-        seat -
-          0.02 +
-          inset * 0.7 +
-          (h - seat) * curveUp * (1 - (tub ? 0.04 : 0.2) * side * back) +
-          side * (tub ? 0.17 * Math.min(1, u * 2.4) * (1 - back) : 0.05 * (1 - back)) -
-          0.02 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - x * x) -
-          (u < 0.08 ? (0.08 - u) * 0.25 : 0),
-        (u < 0.52 ? depth : -d / 2 + 0.1 - 0.1 * Math.sin((back * Math.PI) / 2)) + inset * 0.8 * back + side * (tub ? 0.22 : 0.07) * back,
-      ];
-    };
-    k.sheet("main", [0, 0, 0], form(0), 40, 28, [1, 0.5]);
-    k.sheet("main", [0, 0, 0], form(soft ? 0.032 : 0.009), 40, 28, [1, 0.5]);
-    // Кромка соединяет лицевую и тыльную поверхности скорлупы.
-    const [a, b] = [form(0), form(soft ? 0.032 : 0.009)];
-    const rim = [...Array(29)]
-      .map((_, i) => [1, i / 28])
-      .concat([...Array(40)].map((_, i) => [1 - (i + 1) / 40, 1]), [...Array(28)].map((_, i) => [0, 1 - (i + 1) / 28]), [...Array(39)].map((_, i) => [(i + 1) / 40, 0]));
-    k.tube("main", rim.map(([u, v]) => a(u, v).map((q, i) => (q + b(u, v)[i]) / 2)), soft ? 0.017 : 0.0056, { closed: true, sides: 10 });
-    base(k, p.base ?? "wood", w, d, seat - 0.038);
-    return;
-  }
-  if (kind === "soft") {
-    k.cushion("main", [0, seat - 0.07, 0.01], [w - 0.01, 0.09, d - 0.05], { r: 0.035, puff: [0.006, 0.018, 0.006] });
-    k.at([0, seat - 0.02, -d / 2 + 0.04], () => k.cushion("main", [0, 0, 0], [w - 0.03, h - seat + 0.01, 0.06], { r: 0.026, puff: [0.004, 0.006, 0.016] }), { rx: -8 });
-    if (p.tufted) k.at([0, seat + 0.1, -d / 2 + 0.054], () => tufts(k, w - 0.1, h - seat - 0.14, 0, 0.13), { rx: -8 });
-    if (p.arms)
-      for (const s of [-1, 1])
-        k.pipe(
-          p.base === "sled" ? "legs" : "main",
-          [[s * (w / 2 - 0.005), seat - 0.03, d / 2 - 0.12], [s * (w / 2 - 0.005), seat + 0.2, d / 2 - 0.14], [s * (w / 2 - 0.005), seat + 0.22, -d / 2 + 0.05]],
-          0.014,
-          0.05,
-        );
-    base(k, p.base ?? "wood", w, d, seat - 0.06);
-    return;
-  }
+  if (kind === "shell") return chairShell(k, { p, w, d, h, seat });
+  if (kind === "soft") return chairSoft(k, { p, w, d, h, seat });
   if (kind === "metal") {
     k.slab("main", [0, seat - 0.01, 0], roundedRect(w - 0.04, d - 0.05, 0.06), 0.012, { r: 0.005 });
     splay([[0, 0], [0.012, 0], [0.012, 0.004], [0.014, seat - 0.006], [0, seat - 0.006]], 6);

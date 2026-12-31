@@ -49,7 +49,7 @@ export const LEISURE = Object.freeze([
       0.035, 0.07, "metal.steel", { kind: "hand", form: "tape" }], ["cutter", "Нож строительный", 0.17, 0.015, 0.03, "metal.steel", { kind: "hand", form: "knife" }],
   ] },
   { ...shop, sub: "Стремянки и ремонт", items: [
-    ["stepladder", "Стремянка", 0.48, 0.85, 1.4, "metal.steel", { kind: "ladder" }], ["stepladder_low", "Стремянка на две ступени", 0.44, 0.5, 0.55, "coated.black", { kind: "ladder", steps: 2, rail: true }],
+    ["stepladder", "Стремянка алюминиевая", 0.48, 0.85, 1.4, "metal.steel", { kind: "ladder" }], ["stepladder_low", "Стремянка на две ступени", 0.44, 0.5, 0.55, "coated.black", { kind: "ladder", steps: 2, rail: true }],
       ["ladder_lean", "Лестница приставная", 0.42, 0.08, 2.2, "metal.steel", { kind: "ladder", form: "lean" }],
     ["paint_set", "Валик с ванночкой и кисти", 0.36, 0.4, 0.14, "plastic.terracotta", { kind: "paint" }], ["paint_cans", "Банки краски", 0.62, 0.22, 0.24, "enamelgloss.sage", { kind: "paint", form: "cans" }],
       ["mortar", "Мешки со смесью", 0.6, 0.4, 0.36, "paperplain.white", { kind: "paint", form: "sack", n: 3 }],
@@ -89,7 +89,7 @@ export const LEISURE = Object.freeze([
   { ...soft, items: [
     ["plush_bear", "Медведь", 0.32, 0.36, 0.5, "boucle.camel", { kind: "bear" }], ["plush_bunny", "Заяц", 0.26, 0.3, 0.42, "boucle.white", { kind: "bunny" }], ["plush_cat", "Кот", 0.3, 0.3, 0.4, "boucle.grey", {
       kind: "cat" }], ["plush_dog", "Пёс", 0.28, 0.32, 0.42, "boucle.beige", { kind: "dog" }],
-    ["plush_fox", "Лиса", 0.3, 0.32, 0.42, "boucle.terracotta", { kind: "fox" }], ["plush_panda", "Панда", 0.3, 0.32, 0.44, "boucle.white", { kind: "panda" }], ["plush_elephant", "Слон", 0.4, 0.34,
+    ["plush_fox", "Лиса", 0.3, 0.32, 0.42, "boucle.terracotta", { kind: "fox" }], ["plush_panda", "Панда", 0.3, 0.32, 0.44, "boucle.white", { kind: "panda" }], ["plush_elephant", "Слон плюшевый", 0.4, 0.34,
       0.42, "boucle.grey", { kind: "elephant" }], ["plush_unicorn", "Единорог", 0.3, 0.32, 0.46, "boucle.white", { kind: "unicorn" }],
     ["plush_octopus", "Осьминог", 0.4, 0.4, 0.34, "velvet.rose", { kind: "octopus" }], ["plush_shark", "Акула", 0.42, 0.9, 0.42, "velvet.blue", { kind: "shark" }], ["plush_dino", "Динозавр", 0.28, 0.6,
       0.5, "velvet.sage", { kind: "dino" }], ["plush_duck", "Утка", 0.3, 0.38, 0.4, "boucle.mustard", { kind: "duck" }],

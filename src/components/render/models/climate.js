@@ -2,6 +2,20 @@
 import { ellipse } from "../geometry.js";
 import { run } from "./carcass.js";
 
+function radiatorIron(k, { w, d, h }) {
+  // Чугунная «гармошка» на литых ножках: секции с тремя каналами и круглыми коллекторами.
+  const n = Math.max(3, Math.round(w / 0.065));
+  const foot = h * 0.14;
+  for (let i = 0; i < n; i++) k.at([-w / 2 + (w * (i + 0.5)) / n, 0, 0], () => {
+    const wide = (w / n) * 0.4;
+    for (const y of [foot + 0.03, h - 0.045]) k.ball("main", [0, y, 0], [wide * 1.22, 0.045, d * 0.48], { sides: 28, rows: 16 });
+    for (const z of [-0.32, 0, 0.32]) k.lathe("main", [0, foot + 0.03, z * d], [[wide * 0.8, 0], [wide * 0.62, 0.05], [wide * 0.62, h - foot - 0.12], [wide * 0.8, h - foot - 0.075]], { sides: 22 });
+    if (i === 0 || i === n - 1) for (const z of [-0.36, 0.36]) k.curve("main", [[0, foot + 0.02, z * d], [0, foot * 0.5, z * d * 1.15], [0, 0.006, z * d * 1.35]], (t) => 0.014 - 0.004 * t + 0.008 * Math.max(0,
+      t - 0.8) * 5);
+  });
+  for (const y of [foot + 0.03, h - 0.045]) k.tube("main", [[-w / 2 - 0.008, y, 0], [w / 2 + 0.008, y, 0]], 0.024, { sides: 28 });
+}
+
 export function radiator(k, o, p) {
   const { w, d } = o;
   // Конвектор в полу ниже ладони: остальным видам нужна обычная высота.
@@ -18,19 +32,7 @@ export function radiator(k, o, p) {
     const n = Math.max(3, Math.round(w / pitch));
     for (let i = 0; i < n; i++) for (const z of p.kind === "vertical" ? [0] : [-0.3, 0, 0.3]) k.cyl("main", [-w / 2 + (w * (i + 0.5)) / n, 0.035, z * d], 0.0125, h - 0.07, { sides: 22 });
     for (const y of [0.03, h - 0.03]) k.box("main", [0, y - 0.016, 0], [w, 0.032, d * 0.86], 0.014, { steps: 5 });
-  } else if (p.kind === "iron") {
-    // Чугунная «гармошка» на литых ножках: секции с тремя каналами и круглыми коллекторами.
-    const n = Math.max(3, Math.round(w / 0.065));
-    const foot = h * 0.14;
-    for (let i = 0; i < n; i++) k.at([-w / 2 + (w * (i + 0.5)) / n, 0, 0], () => {
-      const wide = (w / n) * 0.4;
-      for (const y of [foot + 0.03, h - 0.045]) k.ball("main", [0, y, 0], [wide * 1.22, 0.045, d * 0.48], { sides: 28, rows: 16 });
-      for (const z of [-0.32, 0, 0.32]) k.lathe("main", [0, foot + 0.03, z * d], [[wide * 0.8, 0], [wide * 0.62, 0.05], [wide * 0.62, h - foot - 0.12], [wide * 0.8, h - foot - 0.075]], { sides: 22 });
-      if (i === 0 || i === n - 1) for (const z of [-0.36, 0.36]) k.curve("main", [[0, foot + 0.02, z * d], [0, foot * 0.5, z * d * 1.15], [0, 0.006, z * d * 1.35]], (t) => 0.014 - 0.004 * t + 0.008 * Math.max(0,
-        t - 0.8) * 5);
-    });
-    for (const y of [foot + 0.03, h - 0.045]) k.tube("main", [[-w / 2 - 0.008, y, 0], [w / 2 + 0.008, y, 0]], 0.024, { sides: 28 });
-  } else if (p.kind === "electric") {
+  } else if (p.kind === "iron") radiatorIron(k, { w, d, h }); else if (p.kind === "electric") {
     k.box("main", [0, 0, 0], [w, h, d * 0.62], 0.008, { steps: 3 });
     for (let i = 0; i < 5; i++) k.box("dark", [0, h - 0.05 + i * 0.008, d * 0.31], [w * 0.92, 0.004, 0.0014], 0.0004);
     for (let i = 0; i < Math.round(w / 0.02); i++) k.box("dark", [-w * 0.46 + (w * 0.92 * i) / (Math.round(w / 0.02) - 1), -0.0004, 0], [0.011, 0.001, d * 0.4], 0);

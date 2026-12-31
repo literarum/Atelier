@@ -38,7 +38,7 @@ export const BATH = Object.freeze([
     ["vanity_unit", "Тумба под раковину", 0.8, 0.48, 0.5, "veneer.oak", { auto: "vanity", handle: "push" }, { z: 0.35, mats: { top: "quartz.white" } }],
     ["vanity_white2", "Тумба под раковину белая", 0.6, 0.46, 0.5, "enamelgloss.white", { auto: "vanity", handle: "gola" }, { z: 0.35, mats: { top: "acrylic.white" } }],
     ["vanity_double", "Тумба на две раковины", 1.4, 0.5, 0.5, "veneer.walnut", { auto: "vanity", handle: "push" }, { z: 0.35, mats: { top: "marbleslab.calacatta" } }],
-    ["vanity_slat", "Тумба реечная", 0.9, 0.48, 0.5, "solid.oak", { auto: "vanity", style: "slat", handle: "push" }, { z: 0.35, mats: { top: "microcement.light" } }],
+    ["vanity_slat", "Тумба под раковину реечная", 0.9, 0.48, 0.5, "solid.oak", { auto: "vanity", style: "slat", handle: "push" }, { z: 0.35, mats: { top: "microcement.light" } }],
     ["mirrorbox", "Зеркальный шкафчик", 0.8, 0.15, 0.7, "mirror.silver", { auto: "mirrorbox" }, { z: 1.15 }],
     ["bath_tall", "Пенал для ванной", 0.4, 0.35, 1.6, "veneer.oak", { auto: "tall", handle: "push", stuff: "bath" }, { z: 0.3 }],
     ["laundry", "Шкаф для белья", 0.6, 0.45, 1.9, "enamelmatt.white", { auto: "laundry" }],

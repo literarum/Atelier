@@ -59,195 +59,195 @@ function onStand(k, o, { stand: _stand, ...p }) {
   k.at([0, hung ? 0 : lift, 0], () => plant(k, inner, { ...p, potH, potR, cords: false }));
 }
 
+function plantHanging(k, { p, h, potH, potR }) {
+  k.at([0, h * 0.45, 0], () => pot(k, "ball", potR, potH));
+  if (p.cords !== false) for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU;
+    k.tube("cord", [[Math.cos(a) * potR * 0.92, h * 0.45 + potH * 0.9, Math.sin(a) * potR * 0.92], [0, h, 0]], 0.0018, { sides: 6 });
+  }
+  spray(k, 22, 5, (i, rnd) => {
+    const a = i * 2.4;
+    const long = h * (0.25 + 0.3 * rnd());
+    const path = [
+      [Math.cos(a) * potR * 0.4, h * 0.45 + potH - 0.024, Math.sin(a) * potR * 0.4],
+      [Math.cos(a) * potR * 1.1, h * 0.45 + potH * 1.05, Math.sin(a) * potR * 1.1],
+      [Math.cos(a) * potR * 1.35, h * 0.45 + potH - long * 0.5, Math.sin(a) * potR * 1.35],
+      [Math.cos(a) * potR * 1.25, Math.max(0.01, h * 0.45 + potH - long), Math.sin(a) * potR * 1.25],
+    ];
+    k.curve("stem", path, 0.0016, { steps: 4, sides: 5 });
+    const stalk = curve(path, 4);
+    for (let j = 0; j < 7; j++) {
+      const t = 0.12 + j * 0.13;
+      const q = stalk[Math.round((0.36 + 0.64 * t) * 12)];
+      k.at(q, () => leaf(k, 0.05, 0.038, { bend: 0.9, tip: 1.2 }), { ry: (-a * 180) / Math.PI + 90 + (j % 2 ? 55 : -55), rx: 40 });
+    }
+  });
+  return;
+}
+
+const PLANTS = {
+  ficus(k, { p, h, r, top, tall }) {
+    const small = p.kind === "olive";
+    const trunk = [[0, top, 0], [0.02, top + tall * 0.2, 0.01], [-0.015, top + tall * 0.42, -0.01], [0.005, top + tall * 0.73, 0]];
+    k.curve("bark", trunk, (t) => 0.016 * (1.25 - 0.5 * t) * Math.max(0.8, h / 1.6));
+    spray(k, 15, 11, (i, rnd) => {
+      const a = i * 2.39996;
+      const y = top + tall * (0.42 + 0.3 * (i / 15));
+      const reach = r * (0.55 + 0.42 * rnd()) * Math.cos((i / 15 - 0.35) * 1.4);
+      const end = [Math.cos(a) * reach, y + tall * (0.16 + 0.14 * rnd()), Math.sin(a) * reach];
+      const mid = [end[0] * 0.5, y + tall * 0.07, end[2] * 0.5];
+      // Ветка начинается внутри ствола: он слегка изогнут.
+      const bow = Math.min(1, Math.max(0, ((y - 0.02 - top) / tall - 0.42) / 0.31));
+      const branch = [[-0.015 + 0.02 * bow, y - 0.02, -0.01 * (1 - bow)], mid, end];
+      const along = curve(branch, 12);
+      k.curve("bark", branch, (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
+      for (let j = 0; j < (small ? 26 : 13); j++) {
+        const t = 0.25 + 0.75 * rnd();
+        // Лист держится черешком за ветку: точка на ветке, рядом с ней — основание листа.
+        const from = along[Math.round(t * 24)];
+        const q = from.map((v) => v + (rnd() - 0.5) * r * 0.24);
+        k.tube("stem", [from, q], 0.0011, { sides: 3 });
+        k.at(q, () => leaf(k, small ? 0.055 : 0.17 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.105, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });
+      }
+    });
+  },
+  monstera(k, { p, r, top, tall }) {
+    const banana = p.kind === "banana";
+    const n = banana ? 9 : 13;
+    spray(k, n, 23, (i, rnd) => {
+      const a = i * 2.39996;
+      const lift = 0.42 + 0.5 * (1 - i / n) + 0.08 * rnd();
+      const reach = r * (0.2 + 0.55 * (i / n)) * (banana ? 0.34 : 0.72);
+      const end = [Math.cos(a) * reach, top + tall * lift * 0.82, Math.sin(a) * reach];
+      k.curve("stem", [[Math.cos(a) * 0.02, top, Math.sin(a) * 0.02], [end[0] * 0.3, top + tall * lift * 0.5, end[2] * 0.3], end], (t) => (banana ? 0.013 : 0.0062) * (1.2 - 0.6 * t), { steps: 8, sides: 9 });
+      const size = Math.min(r * (banana ? 1.05 : 0.72), tall * 0.4);
+      k.at(end, () => leaf(k, size, size * (banana ? 0.36 : 0.9), { bend: banana ? 1.3 : 0.9, cut: banana ? 0.15 : 0.62, fold: 0.18, wave: 0.004 }), { ry: 90 - (a * 180) / Math.PI, rx: -38 + (i / n) * 34 });
+    });
+  },
+  palm(k, { r, top, tall }) {
+    spray(k, 11, 31, (i, rnd) => {
+      const a = (i * 2.39996 * 180) / Math.PI;
+      const lift = 0.62 + 0.36 * (1 - i / 11);
+      const path = [[0, top, 0], [0, top + tall * lift * 0.55, r * 0.12], [0, top + tall * lift * 0.92, r * 0.45], [0, top + tall * lift * 0.8, r * (0.85 + 0.12 * rnd())]];
+      k.at(
+        [0, 0, 0],
+        () => {
+          k.curve("stem", path, (t) => 0.0062 - 0.0045 * t, { steps: 8, sides: 7 });
+          const stalk = curve(path, 26);
+          for (let j = 0; j < 26; j++) {
+            const q = stalk[Math.round((0.34 + (j / 26) * 0.66) * 78)];
+            for (const s of [-1, 1]) k.at(q, () => leaf(k, r * 0.5 * Math.sin(Math.PI * (0.15 + 0.8 * (j / 26))) + 0.03, 0.017, { bend: 1.1, fold: 0.5 }), { ry: s * (58 - j * 0.9), rx: -8 });
+          }
+        },
+        { ry: a },
+      );
+    });
+  },
+  sansevieria(k, { potR, top, tall }) {
+    spray(k, 14, 41, (i, rnd) => {
+      const a = i * 2.4;
+      const long = tall * (0.62 + 0.38 * rnd());
+      k.at(
+        [Math.cos(a) * potR * 0.45 * Math.sqrt(i / 14), top, Math.sin(a) * potR * 0.45 * Math.sqrt(i / 14)],
+        () =>
+          k.sheet(
+            "leaf",
+            [0, 0, 0],
+            (u, v) => {
+              const s = (v - 0.5) * 2;
+              const half = 0.034 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.775)) ** 0.7;
+              const twist = u * 1.1 + i;
+              return [Math.cos(twist) * s * half, long * u, Math.sin(twist) * s * half + 0.012 * (1 - s * s) + 0.04 * u * u];
+            },
+            24,
+            6,
+            [long, 0.07],
+          ),
+        { rx: 10 * Math.sin(a), rz: -10 * Math.cos(a) },
+      );
+    });
+  },
+  cactus(k, { r, top, tall }) {
+    const column = (x, z, y0, height, rad) =>
+      k.sheet(
+        "leaf",
+        [x, y0, z],
+        (u, v) => {
+          const a = v * TAU;
+          const q = rad * (0.9 + 0.1 * Math.cos(a * 12)) * Math.min(1, Math.sqrt(Math.max(0, 1 - ((u * height - height + rad) / rad) ** 2 * (u * height > height - rad ? 1 : 0))));
+          return [Math.cos(a) * q, u * height, Math.sin(a) * q];
+        },
+        44,
+        72,
+        [height, rad * TAU],
+      );
+    const rad = Math.min(r * 0.42, tall * 0.13);
+    column(0, 0, top, tall, rad);
+    if (tall > 0.35) {
+      k.curve(
+        "leaf",
+        [[0, top + tall * 0.36, 0], [rad * 1.7, top + tall * 0.38, 0], [rad * 2.1, top + tall * 0.5, 0], [rad * 2.1, top + tall * 0.74, 0]],
+        rad * 0.52,
+        { sides: 24 },
+      );
+      k.curve(
+        "leaf",
+        [[0, top + tall * 0.5, 0], [-rad * 1.6, top + tall * 0.52, 0], [-rad * 1.95, top + tall * 0.6, 0], [-rad * 1.95, top + tall * 0.86, 0]],
+        rad * 0.46,
+        { sides: 24 },
+      );
+      k.ball("leaf", [rad * 2.1, top + tall * 0.74, 0], rad * 0.52, { sides: 24 });
+      k.ball("leaf", [-rad * 1.95, top + tall * 0.86, 0], rad * 0.46, { sides: 24 });
+    }
+  },
+  grass(k, { p, potR, top, tall }) {
+    const n = p.kind === "grass" ? 90 : 46;
+    spray(k, n, 53, (i, rnd) => {
+      const a = i * 2.39996;
+      const q = Math.sqrt(i / n) * potR * 0.8;
+      k.at(
+        [Math.cos(a) * q, top - 0.006, Math.sin(a) * q],
+        () =>
+          p.kind === "grass"
+            ? k.at([0, 0, 0], () => leaf(k, tall * (0.7 + 0.5 * rnd()), 0.008, { bend: 0.22 + rnd() * 0.4 }), { rx: -78 })
+            : k.at([0, 0, 0], () => leaf(k, tall * 0.95, 0.032, { bend: -0.5, fold: 0.55, tip: 1 }), { rx: -86 + 74 * Math.sqrt(i / n) }),
+        { ry: 90 - (a * 180) / Math.PI },
+      );
+    });
+  },
+  flowers(k, { r, top, tall }) {
+    spray(k, 24, 61, (i, rnd) => {
+      const a = i * 2.39996;
+      const reach = r * 0.8 * Math.sqrt((i + 1) / 24);
+      const end = [Math.cos(a) * reach, top + tall * (0.96 - 0.32 * (reach / r) ** 2) - rnd() * 0.04, Math.sin(a) * reach];
+      k.curve("stem", [[Math.cos(a) * 0.012, top, Math.sin(a) * 0.012], [end[0] * 0.4, top + tall * 0.5, end[2] * 0.4], end], 0.0021, { steps: 5, sides: 6 });
+      k.at(
+        end,
+        () => {
+          const size = Math.min(0.045, r * 0.24) * (0.8 + rnd() * 0.4);
+          for (let j = 0; j < 12; j++) k.at([0, 0, 0], () => leaf(k, size, size * 0.62, { bend: -0.9, slot: i % 3 ? "bloom" : "bloom2", tip: 0.9 }), { ry: j * 137.5, rx: -70 + j * 4.5 });
+        },
+        { rx: 24 * Math.sin(a), rz: -24 * Math.cos(a) },
+      );
+      k.at([end[0] * 0.4, top + tall * 0.5, end[2] * 0.4], () => leaf(k, 0.09, 0.03, { bend: 0.8 }), { ry: 90 - (a * 180) / Math.PI, rx: -40 });
+    });
+  },
+};
+PLANTS.olive = PLANTS.ficus;
+PLANTS.tree = PLANTS.ficus;
+PLANTS.banana = PLANTS.monstera;
+PLANTS.succulent = PLANTS.grass;
+PLANTS.default = PLANTS.flowers;
+
 export function plant(k, o, p) {
   if (p.stand) return onStand(k, o, p);
   const { w, h } = o;
   const r = w / 2;
   const potH = p.potH ?? Math.min(h * 0.3, 0.34);
   const potR = p.potR ?? Math.min(r * 0.62, potH * 0.62);
-  if (p.kind === "hanging") {
-    k.at([0, h * 0.45, 0], () => pot(k, "ball", potR, potH));
-    if (p.cords !== false) for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU;
-      k.tube("cord", [[Math.cos(a) * potR * 0.92, h * 0.45 + potH * 0.9, Math.sin(a) * potR * 0.92], [0, h, 0]], 0.0018, { sides: 6 });
-    }
-    spray(k, 22, 5, (i, rnd) => {
-      const a = i * 2.4;
-      const long = h * (0.25 + 0.3 * rnd());
-      const path = [
-        [Math.cos(a) * potR * 0.4, h * 0.45 + potH - 0.024, Math.sin(a) * potR * 0.4],
-        [Math.cos(a) * potR * 1.1, h * 0.45 + potH * 1.05, Math.sin(a) * potR * 1.1],
-        [Math.cos(a) * potR * 1.35, h * 0.45 + potH - long * 0.5, Math.sin(a) * potR * 1.35],
-        [Math.cos(a) * potR * 1.25, Math.max(0.01, h * 0.45 + potH - long), Math.sin(a) * potR * 1.25],
-      ];
-      k.curve("stem", path, 0.0016, { steps: 4, sides: 5 });
-      const stalk = curve(path, 4);
-      for (let j = 0; j < 7; j++) {
-        const t = 0.12 + j * 0.13;
-        const q = stalk[Math.round((0.36 + 0.64 * t) * 12)];
-        k.at(q, () => leaf(k, 0.05, 0.038, { bend: 0.9, tip: 1.2 }), { ry: (-a * 180) / Math.PI + 90 + (j % 2 ? 55 : -55), rx: 40 });
-      }
-    });
-    return;
-  }
+  if (p.kind === "hanging") return plantHanging(k, { p, h, potH, potR });
   pot(k, p.pot ?? "cone", potR, potH);
   const top = potH - 0.02;
   const tall = h - top;
-  switch (p.kind) {
-    case "ficus":
-    case "olive":
-    case "tree": {
-      const small = p.kind === "olive";
-      const trunk = [[0, top, 0], [0.02, top + tall * 0.2, 0.01], [-0.015, top + tall * 0.42, -0.01], [0.005, top + tall * 0.73, 0]];
-      k.curve("bark", trunk, (t) => 0.016 * (1.25 - 0.5 * t) * Math.max(0.8, h / 1.6));
-      spray(k, 15, 11, (i, rnd) => {
-        const a = i * 2.39996;
-        const y = top + tall * (0.42 + 0.3 * (i / 15));
-        const reach = r * (0.55 + 0.42 * rnd()) * Math.cos((i / 15 - 0.35) * 1.4);
-        const end = [Math.cos(a) * reach, y + tall * (0.16 + 0.14 * rnd()), Math.sin(a) * reach];
-        const mid = [end[0] * 0.5, y + tall * 0.07, end[2] * 0.5];
-        // Ветка начинается внутри ствола: он слегка изогнут.
-        const bow = Math.min(1, Math.max(0, ((y - 0.02 - top) / tall - 0.42) / 0.31));
-        const branch = [[-0.015 + 0.02 * bow, y - 0.02, -0.01 * (1 - bow)], mid, end];
-        const along = curve(branch, 12);
-        k.curve("bark", branch, (t) => 0.0062 - 0.0036 * t, { steps: 6, sides: 8 });
-        for (let j = 0; j < (small ? 26 : 13); j++) {
-          const t = 0.25 + 0.75 * rnd();
-          // Лист держится черешком за ветку: точка на ветке, рядом с ней — основание листа.
-          const from = along[Math.round(t * 24)];
-          const q = from.map((v) => v + (rnd() - 0.5) * r * 0.24);
-          k.tube("stem", [from, q], 0.0011, { sides: 3 });
-          k.at(q, () => leaf(k, small ? 0.055 : 0.17 * Math.max(0.8, h / 1.8), small ? 0.014 : 0.105, { bend: 0.5 + rnd() * 0.6 }), { ry: rnd() * 360, rx: -30 + rnd() * 75, rz: rnd() * 30 - 15 });
-        }
-      });
-      break;
-    }
-    case "monstera":
-    case "banana": {
-      const banana = p.kind === "banana";
-      const n = banana ? 9 : 13;
-      spray(k, n, 23, (i, rnd) => {
-        const a = i * 2.39996;
-        const lift = 0.42 + 0.5 * (1 - i / n) + 0.08 * rnd();
-        const reach = r * (0.2 + 0.55 * (i / n)) * (banana ? 0.34 : 0.72);
-        const end = [Math.cos(a) * reach, top + tall * lift * 0.82, Math.sin(a) * reach];
-        k.curve("stem", [[Math.cos(a) * 0.02, top, Math.sin(a) * 0.02], [end[0] * 0.3, top + tall * lift * 0.5, end[2] * 0.3], end], (t) => (banana ? 0.013 : 0.0062) * (1.2 - 0.6 * t), { steps: 8, sides: 9 });
-        const size = Math.min(r * (banana ? 1.05 : 0.72), tall * 0.4);
-        k.at(end, () => leaf(k, size, size * (banana ? 0.36 : 0.9), { bend: banana ? 1.3 : 0.9, cut: banana ? 0.15 : 0.62, fold: 0.18, wave: 0.004 }), { ry: 90 - (a * 180) / Math.PI, rx: -38 + (i / n) * 34 });
-      });
-      break;
-    }
-    case "palm":
-      spray(k, 11, 31, (i, rnd) => {
-        const a = (i * 2.39996 * 180) / Math.PI;
-        const lift = 0.62 + 0.36 * (1 - i / 11);
-        const path = [[0, top, 0], [0, top + tall * lift * 0.55, r * 0.12], [0, top + tall * lift * 0.92, r * 0.45], [0, top + tall * lift * 0.8, r * (0.85 + 0.12 * rnd())]];
-        k.at(
-          [0, 0, 0],
-          () => {
-            k.curve("stem", path, (t) => 0.0062 - 0.0045 * t, { steps: 8, sides: 7 });
-            const stalk = curve(path, 26);
-            for (let j = 0; j < 26; j++) {
-              const q = stalk[Math.round((0.34 + (j / 26) * 0.66) * 78)];
-              for (const s of [-1, 1]) k.at(q, () => leaf(k, r * 0.5 * Math.sin(Math.PI * (0.15 + 0.8 * (j / 26))) + 0.03, 0.017, { bend: 1.1, fold: 0.5 }), { ry: s * (58 - j * 0.9), rx: -8 });
-            }
-          },
-          { ry: a },
-        );
-      });
-      break;
-    case "sansevieria":
-      spray(k, 14, 41, (i, rnd) => {
-        const a = i * 2.4;
-        const long = tall * (0.62 + 0.38 * rnd());
-        k.at(
-          [Math.cos(a) * potR * 0.45 * Math.sqrt(i / 14), top, Math.sin(a) * potR * 0.45 * Math.sqrt(i / 14)],
-          () =>
-            k.sheet(
-              "leaf",
-              [0, 0, 0],
-              (u, v) => {
-                const s = (v - 0.5) * 2;
-                const half = 0.034 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.775)) ** 0.7;
-                const twist = u * 1.1 + i;
-                return [Math.cos(twist) * s * half, long * u, Math.sin(twist) * s * half + 0.012 * (1 - s * s) + 0.04 * u * u];
-              },
-              24,
-              6,
-              [long, 0.07],
-            ),
-          { rx: 10 * Math.sin(a), rz: -10 * Math.cos(a) },
-        );
-      });
-      break;
-    case "cactus": {
-      const column = (x, z, y0, height, rad) =>
-        k.sheet(
-          "leaf",
-          [x, y0, z],
-          (u, v) => {
-            const a = v * TAU;
-            const q = rad * (0.9 + 0.1 * Math.cos(a * 12)) * Math.min(1, Math.sqrt(Math.max(0, 1 - ((u * height - height + rad) / rad) ** 2 * (u * height > height - rad ? 1 : 0))));
-            return [Math.cos(a) * q, u * height, Math.sin(a) * q];
-          },
-          44,
-          72,
-          [height, rad * TAU],
-        );
-      const rad = Math.min(r * 0.42, tall * 0.13);
-      column(0, 0, top, tall, rad);
-      if (tall > 0.35) {
-        k.curve(
-          "leaf",
-          [[0, top + tall * 0.36, 0], [rad * 1.7, top + tall * 0.38, 0], [rad * 2.1, top + tall * 0.5, 0], [rad * 2.1, top + tall * 0.74, 0]],
-          rad * 0.52,
-          { sides: 24 },
-        );
-        k.curve(
-          "leaf",
-          [[0, top + tall * 0.5, 0], [-rad * 1.6, top + tall * 0.52, 0], [-rad * 1.95, top + tall * 0.6, 0], [-rad * 1.95, top + tall * 0.86, 0]],
-          rad * 0.46,
-          { sides: 24 },
-        );
-        k.ball("leaf", [rad * 2.1, top + tall * 0.74, 0], rad * 0.52, { sides: 24 });
-        k.ball("leaf", [-rad * 1.95, top + tall * 0.86, 0], rad * 0.46, { sides: 24 });
-      }
-      break;
-    }
-    case "grass":
-    case "succulent": {
-      const n = p.kind === "grass" ? 90 : 46;
-      spray(k, n, 53, (i, rnd) => {
-        const a = i * 2.39996;
-        const q = Math.sqrt(i / n) * potR * 0.8;
-        k.at(
-          [Math.cos(a) * q, top - 0.006, Math.sin(a) * q],
-          () =>
-            p.kind === "grass"
-              ? k.at([0, 0, 0], () => leaf(k, tall * (0.7 + 0.5 * rnd()), 0.008, { bend: 0.22 + rnd() * 0.4 }), { rx: -78 })
-              : k.at([0, 0, 0], () => leaf(k, tall * 0.95, 0.032, { bend: -0.5, fold: 0.55, tip: 1 }), { rx: -86 + 74 * Math.sqrt(i / n) }),
-          { ry: 90 - (a * 180) / Math.PI },
-        );
-      });
-      break;
-    }
-    case "flowers":
-    default: {
-      spray(k, 24, 61, (i, rnd) => {
-        const a = i * 2.39996;
-        const reach = r * 0.8 * Math.sqrt((i + 1) / 24);
-        const end = [Math.cos(a) * reach, top + tall * (0.96 - 0.32 * (reach / r) ** 2) - rnd() * 0.04, Math.sin(a) * reach];
-        k.curve("stem", [[Math.cos(a) * 0.012, top, Math.sin(a) * 0.012], [end[0] * 0.4, top + tall * 0.5, end[2] * 0.4], end], 0.0021, { steps: 5, sides: 6 });
-        k.at(
-          end,
-          () => {
-            const size = Math.min(0.045, r * 0.24) * (0.8 + rnd() * 0.4);
-            for (let j = 0; j < 12; j++) k.at([0, 0, 0], () => leaf(k, size, size * 0.62, { bend: -0.9, slot: i % 3 ? "bloom" : "bloom2", tip: 0.9 }), { ry: j * 137.5, rx: -70 + j * 4.5 });
-          },
-          { rx: 24 * Math.sin(a), rz: -24 * Math.cos(a) },
-        );
-        k.at([end[0] * 0.4, top + tall * 0.5, end[2] * 0.4], () => leaf(k, 0.09, 0.03, { bend: 0.8 }), { ry: 90 - (a * 180) / Math.PI, rx: -40 });
-      });
-    }
-  }
+  (PLANTS[p.kind] ?? PLANTS.default)(k, { p, h, r, top, tall, potR });
 }

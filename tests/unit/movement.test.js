@@ -11,12 +11,12 @@ import { furnish } from "../../src/services/furnish.js";
 const STILL = new Set(("sofa cornersofa armchair pouf table nesting bed daybed bunk chair toy worktop stool bathtub cornerbath basin towelrail bathextra decor coatrack umbrella cornerdesk " +
   "console_ speaker radiator household pendant ceilinglamp floorlamp tablelamp sconce garland rug mirror picture plant gym pet outdoor cleaner gizmo gadget smallware terrace glowlamp structure " +
   // Трубы, баки и мелочь: у газовых и электрокотлов, утюгов и инструмента движение есть, остальное лежит или висит.
-  "boiler pipework bathware cleaning ornament fitness workshop digital plush homeware trimwork").split(" "));
+  "boiler pipework bathware cleaning ornament fitness workshop digital plush homeware trimwork tableware everyday").split(" "));
 /** Открытые стеллажи и ниши: дверей нет по замыслу. */
 const OPEN = new Set(("kid_shelf wall_open wine shelf shelf_white shelf_low shelf_box shoe_bench shoe_open bookcase_narrow bookcase_low bookcase_black bench_hall_dark").split(" "));
 /** Названия вещей, которые без движения были бы макетом. */
 const LIVELY = /телевизор|монитор|ноутбук|штор|жалюзи|тюл|портьер|холодильник|морозильник|духов|плита|стиральн|сушильн|посудомо|микроволн|чайник|комод|тумба|шкаф|купе|пылесос|робот|реклайнер|подъём|смесител|унитаз|душев|душ за|вытяжк|кондиционер|вентилятор/i;
-const EXCEPT = /шторка|полка|над тумб|столик|скринбар|воздуховод|коллектор|порошок|для унитаза|тюльпан/i;
+const EXCEPT = /поддон|шторка|полка|над тумб|столик|скринбар|воздуховод|коллектор|порошок|для унитаза|тюльпан/i;
 
 const built = CATALOG.map((entry) => {
   const spec = furnish(newObject(entry.type));

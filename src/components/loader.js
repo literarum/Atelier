@@ -5,7 +5,7 @@ import { $ } from "../core/dom.js";
 const PATIENCE_MS = 12000;
 /** Небольшой проект открывается сразу: ради четверти секунды экран не закрывается. */
 const GRACE_MS = 350;
-const FADE_MS = 600;
+const FADE_MS = 500;
 
 export class Loader {
   constructor() {

@@ -32,7 +32,7 @@ select[data-open] {
   color: var(--ink);
   box-shadow: var(--shadow-3);
   transform-origin: top;
-  animation: menu-in 180ms var(--ease-in-view);
+  animation: menu-in var(--normal) var(--ease-in-view);
 }
 .menu:popover-open {
   display: flex;
@@ -187,7 +187,6 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--surface);
   box-shadow: var(--shadow-1);
-  transition: border-width var(--instant);
 }
 input[type="range"]::-moz-range-thumb {
   width: 10px;

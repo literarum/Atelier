@@ -1,3 +1,4 @@
+/** Мастерская кухни: модули, фасады, столешница, спецификация. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { warnings } from "../../src/components/workshop/kitchen-workshop.js";

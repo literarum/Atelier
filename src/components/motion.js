@@ -1,7 +1,7 @@
 /** Плавный переезд отметки: подложка переключателя и черта вкладки едут к новой кнопке, а не вспыхивают на ней. */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const GROUPS = [[".segment", "aria-pressed", "::before"], [".tabs, .pill-tabs", "aria-selected", "::after"]];
-const TIME = { duration: 320, easing: "cubic-bezier(0.3, 1.25, 0.4, 1)" };
+const TIME = { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 function slide(from, to, pseudoElement) {
   const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];

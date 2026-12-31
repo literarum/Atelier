@@ -33,7 +33,7 @@ export const DRESSING = Object.freeze([
   { ...lamp, sub: "Подвесы", room: "Столовая", shape: "pendant", icon: "pendant", gen: "pendant", free: true, z: 1.7, mats: { metal: "metal.brass" }, items: [
     ["pend_edison", "Подвес с лампой Эдисона", 0.24, 0.24, 0.85, "coated.black", { kind: "cone", bulb: "edison" }, { mats: { metal: "coated.black" } }], ["pend_dome_big", "Подвес-купол большой", 0.65, 0.65,
       0.85, "enamelgloss.emerald", { kind: "dome" }],
-    ["pend_globes3", "Подвес из трёх шаров", 0.55, 0.55, 0.95, "metal.brass", { kind: "cluster", n: 3 }], ["pend_line_long", "Линейный подвес 1,8 м", 1.8, 0.07, 0.9, "metal.brass", { kind: "bar", lm: 3600 }],
+    ["pend_globes3", "Подвес-гроздь из трёх шаров", 0.55, 0.55, 0.95, "metal.brass", { kind: "cluster", n: 3 }], ["pend_line_long", "Линейный подвес 1,8 м", 1.8, 0.07, 0.9, "metal.brass", { kind: "bar", lm: 3600 }],
   ] },
   { ...rod, mats: { metal: "metal.brass" }, items: [
     ["curtain_eyelets", "Шторы на люверсах", 2.4, 0.18, 2.45, "linen.beige", { kind: "both", head: "eyelets", end: "cap" }], ["curtain_tabs", "Шторы на петлях", 2.2, 0.17, 2.45, "linen.terracotta", {
@@ -56,7 +56,7 @@ export const DRESSING = Object.freeze([
     ["bed_hotel", "Кровать как в отеле", 1.8, 2.05, 1.25, "velvet.beige", { head: "tufted", set: "five", pillowStyle: "hotel", cover: "turn", plaid: "foot" }],     ["bed_boho", "Кровать с ротангом и бахромой",
       1.6, 2.05, 1.05, "solid.oak", { head: "cane", set: "trio", pillowStyle: "boho", cover: "open", plaid: "corner" }], ["bed_lumbar", "Кровать с длинной подушкой", 1.6, 2.05, 1.1, "boucle.ecru", {
         head: "channels", set: "lumbar", cover: "turn", plaid: "none" }],
-    ["bed_iron", "Кровать кованая", 1.6, 2.05, 1.15, "coated.black", { head: "metal", set: "bolster", cover: "made" }], ["bed_minimal", "Кровать без изголовья", 1.6, 2, 0.45, "solid.ash", { head: "none",
+    ["bed_iron", "Кровать кованая", 1.6, 2.05, 1.15, "coated.black", { head: "metal", set: "bolster", cover: "made" }], ["bed_minimal", "Кровать-платформа без изголовья", 1.6, 2, 0.45, "solid.ash", { head: "none",
       set: "none", cover: "open", plaid: "none", woodRail: true }],
   ] },
   { ...coat, mats: { metal: "metal.brass", legs: "solid.oak" }, items: [

@@ -1,3 +1,4 @@
+/** Набор прямоугольников одной геометрией: полы, стены, перекрытия. */
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from "../../../vendor/three.js";
 
 /** Набор плоских четырёхугольников одного материала. */
