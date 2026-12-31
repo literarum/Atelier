@@ -122,6 +122,9 @@ test("оборванная загрузка обновления не ломае
 test("автономный файл с диска узнаёт о новой версии на сайте и даёт её скачать", async () => {
   const context = await env.browser.newContext({ acceptDownloads: true, locale: "ru-RU", reducedMotion: "reduce" });
   const page = await context.newPage();
+  // Как и в остальных сценариях: без видеокарты полное качество занимает процессор на десятки секунд.
+  await page.addInitScript(() => (localStorage.atelier8_preferences_v1 ??= JSON.stringify({ quality: "low" })));
+  page.setDefaultTimeout(90000);
   const problems = [];
   page.on("pageerror", (error) => problems.push(error.message));
   // GitHub Pages разрешает чтение с любого адреса; здесь его ответ повторяется.

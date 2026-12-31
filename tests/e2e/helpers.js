@@ -15,7 +15,7 @@ export const NO_TOUCH = BROWSER !== "chromium" && "касания подаютс
 export const KEY = "atelier8_project_reference_v4";
 
 /** Советы видеодрайвера и браузеров о скорости и точности и сообщение о контексте, который освобождён намеренно, — не ошибки страницы. */
-const GPU_NOTES = /GL Driver|incurring lazy init|Depth texture comparison requests|no further warnings will be reported|bounce tracker|preloaded using link preload but not used within a few seconds|WebGL context was lost/;
+const GPU_NOTES = /GL Driver|incurring lazy init|Depth texture comparison requests|no further warnings will be reported|bounce tracker|preloaded (using|with) link preload (but|was) not used within a few seconds|WebGL context was lost/;
 
 /** Поднимает сервер и браузер на время одного файла тестов. */
 export async function launch() {
