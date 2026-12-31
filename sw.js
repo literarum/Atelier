@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "2f55f734d037";
+const VERSION = "18a61870ab2b";
 const FILES = {
   "./": "3cbad54628af",
   "index.html": "3cbad54628af",
@@ -256,7 +256,7 @@ const FILES = {
   "src/data/structures.js": "42f10ed97af9",
   "src/services/structures.js": "f7f990f8cdfa",
   "src/components/pointer-gestures.js": "4e921aeae197",
-  "src/components/render/engine.js": "f6a786a4513c",
+  "src/components/render/engine.js": "df1249472383",
   "src/services/sight.js": "1912f132790d",
   "src/components/render/device.js": "59e47f235bc7",
   "src/components/render/frame-queue.js": "57422acf76f0",
@@ -426,7 +426,7 @@ const FILES = {
   "src/services/pdf.js": "9605e9516d01",
   "src/pages/offline.js": "574ea55e0e67",
   "src/components/dialogs/update-dialog.js": "4a819aa0c87f",
-  "src/data/release.js": "da9132df7267",
+  "src/data/release.js": "7138df1a3cc2",
   "src/services/updates.js": "b698ab85db43",
   "src/pages/project-files.js": "b4a54d638123",
   "src/services/drawing.js": "f11a53218f82",
@@ -437,7 +437,7 @@ const FILES = {
   "src/services/versions.js": "ae7f5cc3c151",
   "src/pages/repair.js": "14602cf0801e",
   "src/components/library/repair-panel.js": "358e28050123",
-  "src/pages/scene-host.js": "bc349ffc3f6e",
+  "src/pages/scene-host.js": "8d2e0c3a44fd",
   "src/components/dialogs/tour-dialog.js": "01490fb315dd",
   "src/pages/shortcuts.js": "10031c27af10",
   "src/pages/underlay-controller.js": "6755142d3f44",

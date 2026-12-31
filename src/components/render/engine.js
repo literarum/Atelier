@@ -41,6 +41,8 @@ const ADAPTED = 0.26;
 const FADE = 0.35;
 /** Порция работы под экраном загрузки: отклик не нужен, важна скорость. */
 const COVERED_MS = 60;
+/** Дольше этого сборку шейдеров не ждут: драйвер мог не сообщить о готовности. */
+const COMPILE_MS = 20000;
 const SPIN_FRAMES = 5;
 /** Экраны и индикаторы сами убавляют яркость в темноте, как у настоящей техники. */
 const SCREEN = 0.42;
@@ -110,7 +112,7 @@ export class Engine {
       this.stage.scene.add(light);
       return light;
     });
-    Object.assign(this, { exposure: 1, goal: 1, mode: "", captures: [], lampKey: "", frames: 0, slots: this.points.map(() => ({ id: null, part: 0 })) });
+    Object.assign(this, { exposure: 1, goal: 1, mode: "", captures: [], warmed: -Infinity, lampKey: "", frames: 0, slots: this.points.map(() => ({ id: null, part: 0 })) });
   }
 
   /** @param view {{cutSides, hidden, ceiling, walking}} */
@@ -245,6 +247,10 @@ export class Engine {
   get ready() {
     return !this.stage.pending.length && (this.quiet || !this.unlit);
   }
+  /** Драйвер ещё собирает шейдеры. Кадр сейчас остановил бы всю страницу до конца сборки, поэтому под экраном загрузки он подождёт. */
+  get #compiling() {
+    return performance.now() - this.warmed < COMPILE_MS && this.renderer.info.programs.some((program) => !program.isReady());
+  }
   /** Свет ещё считается. */
   get unlit() {
     return Boolean(this.needsLight || this.baker.busy || this.captures.length);
@@ -253,7 +259,11 @@ export class Engine {
   frame({ seconds = 0.016, moving = false, selection = [], accent = [0, 0.4, 1], back = [0.9, 0.92, 0.92], exposure = 0, covered = false } = {}) {
     const { pipeline, tier } = this;
     const rough = this.#prepare(seconds, moving, covered);
-    if (covered && !this.ready) return true;
+    if (covered && !this.ready) {
+      // И под экраном загрузки видеокарта получает не больше, чем успевает: иначе страница не отвечает на нажатия.
+      this.queue.push();
+      return true;
+    }
     const motion = this.#animate(seconds);
     const n = pipeline.count;
     this.#sample(n, moving, motion);
@@ -292,7 +302,11 @@ export class Engine {
     }
     this.#lamps(seconds);
     // Шейдеры отдаются драйверу разом: пока считается свет, он собирает их параллельно.
-    if (waiting && !stage.pending.length) pipeline.warm(stage.scene, this.camera);
+    if (waiting && !stage.pending.length) {
+      pipeline.warm(stage.scene, this.camera);
+      this.warmed = performance.now();
+    }
+    if (covered && this.#compiling) return false;
     this.#light(moving, covered ? COVERED_MS : moving ? 5 : 16);
     // Уровни подбираются до первого показа и дальше при каждой смене точки зрения.
     const rough = !waiting && (pipeline.count === 0 || this.rough) && refine(stage.items, this.camera, pipeline.size.y, covered ? COVERED_MS : 6);

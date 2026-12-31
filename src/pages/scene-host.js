@@ -85,6 +85,8 @@ export class SceneHost {
       saveWalk: (options) => studio.savePreference("walk", options),
       toggleLamps: () => studio.setSetting("lamps", !studio.store.data.settings.lamps),
     }, { quality: studio.preferences.quality, walk: studio.preferences.walk });
+    // Первый кадр приходит раньше первого доклада о ходе сборки: рисовать недостроенную сцену незачем.
+    this.view.covered = true;
     this.light = new LightPanel(studio.store, (key, value, final) => this.#changeLight(key, value, final));
     this.view.setDark(this.dark);
     this.view.resize();
