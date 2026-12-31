@@ -12,7 +12,8 @@ export class Dialog {
     this.element = $(id);
     this.options = null;
     this.#createGuard();
-    new ResizeObserver(() => this.isOpen && this.#makeScrollable()).observe($(`${id}Body`));
+    // Правка узла прямо в наблюдателе зацикливает замер, и Safari считает это ошибкой. Поэтому — в следующем кадре.
+    new ResizeObserver(() => requestAnimationFrame(() => this.isOpen && this.#makeScrollable())).observe($(`${id}Body`));
     this.element.addEventListener("click", (event) => {
       if (event.target === this.element && !this.options?.studio) this.#leave();
     });

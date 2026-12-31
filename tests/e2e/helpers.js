@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as playwright from "playwright";
 import { CATALOG_MAP } from "../../src/data/catalog.js";
+import { INITIAL } from "../../src/data/initial-project.js";
+import { normalizeProject } from "../../src/services/validation.js";
 import { serve } from "../../scripts/serve.mjs";
 
 /** BROWSER=firefox или webkit запускает те же сценарии в другом движке. */
@@ -51,14 +53,14 @@ export async function pool(checks) {
 }
 
 /** Открывает редактор и собирает ошибки страницы: любой тест вправе потребовать, чтобы их не было. */
-export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, quality = "simple", loading = false, ...context } = {}) {
+export async function openStudio({ browser, url }, { width = 1440, height = 900, touch = false, init, welcomed = true, fresh = false, quality = "simple", loading = false, ...context } = {}) {
   const page = await (await browser.newContext({
     viewport: { width, height }, hasTouch: touch, ...(BROWSER !== "firefox" && { isMobile: touch }), acceptDownloads: true, locale: "ru-RU", reducedMotion: "reduce", ...context,
   })).newPage();
   // Без видеокарты настоящее 3D рисует процессор, и страница отвечает заметно медленнее.
   page.setDefaultTimeout(BROWSER === "chromium" && quality === "simple" ? 30000 : 90000);
   page.problems = [];
-  page.on("pageerror", (error) => page.problems.push(error.stack));
+  page.on("pageerror", (error) => page.problems.push(error.stack || String(error)));
   page.on("console", (message) => {
     if (message.type() === "error" || (message.type() === "warning" && !GPU_NOTES.test(message.text()))) page.problems.push(message.text());
   });
@@ -74,6 +76,12 @@ export async function openStudio({ browser, url }, { width = 1440, height = 900,
       localStorage.atelier8_preferences_v1 ??= JSON.stringify(preferences);
     } catch { /* сценарий без хранилища */ }
   }, { quality, ...(welcomed && { welcomed }) });
+  // Приложение открывается пустым. Сценариям нужна квартира, поэтому они начинают с сохранённой; fresh — глазами нового человека.
+  if (!fresh) await page.addInitScript(([key, value]) => {
+    try {
+      localStorage[key] ??= value;
+    } catch { /* сценарий без хранилища */ }
+  }, [KEY, JSON.stringify(normalizeProject(structuredClone(INITIAL)))]);
   if (init) await page.addInitScript(init.script, init.arg);
   await page.goto(url);
   await ready(page);

@@ -1,7 +1,6 @@
 /** Хранение проекта в localStorage. Любая операция может бросить: приватный режим, квота, запрет cookies. */
 import { STORAGE_KEYS } from "../core/constants.js";
-import { deep } from "../core/utils.js";
-import { INITIAL } from "../data/initial-project.js";
+import { blankProject } from "../data/templates.js";
 import { normalizeProject, parseProject } from "./validation.js";
 
 export class ProjectStorage {
@@ -27,7 +26,7 @@ export class ProjectStorage {
     let raw = null;
     try {
       raw = this.getStorage().getItem(STORAGE_KEYS.current);
-      const project = raw ? parseProject(raw) : normalizeProject(deep(INITIAL));
+      const project = raw ? parseProject(raw) : normalizeProject(blankProject());
       // Номер проекта появляется при первом открытии; без записи вторая вкладка получила бы другой.
       if (!raw?.includes(project.meta.id)) this.save(project);
       return project;
@@ -35,7 +34,7 @@ export class ProjectStorage {
       this.damaged = raw;
       console.warn("Сохранённый проект не прочитан:", error);
     }
-    return normalizeProject(deep(INITIAL));
+    return normalizeProject(blankProject());
   }
 
   save(data) {

@@ -2,7 +2,7 @@
 import { LIMITS } from "../../core/constants.js";
 import { fitCanvas, frameScheduler } from "../../core/dom.js";
 import { clamp, fmt, round } from "../../core/utils.js";
-import { REFERENCE } from "../../data/reference-image.js";
+import { hasReference, REFERENCE } from "../../data/reference-image.js";
 import { groupBounds } from "../../services/arrange.js";
 import { bounds, footprint, intersects, outline, roomsOverlap } from "../../services/geometry.js";
 import { endpoints, pointAt } from "../../services/lines.js";
@@ -195,7 +195,7 @@ export class PlanView {
   }
   draw() {
     const { data } = this.store;
-    if (data.settings.reference) this.painter.loadImage(data.underlay ? this.underlaySrc : REFERENCE.src, () => this.requestDraw());
+    if (data.settings.reference && (data.underlay || hasReference(data))) this.painter.loadImage(data.underlay ? this.underlaySrc : REFERENCE.src, () => this.requestDraw());
     this.painter.paint(data, this.store.selection, this.camera, this);
     this.actions.onView({ scale: this.camera.scale });
   }

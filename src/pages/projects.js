@@ -7,7 +7,7 @@ import { compareDialog, projectsDialog, shareDialog, templatesDialog, versionsDi
 import { demoProject } from "../data/demo-project.js";
 import { Backup } from "../services/backup.js";
 import { database } from "../services/database.js";
-import { newObject } from "../services/editing.js";
+import { isBlank, newObject } from "../services/editing.js";
 import { hasSharedProject, LONG_LINK, projectLink, readSharedProject } from "../services/share.js";
 import { itemValid, normalizeProject, parseProject } from "../services/validation.js";
 import { Versions } from "../services/versions.js";
@@ -102,7 +102,7 @@ export class Projects {
   }
   /** Нынешний проект уходит на полку, другой становится открытым. */
   #switch(project, { keepConnection = false } = {}) {
-    this.studio.storage.shelve(this.store.committed);
+    if (!isBlank(this.store.committed)) this.studio.storage.shelve(this.store.committed);
     if (!keepConnection) this.studio.collaboration.leave();
     this.lastSaved = project;
     // В пустом проекте готовить нечего: экран загрузки перехватил бы первые нажатия чертежа.
@@ -121,7 +121,7 @@ export class Projects {
     this.#opened("Создан вариант. Прежний — в списке «Мои проекты»");
   }
   create() {
-    this.studio.dialog.open(templatesDialog(this.studio.palette, (project) => {
+    this.studio.dialog.open(templatesDialog(this.studio.palette, !isBlank(this.store.committed), (project) => {
       this.openCopy(project);
       this.#opened(project.rooms.length ? "Планировка открыта" : "Пустой проект. Начните с обмера или инструмента «Комната»");
     }, () => {
@@ -130,8 +130,9 @@ export class Projects {
     }));
   }
   demo() {
+    const kept = !isBlank(this.store.committed);
     this.openCopy(demoProject(newObject));
-    this.#opened("Обставленный пример открыт. Прежний проект — в списке «Мои проекты»");
+    this.#opened(`Обставленный пример открыт.${kept ? " Прежний проект — в списке «Мои проекты»" : " Меняйте в нём что угодно"}`);
   }
   /** Открывает проект рядом с нынешним, не заменяя его. */
   openCopy(project, { keepId = false, ...options } = {}) {

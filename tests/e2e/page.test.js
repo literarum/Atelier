@@ -6,7 +6,8 @@ import { buildStandalone } from "../../scripts/build-standalone.mjs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addItem, launch, openStudio, ready } from "./helpers.js";
+import { INITIAL } from "../../src/data/initial-project.js";
+import { addItem, KEY, launch, openStudio, ready } from "./helpers.js";
 import { settle } from "./states.js";
 
 let env;
@@ -98,12 +99,16 @@ test("автономный файл работает по file://, а исход
   await writeFile(path, await buildStandalone());
   const page = await env.browser.newPage();
   page.setDefaultTimeout(60000);
-  await page.addInitScript(() => (localStorage.atelier8_preferences_v1 ??= JSON.stringify({ quality: "low" })));
+  // Проект с исходным чертежом: видно, что и картинки вложены в файл.
+  await page.addInitScript(([key, value]) => {
+    localStorage.atelier8_preferences_v1 ??= JSON.stringify({ quality: "low" });
+    localStorage[key] ??= value;
+  }, [KEY, JSON.stringify(INITIAL)]);
   const problems = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(pathToFileURL(path).href);
-  await page.getByRole("button", { name: "Начать", exact: true }).click();
+  await page.getByRole("button", { name: "Продолжить", exact: true }).click();
   await addItem(page, "sofa");
   assert.match(await page.locator("#toast").textContent(), /Диван: добавлено/);
   await page.getByRole("tab", { name: "Проект" }).click();

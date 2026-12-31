@@ -49,7 +49,7 @@ export function projectsDialog(current, shelf, palette, actions) {
   };
 }
 
-export const templatesDialog = (palette, onCreate, onFile) => {
+export const templatesDialog = (palette, kept, onCreate, onFile) => {
   const projects = new Map(TEMPLATES.map((t) => [t.id, t.create(newObject)]));
   return {
     title: "Новый проект",
@@ -57,7 +57,7 @@ export const templatesDialog = (palette, onCreate, onFile) => {
     wide: true,
     onReady: () => drawAll(projects, palette),
     onAct: ({ act: name, id }) => (name === "file" ? onFile() : onCreate(projects.get(id))),
-    body: html`<p>Открытый проект останется в списке «Мои проекты». Заготовки условные: это не планы конкретных серий домов.</p>
+    body: html`<p>${kept && "Открытый проект останется в списке «Мои проекты». "}Заготовки условные: это не планы конкретных серий домов.</p>
       <div class="templates">${TEMPLATES.map((t) => html`<button type="button" class="template" data-act="create" data-id="${t.id}">
         ${t.id === "blank" ? html`<span class="thumbnail thumbnail--blank">${icon("plus")}</span>` : thumbnail(t.id)}<strong>${t.name}</strong><span>${t.note}</span></button>`)}
         <button type="button" class="template" data-act="file"><span class="thumbnail thumbnail--blank">${icon("download")}</span><strong>Из файла</strong><span>Проект JSON или скан квартиры</span></button></div>`,

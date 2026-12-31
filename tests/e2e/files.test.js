@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
-import { addItem, download, inStudio, KEY, launch, loadScene, openStudio, project, ready, scenarios, selection } from "./helpers.js";
+import { act, addItem, download, inStudio, KEY, launch, loadScene, openStudio, project, ready, scenarios, selection } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -126,7 +126,7 @@ scenario("запрет localStorage не мешает работать", {
     HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type.startsWith("webgl") ? null : getContext.call(this, type, ...rest); };
   } },
 }, async (page) => {
-  await page.getByRole("button", { name: "Начать", exact: true }).click();
+  await act(page, "demo").click();
   await addItem(page, "chair");
   await page.waitForFunction(() => document.querySelector("#saveStatus").dataset.status === "failed");
 });

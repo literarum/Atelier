@@ -1,0 +1,41 @@
+/* Пустой план: первый шаг для нового человека. */
+.plan-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 56px var(--space-4);
+  text-align: center;
+  pointer-events: none;
+}
+.plan-start[hidden] {
+  display: none;
+}
+/* Сетка плана не должна перечёркивать слова. */
+.plan-start strong,
+.plan-start p {
+  padding-inline: var(--space-2);
+  background: var(--surface);
+}
+.plan-start strong {
+  font-size: var(--text-l);
+}
+.plan-start p {
+  max-width: 34ch;
+  color: var(--ink-2);
+}
+.plan-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  pointer-events: auto;
+}
+@container (max-height: 300px) {
+  .plan-start p {
+    display: none;
+  }
+}

@@ -8,7 +8,7 @@ export const SAVE_STATUS = Object.freeze({
   pending: "Сохранение…",
   saved: "Сохранено в браузере",
   failed: "Автосохранение недоступно — скачайте JSON",
-  damaged: "Сохранение повреждено — открыт исходный план",
+  damaged: "Сохранение повреждено — открыт новый проект",
 });
 
 export class Autosave {

@@ -1,7 +1,7 @@
 /** Проекты, варианты, версии, каталог, группы, вывод на печать, тема и запасные режимы. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
-import { act, addItem, BROWSER, clickPlan, download, emptyProject, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
+import { act, addItem, BROWSER, clickPlan, download, dragPlan, emptyProject, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
 
 let env;
 before(async () => (env = await launch()));
@@ -222,6 +222,37 @@ scenario("тема выбирается, запоминается и приме�
   await page.reload();
   await ready(page);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+});
+
+scenario("новый человек видит приветствие, а не чужую квартиру", { welcomed: false, fresh: true }, async (page) => {
+  await page.getByText("Добро пожаловать в Atelier").waitFor();
+  const empty = await project(page);
+  assert.deepEqual([empty.rooms.length, empty.objects.length, empty.meta.title, empty.meta.address], [0, 0, "Новый проект", ""]);
+  assert.doesNotMatch(await page.locator("body").innerText(), /№ ?8|Ульяновск/);
+  assert.equal(await page.locator('[data-command="dossier"]').getAttribute("hidden"), "");
+  // Окно можно закрыть: на пустом плане остаётся подсказка с тем же первым шагом.
+  await page.keyboard.press("Escape");
+  await page.locator("#planStart").getByRole("button", { name: "Создать проект" }).click();
+  await page.locator('#dialog [data-id="two"]').click();
+  assert.ok((await project(page)).rooms.length > 4);
+  assert.equal(await page.locator("#planStart").isVisible(), false);
+  // Пустой черновик в список не попадает.
+  assert.deepEqual(await inStudio(page, ({ storage }) => storage.shelf()), []);
+  await page.reload();
+  await ready(page);
+  assert.ok((await project(page)).rooms.length > 4);
+});
+
+scenario("из приветствия открывается пример и создаётся пустой проект", { welcomed: false, fresh: true }, async (page) => {
+  await act(page, "demo").click();
+  const demo = await project(page);
+  assert.ok(demo.objects.length > 40);
+  assert.doesNotMatch(`${demo.meta.title} ${demo.meta.address}`, /№ ?8|Ульяновск/);
+  await emptyProject(page);
+  await page.locator("#planStart").getByRole("button", { name: "Начертить комнату" }).click();
+  assert.equal(await page.locator("#planStart").isVisible(), false);
+  await dragPlan(page, [0, 0], [3, 4]);
+  assert.equal((await project(page)).rooms.length, 1);
 });
 
 scenario("знакомство показывается один раз", { welcomed: false }, async (page) => {

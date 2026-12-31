@@ -132,7 +132,7 @@ test("автономный файл с диска узнаёт о новой в�
   await page.goto(pathToFileURL(join(PROJECT, "download/atelier8-standalone.html")).href);
   await ready(page);
   // Модули внутри файла снаружи не видны, поэтому дальше — только то, что делает человек.
-  await page.getByRole("button", { name: "Начать", exact: true }).click({ timeout: 90000 });
+  await page.getByRole("button", { name: "Открыть пример" }).click({ timeout: 90000 });
   await page.locator('[data-command="updates"]').first().evaluate((el) => el.click());
   await button(page, "check").click();
   await page.getByText("Новинка с сайта").waitFor();

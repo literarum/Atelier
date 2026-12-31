@@ -91,6 +91,15 @@ export const DIALOGS = {
   "совместная работа": command("sync"),
   "свой предмет": (page) => inStudio(page, (studio) => studio.commands.editCustomItem(null)),
   знакомство: command("onboarding"),
+  приветствие: (page) => inStudio(page, (studio) => {
+    studio.files.reset();
+    document.querySelector("#dialogConfirm").click();
+    studio.commands.run("onboarding");
+  }),
+  "пустой план": (page) => inStudio(page, (studio) => {
+    studio.files.reset();
+    document.querySelector("#dialogConfirm").click();
+  }),
   "выбрана стена": inspector(async (studio) => {
     const { allWalls } = await import(new URL("src/services/walls.js", document.baseURI));
     studio.select({ kind: "wall", id: allWalls(studio.store.data)[0].id });

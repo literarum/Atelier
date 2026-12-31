@@ -241,7 +241,7 @@
 .icon-row--even {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
 }
 .icon-row--even .btn {
   width: 100%;

@@ -56,7 +56,7 @@ export class Updates {
     });
     serviceWorker.addEventListener("message", ({ data }) => {
       // Последнее «готово 100 %» может прийти уже после установки: оно не должно прятать кнопку обновления.
-      if (data?.type === "progress" && this.registration?.installing && hadController && !this.waiting) this.#set({ name: "loading", progress: data.done / data.total });
+      if (data?.type === "progress" && this.registration?.installing && hadController && !this.waiting && !this.broken) this.#set({ name: "loading", progress: data.done / data.total });
     });
     serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registration) => {
       this.registration = registration;
@@ -74,10 +74,15 @@ export class Updates {
       offer(registration.waiting);
       registration.addEventListener("updatefound", () => {
         const worker = registration.installing;
-        worker?.addEventListener("statechange", () => {
+        this.broken = false;
+        const follow = () => {
           if (worker.state === "installed") offer(worker);
           else if (worker.state === "redundant") this.#broke();
-        });
+        };
+        worker?.addEventListener("statechange", follow);
+        // Firefox сообщает о находке с опозданием: установка к этому времени могла уже сорваться.
+        if (worker?.state === "redundant") follow();
+        else if (!worker && !registration.waiting && hadController) this.#broke();
       });
     }).catch((error) => console.info("Режим без сети недоступен:", error.message));
   }
@@ -119,6 +124,7 @@ export class Updates {
       const found = await this.registration?.update();
       if (this.broken && !this.waiting) throw Error("загрузка оборвалась");
       if (this.waiting || found?.waiting || found?.installing) this.#set({ name: this.waiting || found.waiting ? "ready" : "loading" });
+      if (found?.installing?.state === "redundant") this.#broke();
       else if (release.newer && !this.registration) this.#set({ name: this.standalone ? "file" : "idle" });
       else this.#set({ name: "latest" });
     } catch (error) {

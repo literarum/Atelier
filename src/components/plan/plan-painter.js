@@ -1,7 +1,7 @@
 /** Отрисовка плана. Не знает о событиях и не меняет состояние. */
 import { clamp, fmt, millimetres } from "../../core/utils.js";
 import { isFlat } from "../../data/catalog.js";
-import { REFERENCE } from "../../data/reference-image.js";
+import { hasReference, REFERENCE } from "../../data/reference-image.js";
 import { corners, footprint, outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
 import { activeOpenings, allWalls, existsIn, insideOf, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
@@ -161,6 +161,7 @@ export class PlanPainter {
   /** Собственный чертёж пользователя, а если его нет — исходный. */
   #underlay(data, src) {
     const { underlay } = data;
+    if (!underlay && !hasReference(data)) return;
     const image = this.images.get(underlay ? src : REFERENCE.src);
     if (!image?.complete || !image.naturalWidth) return;
     const { ctx } = this;

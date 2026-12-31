@@ -110,18 +110,23 @@ export function customItemDialog(item, { save, remove }) {
 }
 
 const STEPS = [
-  ["ruler", "Начните с размеров", "Обмерьте комнату рулеткой, загрузите свой чертёж подложкой или возьмите готовую планировку. Примерный план уже открыт — с ним можно просто поиграть."],
+  ["ruler", "Начните с размеров", "Обмерьте комнату рулеткой, загрузите свой чертёж подложкой или возьмите готовую планировку."],
   ["sofa", "Расставьте мебель", "Перетаскивайте предметы из каталога на план. Редактор покажет расстояния до стен и предупредит, если предмет мешает двери."],
-  ["walk", "Пройдитесь по квартире", "Справа та же модель в 3D. Включите прогулку, солнце или лампы. Проект сохраняется сам, но только в этом браузере, — важное скачивайте в JSON."],
+  ["walk", "Пройдитесь по квартире", "Та же модель открывается в 3D. Включите прогулку, солнце или лампы. Проект сохраняется сам, но только в этом браузере, — важное скачивайте в JSON."],
   ["calculator", "Посчитайте ремонт", "Режим «Смета» собирает стоимость всей квартиры прямо с плана: отделку, мебель, технику и работы. Впишите свои цены вместо ориентиров."],
 ];
-const START = [["demo", "sofa", "Открыть пример"], ["create", "blueprint", "Выбрать план"], ["own", "check", "Начать"]];
-/** @param actions {{demo(), create(), own()}} */
-export const onboardingDialog = (actions) => ({
-  title: "Как всё устроено",
+/** Кому открывать нечего, тот начинает с нового проекта; у кого проект есть, тот возвращается к нему. */
+const START = {
+  fresh: [["create", "plus", "Создать проект"], ["demo", "sofa", "Открыть пример"], ["file", "download", "Открыть файл"]],
+  own: [["own", "check", "Продолжить"], ["create", "plus", "Новый проект"], ["demo", "sofa", "Открыть пример"]],
+};
+/** @param actions {{demo(), create(), own(), file()}} */
+export const onboardingDialog = (fresh, actions) => ({
+  title: fresh ? "Добро пожаловать в Atelier" : "Как всё устроено",
   wide: true,
   bare: true,
   onAct: ({ act: name }) => actions[name](),
-  body: html`<ol class="onboarding">${STEPS.map(([name, heading, note]) => html`<li><span class="row__icon">${icon(name)}</span><div><h3>${heading}</h3><p>${note}</p></div></li>`)}</ol>
-    <div class="onboarding__start">${START.map(([name, iconName, label]) => act(name, iconName, label, { modifier: name === "own" ? "btn--primary" : "" }))}</div>`,
+  body: html`${fresh && html`<p class="onboarding__lead">Здесь планируют квартиру: чертёж, мебель, 3D и смета в одном месте. Создайте свой проект или посмотрите готовый пример.</p>`}
+    <ol class="onboarding">${STEPS.map(([name, heading, note]) => html`<li><span class="row__icon">${icon(name)}</span><div><h3>${heading}</h3><p>${note}</p></div></li>`)}</ol>
+    <div class="onboarding__start">${START[fresh ? "fresh" : "own"].map(([name, iconName, label], i) => act(name, iconName, label, { modifier: i ? "" : "btn--primary" }))}</div>`,
 });

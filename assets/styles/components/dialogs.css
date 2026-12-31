@@ -166,6 +166,10 @@
   padding: 0;
   list-style: none;
 }
+.onboarding__lead {
+  margin-bottom: var(--space-5);
+  color: var(--ink-2);
+}
 /* Три равные кнопки в одну линию на любом экране: на узком подпись уходит под значок. */
 .onboarding__start {
   display: grid;
@@ -187,6 +191,16 @@
   line-height: 1.25;
   text-align: center;
   white-space: normal;
+}
+/* Самые узкие экраны: длинное слово должно поместиться в треть окна. */
+@media (max-width: 359px) {
+  .onboarding__start {
+    padding-inline: var(--space-2);
+  }
+  .onboarding__start .btn {
+    padding-inline: 2px;
+    font-size: var(--text-xs);
+  }
 }
 @media (min-width: 640px) {
   .onboarding__start .btn {

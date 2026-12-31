@@ -1,4 +1,4 @@
-/** Обставленная квартира № 8: пример отделки, мебели, мастерских и света на той же условной планировке. */
+/** Обставленная квартира: пример отделки, мебели, мастерских и света на той же условной планировке. */
 import { INITIAL } from "./initial-project.js";
 import { SURFACE_MAP } from "./surfaces.js";
 
@@ -47,7 +47,7 @@ const ITEMS = [
 /** @param create создаёт предмет каталога: сборка данных не должна зависеть от верхних слоёв */
 export function demoProject(create) {
   const project = structuredClone(INITIAL);
-  Object.assign(project.meta, { title: "Квартира № 8 с обстановкой", source: "Пример: отделка и мебель придуманы, размеры условные" });
+  Object.assign(project.meta, { title: "Обставленный пример", address: "", scaleStatus: "example", source: "Пример: отделка и мебель придуманы, размеры условные" });
   project.rooms = project.rooms.map((r) => ({ ...r, ...structuredClone(ROOMS[r.id]) }));
   // Двери рядом с балконной и у спальни сдвигаются вдоль стены: полотна не мешают друг другу.
   project.openings.find((o) => o.id === "p-living-bedroom").style = "sliding";

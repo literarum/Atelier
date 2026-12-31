@@ -269,4 +269,7 @@ export function clearProject(project) {
   Object.assign(project, { rooms: [], objects: [], openings: [], annotations: [], walls: [], points: [], comments: [] });
   project.meta = { ...project.meta, title: "Новый проект", address: "" };
   delete project.meta.calibration;
+  delete project.meta.source;
 }
+/** В проекте ещё ничего нет: его незачем хранить в списке и спрашивать о замене. */
+export const isBlank = (project) => !project.underlay && ["rooms", "objects", "openings", "annotations", "walls", "points", "comments"].every((key) => !project[key]?.length);

@@ -19,9 +19,11 @@ import { SelectMenu } from "../components/select.js";
 import { Theme } from "../components/theme.js";
 import { Toast } from "../components/toast.js";
 import { CATALOG_MAP } from "../data/catalog.js";
+import { hasReference } from "../data/reference-image.js";
 import { STRUCTURES } from "../data/structures.js";
 import { SURFACE_MAP } from "../data/surfaces.js";
 import { POINT_KINDS } from "../data/utilities.js";
+import { isBlank } from "../services/editing.js";
 import { ProjectStorage } from "../services/storage.js";
 import { Autosave, SAVE_STATUS } from "../state/autosave.js";
 import { Shelf } from "../state/shelf.js";
@@ -83,7 +85,7 @@ export class Studio {
   /** На экране с 3D загрузка заканчивается готовым светом, без 3D — первым чертежом. */
   #showLoading() {
     this.loader.set(0.45, "Открываю проект");
-    if (!["split", "scene"].includes(this.view)) document.fonts.ready.then(() => requestAnimationFrame(() => this.loader.finish()));
+    if (!["split", "scene"].includes(this.view) || isBlank(this.store.data)) document.fonts.ready.then(() => requestAnimationFrame(() => this.loader.finish()));
   }
   /** Открыт другой проект: мебель, материалы и свет готовятся заново. */
   prepare(title) {
@@ -219,6 +221,8 @@ export class Studio {
     const { data, history } = this.store;
     this.library.update();
     this.repair.panel.update();
+    this.#showStart();
+    for (const button of document.querySelectorAll("[data-reference]")) button.hidden = !hasReference(data);
     const title = data.meta?.title || "Без названия";
     $("projectTitle").textContent = title;
     $("projectAddress").textContent = data.meta?.address ?? "";
@@ -229,6 +233,10 @@ export class Studio {
     this.underlay.load();
   }
 
+  /** Пустой план подсказывает первый шаг, пока человек не взял инструмент. */
+  #showStart() {
+    $("planStart").hidden = this.tool !== "select" || !isBlank(this.store.data);
+  }
   #showSaveStatus(status) {
     $("saveStatus").textContent = SAVE_STATUS[status];
     $("saveStatus").dataset.status = status;
@@ -282,6 +290,7 @@ export class Studio {
     const { hint } = TOOLS[tool] ?? STRUCTURES[tool] ?? HIDDEN_TOOLS[tool];
     $("toolHint").textContent = hint;
     $("toolHint").hidden = !hint;
+    this.#showStart();
     this.toolMenu.show(tool);
     this.#showToolOptions();
     this.repair.sync();

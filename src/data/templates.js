@@ -13,10 +13,13 @@ const project = (title, rooms = [], openings = []) => ({
 });
 const [WET, HALL, KITCHEN] = ["#e6eff0", "#f2eee5", "#edf3ec"];
 
+/** С него начинает каждый новый человек: чужой квартиры в приложении нет. */
+export const blankProject = () => project("Новый проект");
+
 /** create(make): make создаёт предмет каталога, нужен только обставленному примеру. */
 export const TEMPLATES = Object.freeze([
   { id: "demo", name: "Обставленный пример", note: "45 м², отделка, мебель и свет", create: demoProject },
-  { id: "blank", name: "Пустой проект", note: "Начать с обмера или своего чертежа", create: () => project("Новый проект") },
+  { id: "blank", name: "Пустой проект", note: "Начать с обмера или своего чертежа", create: blankProject },
   {
     id: "studio", name: "Студия", note: "24 м², кухня в общей комнате",
     create: () => project("Студия", [

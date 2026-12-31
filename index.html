@@ -63,6 +63,7 @@
   <link rel="stylesheet" href="assets/styles/components/library.css">
   <link rel="stylesheet" href="assets/styles/components/workshop.css">
   <link rel="stylesheet" href="assets/styles/components/budget.css">
+  <link rel="stylesheet" href="assets/styles/components/start.css">
   <!-- modulepreload:start (список обновляет npm run preload) -->
   <link rel="modulepreload" href="src/pages/studio.js">
   <link rel="modulepreload" href="src/pages/ar.js">
@@ -342,6 +343,8 @@
   <link rel="modulepreload" href="src/components/select.js">
   <link rel="modulepreload" href="src/components/theme.js">
   <link rel="modulepreload" href="src/services/storage.js">
+  <link rel="modulepreload" href="src/data/templates.js">
+  <link rel="modulepreload" href="src/data/demo-project.js">
   <link rel="modulepreload" href="src/data/initial-project.js">
   <link rel="modulepreload" href="src/state/autosave.js">
   <link rel="modulepreload" href="src/state/shelf.js">
@@ -398,8 +401,6 @@
   <link rel="modulepreload" href="src/data/release.js">
   <link rel="modulepreload" href="src/services/updates.js">
   <link rel="modulepreload" href="src/pages/project-files.js">
-  <link rel="modulepreload" href="src/data/templates.js">
-  <link rel="modulepreload" href="src/data/demo-project.js">
   <link rel="modulepreload" href="src/services/drawing.js">
   <link rel="modulepreload" href="src/pages/projects.js">
   <link rel="modulepreload" href="src/components/dialogs/project-dialogs.js">
@@ -438,7 +439,7 @@
     <button type="button" class="btn btn--icon btn--ghost topbar__library" id="libraryToggle" aria-label="Каталог, слои и проект" aria-controls="library" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#menu"></use></svg></button>
     <div class="brand" aria-hidden="true"><span class="brand__name">Atelier</span></div>
     <div class="project">
-      <button type="button" class="project__title" data-command="projects" title="Мои проекты"><span id="projectTitle">Квартира № 8</span><span id="projectAddress" class="project__address"></span><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#chevron"></use></svg></button>
+      <button type="button" class="project__title" data-command="projects" title="Мои проекты"><span id="projectTitle">Новый проект</span><span id="projectAddress" class="project__address"></span><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#chevron"></use></svg></button>
       <p class="project__status" id="saveStatus" role="status">Локальный проект</p>
     </div>
     <div class="topbar__actions">
@@ -488,6 +489,14 @@
         <div class="plan-top">
           <div class="tool-options" id="toolOptions" hidden></div>
           <p class="hint-chip" id="toolHint" role="status" hidden></p>
+        </div>
+        <div class="plan-start" id="planStart" hidden>
+          <strong>Здесь появится ваша квартира</strong>
+          <p>Начертите первую комнату или возьмите готовую планировку.</p>
+          <div class="plan-start__actions">
+            <button type="button" class="btn btn--primary" data-command="newProject"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#plus"></use></svg><span>Создать проект</span></button>
+            <button type="button" class="btn" data-tool="room"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#room"></use></svg><span>Начертить комнату</span></button>
+          </div>
         </div>
         <p class="readout" aria-hidden="true"><span id="planScale"></span><span id="planPointer"></span></p>
         <div class="zoom" role="group" aria-label="Масштаб плана">
@@ -615,9 +624,9 @@
         <h3 class="label">Подложка</h3>
         <div class="stack">
           <button type="button" class="btn" data-command="underlay"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#image"></use></svg><span>Свой чертёж</span></button>
-          <button type="button" class="btn" data-command="reference"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#blueprint"></use></svg><span>Исходный чертёж</span></button>
-          <button type="button" class="btn" data-command="dossier"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#file"></use></svg><span>Досье и достоверность</span></button>
-          <button type="button" class="btn" data-command="restoreReference"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#undo"></use></svg><span>Вернуть исходный план</span></button>
+          <button type="button" class="btn" data-command="reference" data-reference hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#blueprint"></use></svg><span>Исходный чертёж</span></button>
+          <button type="button" class="btn" data-command="dossier" data-reference hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#file"></use></svg><span>Досье и достоверность</span></button>
+          <button type="button" class="btn" data-command="restoreReference" data-reference hidden><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#undo"></use></svg><span>Вернуть исходный план</span></button>
           <button type="button" class="btn btn--danger-quiet" data-command="reset"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#trash"></use></svg><span>Очистить проект</span></button>
         </div>
         <h3 class="label">Оформление</h3>

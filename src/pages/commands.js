@@ -9,7 +9,9 @@ import { diagnosticsDialog, estimateDialog, renovationDialog, scheduleDialog } f
 import { sizeDialog } from "../components/dialogs/size-dialog.js";
 import { surveyDialog } from "../components/dialogs/survey-dialog.js";
 import { customItemDialog, onboardingDialog, printDialog } from "../components/dialogs/tool-dialogs.js";
+import { hasReference } from "../data/reference-image.js";
 import { diagnose } from "../services/diagnostics.js";
+import { isBlank } from "../services/editing.js";
 import { checkComfort, passageWidth } from "../services/ergonomics.js";
 import { Workshops } from "./workshops.js";
 
@@ -45,7 +47,7 @@ export class Commands {
       updates: () => studio.updates.open(),
       help: () => dialog.open(helpDialog()),
       onboarding: () => this.#welcome(),
-      toggleReference: setting("reference"),
+      toggleReference: () => this.#reference(),
       toggleCutaway: setting("cutaway"),
       planZoomIn: () => studio.plan.zoom(1.25),
       planZoomOut: () => studio.plan.zoom(1 / 1.25),
@@ -167,7 +169,19 @@ export class Commands {
   }
   #welcome() {
     const { studio } = this;
-    studio.dialog.open({ ...onboardingDialog({ create: () => studio.projects.create(), demo: () => studio.projects.demo(), own: () => studio.dialog.close() }), onClose: () => studio.savePreference("welcomed", true) });
+    const { dialog, projects } = studio;
+    const file = () => {
+      dialog.close();
+      $("fileInput").click();
+    };
+    const actions = { create: () => projects.create(), demo: () => projects.demo(), own: () => dialog.close(), file };
+    dialog.open({ ...onboardingDialog(isBlank(this.data), actions), onClose: () => studio.savePreference("welcomed", true) });
+  }
+  /** Подложка включается, если она есть; если нет — предлагается загрузить свою. */
+  #reference() {
+    const { data, studio } = this;
+    if (data.underlay || hasReference(data)) studio.setSetting("reference", !data.settings.reference);
+    else studio.underlay.open();
   }
 
   editCustomItem(item) {

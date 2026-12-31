@@ -8,12 +8,14 @@ import { INITIAL } from "../data/initial-project.js";
 import { TEMPLATES } from "../data/templates.js";
 import { downloadBlob, downloadText, readText } from "../services/download.js";
 import { dxfFile } from "../services/drawing.js";
-import { clearProject } from "../services/editing.js";
+import { clearProject, isBlank } from "../services/editing.js";
 import { imagePdf, sheetImage } from "../services/pdf.js";
 import { estimateCsv, networkCsv, scheduleCsv } from "../services/schedule.js";
 import { parseScan, projectFromScan } from "../services/scan.js";
 import { embedImage, extractImage } from "../services/underlay.js";
 import { normalizeProject, parseProject } from "../services/validation.js";
+
+const IMPORTED = "Проект импортирован";
 
 export class ProjectFiles {
   /** @param studio контроллер экрана */
@@ -136,7 +138,7 @@ export class ProjectFiles {
         title: "Заменить текущий проект?",
         text: "Импорт заменит текущую модель. Замену можно отменить до перезагрузки страницы.",
         action: "Заменить",
-        done: "Проект импортирован",
+        done: IMPORTED,
       });
     } catch (error) {
       this.studio.notify(`Импорт отклонён: ${error.message}`);
@@ -212,21 +214,21 @@ export class ProjectFiles {
   }
 
   #replace(project, { title, text, action, done }) {
-    this.studio.dialog.open({
-      title,
-      body: html`<p>${text}</p>`,
-      action,
-      onConfirm: () => {
-        // Содержимое меняется, но в библиотеке это тот же проект.
-        const { id, group } = this.store.committed.meta;
-        const next = { ...project, meta: { ...project.meta, id, ...(group && { group }) } };
-        const { error } = this.store.commit(() => next);
-        if (error) return error;
-        this.store.select(null);
-        this.studio.fitViews();
-        this.studio.notify(done);
-        return undefined;
-      },
-    });
+    const apply = () => {
+      // Содержимое меняется, но в библиотеке это тот же проект.
+      const { id, group } = this.store.committed.meta;
+      const next = { ...project, meta: { ...project.meta, id, ...(group && { group }) } };
+      const { error } = this.store.commit(() => next);
+      if (error) return error;
+      this.store.select(null);
+      this.studio.fitViews();
+      this.studio.notify(done);
+      return undefined;
+    };
+    // Пустой проект заменять можно без вопроса: терять нечего. Замечания к скану человек прочесть должен.
+    if (isBlank(this.store.committed) && done === IMPORTED) {
+      const error = apply();
+      if (error) this.studio.notify(error);
+    } else this.studio.dialog.open({ title, body: html`<p>${text}</p>`, action, onConfirm: apply });
   }
 }

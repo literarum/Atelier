@@ -12,3 +12,5 @@ export const REFERENCE = Object.freeze({
   offsetX: 0.097,
   offsetY: 0.081,
 });
+/** Чертёж и досье относятся к одной квартире: в чужих и новых проектах им не место. */
+export const hasReference = (project) => /^(Чертёж пользователя|IMG_)/.test(project.meta?.source ?? "");
