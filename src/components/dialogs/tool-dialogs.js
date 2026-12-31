@@ -118,7 +118,7 @@ const STEPS = [
 /** Кому открывать нечего, тот начинает с нового проекта; у кого проект есть, тот возвращается к нему. */
 const START = {
   fresh: [["create", "plus", "Создать проект"], ["demo", "sofa", "Открыть пример"], ["file", "download", "Открыть файл"]],
-  own: [["own", "check", "Продолжить"], ["create", "plus", "Новый проект"], ["demo", "sofa", "Открыть пример"]],
+  own: [["own", "check", "К плану"], ["create", "plus", "Новый проект"], ["demo", "sofa", "Открыть пример"]],
 };
 /** @param actions {{demo(), create(), own(), file()}} */
 export const onboardingDialog = (fresh, actions) => ({

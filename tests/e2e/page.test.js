@@ -108,7 +108,7 @@ test("автономный файл работает по file://, а исход
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(pathToFileURL(path).href);
-  await page.getByRole("button", { name: "Продолжить", exact: true }).click();
+  await page.getByRole("button", { name: "К плану", exact: true }).click();
   await addItem(page, "sofa");
   assert.match(await page.locator("#toast").textContent(), /Диван: добавлено/);
   await page.getByRole("tab", { name: "Проект" }).click();
