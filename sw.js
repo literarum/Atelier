@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "9d7e7533cd2e";
+const VERSION = "da938b8cfaf2";
 const FILES = {
   "./": "f4456722a488",
   "index.html": "f4456722a488",
@@ -136,7 +136,7 @@ const FILES = {
   "src/services/foldout.js": "9962710de9bd",
   "src/services/furnish.js": "ea6b45e80434",
   "src/data/cabinet-options.js": "a16d5228495b",
-  "src/data/options.js": "29311c7fccb5",
+  "src/data/options.js": "0d2134d05bbd",
   "src/data/options-extra.js": "8ce0a68913df",
   "src/data/option-kit.js": "85f1881bacba",
   "src/data/options-home.js": "6636bc6fabb5",
@@ -430,7 +430,7 @@ const FILES = {
   "src/services/pdf.js": "9605e9516d01",
   "src/pages/offline.js": "574ea55e0e67",
   "src/components/dialogs/update-dialog.js": "4a819aa0c87f",
-  "src/data/release.js": "35fced2202e3",
+  "src/data/release.js": "99ce48fb5dae",
   "src/services/updates.js": "b698ab85db43",
   "src/pages/project-files.js": "b4a54d638123",
   "src/services/drawing.js": "f11a53218f82",

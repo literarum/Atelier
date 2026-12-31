@@ -340,20 +340,25 @@ export const SLOTS = Object.freeze({
 });
 /** Мелкие детали: у каждой есть обычный вид, но и её можно сделать из другого материала. [подпись, назначение, образец] */
 export const DETAILS = Object.freeze({
-  tray: ["Поддон", "bath", "porcelain.white"], seat: ["Сиденье", "bath", "porcelain.white"], ceramic: ["Керамика", "bath", "porcelain.white"], tulle: ["Тюль и плёнка", "fabric", "linen.white"],
+  tray: ["Поддон", "bath", "porcelain.white"], seat: ["Сиденье", "bath", "porcelain.white"], ceramic: ["Белые глянцевые детали", "bath", "porcelain.white"], tulle: ["Тюль и плёнка", "fabric", "linen.white"],
   clearware: ["Прозрачные части", "glass", "glass.clear"], shadeglass: ["Стекло плафона", "glass", "glass.bronze"], crystal: ["Хрусталь", "glass", "glass.clear"], smoke: ["Тёмное стекло", "glass", "glass.graphite"],
   steel: ["Сталь: крепёж, оси, направляющие", "metal", "metal.steel"], iron: ["Чугун", "metal", "coated.graphite"], copper: ["Медь", "metal", "metal.copper"], rim: ["Кант", "metal", "metal.chrome"],
   black: ["Чёрные детали", "metal", "plastic.black"], dark: ["Тёмные детали", "metal", "plastic.black"], blackglass: ["Чёрная панель", "metal", "enamelgloss.black"], rubber: ["Резина", "metal", "plastic.black"],
   cord: ["Шнур и провода", "metal", "plastic.black"], pipe: ["Трубы", "metal", "plastic.white"], pipegrey: ["Канализационные трубы", "metal", "plastic.grey"], pipeblue: ["Синие детали", "metal", "plastic.navy"],
   pipered: ["Красные детали", "metal", "plastic.terracotta"], insulation: ["Утеплитель", "fabric", "plastic.grey"], mesh: ["Сетка", "fabric", "coated.black"], net: ["Тонкая сетка", "fabric", "coated.black"],
-  leaf: ["Листья", "fabric", "linen.sage"], stem: ["Стебли", "fabric", "linen.sage"], bloom: ["Цветы", "fabric", "linen.rose"], bloom2: ["Вторые цветы", "fabric", "linen.white"],
-    bark: ["Кора и ветки", "front", "solid.walnut"],
-  soil: ["Грунт", "wall", "solid.walnut"], wax: ["Воск", "fabric", "plastic.white"], rope: ["Верёвка", "fabric", "sisal.beige"], fringe: ["Бахрома", "fabric", "linen.ecru"], grass: ["Злаки", "fabric", "linen.ecru"],
-  paper: ["Бумага", "wall", "paperplain.white"], cardboard: ["Картон", "wall", "paperplain.white"], canvas: ["Холст", "wall", "linen.white"], ivory: ["Светлые детали", "furniture", "plastic.white"],
+  leaf: ["Зелёные детали", "fabric", "linen.sage"], stem: ["Тёмно-зелёные детали", "fabric", "linen.sage"], bloom: ["Розовые детали", "fabric", "linen.rose"], bloom2: ["Бежевые детали", "fabric", "linen.white"],
+    bark: ["Коричневые детали", "front", "solid.walnut"],
+  soil: ["Грунт", "wall", "solid.walnut"], wax: ["Кремовые детали", "fabric", "plastic.white"], rope: ["Верёвка", "fabric", "sisal.beige"], fringe: ["Бахрома", "fabric", "linen.ecru"],
+    grass: ["Щётка и щетина", "fabric", "linen.ecru"],
+  paper: ["Бумага", "wall", "paperplain.white"], cardboard: ["Светло-коричневые детали", "wall", "paperplain.white"], canvas: ["Холст", "wall", "linen.white"], ivory: ["Светлые детали", "furniture", "plastic.white"],
   lid: ["Светлое дерево", "front", "solid.birch"], cutwood: ["Ламели", "front", "solid.birch"], leather: ["Кожа", "fabric", "leather.brown"], pillow: ["Подушка", "fabric", "linen.white"],
-  inside: ["Внутренняя сторона", "furniture", "plastic.white"], grill: ["Решётка", "metal", "coated.graphite"], firebrick: ["Огнеупорный кирпич", "wall", "clinker.red"], print: ["Обозначения", "metal", "plastic.grey"],
+  inside: ["Внутренняя сторона", "furniture", "plastic.white"], grill: ["Решётка", "metal", "coated.graphite"], firebrick: ["Красно-коричневые детали", "wall", "clinker.red"],
+    print: ["Обозначения", "metal", "plastic.grey"],
   chalk: ["Доска для мела", "wall", "paintmatt.graphite"], opal: ["Матовый плафон", "glass", "plastic.white"],
 });
+const [GREENERY, BRICK] = [
+  { leaf: ["Листья", "fabric"], stem: ["Стебли", "fabric"], bloom: ["Цветы", "fabric"], bloom2: ["Вторые цветы", "fabric"], bark: ["Кора и ветки", "front"] }, { firebrick: ["Огнеупорный кирпич", "wall"] },
+];
 /** Уточнения подписей и назначения для отдельных видов моделей. */
 export const SLOT_NAMES = Object.freeze({
   cabinet: { main: ["Корпус", "front"], metal: ["Ручки и опоры", "metal"] }, kitchenrun: { main: ["Корпус", "front"], metal: ["Ручки и смеситель", "metal"], unit: ["Бытовая техника", "front"] },
@@ -365,11 +370,12 @@ export const SLOT_NAMES = Object.freeze({
     daybed: { main: ["Обивка", "fabric"] },
   bed: { main: ["Обивка кровати", "fabric"], accent: ["Плед", "fabric"], accent2: ["Декоративные подушки", "fabric"] }, bunk: { main2: ["Одеяло", "fabric"] }, curtain: { main: ["Ткань", "fabric"], metal: ["Карниз",
     "metal"] },
-  rug: { main: ["Ворс", "fabric"], accent: ["Кайма", "fabric"] }, plant: { main: ["Кашпо", "bath"] }, picture: { accent: ["Краска 1", "fabric"], accent2: ["Краска 2", "fabric"] },
+  rug: { main: ["Ворс", "fabric"], accent: ["Кайма", "fabric"] }, plant: { ...GREENERY, main: ["Кашпо", "bath"] }, picture: { accent: ["Краска 1", "fabric"], accent2: ["Краска 2", "fabric"] },
   bathtub: { main: ["Чаша", "bath"] }, cornerbath: { main: ["Чаша", "bath"] }, basin: { main: ["Чаша", "bath"] }, toilet: { main: ["Чаша", "bath"] }, bidet: { main: ["Чаша", "bath"] },
   fridge: { main: ["Корпус", "front"] }, stove: { main: ["Корпус", "front"] }, washer: { main: ["Корпус", "front"] }, dishwasher: { main: ["Корпус", "front"] }, hood: { main: ["Корпус", "front"] },
     radiator: { main: ["Секции", "metal"], metal: ["Экран и ножки", "metal"] },
   pendant: { main: ["Плафон", "furniture"] }, ceilinglamp: { main: ["Корпус", "metal"] }, sconce: { main: ["Корпус", "metal"] }, tablelamp: { main: ["Корпус", "furniture"] }, mirror: { metal: ["Рама", "metal"] },
+  outdoor: GREENERY, terrace: GREENERY, ornament: GREENERY, aquarium: { ...GREENERY, bloom: ["Рыбки", "fabric"] }, household: BRICK, everyday: BRICK, decor: { leaf: ["Мох", "fabric"], wax: ["Воск", "fabric"] },
   structure: { main: ["Отделка", "wall"], base: ["Основание", "wall"], top: ["Полка", "top"] },
   electric: { plate: ["Рамка и клавиши", "metal"], metal: ["Контакты", "metal"] }, device: { main: ["Корпус", "metal"], plate: ["Корпус", "metal"] },
 });
