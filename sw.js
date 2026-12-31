@@ -3,7 +3,7 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "7a5814ddcd22";
+const VERSION = "690bcec6c2d7";
 const FILES = {
   "./": "be51850368d5",
   "index.html": "be51850368d5",
@@ -32,7 +32,7 @@ const FILES = {
   "assets/styles/components/library.css": "4e774f48e9c0",
   "assets/styles/components/workshop.css": "d4ff1d5ae4b2",
   "assets/styles/components/budget.css": "2457582421ff",
-  "assets/styles/components/start.css": "3b857219e6e6",
+  "assets/styles/components/start.css": "a49a625c181e",
   "assets/fonts/inter-cyrillic.woff2": "042db95c6104",
   "assets/fonts/inter-latin.woff2": "5854c2640917",
   "assets/images/apple-touch-icon.png": "c2f159b7b393",

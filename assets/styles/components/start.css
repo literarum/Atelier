@@ -1,23 +1,22 @@
 /* Пустой план: первый шаг для нового человека. */
 .plan-start {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   display: grid;
-  place-content: center;
   justify-items: center;
   gap: var(--space-2);
-  padding: 56px var(--space-4);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
   text-align: center;
-  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 .plan-start[hidden] {
   display: none;
-}
-/* Сетка плана не должна перечёркивать слова. */
-.plan-start strong,
-.plan-start p {
-  padding-inline: var(--space-2);
-  background: var(--surface);
 }
 .plan-start strong {
   font-size: var(--text-l);
@@ -29,13 +28,22 @@
 .plan-start__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-2);
+  width: 100%;
   margin-top: var(--space-2);
-  pointer-events: auto;
+}
+.plan-start__actions .btn {
+  flex: 1 1 auto;
 }
 @container (max-height: 300px) {
+  .plan-start {
+    padding: var(--space-3);
+  }
   .plan-start p {
     display: none;
   }
+}
+/* Приближать и выделять пока нечего. */
+.viewport--plan:has(.plan-start:not([hidden])) :is(.zoom, .readout, .tool-options) {
+  display: none;
 }
