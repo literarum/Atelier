@@ -6,6 +6,7 @@ import { ZONE_FINISH, itemOf, setWallProp } from "./editing.js";
 import { furnish, modelOf } from "./furnish.js";
 import { kindOf, usualOf } from "../data/options.js";
 import { finishOf } from "./finish.js";
+import { mountFor } from "./kind-place.js";
 import { roomSlots, objectSlots, openingSlots, pointSlots } from "./slots.js";
 import { usualOptions } from "./usual.js";
 import { centred, onPlan, worktopBox } from "./worktop.js";
@@ -61,9 +62,23 @@ export function setParam(o, key, value) {
   const [name, own] = modelOf({ ...o, params: undefined });
   const usual = own[key] ?? usualOf(name, kindOf({ ...own, ...o.params }), key) ?? usualOptions(o).values[key];
   const params = { ...o.params };
+  if (key === "kind") mount(o, name, own, value);
   if (value === "" || value === usual || (value === false && usual === undefined)) delete params[key];
   else params[key] = value;
   setOptional(o, "params", Object.keys(params).length ? params : null);
+}
+function mount(o, name, own, value) {
+  const fit = mountFor(o, name, o.params?.kind ?? kindOf(own), value || kindOf(own));
+  if (!fit) return;
+  const { z, ...size } = fit;
+  resizeFromBack(o, size);
+  if (z === undefined) delete o.z;
+  else o.z = z;
+}
+/** Все настройки — как в каталоге. */
+export function resetParams(o) {
+  if (o.params?.kind) setParam(o, "kind", "");
+  delete o.params;
 }
 /** Общее исполнение для всей зоны. */
 export function setZone(project, room, key, value) {

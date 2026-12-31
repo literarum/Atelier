@@ -13,7 +13,7 @@ import {
   applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
   removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
 } from "../services/editing.js";
-import { freeWorktop, resizeFromBack, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
+import { freeWorktop, resetParams, resizeFromBack, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
 import { setCeiling } from "../services/ceiling.js";
 import { trimUsual } from "../services/finish.js";
 import { setFit } from "../services/fit.js";
@@ -247,7 +247,7 @@ export class Edits {
     const change = {
       toPolygon: (item) => void toPolygon(item),
       removeVertex: (item) => void removeVertex(item, Number(index)),
-      optionsReset: (item) => void delete item.params,
+      optionsReset: resetParams,
       fitReset: (item) => void delete item.fit,
       shellReset: (item, project) => void setZone(project, item, "shell", undefined),
       trimReset: (item, project) => void setZone(project, item, "trim", undefined),

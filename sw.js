@@ -3,10 +3,10 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "4ba8ab8d49d3";
+const VERSION = "76d1a2c5284d";
 const FILES = {
-  "./": "311964e098fd",
-  "index.html": "311964e098fd",
+  "./": "07e6bb82e5bd",
+  "index.html": "07e6bb82e5bd",
   "site.webmanifest": "c4d3abd5f194",
   "src/theme-early.js": "1d7bf24092ea",
   "src/file-guard.js": "290ad97d413b",
@@ -419,10 +419,11 @@ const FILES = {
   "src/components/workshop/glazing-workshop.js": "3b32dc8b5116",
   "src/components/workshop/glazing-canvas.js": "7f5d4703fcaf",
   "src/components/workshop/kitchen-workshop.js": "745988e6a7cb",
-  "src/services/finishing.js": "fa59db5b1ad3",
+  "src/services/finishing.js": "5d054f2f3c81",
+  "src/services/kind-place.js": "60849c53f11f",
   "src/components/workshop/worktop-workshop.js": "272a73a4e271",
   "src/components/workshop/worktop-canvas.js": "7f00947fdca5",
-  "src/pages/edits.js": "3c4a311bfef3",
+  "src/pages/edits.js": "1f9689383453",
   "src/services/repair.js": "001ee7364378",
   "src/pages/finance.js": "55332b45acad",
   "src/components/budget/budget-dialogs.js": "f89438ef96d2",
@@ -435,7 +436,7 @@ const FILES = {
   "src/services/pdf.js": "9605e9516d01",
   "src/pages/offline.js": "574ea55e0e67",
   "src/components/dialogs/update-dialog.js": "4a819aa0c87f",
-  "src/data/release.js": "1da07c7c1df2",
+  "src/data/release.js": "9661049e216f",
   "src/services/updates.js": "b698ab85db43",
   "src/pages/project-files.js": "b4a54d638123",
   "src/services/drawing.js": "f11a53218f82",
