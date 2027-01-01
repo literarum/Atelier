@@ -187,6 +187,14 @@ export const everyState = (sizes, check, states = STATES) =>
 /** Панели и окна доехали. Фиксированной паузы мало: в Firefox и WebKit без видеокарты анимация запаздывает. */
 export async function settle(page) {
   await page.waitForTimeout(450);
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity));
+  // Анимация может начаться позже проверки, поэтому покой должен продержаться пять кадров, а открытое окно — стать непрозрачным.
+  await page.waitForFunction(() => {
+    const still = document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity);
+    const solid = [...document.querySelectorAll("dialog[open]")].every((d) => getComputedStyle(d).opacity === "1");
+    globalThis.stillFrames = still && solid ? (globalThis.stillFrames ?? 0) + 1 : 0;
+    if (globalThis.stillFrames < 5) return false;
+    globalThis.stillFrames = 0;
+    return true;
+  }, null, { polling: "raf" });
 }
 
