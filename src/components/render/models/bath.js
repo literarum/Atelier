@@ -124,7 +124,7 @@ function wallTap(k, o, p, fall) {
   else k.cyl("metal", [-0.11, h / 2, back + 0.055], 0.022, 0.22, { turn: [0, 0, -90], bevel: 0.006 });
   if (square) k.box("metal", [0, h / 2 - 0.044, 0.012], [0.03, 0.022, o.d - 0.06], 0.0015);
   else k.curve("metal", [[0, h / 2, back + 0.06], [0, h / 2 - 0.012, 0], [0, h / 2 - 0.02, o.d / 2 - 0.02], [0, h / 2 - 0.05, o.d / 2 - 0.01]], 0.011);
-  if (p.lever === "cross") for (const s of [-1, 1]) k.at([s * 0.118, h / 2, back + 0.055], () => k.moves(run({ kind: "turn", axis: "y", angle: 70 }), [0, 0, 0], () => valveHead(k)), { rz: -s * 90 });
+  if (p.lever === "cross") for (const s of [-1, 1]) k.at([s * 0.1095, h / 2, back + 0.055], () => k.moves(run({ kind: "turn", axis: "y", angle: 70 }), [0, 0, 0], () => valveHead(k)), { rz: -s * 90 });
   else k.moves(run({ kind: "turn", axis: "x", angle: 40 }), [0.125, h / 2, back + 0.055], () => k.box("metal", [0, 0, 0.03], [0.022, 0.008, 0.075], square ? 0.001 : 0.003, { steps: 3 }));
   if (p.hand) {
     k.lathe("metal", [0.2, h / 2 + 0.1, back], [[0, 0], [0.022, 0], [0.022, 0.008], [0.012, 0.012], [0.012, 0.045], [0, 0.045]], { turn: [90, 0, 0], sides: 36 });
@@ -327,7 +327,7 @@ export function bathtub(k, o, p) {
     k.curve("metal", [[a * 0.3, h + 0.28, -b - 0.06], [a * 0.3, h + 0.4, -b - 0.02], [a * 0.3, h + 0.4, -b + 0.09], [a * 0.3, h + 0.33, -b + 0.13]], 0.014);
   }
   if (p.tap === "wall") {
-    k.at([a * 0.55, h - 0.004, free ? -b * 0.9 + 0.085 : -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: h * 0.6 }));
+    k.at([a * 0.55, h - 0.004, free ? -b * 0.9 + 0.085 : -b + 0.05], () => faucet(k, { w: 0.05, d: 0.2, h: 0.17 }, { fall: p.water ? h * 0.6 : h - low - 0.072 }));
   }
   if (p.water) {
     // Кромка воды заходит в стенку чаши на высоте налива.

@@ -41,9 +41,10 @@ export const SOFT = {
       strap(k, { w, h, d }) { k.tube("accent", Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * Math.PI; return [Math.cos(a) * w * 0.1, h * 0.97 + Math.sin(a) * 0.05, -d * 0.16]; }), 0.012, {
         sides: 14, flat: 0.4 }); } },
     ":recliner": {
-      cup(k, { w, d }) { for (const s of [-1, 1]) { k.lathe("metal", [s * (w / 2 - 0.075), 0.628, d * 0.2], [[0.034, 0], [0.047, 0], [0.047, 0.006], [0.036, 0.007], [0.034, 0.002]], { sides: 48 }); k.cyl("dark",
+      cup(k, { w, d }) { for (const s of [-1, 1]) k.press([0, -1, 0], () => { k.lathe("metal", [s * (w / 2 - 0.075), 0.628, d * 0.2], [[0.034, 0], [0.047, 0], [0.047, 0.006], [0.036, 0.007], [0.034, 0.002]], {
+        sides: 48 }); k.cyl("dark",
         [s * (w / 2 - 0.075), 0.626, d * 0.2], 0.035,
-        0.004, { sides: 40 }); } },
+        0.004, { sides: 40 }); }); },
       pocket(k, { w, h, d }) { k.at([w / 2 + 0.006, h * 0.2, d * 0.02], () => { k.box("main", [0, 0, 0], [0.016, 0.2, 0.3], 0.006, { steps: 3 }); k.box("paper", [0.002, 0.05, 0.02], [0.008, 0.23, 0.2], 0.001); }); },
     },
   },
@@ -107,7 +108,7 @@ export const SOFT = {
       sponge(k, { w, d }) { k.at([-w / 2 - 0.08, 0, d * 0.16], () => { k.box("uiamber", [0, 0, 0], [0.095, 0.03, 0.062], 0.005, { steps: 3 }); k.box("leaf", [0, 0.0295, 0], [0.095, 0.009, 0.062], 0.003); }, {
         ry: 18 }); },
     },
-    ":airer": { basket(k, { w }) { k.at([w / 2 + 0.3, 0, 0], () => { for (let i = 0; i < 8; i++) k.tube("accent", roundedRect(0.44 + i * 0.012, 0.32 + i * 0.012, 0.09, 10).map(([x, z]) => [x, 0.012 + i * 0.031,
+    ":airer": { basket(k, { w, z = 0 }) { k.at([w / 2 + 0.3, -z, 0], () => { for (let i = 0; i < 8; i++) k.tube("accent", roundedRect(0.44 + i * 0.012, 0.32 + i * 0.012, 0.09, 10).map(([x, z]) => [x, 0.012 + i * 0.031,
       z]), 0.0085, { closed: true, sides: 10 });
       for (let i = 0; i < 22; i++) { const [low, high] = [roundedRect(0.44, 0.32, 0.09, 10), roundedRect(0.524, 0.404, 0.09, 10)].map((list) => list[Math.floor((i / 22) * list.length)]); k.tube("accent",
         [[low[0], 0.004, low[1]], [high[0], 0.229, high[1]]], 0.0055, { sides: 8 }); }
@@ -156,7 +157,8 @@ export const SOFT = {
       h * 0.55 + Math.cos(a) * 0.026, 0]; }), 0.0032, { sides: 10 }); } },
   },
   decor: { ":pillow": { pair(k, { w, d, h }, p) {
-    k.at([w * 0.5, 0.004, -d * 0.35], () => throwPillow(k, "accent", w * 0.86, { h: (p.shape === "round" ? w : h) * 0.86, t: Math.max(0.1, d), shape: p.shape, edge: p.edge }), {
+    k.at([w * 0.5, { flange: 0.034, fringe: 0.042 }[p.edge] ?? 0.004, -d * 0.35], () => throwPillow(k, "accent", w * 0.86, { h: (p.shape === "round" ? w : h) * 0.86, t: Math.max(0.1, d), shape: p.shape,
+      edge: p.edge }), {
       rx: ["bolster", "knot"].includes(p.shape) ? 0 : -14, ry: 8 });
   } } },
   pet: { ":tree": {
@@ -191,7 +193,8 @@ export const SOFT = {
     },
     ":planter": {
       saucer(k, { w, d }) { k.slab("legs", [0, -0.0005, 0], roundedRect(w * 0.98, d * 0.98, Math.min(w, d) * 0.3, 16), 0.016, { r: 0.004 }); },
-      tag: (k, { w, h, d }) => { k.box("lid", [w * 0.22, h * 0.86, d * 0.12], [0.024, h * 0.26, 0.003], 0.001); k.box("ink", [w * 0.22, h * 1.05, d * 0.12 + 0.0016], [0.014, 0.0018, 0.0003], 0); },
+      tag: (k, { w, h, d }) => k.press([0, -1, 0], () => { const tall = Math.min(0.1, h * 0.26); k.box("lid", [w * 0.2, h * 0.86, d * 0.1], [0.024, tall, 0.003], 0.001); k.box("ink", [w * 0.2, h * 0.86 + tall * 0.75,
+        d * 0.1 + 0.0016], [0.014, 0.0018, 0.0003], 0); }, 1),
     },
   },
   tableware: { ":pot": {

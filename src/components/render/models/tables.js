@@ -80,7 +80,7 @@ const LEGS_OFS = {
       w,
       d,
       (x, z) =>
-        k.pipe(slot, [[x * -0.05, h, 0], [0, 0.005, 0], [0, h, z * -0.05]], 0.0055, 0.02, { sides: 12 }),
+        k.pipe(slot, [[x * -0.05, h, 0], [0, 0.0015, 0], [0, h, z * -0.05]], 0.0055, 0.005, { sides: 12 }),
       inset + 0.02,
     );
   },
@@ -200,13 +200,15 @@ export function table(k, o, p) {
   const kind = p.legs ?? "straight";
   // Стол с подъёмом: столешница едет вверх, телескопические опоры вытягиваются следом.
   if (kind === "standing" && !o.worktop) {
-    const rise = 0.45;
+    const rise = Math.min(0.45, Math.max(0.1, h - t - 0.2)); // дальше трубы вышли бы друг из друга
     k.moves({ kind: "slide", shift: [0, rise, 0], group: "lift" }, [0, 0, 0], () => {
       top(k, p.shape, w, d, h - t, t, "main", p.edge);
       for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, h - t - 0.03, 0], [0.06, 0.03, d * 0.72], 0.004); k.box("legs", [s * w * 0.36, 0.03, 0], [0.0605, h - t - 0.05, 0.0705], 0.003); }
       k.box("legs", [0, h - t - 0.045, 0], [w * 0.7, 0.04, 0.05], 0.003);
-      k.box("dark", [w * 0.36, h - t - 0.022, d / 2 - 0.02], [0.11, 0.02, 0.03], 0.003);
-      k.box("screen", [w * 0.36, h - t - 0.017, d / 2 - 0.0045], [0.03, 0.01, 0.001], 0);
+      // Пульт — у самого края: у круглой столешницы край справа ближе к середине.
+      const front = (d / 2) * (["round", "oval"].includes(p.shape) ? 0.64 : p.shape === "boat" ? 0.9 : 1);
+      k.box("dark", [w * 0.36, h - t - 0.022, front - 0.02], [0.11, 0.0225, 0.03], 0.003);
+      k.box("screen", [w * 0.36, h - t - 0.017, front - 0.0045], [0.03, 0.01, 0.001], 0);
     });
     for (const s of [-1, 1]) { k.box("legs", [s * w * 0.36, 0.02, 0], [0.066, h - t - 0.12, 0.076], 0.003); k.box("legs", [s * w * 0.36, 0, 0], [0.075, 0.025, d * 0.88], 0.006); }
     return;
@@ -223,7 +225,7 @@ export function table(k, o, p) {
   // У круглого стола ножки стоят под столешницей, а не в углах описанного прямоугольника.
   const round = ["round", "oval"].includes(p.shape) && ["straight", "taper", "turned", "hairpin"].includes(kind) ? 0.78 : 1;
   legsOf(k, kind, w * round, d * round, h - t, kind === "slabs" ? "main" : "legs");
-  if (p.shelf) top(k, p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
+  if (p.shelf) top(k, ["soft", "boat"].includes(p.shape) || ["sled", "loft"].includes(kind) ? "" : p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
   if (p.drawers) {
     const n = p.drawers;
     for (let i = 0; i < n; i++) {

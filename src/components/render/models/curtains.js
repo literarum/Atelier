@@ -112,6 +112,8 @@ function pelmet(k, kind, w, h, d) {
   }[kind] ?? (() => 0);
   k.sheet("main", [0, 0, 0], (u, v) => [(v - 0.5) * (w + 0.04), h + 0.005 - (tall - f(v)) * u, d / 2 + 0.03 + (kind === "wave" ? 0.012 * Math.sin(v * n * TAU) * u : 0)], 4, n * 20, [tall, w]);
   for (const s of [-1, 1]) k.sheet("main", [0, 0, 0], (u, v) => [s * (w / 2 + 0.02), h + 0.005 - tall * u, d / 2 + 0.03 - v * d], 2, 2, [tall, d]);
+  // Доска сверху держит ламбрекен и закрывает карниз.
+  k.box("main", [0, h - 0.003, 0.03], [w + 0.04, 0.008, d], 0.001);
   k.tube("accent", Array.from({ length: n * 12 + 1 }, (_, i) => [(i / (n * 12) - 0.5) * (w + 0.04), h + 0.005 - tall + f(i / (n * 12)), d / 2 + 0.032 + (kind === "wave" ? 0.012 * Math.sin((i / 12) * TAU) : 0)]),
     0.004, { sides: 7 });
 }
@@ -262,14 +264,21 @@ const LIFTS = {
         const x = -s * i * step;
         const [mid, low] = [0.003 * Math.sin(i * 2.1), 0.02 + 0.01 * Math.sin(i * 5)];
         const bends = p.swag ? [0.75, 0.6, 0.5, 0.42, 0.34, 0.22] : [0.5];
-        k.tube("main", [[x, h - 0.06, 0], ...bends.map((t) => [x * pull(t) + mid, h * t, 0.005 * Math.sin(i * 1.3)]), [x * pull(0), low, 0.007 * Math.sin(i * 2.7)]], 0.0014, { sides: 5 });
-        if (p.beads) for (let j = 0; j < 5; j++) { const t = 0.16 + 0.16 * j + 0.05 * Math.sin(i * 3.1 + j); k.ball("accent", [x * pull(t) + mid * (1 - Math.abs(t - 0.5) * 2), h * t, 0], 0.0048, { sides: 8, rows: 6 }); }
+        const thread = [[x, h - 0.06, 0], ...bends.map((t) => [x * pull(t) + mid, h * t, 0.005 * Math.sin(i * 1.3)]), [x * pull(0), low, 0.007 * Math.sin(i * 2.7)]];
+        k.tube("main", thread, 0.0014, { sides: 5 });
+        if (p.beads) for (let j = 0; j < 5; j++) { const t = 0.16 + 0.16 * j + 0.05 * Math.sin(i * 3.1 + j); k.ball("accent", onThread(thread, h * t), 0.0048, { sides: 8, rows: 6 }); }
       }
     });
   },
   blinds: (k, o, p) => slatted(k, o, p, false),
   vertical: (k, o, p) => slatted(k, o, p, true),
 };
+/** Точка нити на высоте y: между перегибами нить прямая. */
+function onThread(thread, y) {
+  const i = Math.max(1, thread.findIndex((p) => p[1] <= y));
+  const [a, b] = [thread[i - 1], thread[i]];
+  return a.map((v, q) => v + ((b[q] - v) * (y - a[1])) / (b[1] - a[1]));
+}
 /** Цепочка управления из шариков с грузиком. */
 function chain(k, x, h, z) {
   const low = Math.max(0.5, h * 0.42);
@@ -304,7 +313,7 @@ function slatted(k, { w, h }, p, vertical) {
     if (!vertical) for (const s of [-0.38, 0.38]) for (const z of [-edge, edge]) k.tube("cord", [[s * w, 0.01, z], [s * w, -(h - 0.05), z]], 0.0007, { sides: 5 });
   });
   if (vertical) return;
-  k.moves({ kind: "slide", shift: [0, (h - 0.055) * 0.86, 0], group: "slats" }, [0, 0, 0], () => k.box(slot, [0, 0, 0], [w - 0.012, 0.014, slat], 0.003));
+  k.moves({ kind: "slide", shift: [0, h * 0.88 - 0.044, 0], group: "slats" }, [0, 0, 0], () => k.box(slot, [0, 0, 0], [w - 0.012, 0.014, slat], 0.003));
   k.tube("clearware", [[-w / 2 + 0.05, h - 0.022, 0.027], [-w / 2 + 0.05, h - 0.04, 0.032], [-w / 2 + 0.05, h * 0.55, 0.032]], 0.004, { sides: 6 });
   k.tube("cord", [[w / 2 - 0.05, h - 0.022, 0.0255], [w / 2 - 0.05, h - 0.045, 0.03], [w / 2 - 0.05, h * 0.42, 0.03]], 0.0013, { sides: 6 });
   k.lathe("plate", [w / 2 - 0.05, h * 0.42 - 0.032, 0.03], [[0.0055, 0], [0.0035, 0.03], [0, 0.034]], { sides: 16 });

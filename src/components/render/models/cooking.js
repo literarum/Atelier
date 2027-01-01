@@ -117,7 +117,7 @@ export function stove(k, o, p) {
   k.box(p.gas ? "main" : "black", [0, top - 0.03, d / 2 - 0.012], [w - 0.002, 0.031, 0.0235], 0.002);
   if (p.gas) for (let i = 0; i < 5; i++) knob(k, "metal", [-w * 0.34 + w * 0.17 * i, top - 0.016, d / 2 - 0.002], 0.012);
   if (!p.gas && p.keys) for (let i = 0; i < 5; i++) knob(k, "metal", [-w * 0.34 + w * 0.17 * i, top - 0.016, d / 2 - 0.002], 0.012);
-  if (p.drawer === false) k.box("main", [0, 0.085, d / 2 - 0.01], [w - 0.004, 0.105, 0.018], 0.002);
+  if (p.drawer === false) k.box("main", [0, 0.085, d / 2 - 0.0145], [w - 0.004, 0.105, 0.027], 0.002);
   else k.moves({ kind: "slide", shift: [0, 0, d * 0.55] }, [0, 0.085, d / 2 - 0.01], () => {
     k.box("main", [0, 0, 0], [w - 0.004, 0.105, 0.018], 0.002);
     k.box("steel", [0, 0.008, -d * 0.36], [w - 0.06, 0.002, d * 0.68], 0);

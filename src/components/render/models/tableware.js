@@ -260,7 +260,7 @@ const KINDS = {
       return [x + nx * out, h - 0.0015 - u * drop, z + nz * out];
     };
     k.sheet("main", [0, 0, 0], hang, 18, 320, [drop, (w + d) * 2]);
-    if (p.border) k.tube("accent", Array.from({ length: 320 }, (_, i) => hang(1, i / 320)), 0.005, { closed: true, sides: 8 });
+    if (p.border) k.tube("accent", Array.from({ length: 320 }, (_, i) => hang(0.99, i / 320).map((v, q) => (q === 1 ? Math.max(v, h - drop + 0.0045) : v))), 0.005, { closed: true, sides: 8 });
     if (p.runner) k.box("accent2", [0, h, 0], [a * 2, 0.0025, Math.min(0.36, b)], 0.001);
   },
 };

@@ -265,6 +265,8 @@ export const gizmo = (k, o, p) => DEVICES[p.what](k, o, p);
 const VACS = {
   stick(k, { w, h, d }, { dock, tools, laser, screen }) {
     if (laser !== false) k.moves(run({ kind: "show" }), [0, 0.004, d * 0.28 + 0.07], () => k.box("leaf", [0, 0, 0.06], [w * 0.9, 0.0008, 0.12], 0));
+    // Держатель насадок — планка на стене; стойка при этом не обязательна.
+    if (tools && !dock) k.box("dark", [0, h * 0.46, -d / 2 + 0.006], [0.24, 0.03, 0.012], 0.003);
     if (tools) for (const s of [-1, 1]) { k.box("dark", [s * 0.078, h * 0.46, -d * 0.36], [0.08, 0.02, 0.06], 0.006); if (s > 0) k.box("dark", [s * 0.09, h * 0.3, -d * 0.34], [0.05, h * 0.18, 0.028], 0.01, {
       steps: 4 }); else { k.cyl("dark", [s * 0.09, h * 0.34, -d * 0.34], 0.018, h * 0.13, { sides: 24 }); k.cyl("grass", [s * 0.09, h * 0.31, -d * 0.34], 0.022, 0.05, { sides: 24 }); } }
     k.cyl("dark", [0, h * 0.62 + h * 0.18 - 0.02, d * 0.2 - 0.075], 0.026, 0.06, { turn: [90, 0, 0], sides: 32 });

@@ -47,7 +47,7 @@ export function sink(k, o, p) {
     k.cyl("metal", [cx * w, y - deep - 0.004, d * 0.06], 0.042, 0.004);
     k.cyl("dark", [cx * w, y - deep - 0.0005, d * 0.06], 0.026, 0.001);
   }
-  if (p.wing) for (let i = 0; i < 8; i++) k.box("rim", [w * (0.13 + i * 0.044), y + 0.0004, 0.02], [0.005, 0.003, d * 0.66], 0.0014);
+  if (p.wing && p.n !== 2) for (let i = 0; i < 8; i++) k.box("rim", [w * (0.13 + i * 0.044), y + 0.0004, 0.02], [0.005, 0.003, d * 0.66], 0.0014);
   if (p.tap !== false) k.at([bowls.length > 1 ? 0 : bowls[0][0] * w, y, -d / 2 + 0.055], () => faucet(k, { w: 0.05, d: 0.24, h: 0.36 }, { kind: p.tap ?? "arc", fall: deep }));
 }
 
@@ -82,6 +82,8 @@ function coatrackWall(k, { p, w, d, h }) {
   if (p.shelf) { k.box("main", [0, h, 0], [w, 0.02, d], 0.002, { grain: "x" }); for (const s of [-1, 1]) k.box("main", [s * (w / 2 - 0.009), h * 0.2, 0], [0.018, h * 0.8, d], 0.003, { grain: "z" }); }
   if (p.bar) { k.tube("metal", [[-w / 2 + 0.018, h * 0.5, d * 0.1], [w / 2 - 0.018, h * 0.5, d * 0.1]], 0.0115); for (const s of [-1, 1]) k.cyl("metal", [s > 0 ? w / 2 - 0.028 : -w / 2 + 0.018, h * 0.5,
     d * 0.1], 0.02, 0.01, { turn: [0, 0, -90], sides: 32 }); }
+  // Без полки штангу держат не боковины, а два выноса от планки.
+  if (p.bar && !p.shelf) for (const s of [-1, 1]) k.tube("metal", [[s * (w / 2 - 0.05), h * 0.5, -d / 2 + 0.018], [s * (w / 2 - 0.05), h * 0.5, d * 0.1]], 0.009, { sides: 18 });
   return;
 }
 

@@ -33,7 +33,7 @@ function kettlebell(k, [x, y, z], r, slot) {
 }
 
 const KINDS = {
-  dumbbell: (k, { w, d, h }, p) => { const n = p.n ?? 2; for (let i = 0; i < n; i++) dumbbell(k, [0, h * 0.5, n === 1 ? 0 : -d * 0.27 + (i * d * 0.54) / (n - 1)], w, Math.min(h * 0.5, d / n / 2.05), p.form); },
+  dumbbell: (k, { w, d, h }, p) => { const n = p.n ?? 2; const r = Math.min(h * 0.5, d / n / 2.05); for (let i = 0; i < n; i++) dumbbell(k, [0, r, n === 1 ? 0 : -d * 0.27 + (i * d * 0.54) / (n - 1)], w, r, p.form); },
   kettlebell: (k, { w, h }, p) => { const n = p.n ?? 1; for (let i = 0; i < n; i++) kettlebell(k, [n === 1 ? 0 : -w / 2 + (w * (i + 0.5)) / n, 0, 0], Math.min(w / n / 2.05, h / 2.75) * (1 - 0.13 * (n - 1 - i)),
     ["main", "accent", "pipeblue", "leaf"][i % 4]); },
   /** Штанга на полу или на стойках со скамьёй. */

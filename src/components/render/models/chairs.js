@@ -136,7 +136,7 @@ export function base(k, kind, w, d, h) {
   if (kind === "wood" || kind === "steel") {
     const r = kind === "wood" ? [0.017, 0.011] : [0.0095, 0.0075];
     k.legs(w * 0.72, d * 0.72, (x, z) => k.at([x * 0.06, 0, z * 0.05], () => k.lathe("legs", [0, 0, 0], taper(h, ...r), { sides: 22 }), { rx: -z * 9, rz: x * 9 }), 0.03);
-    const wide = Math.max(0, 0.45 - w) * 0.25; // у детских стульев ножки ближе к краю
+    const wide = Math.max(0, 0.45 - w) * 0.25 + Math.max(0, 0.42 - h) * 0.34; // у детских и низких стульев ножки ближе к краю
     k.box("dark", [0, h - 0.012, 0], [w * 0.58 + wide, 0.044, d * 0.58 + wide], 0.004);
   } else if (kind === "sled") {
     for (const s of [-1, 1])

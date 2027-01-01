@@ -62,7 +62,7 @@ export function bedding(k, w, d, y, look = {}) {
     const zz = Math.min(t, end);
     const down = Math.max(over, below);
     const fold = 0.008 * Math.sin((over > below ? zz : s) * 19 + Math.sign(s) * 1.7) * Math.min(1, down * 9);
-    const soft = 0.026 * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
+    const soft = (cover === "none" ? 0.008 : 0.026) * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
     const wave = down ? 0 : 0.0052 * (Math.sin(s * 11 + zz * 5) + Math.sin(zz * 13 - s * 6)) + 0.0022 * Math.sin(s * 31 - zz * 17);
     return [Math.sign(s) * (Math.min(Math.abs(s), half) + (over ? fold + 0.02 * over : 0)), top + lift + 0.0085 + soft + wave - down, zz + (below ? fold + 0.02 * below : 0)];
   };
@@ -92,7 +92,7 @@ export function bedding(k, w, d, y, look = {}) {
   }
   if (plaid === "foot") k.sheet("accent", [0, 0, z], (u, v) => {
     const long = Math.min(0.62, d * 0.3);
-    const p = drape((u - 0.5) * 2 * (reach + 0.026 + drop * 0.86), d / 2 - long + (long - 0.16) * v, cover === "none" ? 0.004 : 0.026, false);
+    const p = drape((u - 0.5) * 2 * (reach + 0.026 + drop * 0.86), d / 2 - long + (long - 0.16) * v, cover === "none" ? -0.001 : 0.026, false);
     p[1] -= (v < 0.03 ? 0.03 - v : v > 0.965 ? v - 0.965 : 0) * 0.42;
     return p;
   }, 72, 20, [2 * (reach + drop), 0.46]);

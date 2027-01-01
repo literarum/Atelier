@@ -221,6 +221,7 @@ const KINDS = {
     if (p.valve !== false) { k.cyl("metal", [0, h - 0.002, back + d * 0.2], 0.012, 0.09, { sides: 28 }); k.lathe("metal", [0, h + 0.07, back + d * 0.2], [[0, 0], [0.024, 0], [0.026, 0.03], [0.018, 0.045], [0,
       0.047]], { sides: 40, smooth: 3 }); k.moves({ kind: "slide", shift: [0, -0.008, 0] }, [0, h + 0.115, back + d * 0.2], () => k.cyl("steel", [0, 0, 0], 0.014, 0.012, { sides: 32 })); k.pipe("metal", [[0,
         h + 0.09, back + d * 0.2], [0, h + 0.09, back + 0.002]], 0.009, 0.01, { sides: 18 }); }
+    if (p.lid) for (const s of [-1, 1]) k.box("metal", [s * w * 0.1, h * 0.93 - 0.01, back + d * 0.51 + 0.016], [0.018, 0.045, d * 0.18 + 0.032], 0.003);
     if (p.lid) k.moves({ kind: "turn", axis: "x", angle: -100 }, [0, h * 0.93, back + d * 0.6], () => k.slab("panel", [0, -h * 0.34, 0.03], ellipse(w * 0.4, h * 0.36, 56), 0.012, { r: 0.004, ...Z }));
   },
   /** Лента в алюминиевом профиле: матовый рассеиватель, заглушки, провод. */

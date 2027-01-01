@@ -3,10 +3,21 @@ import { Matrix4, Euler, Quaternion, Vector3 } from "../../../vendor/three.js";
 import * as G from "./geometry.js";
 import * as Soft from "./soft.js";
 import { SEE_THROUGH } from "./material-library.js";
+import { gapAlong } from "./press.js";
 
 const DEGREE = Math.PI / 180;
 /** Какие отрезки горят у цифры: верх, справа сверху и снизу, низ, слева снизу и сверху, середина. */
 const SEGMENTS = { 1: [1, 2], 2: [0, 1, 6, 4, 3], 4: [5, 6, 1, 2], 5: [0, 5, 6, 2, 3] };
+
+/** Самая низкая точка деталей вдоль оси. */
+function lowest(list, axis) {
+  let low = Infinity;
+  for (const { geometry, matrix: { elements: m } } of list) {
+    const { array } = geometry.attributes.position;
+    for (let i = 0; i < array.length; i += 3) low = Math.min(low, m[axis] * array[i] + m[4 + axis] * array[i + 1] + m[8 + axis] * array[i + 2] + m[12 + axis]);
+  }
+  return low;
+}
 
 export class Kit {
   constructor() {
@@ -177,18 +188,45 @@ export class Kit {
     return this;
   }
 
-  /** Ставит построенное на опору: нижняя точка неподвижных деталей оказывается на нуле. Провал глубже limit — это уже намеренный спуск, как провод до пола. */
-  settle(limit) {
-    let low = 0;
-    for (const list of this.root.parts.values()) for (const { geometry, matrix: { elements: m } } of list) {
-      const { array } = geometry.attributes.position;
-      for (let i = 0; i < array.length; i += 3) low = Math.min(low, m[1] * array[i] + m[5] * array[i + 1] + m[9] * array[i + 2] + m[13]);
-    }
-    if (low > -0.003 || low < -limit) return this;
-    const placed = [...this.root.parts.values()].flat().concat(this.moving);
-    for (const { matrix } of placed) matrix.elements[13] -= low;
-    for (const light of this.lights) light.position[1] -= low;
+  /** Все уже построенные детали: геометрия и её место в закрытом предмете. */
+  #built() {
+    const placed = (parts, outer) => [...parts.values()].flat().map(({ geometry, matrix }) => ({ geometry, matrix: outer ? outer.clone().multiply(matrix) : matrix }));
+    return [...placed(this.root.parts), ...this.moving.filter(({ motion }) => !motion.inside).flatMap((g) => placed(g.parts, g.matrix))];
+  }
+  /** Сдвигает всё построенное вдоль оси: 1 — вверх, 2 — от стены. */
+  #shift(axis, by) {
+    for (const { matrix } of [...this.root.parts.values()].flat().concat(this.moving)) matrix.elements[12 + axis] += by;
+    for (const light of this.lights) light.position[axis] += by;
     return this;
+  }
+  /** Ставит построенное на опору: нижняя точка оказывается на нуле. Провал глубже limit — это уже намеренный спуск, как провод до пола; зазор больше hover — предмет висит нарочно. */
+  settle(limit, hover = 0) {
+    const sunk = lowest([...this.root.parts.values()].flat(), 1);
+    if (sunk <= -0.003 && sunk >= -limit) return this.#shift(1, -sunk);
+    const gap = hover ? lowest(this.#built(), 1) : 0;
+    return gap > 0.002 && gap <= hover ? this.#shift(1, -gap) : this;
+  }
+  /** Прижимает построенное спинкой к стене в плоскости z. */
+  lean(z) {
+    const gap = lowest(this.#built(), 2) - z;
+    return gap > 0.002 ? this.#shift(2, -gap) : this;
+  }
+  /**
+   * Прижимает дополнение к предмету: детали из build едут вдоль dir, пока не коснутся уже построенного. Пол — тоже опора.
+   * @param dir одна из осей, например [0, 0, -1]
+   * @param reach насколько далеко до касания с обеих сторон, м
+   * @returns {boolean} нашлось ли, к чему прижать
+   */
+  press(dir, build, reach = 0.2) {
+    const body = this.#built();
+    const counts = new Map([...this.root.parts].map(([slot, list]) => [slot, list.length]));
+    build();
+    const fresh = [...this.root.parts].flatMap(([slot, list]) => list.slice(counts.get(slot) ?? 0));
+    const axis = dir.findIndex(Boolean);
+    const way = gapAlong(fresh, body, axis, dir[axis], reach);
+    if (way === null) return false;
+    for (const { matrix } of fresh) matrix.elements[12 + axis] += way * dir[axis];
+    return true;
   }
 
   finish() {

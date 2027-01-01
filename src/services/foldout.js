@@ -11,13 +11,15 @@ const FOLD_NOTES = Object.freeze({
   cot: "Подушки снимают, из короба в три сложения раскладывается каркас с тонким матрасом.",
 });
 
-/** Размеры деталей прямого дивана; их использует и модель, и расчёт места. */
+/** Опора не длиннее, чем позволяет высота сиденья: над ней ещё рама и подушка. */
+export const legOf = (p) => Math.min(p.leg ?? 0.12, Math.max(0.02, (p.seat ?? 0.42) - 0.25));
+/** Размеры деталей прямого дивана, pad — толщина подушки сиденья; их использует и модель, и расчёт места. */
 export function sofaFrame({ w, d, h }, p) {
   const armW = p.arm === "none" ? 0 : (p.armW ?? { slim: 0.09, box: 0.16, soft: 0.2, roll: 0.2, pillow: 0.24 }[p.arm ?? "box"]);
   const seat = p.seat ?? 0.42;
   const backD = p.backD ?? 0.2;
-  const leg = p.leg ?? 0.12;
-  return { leg, armW, seat, backD, armH: p.armH ?? 0.6, inner: w - armW * 2, rise: h - seat, seatD: d - backD, deck: Math.max(0.08, seat - leg - 0.17) };
+  const leg = legOf(p);
+  return { leg, pad: Math.max(0.1, Math.min(0.17, seat - 0.23)), armW, seat, backD, armH: p.armH ?? 0.6, inner: w - armW * 2, rise: h - seat, seatD: d - backD, deck: Math.max(0.08, seat - leg - 0.17) };
 }
 /** Насколько разложенный диван выходит вперёд и назад и какое спальное место даёт. */
 function reach(o, p) {

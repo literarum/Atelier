@@ -1,5 +1,5 @@
 /** Диваны, кресла, пуфы. Подушки — отдельные мягкие тела, а не сплошной блок. */
-import { cornerSeat } from "../../../services/foldout.js";
+import { cornerSeat, legOf } from "../../../services/foldout.js";
 import { ellipse } from "../geometry.js";
 import { lookOf, seatPillows, throwPillow } from "./pillows.js";
 import { armMotion, foldingSofa } from "./sofabed.js";
@@ -12,11 +12,13 @@ const count = (p) => (p.pillows === true ? 2 : (p.pillows ?? 0));
 const foldPillows = (k, o, p, at, span) => k.moves({ kind: "away", group: "bed" }, [0, 0, 0], () =>
   seatPillows(k, { at, span, y: (p.seat ?? 0.42) + 0.012, z: -o.d / 2 + (p.backD ?? 0.2) + 0.022, lean: 1 }, count(p), p.pillowStyle ?? styleFor(o)));
 
-/** Опоры дивана: kind — wood, metal, block, none. */
-function supports(k, w, d, h, kind) {
+/** Механизмы, у которых сиденье выезжает по полу: опора посередине перегородила бы ему дорогу. */
+const blocked = ({ fold = "none" }) => !["none", "book", "click", "cot"].includes(fold);
+/** Опоры дивана: kind — wood, metal, block, none; free — без опор посередине. */
+function supports(k, w, d, h, kind, free) {
   if (kind === "none" || h < 0.02) return k.box("dark", [0, 0, 0], [w - 0.08, h, d - 0.1], 0.004);
   const middle =
-    w > 1.9
+    w > 1.9 && !free
       ? [
           [0, 0, d / 2 - 0.08],
           [0, 0, -d / 2 + 0.08],
@@ -65,7 +67,7 @@ function arm(k, style, x, w, h, d, y) {
 const ARM_WIDTH = { none: 0, slim: 0.09, box: 0.16, soft: 0.2, roll: 0.2, pillow: 0.24 };
 /** Основные размеры дивана: подлокотники, сиденье, число мест. */
 function sofaOf({ w }, p) {
-  const legs = p.leg ?? 0.12;
+  const legs = legOf(p);
   const style = p.arm ?? "box";
   const armW = style === "none" ? 0 : (p.armW ?? ARM_WIDTH[style]);
   const armH = (p.armH ?? 0.6) - legs;
@@ -83,7 +85,7 @@ function sofaOf({ w }, p) {
 export function sofa(k, o, p) {
   const { w, d, h } = o;
   const { legs, style, armW, armH, backD, seatY, arms, inner, mid, n, deck, loose, foot } = sofaOf(o, p);
-  supports(k, w, d, legs, foot);
+  supports(k, w, d, legs, foot, blocked(p));
   const armAt = (s) => arm(k, style, s * (w / 2 - armW / 2), armW, armH, d, legs);
   if (p.fold && p.fold !== "none" && !p.side) {
     for (const s of arms) {
@@ -120,11 +122,12 @@ export function sofa(k, o, p) {
 }
 /** Плед, перекинутый через подлокотник. */
 function plaid(k, x, armW, top) {
+  const long = Math.min(1.1, armW + 0.024 + 2 * (top - 0.04));
   k.sheet(
     "accent",
     [x, 0, 0],
     (u, v) => {
-      const t = (u - 0.5) * 1.1;
+      const t = (u - 0.5) * long;
       const half = armW / 2 + 0.012;
       const over = Math.abs(t) < half ? 0 : Math.abs(t) - half;
       return [Math.max(-half, Math.min(half, t)) + Math.sign(t) * over * 0.05, top - over + 0.004 * Math.sin(v * 40), (v - 0.5) * 0.5 + 0.02 * Math.sin(u * 9)];
@@ -144,12 +147,12 @@ export function cornersofa(k, o, p) {
     const w = p.armW ?? 0.16;
     k.at([seat / 2 - w / 2, 0, -o.d / 2 + seat / 2], () => foldingSofa(k, { ...long, w: long.w + w }, { ...p, armW: w }, Math.max(1, Math.round((long.w - w) / 0.75))));
     k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => {
-      supports(k, long.w, seat, p.leg ?? 0.12, p.legs ?? "wood");
-      arm(k, "box", long.w / 2 - w / 2, w, (p.armH ?? 0.6) - (p.leg ?? 0.12), seat, p.leg ?? 0.12);
+      supports(k, long.w, seat, legOf(p), p.legs ?? "wood", blocked(p));
+      arm(k, "box", long.w / 2 - w / 2, w, (p.armH ?? 0.6) - legOf(p), seat, legOf(p));
     });
   } else k.at([seat / 2, 0, -o.d / 2 + seat / 2], () => sofa(k, long, { ...p, side: 1, pillows: Math.max(0, count(p) - 2), pillowStyle: p.pillowStyle ?? styleFor(o) }));
   k.at([-o.w / 2 + seat / 2, 0, 0], () => {
-    const legs = p.leg ?? 0.12;
+    const legs = legOf(p);
     const backD = p.backD ?? 0.2;
     const deck = Math.max(0.08, (p.seat ?? 0.42) - legs - 0.17);
     supports(k, seat, o.d, legs, p.legs ?? "wood");

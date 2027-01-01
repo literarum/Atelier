@@ -34,13 +34,14 @@ const RADIATORS = {
   tubes: pipes(false),
   vertical: pipes(true),
   iron: radiatorIron,
-  electric(k, { w, d, h }) {
+  electric(k, { w, d, h, z }) {
     k.box("main", [0, 0, 0], [w, h, d * 0.62], 0.008, { steps: 3 });
     for (let i = 0; i < 5; i++) k.box("dark", [0, h - 0.05 + i * 0.008, d * 0.31], [w * 0.92, 0.004, 0.0014], 0.0004);
     for (let i = 0; i < Math.round(w / 0.02); i++) k.box("dark", [-w * 0.46 + (w * 0.92 * i) / (Math.round(w / 0.02) - 1), -0.0004, 0], [0.011, 0.001, d * 0.4], 0);
     k.box("blackglass", [w * 0.38, h * 0.4, d * 0.31], [0.07, 0.11, 0.004], 0.0015); k.box("screen", [w * 0.38, h * 0.4 + 0.062, d * 0.31 + 0.004], [0.05, 0.03, 0.0008], 0);
     for (let i = 0; i < 3; i++) k.cyl("print", [w * 0.38 + (i - 1) * 0.02, h * 0.4 + 0.03, d * 0.31 + 0.004], 0.005, 0.0008, { turn: [90, 0, 0], sides: 18 });
-    k.curve("cord", [[w * 0.44, 0.04, -d * 0.3], [w * 0.5, -0.03, -d * 0.4], [w * 0.62, -0.02, -d * 0.45]], 0.0032, { sides: 9 });
+    k.curve("cord", (z > 0.05 ? [[w * 0.44, 0.04, -d * 0.3], [w * 0.5, -0.03, -d * 0.4], [w * 0.62, -0.02, -d * 0.45]]
+      : [[w * 0.44, 0.05, -d * 0.3], [w * 0.5, 0.03, -d * 0.4], [w * 0.56, 0.008, -d * 0.43], [w * 0.66, 0.006, -d * 0.45]]), 0.0032, { sides: 9 });
   },
   floor(k, { w, d, h }) {
     k.box("dark", [0, 0.001, 0], [w - 0.002, h * 0.5, d - 0.004], 0.002);
@@ -69,6 +70,10 @@ export function radiator(k, o, p) {
   const size = { ...o, h: p.kind === "floor" ? o.h : Math.max(o.h, 0.28) };
   (RADIATORS[p.kind] ?? RADIATORS.sections)(k, size, p);
   if (!DRY.has(p.kind) && !p.bare && p.feed !== "none") plumbing(k, size, p);
+  // Без труб радиатор держат кронштейны в стене.
+  else if (!DRY.has(p.kind)) for (const s of [-1, 1]) k.box("metal", [s * size.w * 0.3, size.h * 0.78, -size.d / 4], [0.03, 0.05, size.d / 2], 0.002);
+  // Стоящий на полу — на ножках.
+  if (!DRY.has(p.kind) && o.z === 0) for (const s of [-1, 1]) k.box("main", [s * size.w * 0.34, 0, 0], [0.04, 0.05, Math.min(0.1, size.d * 0.7)], 0.003);
   if (p.cover && p.cover !== "none") cover(k, size, p.cover);
   if (p.towel) towel(k, size, p.kind === "tubes" || p.kind === "vertical" ? size.h - 0.0125 : size.h + 0.004);
 }
@@ -135,8 +140,9 @@ function plumbing(k, { w, d, h }, { kind, feed = "side", head = "thermo", left, 
 /** Декоративный экран: короб с крышкой и заполнением, крышка с прорезями для тёплого воздуха. */
 function cover(k, { w, d, h }, fillKind) {
   const [a, b, z] = [w + 0.2, h + 0.07, d / 2 + 0.05];
-  k.box("metal", [0, b, 0.01], [a + 0.03, 0.02, d + 0.13], 0.004, { grain: "x" });
-  for (const s of [-1, 1]) k.box("metal", [s * (a / 2 - 0.01), 0, 0.01], [0.02, b, d + 0.1], 0.003);
+  // Экран начинается у той же стены, что и радиатор.
+  k.box("metal", [0, b, 0.0375], [a + 0.03, 0.02, d + 0.075], 0.004, { grain: "x" });
+  for (const s of [-1, 1]) k.box("metal", [s * (a / 2 - 0.01), 0, 0.03], [0.02, b, d + 0.06], 0.003);
   for (const y of [0, b - 0.06]) k.box("metal", [0, y, z], [a - 0.04, 0.06, 0.018], 0.002);
   const tall = b - 0.1;
   if (fillKind === "slats") for (let i = 0, n = Math.round(a / 0.036); i < n; i++) k.box("metal", [-a / 2 + 0.03 + ((a - 0.06) * (i + 0.5)) / n, 0.04, z], [0.018, tall, 0.014], 0.003, { grain: "y" });
@@ -241,10 +247,11 @@ export function fan(k, o, p) {
   const blades = p.n ?? 5;
   if (p.kind === "ceiling") {
     k.cyl("metal", [0, h - 0.04, 0], 0.07, 0.04);
-    if (p.chain) for (const s of [-1, 1]) { k.tube("metal", [[s * 0.05, 0.0, 0.04], [s * 0.05, -0.22, 0.04]], 0.0012, { sides: 5 }); k.ball("legs", [s * 0.05, -0.23, 0.04], 0.011, { sides: 16 }); }
     k.cyl("metal", [0, 0.1, 0], 0.012, h - 0.12);
     k.lathe("metal", [0, 0.02, 0], [[0, 0], [0.07, 0.004], [0.11, 0.035], [0.1, 0.075], [0.03, 0.1], [0.011, 0.1]], { sides: 56 });
     if (p.lamp !== false) k.ball("glow", [0, 0.04, 0], [0.09, 0.05, 0.09], { to: 0.5, sides: 48 });
+    if (p.chain) k.press([0, 1, 0], () => { for (const s of [-1, 1]) { k.tube("metal", [[s * 0.05, 0.0, 0.04], [s * 0.05, -0.22, 0.04]], 0.0012, { sides: 5 }); k.ball("legs", [s * 0.05, -0.23, 0.04], 0.011, {
+      sides: 16 }); } });
     k.moves(run({ kind: "spin", axis: "y", speed: 5 }), [0, 0, 0], () => { for (let i = 0; i < blades; i++)
       k.at(
         [0, 0.058, 0],

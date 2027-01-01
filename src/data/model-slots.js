@@ -396,7 +396,7 @@ export const MODEL_SLOTS = Object.freeze({
   radiator: "main legs metal accent plate cane steel dark blackglass cord pipe pipered print",
   household: "main legs metal accent sheet plate accent2 main2 towel ceramic smoke steel iron black dark blackglass rubber cord pipeblue pipered mesh leaf bark wax rope grass paper " +
     "ivory lid leather firebrick print",
-  conditioner: "main metal accent plate ceramic steel black dark pipeblue mesh", fan: "main legs metal dark", breezer: "main steel black dark paper print",
+  conditioner: "main metal accent plate ceramic steel black dark rubber pipeblue mesh", fan: "main legs metal dark", breezer: "main steel black dark paper print",
   appliancebox: "main metal accent plate smoke dark cord paper", robotvac: "main metal clearware smoke dark blackglass pipeblue grass paper",
   pendant: "main metal shade plate clearware shadeglass crystal steel cord paper inside", ceilinglamp: "main legs", floorlamp: "main legs metal shade plate base clearware steel dark cord inside",
   tablelamp: "main legs metal shade plate clearware steel dark cord inside", sconce: "main metal shade plate clearware steel dark cord paper", garland: "plate clearware steel dark cord",

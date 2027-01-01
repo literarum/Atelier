@@ -50,7 +50,7 @@ export const SMALL = {
       -d / 2 + 0.004], [0.014, 0.04, 0.008], 0.001); } },
     ":tissue": { mat },
     ":extinguisher": { sign: (k, o) => plate(k, o, "pipered", 0.12) },
-    ":toolbox": { tag: (k, { h, d }) => tag(k, [0, h * 0.2, d / 2 + 0.002]) },
+    ":toolbox": { tag: (k, { h, d }, p) => tag(k, [0, h * (p.drawer ? 0.46 : 0.2), d / 2 + 0.002]) },
     ":drill": { mat },
     ":birdcage": {
       cover(k, { w, d, h }) { const [a, b] = [w / 2 + 0.012, d / 2 + 0.012]; k.sheet("accent", [0, 0, 0], (u, v) => { const t = v * Math.PI; const q = Math.min(1,
@@ -60,8 +60,10 @@ export const SMALL = {
   },
   terrace: {
     ":railbox": { drip(k, { w, d }) { k.box("metal", [0, -0.012, 0], [w * 0.96, 0.012, d * 0.86], 0.004); } },
-    ":walltable": { cloth(k, { w, d, h }) { k.box("accent", [0, h + 0.0006, 0], [w * 0.42, 0.0022, d * 0.99], 0.0008); k.sheet("accent", [0, h + 0.002, d / 2 + 0.002], (u, v) => [(v - 0.5) * w * 0.42, -u * 0.17,
-      0.003 + 0.004 * Math.sin(v * 12) * u], 14, 24, [0.4, 0.2]); } },
+    ":walltable": { cloth(k, { w, d, h }) { const cloth = [0, h - 0.018, -d / 2 + 0.02]; k.moves({ kind: "turn", axis: "x", angle: 90 }, cloth, () => { k.box("accent", [0, 0.0186, d / 2 - 0.02], [w * 0.42,
+      0.0022, d * 0.99], 0.0008); });
+      // Свес сползает со стола, когда его складывают, поэтому на сложенном его нет.
+      k.moves({ kind: "away" }, [0, 0, 0], () => k.sheet("accent", [0, h + 0.002, d / 2 + 0.002], (u, v) => [(v - 0.5) * w * 0.42, -u * 0.17, 0.003 + 0.004 * Math.sin(v * 12) * u], 14, 24, [0.4, 0.2])); } },
   },
   trimwork: { ":threshold": { screws(k, { w, h }) { const n = Math.max(2, Math.round(w / 0.22)); for (let i = 0; i < n; i++) k.cyl("steel", [-w * 0.46 + (w * 0.92 * i) / (n - 1), h - 0.0006, 0], 0.0042, 0.001, {
     sides: 20, bevel: 0.0003 }); } } },
@@ -69,8 +71,9 @@ export const SMALL = {
     1]) k.box("rubber", [s * 0.017, h * 0.868, -d / 2 + 0.018], [0.008, 0.032, 0.03], 0.003); } } },
   appliancebox: { ":vacuum": { cord, mat } },
   household: {
-    ":ceilingdryer": { linen(k, { w, h, d }) { for (const [i, slot] of ["accent", "wax", "accent"].entries()) hung(k, slot, [w * (-0.28 + i * 0.27), h * 0.02 + 0.006, d * (0.264 - i * 0.176)], w * 0.22,
-      0.3 + i * 0.05); } },
+    ":ceilingdryer": { linen(k, { w, d }, p) { const n = p.n ?? 6; for (const [i, slot] of ["accent", "wax", "accent"].slice(0, n).entries()) { const rail = Math.max(0, n - 2 - i); k.moves({ kind: "slide",
+      shift: [0, -0.75, 0], group: `rail${rail}` },
+      [0, 0, -d * 0.44 + (rail * d * 0.88) / Math.max(1, n - 1)], () => hung(k, slot, [w * (-0.28 + i * 0.27), 0.0065, 0], w * 0.22, 0.3 + i * 0.05)); } } },
   },
   decor: {
     ":moss": { frame: (k, o) => wallFrame(k, o, "legs", 0.03) },
@@ -80,7 +83,7 @@ export const SMALL = {
   tableware: { ":shakers": { mat }, ":thermos": { cups(k, { w, d }) { for (const s of [0, 1]) k.at([w / 2 + 0.06 + s * 0.085, 0, s * d * 0.5], () => { k.lathe("metal", [0, 0, 0], [[0, 0], [0.028, 0], [0.036,
     0.066], [0.0345, 0.066], [0.0265, 0.003], [0, 0.003]], { sides: 48 }); }); } }, ":napkin": { mat } },
   everyday: {
-    ":robe": { slippers(k, { d }) { for (const s of [-1, 1]) k.at([s * 0.065, -0.6, -d / 2 + 0.17], () => { k.slab("accent", [0, 0, 0], roundedRect(0.095, 0.27, 0.046, 12), 0.02, { r: 0.006 }); k.sheet("accent",
+    ":robe": { slippers(k, { d, z = 0.6 }) { for (const s of [-1, 1]) k.at([s * 0.065, -z, -d / 2 + 0.17], () => { k.slab("accent", [0, 0, 0], roundedRect(0.095, 0.27, 0.046, 12), 0.02, { r: 0.006 }); k.sheet("accent",
       [0, 0.018, 0.045], (u, v) => { const a = v * Math.PI; return [-Math.cos(a) * 0.046, Math.sin(a) * (0.036 + 0.012 * (1 - u)), (u - 0.5) * 0.12]; }, 10, 28, [0.12, 0.15]); }); } },
     ":skates": { guards(k, { w, d }) { for (const s of [-1, 1]) k.box("accent", [s * w * 0.27, -0.0005, 0], [0.014, 0.02, d * 0.96], 0.004, { steps: 3 }); } },
   },

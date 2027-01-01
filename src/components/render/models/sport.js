@@ -86,6 +86,8 @@ function gymBars(k, { p, w, d, h }) {
   if (p.pullup !== false) { for (const s of [-1, 1]) k.tube("metal", [[s * (w / 2 - 0.02), h - 0.06, -d * 0.1], [s * (w / 2 - 0.02), h - 0.02, d * 0.5 + 0.3]], 0.014); k.tube("rubber", [[-w * 0.5, h - 0.02,
     d * 0.5 + 0.3],
     [w * 0.5, h - 0.02, d * 0.5 + 0.3]], 0.0165); }
+  // Без турника кольца висят на выносах от верхней перекладины.
+  if (p.rings && p.pullup === false) for (const s of [-1, 1]) k.tube("metal", [[s * w * 0.24, h - 0.1, d * 0.05], [s * w * 0.24, h - 0.03, d * 0.5 + 0.29]], 0.013, { sides: 20 });
   if (p.rings) for (const s of [-1, 1]) { k.tube("rope", [[s * w * 0.24, h - 0.03, d * 0.5 + 0.28], [s * w * 0.24, h * 0.62, d * 0.5 + 0.28]], 0.006); k.tube("legs", ellipse(0.09, 0.09, 40).map(([a,
     b]) => [s * w * 0.24 + a, h * 0.62 - 0.09 + b, d * 0.5 + 0.28]), 0.014, { closed: true, sides: 14 }); }
   if (p.mat) k.box("accent", [0, 0, d * 0.5 + 0.5], [w * 1.1, 0.06, 0.95], 0.012, { steps: 3 });

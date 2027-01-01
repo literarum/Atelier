@@ -42,7 +42,8 @@ const THINGS = {
           k.box("steel", [0, -h * 0.5, 0], [0.0018, h * 0.5, 0.026 - (i % 3) * 0.004], 0.0005);
         });
       }
-      if (p.scissors) k.at([w * 0.34, h * 0.62, 0], () => { for (const s of [-1, 1]) k.tube("dark", ellipse(0.012, 0.018, 24).map(([a, b]) => [0, b + 0.024, a + s * 0.013]), 0.003, { closed: true, sides: 8 }); });
+      if (p.scissors) k.at([p.form === "round" ? Math.min(w, d) * 0.34 : w * 0.34, h * (p.form === "round" ? 0.6 : 0.62), 0], () => { for (const s of [-1, 1]) k.tube("dark", ellipse(0.012, 0.018, 24).map(([a,
+        b]) => [0, b + 0.024, a + s * 0.013]), 0.003, { closed: true, sides: 8 }); });
     };
     if ((p.form ?? "slant") === "slant") {
       k.box("main", [0, 0, 0], [w, 0.014, d], 0.004, { grain: "x" });

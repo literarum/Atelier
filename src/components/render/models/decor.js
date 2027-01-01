@@ -1,5 +1,6 @@
 /** Зеркала, картины, книги и мелочи. */
 import { run } from "./carcass.js";
+import { steps } from "./folding.js";
 import { throwPillow } from "./pillows.js";
 import { curve, ellipse, roundedRect } from "../geometry.js";
 import { spray } from "./plants.js";
@@ -300,7 +301,8 @@ const DECORS = {
   },
   basket(k, { p, w, d, h }) {
     const r = w / 2;
-    if (p.lid) k.moves({ kind: "slide", shift: [0, 0.1, d * 0.5] }, [0, h - 0.004, 0], () => { k.lathe("main", [0, 0, 0], [[r * 0.98, 0], [r * 0.9, 0.02], [r * 0.4, 0.032], [0, 0.034]], { sides: 56,
+    if (p.lid) k.moves(steps([{ shift: [0, 0.05, d + 0.04], from: 0, to: 0.6 }, { shift: [0, -h - 0.051, 0], from: 0.6, to: 1 }]), [0, h - 0.004, 0], () => { k.lathe("main", [0, 0, 0], [[r * 0.98, 0], [r * 0.9,
+      0.02], [r * 0.4, 0.032], [0, 0.034]], { sides: 56,
       sz: d / w }); k.ball("main", [0, 0.04, 0], 0.014); });
     for (let j = 0; j < 14; j++) {
       const y = 0.008 + (j / 13) * (h - 0.016);

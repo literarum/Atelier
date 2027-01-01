@@ -104,16 +104,17 @@ function ramp(k, { w, h, d }, { rails, land = 0 }) {
 /** Ступени поднимаются вдоль x; open — без подступенков, на косоурах. */
 function steps(k, { w, h, d }, { n = 3, open, rails, lit }) {
   const [run, up] = [w / n, h / n];
+  const thick = Math.min(0.02, up * 0.6);
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + run * (i + 0.5);
-    if (open) k.box("main", [x + 0.01, up * (i + 1) - 0.04, 0], [run + 0.03, 0.04, d], 0.004, { steps: 3, grain: "z" });
+    if (open) k.box("main", [x + 0.01, up * (i + 1) - Math.min(0.04, up), 0], [run + 0.03, Math.min(0.04, up), d], 0.004, { steps: 3, grain: "z" });
     else {
-      k.box("base", [x, 0, 0], [run, up * (i + 1) - 0.02, d - 0.01], 0.002, BLOCK);
-      k.box("main", [x - 0.01, up * (i + 1) - 0.02, 0], [run + 0.02, 0.02, d], 0.004, { steps: 3, grain: "z" });
+      k.box("base", [x, 0, 0], [run, up * (i + 1) - thick, d - 0.01], 0.002, BLOCK);
+      k.box("main", [x - 0.01, up * (i + 1) - thick, 0], [run + 0.02, thick, d], 0.004, { steps: 3, grain: "z" });
     }
-    if (lit) k.box("glow", [x - run / 2 - 0.004, up * (i + 1) - 0.026, 0], [0.006, 0.005, d - 0.04], 0.001);
+    if (lit) k.box("glow", [x - run / 2 - 0.004, up * (i + 1) - Math.min(0.026, up * 0.9), 0], [0.006, 0.005, d - 0.04], 0.001);
   }
-  if (open) for (const s of [-1, 1]) k.pipe("metal", [[-w / 2, 0.02, s * d * 0.32], [w / 2, h - 0.06, s * d * 0.32]], 0.03);
+  if (open) for (const s of [-1, 1]) k.pipe("metal", [[-w / 2 + 0.03, 0.03, s * d * 0.32], [w / 2, h - 0.06, s * d * 0.32]], 0.03);
   if (rails) for (const s of [-1, 1]) rail(k, [-w / 2 + 0.05, up], [w / 2 - 0.05, h], s * (d / 2 - 0.05));
 }
 function platform(k, { w, h, d }, { drawers = 0, lit, round }) {
@@ -143,8 +144,11 @@ function platform(k, { w, h, d }, { drawers = 0, lit, round }) {
   }
 }
 /** Стенка с нишами: rows × n проёмов, глухая задняя часть. */
-function niches(k, { w, h, d }, { n = 2, rows = 2, lit, deep = 0.8, arched }) {
+function niches(k, { w, h, d }, { n: wide = 2, rows: tall = 2, lit, deep = 0.8, arched }) {
   const [side, bottom] = [Math.min(0.14, w * 0.12), Math.min(0.35, h * 0.14)];
+  // Ниша меньше 12 см уже не ниша: лишние ряды и столбцы в стену не помещаются.
+  const fits = (long, edge, count) => Math.max(1, Math.min(count, Math.floor((long - edge * 2 + side) / (side + 0.12))));
+  const [n, rows] = [fits(w, side, wide), fits(h, bottom, tall)];
   const [cw, ch] = [(w - side * (n + 1)) / n, (h - bottom * 2 - side * (rows - 1)) / rows];
   const cut = d * deep;
   k.box("main", [0, 0, -d / 2 + (d - cut) / 2], [w, h, d - cut], 0.001, BLOCK);
@@ -160,9 +164,10 @@ function niches(k, { w, h, d }, { n = 2, rows = 2, lit, deep = 0.8, arched }) {
       if (lit && j > 0) k.light([x, y - 0.05, z + cut * 0.2], { power: 160, kelvin: 3000, down: true });
       if (arched && j < rows) {
         const top = y + high + ch;
+        const rise = Math.min(cw / 2, ch * 0.75);
         k.sheet("main", [x, 0, d / 2 - 0.001], (u, v) => {
           const t = 2 * v - 1;
-          const low = top - cw / 2 + (cw / 2) * Math.sqrt(1 - t * t);
+          const low = top - rise + rise * Math.sqrt(1 - t * t);
           return [(t * cw) / 2, low + (top - low) * u, 0];
         }, 1, 32, [cw / 2, cw]);
       }

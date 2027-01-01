@@ -105,7 +105,10 @@ const KINDS = {
       for (let i = 0; i < 6; i++) k.tube("steel", [[-w * 0.32, 0.12 + i * 0.012, d / 2 - 0.018 + (i % 2) * 0.004], [w * 0.32, 0.12 + i * 0.012, d / 2 - 0.018 + (i % 2) * 0.004]], 0.004, { sides: 10 });
       k.cyl("metal", [w * 0.24, h * 0.3, d / 2 - 0.026], 0.03, 0.05, { turn: [90, 0, 0], sides: 24 });
     });
-    for (const y of [0.1, 0.5]) k.cyl("steel", [-w / 2 + 0.01, 0.06 + h * y, d / 2 - 0.0195], 0.005, 0.045, { sides: 16 });
+    for (const y of [0.1, 0.5]) {
+      k.cyl("steel", [-w / 2 + 0.01, 0.06 + h * y, d / 2 - 0.0195], 0.005, 0.045, { sides: 16 });
+      k.box("steel", [-w / 2 + 0.03, 0.065 + h * y, d / 2 - 0.027], [0.05, 0.035, 0.014], 0.001);
+    }
     k.moves({ kind: "turn", axis: "y", angle: -110 }, [-w / 2 + 0.01, 0.06, d / 2 - 0.0175], () => {
       k.box("main", [w / 2 - 0.01, 0, 0.004], [w - 0.02, h * 0.55, 0.02], 0.006, { steps: 4 });
       for (let i = 0; i < 7 && 0.05 + i * 0.014 < h * 0.55; i++) k.box("dark", [w / 2 - 0.01, 0.03 + i * 0.014, 0.0145], [w * 0.6, 0.005, 0.001], 0);
@@ -194,13 +197,14 @@ const KINDS = {
       if (!p.flat && p.control !== "none") k.box("main", [0, y - 0.042, face - 0.02], [lying ? Math.min(w, 0.4) * 0.92 : 0.21, 0.084, 0.04], 0.01, { steps: 4 });
       controls(k, p.control, p.flat || lying ? Math.min(w, 0.4) : 0.22, y, face);
     }
-    k.at([0, 0, -d / 2 + r], () => {
+    // У лежачего бака низ там, где кончается круглый бок.
+    k.at([0, lying && !p.flat ? h / 2 - r : 0, -d / 2 + r], () => {
       for (const [s, slot] of [[-1, "pipeblue"], [1, "pipered"]]) stub(k, slot, [s * 0.05, 0.004, 0], p.pipes === false ? 0.02 : 0.15);
       // Предохранительный клапан с дренажом на холодной воде.
       k.cyl("metal", [-0.05, -0.05, 0], 0.013, 0.036, { sides: 22 });
       k.tube("clearware", [[-0.063, -0.035, 0], [-0.085, -0.045, 0], [-0.087, -0.15, 0]], 0.0035, { sides: 10 });
     });
-    k.box("steel", [0, h * 0.8, -d / 2 + 0.004], [Math.min(w * 0.7, 0.3), 0.035, 0.008], 0.001);
+    k.box("steel", [0, lying && !p.flat ? h / 2 + r * 0.3 : h * 0.8, -d / 2 + 0.004], [Math.min(w * 0.7, 0.3), 0.035, 0.008], 0.001);
   },
 };
 /** kind: wallgas, floorgas, electric, geyser, instant, indirect, tank. */

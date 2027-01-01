@@ -60,7 +60,7 @@ const BATH = {
       k.lathe("wax", [-w * 0.05 + 0.03, h + 0.013, d * 0.2], [[0, 0], [0.032, 0], [0.032, 0.05], [0.026, 0.05], [0, 0.046]], { sides: 36 });
       k.box("accent", [-w * 0.05 + 0.09, h + 0.013, -d * 0.16], [0.13, 0.022, 0.19], 0.003); k.box("paper", [-w * 0.05 + 0.094, h + 0.017, -d * 0.16], [0.126, 0.014, 0.184], 0.001);
     },
-    pillow(k, { w, h }) { k.cushion("accent", [w / 2 - 0.098, h - 0.055, 0], [0.07, 0.17, 0.3], { r: 0.032, puff: [0.012, 0.006, 0.006], turn: [0, 0, -24] }); },
+    pillow(k, { w, h }) { k.press([1, 0, 0], () => k.cushion("accent", [w / 2 - 0.2, h - 0.055, 0], [0.07, 0.17, 0.3], { r: 0.032, puff: [0.012, 0.006, 0.006], turn: [0, 0, -24] }), 0.25); },
     jets(k, { w, d, h }, p) { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.at([(i - 1.5) * w * 0.13, h * 0.5, s * d * (p.kind ? 0.37 * (1 - (Math.abs(i - 1.5) * 0.325) ** 2.6) ** 0.385 : 0.36)],
       () => { k.cyl("metal", [0, 0, -0.035], 0.021, 0.039,
       { ...Z, sides: 36,
@@ -78,13 +78,25 @@ const COOL = {
   stove: {
     rail(k, { w, d, h }) { k.pipe("metal", [[-w * 0.44, h - 0.05, d / 2 - 0.004], [-w * 0.44, h - 0.05, d / 2 + 0.05], [w * 0.44, h - 0.05, d / 2 + 0.05], [w * 0.44, h - 0.05, d / 2 - 0.004]], 0.008, 0.014, {
       sides: 20 }); },
-    towel(k, { w, d, h }) { towel(k, [w * 0.16, h - 0.045, d / 2 + 0.05], w * 0.36, 0.34); },
+    towel(k, { w, d, h }, p) {
+      // Полотенце висит на рейлинге, а без него — на ручке духовки.
+      const face = h - 0.25; // высота лицевой стороны духовки с панелью
+      const door = face - Math.min(0.1, face * 0.2) - 0.004;
+      const grip = { round: [0.23 + door * 0.89 + 0.003, 0.036], flat: [0.23 + door * 0.88 + 0.015, 0.0325] }[p.grip ?? "round"];
+      const [y, z] = p.rail || !grip ? [h - 0.045, 0.05] : grip;
+      if (!p.rail && !grip) k.pipe("metal", [[w * 0.16 - w * 0.2, y - 0.005, d / 2 - 0.004], [w * 0.16 - w * 0.2, y - 0.005, d / 2 + 0.05], [w * 0.36, y - 0.005, d / 2 + 0.05], [w * 0.36, y - 0.005,
+        d / 2 - 0.004]], 0.006, 0.012, { sides: 18 });
+      // Когда открывают дверцу, полотенце снимают.
+      k.moves({ kind: "away", group: "ovendoor" }, [0, 0, 0], () => towel(k, [w * 0.16, y, d / 2 + z], w * 0.36, 0.34));
+    },
     pans(k, { w, d, h }, p) {
       const y = p.gas ? h + 0.0315 : h - 0.002;
-      k.at([-w * 0.23, y, -d * 0.21], () => { k.lathe("metal", [0, 0, 0], [[0, 0], [0.09, 0], [0.094, 0.006], [0.094, 0.12], [0.097, 0.123], [0.091, 0.122], [0.09, 0.008], [0, 0.006]], {
+      // Сковорода и кастрюля стоят на конфорках: у двухконфорочной плиты они по центру.
+      const at = (p.n ?? 4) < 3 ? 0 : w * 0.23;
+      k.at([-at, y, -d * 0.21], () => { k.lathe("metal", [0, 0, 0], [[0, 0], [0.09, 0], [0.094, 0.006], [0.094, 0.12], [0.097, 0.123], [0.091, 0.122], [0.09, 0.008], [0, 0.006]], {
         sides: 64 }); for (const s of [-1, 1]) k.pipe("metal", [[s * 0.092, 0.095, -0.03], [s * 0.125, 0.095, -0.03], [s * 0.125, 0.095, 0.03], [s * 0.092, 0.095, 0.03]], 0.0045, 0.012); k.lathe("metal", [0,
           0.122, 0], [[0, 0.018], [0.05, 0.014], [0.094, 0.001], [0.096, 0], [0, 0]], { sides: 64, smooth: 2 }); k.ball("dark", [0, 0.148, 0], [0.013, 0.01, 0.013], { sides: 28 }); });
-      k.at([w * 0.23, y, d * 0.21], () => { k.lathe("iron", [0, 0, 0], [[0, 0], [0.085, 0], [0.115, 0.036], [0.112, 0.037], [0.083, 0.004], [0, 0.004]], { sides: 64 }); k.box("legs", [0, 0.026, 0.19], [0.024,
+      k.at([at, y, d * 0.21], () => { k.lathe("iron", [0, 0, 0], [[0, 0], [0.085, 0], [0.115, 0.036], [0.112, 0.037], [0.083, 0.004], [0, 0.004]], { sides: 64 }); k.box("legs", [0, 0.026, 0.19], [0.024,
         0.014, 0.17], 0.006, { grain: "z", steps: 3 }); });
     },
   },
@@ -112,8 +124,11 @@ const COOL = {
       (u, v) => [(v - 0.5) * 0.008, -0.16 * u, 0.012 * Math.sin(u * 5)], 14, 1, [0.2, 0.01])); },
     remote(k, { w, d, h }) { k.at([-w / 2 - 0.14, h * 0.1, -d / 2], () => { k.box("plate", [0, 0, 0.012], [0.056, 0.07, 0.024], 0.004); k.box("ceramic", [0, 0.02, 0.014], [0.046, 0.13, 0.016], 0.006, {
       steps: 3 }); k.box("screen", [0, 0.1, 0.0222], [0.034, 0.036, 0.0006], 0); }); },
-    brackets(k, { w, d }) { for (const s of [-1, 1]) { k.box("metal", [s * w * 0.32, -0.03, -0.02], [0.035, 0.03, d + 0.1], 0.002); k.box("metal", [s * w * 0.32, -0.32, -d / 2 - 0.066], [0.035, 0.32, 0.008],
-      0.001); k.tube("metal", [[s * w * 0.32, -0.29, -d / 2 - 0.06], [s * w * 0.32, -0.02, d * 0.3]], 0.011, { sides: 14 }); } },
+    brackets(k, { w, d, z }) {
+      if (!(z > SKID)) return [-1, 1].forEach((s) => { k.box("metal", [s * w * 0.32, 0.085, 0], [0.04, 0.0155, d + 0.06], 0.002); for (const q of [-1, 1]) { k.box("metal", [s * w * 0.32, 0.004, q * (d / 2 - 0.02)],
+        [0.034, 0.083, 0.034], 0.002); k.box("rubber", [s * w * 0.32, 0, q * (d / 2 - 0.02)], [0.06, 0.006, 0.06], 0.002); } });
+      for (const s of [-1, 1]) { k.box("metal", [s * w * 0.32, -0.03, -0.02], [0.035, 0.03, d + 0.1], 0.002); k.box("metal", [s * w * 0.32, -0.32, -d / 2 - 0.066], [0.035, 0.32, 0.008],
+      0.001); k.tube("metal", [[s * w * 0.32, -0.29, -d / 2 - 0.06], [s * w * 0.32, -0.02, d * 0.3]], 0.011, { sides: 14 }); } return k; },
     roof(k, { w, h, d }) { k.at([0, h + 0.05, 0.02], () => k.box("metal", [0, 0, 0], [w + 0.12, 0.003, d + 0.18], 0.001), { rx: 9 }); for (const s of [-1, 1]) k.box("metal", [s * w * 0.46, h - 0.004, -d * 0.3],
       [0.03, 0.092, 0.006], 0.001); for (const s of [-1, 1]) k.box("metal", [s * w * 0.46, h - 0.004, d * 0.34], [0.03, 0.044, 0.006], 0.001); },
     grid(k, { w, h, d }) { for (let i = 0; i <= 9; i++) k.tube("metal", [[-w / 2 - 0.02 + ((w + 0.04) * i) / 9, 0.02, d / 2 + 0.06], [-w / 2 - 0.02 + ((w + 0.04) * i) / 9, h, d / 2 + 0.06]], 0.005, {
@@ -123,15 +138,18 @@ const COOL = {
 };
 const SCREENS = {
   monitor: {
-    lamp(k, { w, h }) { k.box("metal", [0, h - 0.002, 0.03], [w * 0.64, 0.014, 0.024], 0.006, { steps: 3 }); k.box("glow", [0, h - 0.0042, 0.034], [w * 0.6, 0.003, 0.012], 0.0008); k.box("metal", [0, h - 0.06,
-      -0.008], [0.05, 0.07, 0.022], 0.006); k.light([0, h - 0.02, 0.1], { power: 320, kelvin: 4000, down: true }); },
-    camera(k, { h }) { k.box("dark", [0, h - 0.002, 0.006], [0.09, 0.028, 0.03], 0.012, { steps: 4 }); k.cyl("blackglass", [0, h + 0.012, 0.021], 0.009, 0.003, { ...Z, sides: 28 }); k.cyl("glowblue", [0.026,
-      h + 0.012, 0.0212], 0.0016, 0.001, { ...Z, sides: 12 }); },
+    lamp(k, { w, h }, p) { k.at([0, 0, p.wide ? -0.036 : 0], () => { k.box("metal", [0, h - 0.002, 0.03], [w * 0.64, 0.014, 0.024], 0.006, { steps: 3 }); k.box("glow", [0, h - 0.0042, 0.034], [w * 0.6, 0.003,
+      0.012], 0.0008); k.box("metal", [0, h - 0.06,
+      -0.008], [0.05, 0.07, 0.022], 0.006); k.light([0, h - 0.02, 0.1], { power: 320, kelvin: 4000, down: true }); }); },
+    camera(k, { h }, p) { k.at([0, 0, p.wide ? -0.044 : 0], () => { k.box("dark", [0, h - 0.002, 0.006], [0.09, 0.028, 0.03], 0.012, { steps: 4 }); k.cyl("blackglass", [0, h + 0.012, 0.021], 0.009, 0.003, {
+      ...Z, sides: 28 }); k.cyl("glowblue", [0.026,
+      h + 0.012, 0.0212], 0.0016, 0.001, { ...Z, sides: 12 }); }); },
     keys(k, { w, d }) { k.at([-0.04, 0, d / 2 + 0.12], () => { k.box("dark", [0, 0, 0], [0.42, 0.014, 0.13], 0.005, { steps: 3 }); for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) k.box("print",
       [-0.194 + c * 0.0277, 0.0138, -0.046 + r * 0.0232], [0.0235, 0.004, 0.0192], 0.0012); }); k.at([w * 0.5 - 0.02, 0, d / 2 + 0.12], () => { k.ball("dark", [0, 0, 0], [0.031, 0.036, 0.056], { sides: 40,
         from: 0.5 }); k.box("rubber", [0, 0.031, -0.026], [0.005, 0.007, 0.016], 0.002); }); },
-    notes(k, { w, h }) { const y = h - w / 1.72; for (const [s, slot] of [[-1, "uiamber"], [1, "accent"]]) k.at([s * w * 0.44, y - 0.035, 0.0235], () => k.sheet(slot === "accent" ? "accent" : "wax", [0, 0, 0],
-      (u, v) => [(v - 0.5) * 0.07, 0.05 - u * 0.07, 0.007 * u * u], 6, 1, [0.07, 0.07])); },
+    notes(k, { w, h }, p) { const y = h - w / (p.wide ? 2.3 : 1.72); for (const [s, slot] of [[-1, "uiamber"], [1, "accent"]]) k.at([s * w * 0.44, y - 0.035, p.wide ? 0.0125 : 0.0235],
+      () => k.sheet(slot === "accent" ? "accent" : "wax", [0, 0, 0],
+      (u, v) => [(v - 0.5) * 0.07, 0.05 - u * 0.07, 0.007 * u * u], 6, 1, [0.07, 0.07]), { ry: p.wide ? -s * 15 : 0 }); },
   },
   pc: {
     headset(k, { w, h, d }) { k.at([0, h, d * 0.1], () => { k.tube("dark", Array.from({ length: 29 }, (_, i) => { const a = (i / 28) * Math.PI; return [Math.cos(a) * (w * 0.5 - 0.006), 0.03 + Math.sin(a) * 0.09,
@@ -164,7 +182,10 @@ const SCREENS = {
 };
 const PIPING = {
   grille: {
-    screws(k, { w, h, d }) { for (const x of [-1, 1]) for (const y of [0.008, h - 0.008]) k.cyl("steel", [x * (w / 2 - 0.008), y, d / 2 - 0.0004], 0.0034, 0.0014, { ...Z, sides: 18 }); },
+    screws(k, { w, h, d }, p) {
+      if (p.face === "disc") { const r = Math.min(w, h) * 0.46; return [45, 135, 225, 315].forEach((a) => k.cyl("steel", [Math.cos((a * Math.PI) / 180) * r, h / 2 + Math.sin((a * Math.PI) / 180) * r, -d / 2 + 0.006],
+        0.0034, 0.0024, { ...Z, sides: 18 })); }
+      for (const x of [-1, 1]) for (const y of [0.008, h - 0.008]) k.cyl("steel", [x * (w / 2 - 0.008), y, d / 2 - 0.0004], 0.0034, 0.0014, { ...Z, sides: 18 }); return k; },
     slider(k, { d }) { k.moves({ kind: "slide", shift: [0.018, 0, 0] }, [-0.01, 0.0035, d / 2 - 0.0004], () => k.box("metal", [0, 0, 0.003], [0.02, 0.009, 0.007], 0.002)); },
   },
   fan: {
@@ -197,6 +218,8 @@ const PIPING = {
         sides: 6 }); k.cyl("metal", [0.004, -0.032, 0], 0.013, 0.03, { sides: 24, bevel: 0.002 }); }); },
   },
 };
+/** Ниже этой отметки наружный блок стоит на полу: вместо кронштейнов под ним рама на лапах, м. */
+const SKID = 0.32;
 const ALL = {};
 for (const group of [BATH, COOL, SCREENS, { pipework: PIPING }, HOBBY, SMALL, SOFT]) for (const [name, own] of Object.entries(group)) ALL[name] = { ...ALL[name], ...own };
 /** Насколько подставка поднимает предмет, м. */
@@ -209,6 +232,7 @@ const PEDESTALS = {
 /** Насколько поднять основу, чтобы колёса и подставка стояли на полу, а не уходили в него, м. Верх предмета остаётся на своей отметке. */
 const RISE = {
   bathware: (p) => (p.kind === "hamper" && p.wheels ? 0.044 : 0),
+  conditioner: (p, { z }) => (p.brackets && !(z > SKID) ? 0.1 : 0),
   crib: (p) => (p.wheels ? 0.026 : 0),
   changing: (p) => (p.wheels ? 0.03 : 0),
   coatrack: (p) => (p.kind === "rail" && p.wheels ? 0.026 : 0),
@@ -217,6 +241,8 @@ const RISE = {
 };
 /** Эти предметы стоят или лежат: ни одна их деталь не должна уходить в пол или столешницу. */
 const STANDING = new Set(["fitness", "gym", "pet", "workshop", "digital", "cleaning", "decor", "everyday", "ornament"]);
+/** Насколько может не дотягивать до опоры предмет, который стоит: зазор больше — он висит нарочно. */
+const HOVER = { armchair: 0.03, coatrack: 0.03, treadmill: 0.06, outdoor: 0.02, gizmo: 0.02, gadget: 0.02, homeware: 0.02, plush: 0.03, tableware: 0.02, "bathware:soapdish": 0.02, "smallware:teaset": 0.02 };
 const FLOOR_ONLY = new Set(["boiler", "conditioner"]);
 /** Строит модель вместе с включёнными дополнениями. base — основа. */
 export function withExtras(k, name, o, p, base) {
@@ -225,8 +251,10 @@ export function withExtras(k, name, o, p, base) {
   const under = (stand ? STAND - 0.0004 : 0) + (RISE[name]?.(p, o) ?? 0);
   if (under) k.at([0, under, 0], () => base({ ...o, h: Math.max(0.02, o.h - under) }));
   else base(o);
-  if (STANDING.has(name)) k.settle(0.12);
+  if (name === "ornament" && p.kind === "wallart") k.lean(-o.d / 2).settle(0.12);
+  else if (STANDING.has(name)) k.settle(0.12, name === "decor" ? 0.04 : 0.03);
   else if (FLOOR_ONLY.has(name) && !o.z) k.settle(0.4);
+  else if (HOVER[name] ?? HOVER[`${name}:${p.kind ?? p.what}`]) k.settle(0, HOVER[name] ?? HOVER[`${name}:${p.kind ?? p.what}`]);
   const own = ALL[name];
   if (!own) return;
   const kind = p.kind ?? p.what;

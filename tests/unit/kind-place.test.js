@@ -39,3 +39,15 @@ test("Похожий вид не меняет размеров, шторы ос�
   setParam(lamp, "kind", "track");
   assert.ok(Math.abs(lamp.z + lamp.h - top) < 0.002);
 });
+test("Другая форма получает свои размеры, а похожая оставляет прежние", () => {
+  const sample = newObject("cable_bundle");
+  const wire = newObject("cable_coil");
+  setParam(wire, "form", "bundle");
+  for (const key of ["w", "d", "h"]) assert.equal(wire[key], sample[key]);
+  const bed = newObject("pet_bed");
+  setParam(bed, "form", "hang");
+  assert.ok(bed.z > 0.3);
+  resetParams(bed);
+  const before = newObject("pet_bed");
+  for (const key of ["w", "d", "h", "z"]) assert.equal(bed[key], before[key]);
+});

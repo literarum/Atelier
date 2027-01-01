@@ -40,7 +40,7 @@ function bouquet(k, y, r, h, kind) {
     const top = y + h * (0.72 + 0.28 * ((i * 0.38) % 1));
     const tip = [Math.cos(a) * out, top, Math.sin(a) * out];
     const mid = [Math.cos(a) * out * 0.45, y + (top - y) * 0.55, Math.sin(a) * out * 0.45];
-    k.curve(kind === "pampas" || kind === "cotton" ? "bark" : "stem", [[Math.cos(a) * r * 0.2, 0.005, Math.sin(a) * r * 0.2], [Math.cos(a) * r * 0.3, y, Math.sin(a) * r * 0.3], mid, tip], 0.0018, {
+    k.curve(kind === "pampas" || kind === "cotton" ? "bark" : "stem", [[Math.cos(a) * r * 0.2, 0.003, Math.sin(a) * r * 0.2], [Math.cos(a) * r * 0.3, y, Math.sin(a) * r * 0.3], mid, tip], 0.0018, {
       sides: 6, steps: 6 });
     if (kind === "pampas") for (let j = 0; j < 130; j++) { const t = j / 130; const b = j * 2.4; const s = h * 0.075 * Math.sin(Math.PI * Math.min(1,
       t * 0.9 + 0.12)); const c = [mid[0] + (tip[0] - mid[0]) * (0.5 + t * 0.62), mid[1] + (tip[1] - mid[1]) * (0.5 + t * 0.62), mid[2] + (tip[2] - mid[2]) * (0.5 + t * 0.62)]; k.tube("bloom2", [c,
@@ -74,7 +74,14 @@ const KINDS = {
       { sides: 8 }); }
     if (p.relief === "rings") for (let i = 1; i < 14; i++) { const t = i / 14; const j = line.findIndex(([, y]) => y >= t); const [a, b] = [line[j - 1] ?? line[0],
       line[j]]; const q = (a[0] + ((b[0] - a[0]) * (t - a[1])) / (b[1] - a[1] || 1)) * r; k.tube("main", ellipse(q, (q * d) / w, 60).map(([x, z]) => [x, t * tall, z]), r * 0.026, { closed: true, sides: 8 }); }
-    if (p.handles) for (const s of [-1, 1]) k.curve("main", [[s * r * 0.4, tall * 0.88, 0], [s * r * 1.02, tall * 0.94, 0], [s * r * 1.1, tall * 0.76, 0], [s * r * 0.84, tall * 0.66, 0]], r * 0.07, { sides: 14 });
+    if (p.handles) {
+      // Ручки идут от горла к плечу и отходят от самой широкой точки между ними.
+      const at = (t) => { const j = Math.max(1, line.findIndex(([, y]) => y >= t)); const [a, b] = [line[j - 1], line[j]]; return a[0] + ((b[0] - a[0]) * (t - a[1])) / (b[1] - a[1] || 1); };
+      const out = Math.min(1.1, Math.max(at(0.9), at(0.76), at(0.62)) + 0.3);
+      for (const s of [-1, 1]) k.curve("main", [[s * r * (at(0.88) - 0.05), tall * 0.88, 0], [s * r * out * 0.93, tall * 0.94, 0], [s * r * Math.max(out, at(0.76) + 0.14), tall * 0.76, 0],
+        [s * r * (at(0.64) - 0.05), tall * 0.64, 0]], r * 0.07,
+        { sides: 14 });
+    }
     if (p.bouquet && p.bouquet !== "none") bouquet(k, tall, mouth, h - tall, p.bouquet);
   },
   candle(k, { w, h, d }, p) {
@@ -140,7 +147,7 @@ const KINDS = {
     }
     if (p.form === "knot") return k.tube(m, Array.from({ length: 180 }, (_, i) => { const t = (i / 180) * TAU; const q = 0.62 + 0.3 * Math.cos(3 * t); return [Math.cos(2 * t) * q * w * 0.46,
       h * 0.5 + Math.sin(2 * t) * q * h * 0.46, Math.sin(3 * t) * d * 0.3]; }), Math.min(w, h) * 0.085, { closed: true, sides: 28 });
-    if (p.form === "chain") { for (let i = 0; i < 5; i++) k.at([-w * 0.36 + i * w * 0.18, h * 0.42, 0], () => k.tube(m, roundedRect(w * 0.28, h * 0.72, h * 0.3).map(([a, b]) => [a, b, 0]), h * 0.09, {
+    if (p.form === "chain") { for (let i = 0; i < 5; i++) k.at([-w * 0.36 + i * w * 0.18, h * (i % 2 ? 0.2 : 0.445), 0], () => k.tube(m, roundedRect(w * 0.28, h * 0.72, h * 0.3).map(([a, b]) => [a, b, 0]), h * 0.09, {
       closed: true, sides: 22 }), { rx: i % 2 ? 74 : 12 }); return k; }
     if (p.form === "arches") { for (let i = 0; i < 4; i++) { const r = w * (0.44 - i * 0.105); k.tube(["main", "accent", "ivory", "legs"][i], [[-r, 0, 0], [-r, h - w * 0.5, 0], ...Array.from({ length: 21 }, (_,
       j) => { const a = Math.PI - (j / 20) * Math.PI; return [Math.cos(a) * r, h - w * 0.5 + Math.sin(a) * r, 0]; }), [r, 0, 0]], w * 0.047, { sides: 20 }); } return k; }
@@ -210,7 +217,7 @@ const KINDS = {
         0.004], [r * 0.7, 0.008], [r, 0.02], [r, 0.023], [r * 0.7, 0.012], [r * 0.6, 0.008], [0, 0.008]], { ...Z, sides: 56 }); k.tube("metal", ellipse(r * 0.97, r * 0.97, 56).map(([a, b]) => [at[0] + a,
           at[1] + b, back + 0.0232]), 0.0008, { closed: true, sides: 5 }); } return k; }
     if (p.form === "dream") { const r = w * 0.42; const y = h - r - 0.02; k.tube("legs", ellipse(r, r, 72).map(([a, b]) => [a, y + b, 0]), 0.006, { closed: true }); for (let q = 0; q < 5; q++) { const [r1,
-      r2] = [r * (1 - q * 0.19), r * (0.86 - q * 0.19)]; for (let i = 0; i < 12; i++) { const a = ((i + q * 0.5) / 12) * TAU; for (const s of [-1, 1]) k.tube("cord", [[Math.cos(a) * r1, y + Math.sin(a) * r1, 0],
+      r2] = [r * (1 - q * 0.19), r * (0.81 - q * 0.19)]; for (let i = 0; i < 12; i++) { const a = ((i + q * 0.5) / 12) * TAU; for (const s of [-1, 1]) k.tube("cord", [[Math.cos(a) * r1, y + Math.sin(a) * r1, 0],
         [Math.cos(a + (s * TAU) / 24) * r2, y + Math.sin(a + (s * TAU) / 24) * r2, 0]], 0.0007, { sides: 4 }); } } for (const s of [-1, 0, 1]) {
           const x = s * r * 0.7; const y0 = y - Math.sqrt(r * r - x * x); k.tube("cord", [[x, y0, 0], [x, y0 - h * 0.18, 0]], 0.001); for (let i = 0; i < 3; i++) k.ball(["accent", "legs", "ivory"][i], [x,
             y0 - h * (0.05 + i * 0.035), 0], [0.006, 0.006, 0.006], { sides: 16, rows: 10 }); k.sheet("main", [x, y0 - h * 0.17, 0], (u, v) => [(v - 0.5) * w * 0.12 * Math.sin(Math.PI * Math.min(1,
