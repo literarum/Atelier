@@ -116,7 +116,7 @@ void main() {
   for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) { vec4 s = texture(map, uv + (vec2(x, y) - 1.5) * .25 * texel); c += vec4(open(s.rgb), s.a); }
   color = c.a > .01 ? vec4(c.rgb / c.a, c.a / 16.) : vec4(0.);
 }`;
-const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask; uniform float exposure, bloom, outline, refine, depth; uniform vec3 back, accent, balance; uniform vec2 texel;
+const FINAL = `${HEAD}${OPEN}uniform sampler2D map, glow, mask, depthMap; uniform float exposure, bloom, outline, refine, depth, rise; uniform vec2 planes; uniform vec3 back, accent, balance; uniform vec2 texel;
 // Khronos PBR Neutral: цвета отделки остаются такими, какими их выбрали. depth — насколько глубоки тени: в полутёмной комнате их нельзя топить в черноту.
 vec3 neutral(vec3 c) {
   const float start = .8 - .04, desaturation = .15;
@@ -147,6 +147,12 @@ vec3 smoothed(vec3 m) {
   float lb = light(b);
   return lb < low || lb > high ? a : b;
 }
+/** Видна ли рамка пола: rise — высота камеры над ним, ноль — рамку предмета ничто не закрывает. Срезанная стена высотой 13 см за преграду не считается. */
+float covered(vec2 mark) {
+  if (rise <= 0. || mark.r < .001) return 1.;
+  float z = texture(depthMap, uv).r * 2. - 1., away = 2. * planes.x * planes.y / (planes.x + planes.y - z * (planes.y - planes.x));
+  return 1. - smoothstep(.16, .22, (1. - away * mark.r / mark.g) * rise);
+}
 void main() {
   vec4 s = texture(map, uv);
   vec3 c = tone(uv);
@@ -155,10 +161,16 @@ void main() {
   vec3 ground = back * (1.02 - .1 * wide * wide);
   c = mix(ground, c, clamp(s.a, 0., 1.));
   if (outline > 0.) {
-    float inside = texture(mask, uv).r, edge = 0.;
-    for (int i = 0; i < 12; i++) { float a = float(i) * .5235988; edge = max(edge, texture(mask, uv + vec2(cos(a), sin(a)) * texel * outline).r); }
-    c = mix(c, accent, max(edge - inside, 0.) * .95);
-    c = mix(c, accent, inside * .07);
+    vec2 own = texture(mask, uv).rg, edge = vec2(0.), sum = vec2(0.);
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * .5235988;
+      vec2 near = texture(mask, uv + vec2(cos(a), sin(a)) * texel * outline).rg;
+      edge = max(edge, near);
+      sum += near;
+    }
+    float seen = covered(sum + own);
+    c = mix(c, accent, max(edge.r - own.r, 0.) * mix(.28, .95, seen));
+    c = mix(c, accent, own.r * .07 * seen);
   }
   // Шум в полтона убирает полосы на плавных переходах стен.
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
@@ -188,7 +200,8 @@ export class Pipeline {
       bright: pass(BRIGHT, { map: null, exposure: 1, texel: new Vector2() }),
       meter: pass(METER, { map: null, texel: new Vector2() }),
       blur: pass(BLUR, { map: null, texel: new Vector2() }),
-      final: pass(FINAL, { map: null, glow: null, mask: null, exposure: 1, bloom: 0, outline: 0, refine: 0, depth: 1, back: new Vector3(), accent: new Vector3(), balance: new Vector3(1, 1, 1), texel: new Vector2() }),
+      final: pass(FINAL, { map: null, glow: null, mask: null, depthMap: null, rise: 0, planes: new Vector2(), exposure: 1, bloom: 0, outline: 0, refine: 0, depth: 1, back: new Vector3(), accent: new Vector3(),
+        balance: new Vector3(1, 1, 1), texel: new Vector2() }),
     };
     this.flat = new MeshBasicMaterial({ color: "#ffffff", fog: false });
     this.meter = new WebGLRenderTarget(24, 16, { type: FloatType, depthBuffer: false });
@@ -215,7 +228,7 @@ export class Pipeline {
     if (this.tier.occlusion) Object.assign(this.targets, { ao: make(width, height, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter }), soft: make(width, height) });
     if (this.tier.bloom)
       Object.assign(this.targets, { a: make(width >> 2, height >> 2, { minFilter: LinearFilter }), b: make(width >> 2, height >> 2), c: make(width >> 4, height >> 4), d: make(width >> 4, height >> 4) });
-    this.targets.mask = make(width, height, { samples: 4, type: undefined });
+    this.targets.mask = make(width, height, { samples: 4 });
     this.count = 0;
   }
   #free() {
@@ -305,7 +318,6 @@ export class Pipeline {
   }
   /** Маска выбранных предметов: дальше по ней рисуется контур. */
   mark(meshes, camera) {
-    const { renderer, targets } = this;
     const scene = new Scene();
     for (const mesh of meshes) {
       const copy = new Mesh(mesh.geometry, this.flat);
@@ -315,13 +327,17 @@ export class Pipeline {
       copy.matrix.copy(mesh.matrixWorld);
       scene.add(copy);
     }
+    this.markScene(scene, camera);
+  }
+  markScene(scene, camera) {
+    const { renderer, targets } = this;
     renderer.setRenderTarget(targets.mask);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
-    if (meshes.length) renderer.render(scene, camera);
+    if (scene.children.length) renderer.render(scene, camera);
   }
   /** Выводит накопленное на холст. */
-  show({ exposure, back, accent, outline, bloom, balance, depth = 1, moving = false }) {
+  show({ exposure, back, accent, outline, rise = 0, planes, bloom, balance, depth = 1, moving = false }) {
     const { targets: t, size } = this;
     if (this.tier.bloom && bloom) {
       const quarter = new Vector2(1 / t.a.width, 1 / t.a.height);
@@ -339,6 +355,9 @@ export class Pipeline {
         map: t.past.texture,
         glow: this.tier.bloom && bloom ? t.d.texture : this.black.texture,
         mask: t.mask.texture,
+        depthMap: t.main.depthTexture,
+        rise,
+        planes: new Vector2(...planes),
         exposure,
         bloom: bloom ? 0.32 : 0,
         outline,

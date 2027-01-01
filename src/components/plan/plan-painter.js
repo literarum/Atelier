@@ -4,7 +4,8 @@ import { isFlat } from "../../data/catalog.js";
 import { hasReference, REFERENCE } from "../../data/reference-image.js";
 import { corners, footprint, outline } from "../../services/geometry.js";
 import { openingCenter } from "../../services/lines.js";
-import { activeOpenings, allWalls, existsIn, insideOf, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
+import { activeOpenings, allWalls, existsIn, insideOf, solidSpans, wallBox, wallThickness } from "../../services/walls.js";
+import { wallJunctions } from "../../services/junctions.js";
 import { zoneKey } from "../../services/zones.js";
 import { objectShare, shareOf, shownObjects } from "../../services/layers.js";
 import { LabelSpace } from "./label-space.js";
@@ -204,11 +205,12 @@ export class PlanPainter {
     const openings = data.openings.filter((o) => planned || existsIn(o, settings.phase));
     const paths = new Map();
     const pathFor = (kind) => paths.get(kind) ?? paths.set(kind, newPath(ctx)).get(kind);
-    const add = (kind, box) => {
+    const trace = (kind, points) => {
       const path = pathFor(kind);
-      corners(box).forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+      points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
       path.closePath();
     };
+    const add = (kind, box) => trace(kind, corners(box));
     const kindOf = (wall) => (wall.balconyExterior ? "balcony" : planned && wall.status === "demolish" ? "demolish"
       : planned && wall.status === "new" ? "build" : wall.bearing === "yes" ? "bearing" : "wall");
     for (const wall of walls) {
@@ -216,14 +218,9 @@ export class PlanPainter {
       for (const [a, b] of solidSpans(wall, openings, 0.001)) add(kindOf(wall), wallBox(wall, a, b, thickness));
     }
     const standing = walls.filter((w) => kindOf(w) !== "demolish");
-    for (const c of wallCorners(standing, settings)) {
-      add(c.walls.every((w) => w.balconyExterior) ? "balcony" : kindOf(c.walls[0]) === kindOf(c.walls[1]) ? kindOf(c.walls[0]) : "wall",
-        { x: c.x, y: c.y, w: Math.max(c.w, 2 * px), d: Math.max(c.d, 2 * px), rotation: 0 });
-    }
-    for (const j of wallJoints(standing, settings)) {
-      const path = pathFor(kindOf(j.walls[0]));
-      path.moveTo(j.x + j.radius, j.y);
-      path.arc(j.x, j.y, j.radius, 0, Math.PI * 2);
+    for (const { points, walls: pair } of wallJunctions(standing, settings).flatMap((j) => j.fills)) {
+      const [one, two] = pair.map(kindOf);
+      trace(one === two ? one : "wall", points);
     }
     const base = settings.reference ? 0.55 : 1;
     for (const [kind, path] of paths) {

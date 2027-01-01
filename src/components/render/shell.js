@@ -4,7 +4,8 @@ import { outline } from "../../services/geometry.js";
 import { frame, pointAt, project } from "../../services/lines.js";
 import { triangulate } from "../../services/polygon.js";
 import { cutouts } from "../../services/sections.js";
-import { onWallLine, placeOn, solidSpans, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
+import { onWallLine, placeOn, solidSpans, wallThickness } from "../../services/walls.js";
+import { cornerReach, wallJunctions } from "../../services/junctions.js";
 import { Quads } from "./quads.js";
 
 export const CUT_HEIGHT = 0.13;
@@ -102,25 +103,6 @@ export function wallGeometry(wall, openings, settings, height, { origins, reach,
   return { faces: { "-1": faces[-1].geometry(), 1: faces[1].geometry() }, body: body.geometry() };
 }
 
-/**
- * Насколько наружная грань каждой стены доходит до края угла: так отделка огибает угол без шва и без чужого столбика.
- * @returns {Map} стена → { "-1": [у начала, у конца], 1: […] }
- */
-export function cornerReach(walls, settings) {
-  const map = new Map();
-  for (const { x, y, walls: pair } of wallCorners(walls, settings)) {
-    for (const [wall, other] of [pair, pair.toReversed()]) {
-      const { across } = frame(wall);
-      const [mx, my] = pointAt(other, (other.start + other.end) / 2);
-      const outer = across[0] * (mx - x) + across[1] * (my - y) > 0 ? -1 : 1;
-      const atStart = Math.hypot(...pointAt(wall, wall.start).map((v, i) => v - [x, y][i])) < 0.03;
-      const own = map.get(wall) ?? { "-1": [0, 0], 1: [0, 0] };
-      own[outer][atStart ? 0 : 1] = wallThickness(other, settings) / 2;
-      map.set(wall, own);
-    }
-  }
-  return map;
-}
 /** Концы перегородок, к которым ничего не примыкает: ключ −1 — начало, 1 — конец. */
 export function openTips(walls, wall) {
   const free = (at) => {
@@ -142,8 +124,11 @@ export function shutEnds(heights, wall, settings, reach = { "-1": [0, 0], 1: [0,
   return { "-1": corner(0) || next(-1), 1: corner(1) || next(1) };
 }
 
-/** Заполнение углов: столбики на стыках стен. Прячутся за отделкой, поэтому боковины у них есть только выше самой низкой из стен. @param whole боковины до пола: для тени */
-export function cornerPosts(walls, settings, heightOf, whole = false) {
+/**
+ * Заполнение углов: столбики на стыках стен. Прячутся за отделкой, поэтому боковины у них есть только выше самой низкой из стен.
+ * @param options whole — боковины до пола: для тени; only — лишь те, у которых видны собственные бока
+ */
+export function cornerPosts(walls, settings, heightOf, { whole = false, only = false } = {}) {
   const q = new Quads();
   const top = (joined) => Math.max(...joined.map(heightOf)) - 0.0008;
   const post = (outline, h, from = 0) => {
@@ -156,13 +141,17 @@ export function cornerPosts(walls, settings, heightOf, whole = false) {
     });
     for (let i = 1; i < n - 1; i++) q.add([outline[0], outline[i], outline[i + 1]].map(([x, z]) => [x, h, z]), [0, 1, 0], [outline[0], outline[i], outline[i + 1]]);
   };
-  for (const { x, y, w, d, walls: joined } of wallCorners(walls, settings)) {
-    const [a, b] = [w / 2 - 0.002, d / 2 - 0.002];
-    post([[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]], top(joined), whole ? 0 : Math.min(...joined.map(heightOf)) - LAP);
+  for (const { points, walls: joined, bare } of wallJunctions(walls, settings).flatMap((j) => j.fills)) {
+    if (only && !bare) continue;
+    // Столбик на волос уже угла: он не должен пробиваться сквозь отделку.
+    const middle = [0, 1].map((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
+    const inner = points.map((p) => {
+      const far = Math.hypot(p[0] - middle[0], p[1] - middle[1]) || 1;
+      return p.map((v, i) => v - ((v - middle[i]) / far) * 0.0028);
+    });
+    post(inner, top(joined), whole || bare ? 0 : Math.min(...joined.map(heightOf)) - LAP);
   }
-  for (const { x, y, radius, walls: joined } of wallJoints(walls, settings))
-    post(Array.from({ length: 24 }, (_, i) => [x + Math.cos((i * Math.PI) / 12) * radius, y + Math.sin((i * Math.PI) / 12) * radius]), top(joined));
   return q.index.length ? q.geometry() : null;
 }
 
-export { wallFaces };
+export { cornerReach, wallFaces };

@@ -7,8 +7,8 @@ import { clamp, finite, round, uid } from "../core/utils.js";
 import { fitOf } from "./fit.js";
 import { corners, polysOverlap } from "./geometry.js";
 import { frame, pointAt } from "./lines.js";
-import { arrange, BLOCK_TEMPLATES, blockSweeps, isBlock, sectionsValid } from "./sections.js";
-import { activeOpenings, allWalls, insideOf, onWallLine, placeOn, wallAtPoint, wallsOf } from "./walls.js";
+import { arrange, BLOCK_TEMPLATES, blockName, blockSweeps, isBlock, MAX_SECTIONS, sectionsValid, seenFrom } from "./sections.js";
+import { activeOpenings, allWalls, insideOf, onWall, onWallLine, placeOn, wallAtPoint, wallsOf } from "./walls.js";
 
 /** Полотно уже проёма минимум на зазор под коробку. */
 const LEAF_GAP = 0.04;
@@ -27,6 +27,7 @@ export const doorLeaf = (o) => o.leafWidth ?? Math.max(MIN_WIDTH, o.width - FRAM
 export const doorPreset = (o) =>
   DOOR_PRESETS.find((p) => Math.abs(p.opening - o.width) < 0.002 && Math.abs(p.leaf - (o.leafWidth ?? p.leaf)) < 0.002);
 export const openingName = (o) => {
+  if (isBlock(o) && o.sections) return blockName(o);
   const [, name] = OPENING_STYLES[o.kind].find(([key]) => key === styleOf(o));
   return name;
 };
@@ -60,27 +61,116 @@ export function openingError(o, data) {
     (o.sill + o.height > data.settings.wallHeight + 0.0001 ? "Проём выше стены" : "");
 }
 
+/** Дверь это или окно — по виду проёма. Вид блока пишется вместе со схемой: «block:right». */
+export const kindOfStyle = (style) => (OPENING_STYLES.window.some(([key]) => key === style.split(":")[0]) ? "window" : "door");
+/** Размеры и секции, с которых начинается проём этого вида. */
+export function usualOpening(kind, style) {
+  const [base, key] = (style ?? "").split(":");
+  const usual = { ...OPENING_DEFAULTS[kind], ...OPENING_DEFAULTS[base], ...(base && { style: base }) };
+  if (base !== "block") return usual;
+  const sections = (BLOCK_TEMPLATES.find(([k]) => k === key) ?? BLOCK_TEMPLATES[0])[2]();
+  return { ...usual, width: round(sections.reduce((sum, s) => sum + s.w, 0), 3), sections };
+}
+/** Завершает новый проём: убирает лишнее полотно, раскладывает секции так, чтобы «справа» было справа из комнаты. */
+function settle(opening, data, wall) {
+  if (!hasLeaf(opening)) delete opening.leafWidth;
+  else if (opening.leafWidth > opening.width - LEAF_GAP) opening.leafWidth = round(Math.max(MIN_WIDTH, opening.width - FRAME_ALLOWANCE));
+  opening.height = round(Math.min(opening.height, data.settings.wallHeight - opening.sill));
+  if (isBlock(opening)) opening.sections = arrange(seenFrom(opening.sections, insideOf(opening, data, wall)), opening.width);
+  const error = openingError(opening, data);
+  return { opening: error ? null : opening, error };
+}
+const onLine = (wall) => ({ axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }) });
+
 /** Новый проём на ближайшей к точке стене. */
 export function openingCandidate(kind, x, y, data, snap = (value) => value, style = undefined) {
   const wall = wallAtPoint(x, y, allWalls(data).filter((w) => !w.balconyExterior && w.status !== "demolish"));
   if (!wall || wall.dist > WALL.snapDistance) {
     return { opening: null, error: "Нажмите ближе к стене (не к ограждению балкона)" };
   }
-  const defaults = { ...OPENING_DEFAULTS[kind], ...OPENING_DEFAULTS[style] };
-  const min = wall.start + defaults.width / 2 + WALL.openingMargin;
-  const max = wall.end - defaults.width / 2 - WALL.openingMargin;
+  const usual = usualOpening(kind, style);
+  const min = wall.start + usual.width / 2 + WALL.openingMargin;
+  const max = wall.end - usual.width / 2 - WALL.openingMargin;
   if (min > max) return { opening: null, error: "Этот участок стены слишком короткий" };
-  const opening = {
-    id: null, kind, axis: wall.axis, coord: wall.coord, ...(wall.axis === "s" && { angle: wall.angle }),
-    at: clamp(snap(wall.at), min, max), ...defaults, ...(style && { style }), flip: false, confidence: "estimated",
-  };
-  if (!hasLeaf(opening)) delete opening.leafWidth;
-  if (isBlock(opening)) opening.sections = arrange(BLOCK_TEMPLATES[0][2](), opening.width);
-  const error = openingError(opening, data);
-  return { opening: error ? null : opening, error };
+  return settle({ id: null, kind, ...onLine(wall), at: clamp(snap(wall.at), min, max), ...usual, flip: false, confidence: "estimated" }, data, wall);
 }
-/** Дверь это или окно — по виду проёма. */
-export const kindOfStyle = (style) => (OPENING_STYLES.window.some(([key]) => key === style) ? "window" : "door");
+
+/** Просвет между соседними проёмами: чуть больше наименьшего, который пропускает проверка. */
+const BETWEEN = 0.05;
+/** Насколько проём можно сжать, чтобы он поместился: доля обычной ширины и самый узкий размер. */
+const SQUEEZE = [0.62, 0.55];
+const SLACK = 0.0005;
+/** Свободные участки стены: [от, до] по её оси. skip — проём, который сейчас меняют. */
+export function freeSpans(wall, data, skip = null) {
+  const taken = data.openings.filter((o) => o.id !== skip && onWall(o, wall)).map((o) => [placeOn(wall, o) - o.width / 2 - BETWEEN, placeOn(wall, o) + o.width / 2 + BETWEEN]).sort((a, b) => a[0] - b[0]);
+  const spans = [];
+  let from = wall.start + WALL.openingMargin;
+  for (const [a, b] of [...taken, [wall.end - WALL.openingMargin, Infinity]]) {
+    if (a > from) spans.push([from, a]);
+    from = Math.max(from, b);
+  }
+  return spans;
+}
+/** Ширина и место проёма в свободном участке, ближайшем к at; null — не помещается даже суженным. */
+function placeIn(spans, width, at) {
+  const least = Math.min(width, Math.max(SQUEEZE[1], width * SQUEEZE[0]));
+  // Полмиллиметра запаса: округлённое место не должно выйти за край участка.
+  const wide = spans.filter(([a, b]) => b - a >= width + SLACK);
+  const [best] = (wide.length ? wide : spans.filter(([a, b]) => b - a >= least).sort((p, q) => q[1] - q[0] - p[1] + p[0]).slice(0, 1))
+    .map(([a, b]) => {
+      const w = Math.min(width, Math.floor((b - a - SLACK) * 1000) / 1000);
+      return { width: w, at: round(clamp(at, a + w / 2 + SLACK / 4, b - w / 2 - SLACK / 4), 4) };
+    }).sort((p, q) => Math.abs(p.at - at) - Math.abs(q.at - at));
+  return best ?? null;
+}
+/** Новый проём в свободном месте выбранной стены, ближе к её середине. */
+export function openingOnWall(wall, style, data) {
+  const kind = kindOfStyle(style);
+  const usual = usualOpening(kind, style);
+  const place = placeIn(freeSpans(wall, data), usual.width, (wall.start + wall.end) / 2);
+  if (!place) return { opening: null, error: data.openings.some((o) => onWall(o, wall)) ? "Рядом с другими проёмами нет места. Выберите проём в списке и смените его вид" : "Стена слишком короткая для этого проёма" };
+  return settle({ id: null, kind, ...onLine(wall), ...usual, ...place, flip: false, confidence: "estimated" }, data, wall);
+}
+/** Дверь и окна одной стены — одним блоком на том же месте: ширины и низ окон сохраняются, простенки между ними отходят окнам. */
+export function joinedBlock(wall, data) {
+  const list = data.openings.filter((o) => onWall(o, wall) && o.status !== "demolish").sort((a, b) => placeOn(wall, a) - placeOn(wall, b));
+  if (list.length < 2) return { opening: null, error: "Для блока нужны хотя бы дверь и окно на одной стене" };
+  const inside = insideOf(list[0], data, wall);
+  const doorAt = list.findIndex((o) => o.kind === "door");
+  const sections = list.flatMap((o, i) => {
+    if (o.kind === "window") return o.sections ?? seenFrom(sashesOf(o).map((open, k, { length }) => ({ w: o.width / length, open, foot: o.sill })), inside);
+    // Петли у дальнего от окна края: открытая створка не закрывает окно.
+    const atStart = i <= (list.length - 1) / 2;
+    return [{ w: o.width, door: true, open: `tilt${atStart === inside > 0 ? "left" : "right"}`, foot: 0, low: 0.75 }];
+  });
+  const [from, to] = [placeOn(wall, list[0]) - list[0].width / 2, placeOn(wall, list.at(-1)) + list.at(-1).width / 2];
+  const width = round(to - from, 4);
+  if (width > 6 || sections.length > MAX_SECTIONS) return { opening: null, error: "Проёмы стоят слишком далеко друг от друга для одного блока" };
+  const top = Math.max(...list.map((o) => o.sill + o.height));
+  const source = list.find((o) => o.kind === "window");
+  const { n: _count, ...fit } = Object.fromEntries(Object.entries(source?.fit ?? {}).filter(([key]) => !key.startsWith("sash")));
+  const opening = { id: list[Math.max(0, doorAt)].id, kind: "window", ...onLine(wall), at: round((from + to) / 2, 4), width, height: round(top, 4), sill: 0, style: "block", sections: arrange(sections, width),
+    flip: false,
+    confidence: "estimated", ...(Object.keys(fit).length && { fit }), ...(source?.mats && { mats: source.mats }), ...(list.every((o) => o.status === "new") && { status: "new" }) };
+  const rest = data.openings.filter((o) => !list.includes(o));
+  const error = openingError(opening, { ...data, openings: rest });
+  return error ? { opening: null, error } : { opening, error, rest };
+}
+/** Что переходит к проёму другого рода: место в стене, состояние и отметки. */
+const DOOR_ONLY = ["fit", "mats", "design", "hinge", "leafWidth", "open", "sections"];
+/** Меняет вид проёма, в том числе дверь на окно или балконный блок: размеры обычные для вида, но не шире свободного места. */
+export function changeStyle(o, style, data, own) {
+  const kind = kindOfStyle(style);
+  const wall = allWalls(data).find((w) => onWall(o, w));
+  const usual = { ...usualOpening(kind, style), ...own };
+  for (const key of kind === o.kind ? ["sections", "leafWidth"] : DOOR_ONLY) delete o[key];
+  const place = wall && placeIn(freeSpans(wall, data, o.id), usual.width, placeOn(wall, o));
+  if (wall && !place) throw Error("Для этого вида не хватает места в стене");
+  Object.assign(o, usual, { kind }, wall && onLine(wall), place);
+  markEstimated(o);
+  const { error } = settle(o, data, wall);
+  if (error) throw Error(error);
+}
 export const withId = (item) => ({ ...item, id: uid() });
 
 /** Любое изменение геометрии снимает отметку «сверено на месте». */

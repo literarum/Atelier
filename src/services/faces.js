@@ -5,6 +5,7 @@ import { contains, corners } from "./geometry.js";
 import { pointAt, project } from "./lines.js";
 import { cutouts } from "./sections.js";
 import { activeOpenings, activeWalls, onWall, placeOn, wallBox, wallThickness } from "./walls.js";
+import { cornerReach } from "./junctions.js";
 import { zoneKey } from "./zones.js";
 
 const NODE = 0.02;
@@ -45,10 +46,14 @@ export function wallFaces(data) {
   const walls = activeWalls(data).filter((w) => !w.balconyExterior);
   const boxes = new Map(walls.map((w) => [w, wallBox(w, w.start, w.end, wallThickness(w, settings))]));
   const openings = activeOpenings(data);
+  const turns = walls.some((w) => w.axis === "s") ? cornerReach(walls, settings, true) : new Map();
   return walls.flatMap((wall) => {
-    const from = wall.start - reachAt(wall, wall.start, walls, settings);
-    const to = wall.end + reachAt(wall, wall.end, walls, settings);
+    const reach = [reachAt(wall, wall.start, walls, settings), reachAt(wall, wall.end, walls, settings)];
     return [-1, 1].flatMap((side) => {
+      // У косого угла длина грани зависит от стороны: внутри она короче, снаружи длиннее.
+      const [before, after] = reach.map((by, end) => turns.get(wall)?.[side][end] || by);
+      const [from, to] = [wall.start - before, wall.end + after];
+      if (to - from < 0.001) return [];
       const offset = side * (wallThickness(wall, settings) / 2 + 0.001);
       let spans = [[from, to]];
       for (const other of walls) {

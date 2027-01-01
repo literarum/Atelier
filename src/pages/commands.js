@@ -93,6 +93,8 @@ export class Commands {
         this.workshops.editGlazing();
       },
       addRoom: () => dialog.open(roomDialog(this.data, this.#apply)),
+      addOnWall: ({ value }) => edits.addOnWall(value),
+      joinOnWall: () => edits.joinOnWall(),
       addOpening: () => this.#withRooms(() => dialog.open(openingDialog(this.data, this.#apply))),
       addMeasurement: () => dialog.open(measurementDialog(this.#apply)),
       size: () => this.#withRooms(() => {

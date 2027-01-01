@@ -68,7 +68,7 @@ export class Updates {
           worker.postMessage("activate");
           return;
         }
-        this.studio.notify("Обновление загружено.", { label: "Что нового", run: () => this.open() });
+        this.studio.notify("Обновление загружено.", { label: "Что нового", over: true, run: () => this.open() });
         this.#release().catch(() => null);
       };
       offer(registration.waiting);
@@ -88,14 +88,14 @@ export class Updates {
   }
   /** Можно перезагрузить страницу незаметно: правок в этом сеансе не было, окна закрыты, никто не подключён. */
   #isIdle(limit = Infinity) {
-    const { store, collaboration, dialog, bench, picker, scene } = this.studio;
-    const quiet = !store.history.canUndo && !collaboration.isActive && ![dialog, bench, picker].some((d) => d.isOpen) && !scene?.walking;
+    const { store, collaboration, dialog, bench, picker, news, scene } = this.studio;
+    const quiet = !store.history.canUndo && !collaboration.isActive && ![dialog, bench, picker, news].some((d) => d.isOpen) && !scene?.walking;
     return this.state.auto && quiet && performance.now() < limit;
   }
   /** После обновления один раз говорит, что изменилось. */
   greet() {
     const { preferences } = this.studio;
-    if (preferences.version && preferences.version !== VERSION) this.studio.notify(`Atelier обновлён до версии ${VERSION}.`, { label: "Что нового", run: () => this.open() });
+    if (preferences.version && preferences.version !== VERSION) this.studio.notify(`Atelier обновлён до версии ${VERSION}.`, { label: "Что нового", over: true, run: () => this.open() });
     if (preferences.version !== VERSION) this.studio.savePreference("version", VERSION);
   }
   /** Загрузка могла оборваться раньше, чем закончилась сама проверка: тогда об этом скажет check(). */
@@ -110,7 +110,7 @@ export class Updates {
   }
   #set(patch) {
     Object.assign(this.state, patch);
-    if (this.opened) this.studio.dialog.update(updateBody(this.state));
+    if (this.opened) this.studio.news.update(updateBody(this.state));
   }
 
   /** Проверить сейчас. quiet — проверка по расписанию: о неудаче не сообщает. */
@@ -133,10 +133,14 @@ export class Updates {
   }
   open() {
     const { studio } = this;
-    studio.dialog.open({
+    studio.news.open({
       ...updateDialog(this.state, {
         check: () => this.check(),
-        apply: () => this.waiting?.postMessage("activate"),
+        // Страница откроется заново, поэтому сначала решается судьба правок в окнах под этим.
+        apply: () => {
+          studio.news.close();
+          studio.closeDialogs(() => this.waiting?.postMessage("activate"));
+        },
         auto: (auto) => {
           this.state.auto = auto;
           studio.savePreference("autoUpdate", auto);

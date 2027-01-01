@@ -4,7 +4,7 @@ import { sashesOf, styleOf } from "../../../services/openings.js";
 import { Kit } from "../kit.js";
 import { casingAround } from "./doors.js";
 import { ring } from "./frames.js";
-import { MULLION, sash } from "./window-parts.js";
+import { MULLION, sash, skin } from "./window-parts.js";
 
 /** @param inside +1 или −1 — с какой стороны помещение */
 export function buildWindow(o, thickness, inside) {
@@ -29,7 +29,11 @@ export function buildWindow(o, thickness, inside) {
   sashes.forEach((type, i) => {
     // Створки считаются слева направо из комнаты.
     const x = inside * (-w / 2 + profile + cell / 2 + i * (cell + gap));
-    if (i && gap) k.box("main", [x - inside * (cell / 2 + gap / 2), y0 - 0.004, z], [gap, ih + 0.008, depth], 0.004, { grain: "y" });
+    if (i && gap) {
+      const post = x - inside * (cell / 2 + gap / 2);
+      k.box("main", [post, y0 - 0.004, z], [gap, ih + 0.008, depth], 0.004, { grain: "y" });
+      skin(k, [post, y0 - 0.002], [gap - 0.004, ih + 0.004], z - (inside * depth) / 2, inside);
+    }
     sash(k, type, { x, z, y0, w: cell, h: ih, dir, inside, fit, grid: style === "grid", index: i, slider });
   });
   if (fit.net)

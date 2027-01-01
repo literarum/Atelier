@@ -43,7 +43,7 @@ async function installed() {
   await inStudio(page, (studio) => studio.loader.finish({ skipped: true }));
   return page;
 }
-const button = (page, name) => page.locator(`#dialogBody [data-act="${name}"], dialog[open] [data-act="${name}"]`).first();
+const button = (page, name) => page.locator(`#newsBody [data-act="${name}"], dialog[open] [data-act="${name}"]`).first();
 const version = (page) => page.evaluate(async () => (await import(new URL("src/data/release.js", document.baseURI).href)).VERSION);
 
 test("новая версия находится, скачивает только изменившееся и включается по кнопке, проект на месте", { skip: SKIP }, async () => {

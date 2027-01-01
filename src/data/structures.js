@@ -11,8 +11,9 @@ export const STRUCTURES = Object.freeze({
       own("arch_gothic", "Отдельная: стрельчатая"), own("arch_trapeze", "Отдельная: трапеция"), own("arch_brick", "Отдельная: кирпичная"), own("portal", "Портал прямой")],
   },
   balcony: {
-    icon: "balcony", name: "Балкон", mode: "opening", hint: "Нажмите на стену, где стоит балконный блок",
-    variants: [own("block", "Балконный блок: дверь и окно"), own("french", "Французский балкон"), own("slider", "Сдвижное остекление"), own("panoramic", "Панорамное окно")],
+    icon: "balcony", name: "Балкон", mode: "opening", hint: "Нажмите на стену между комнатой и балконом: там встанет дверь или блок",
+    // Полный перечень с разделами собирает services/opening-kinds.js, здесь — то, что выбрано вначале.
+    variants: [own("block:right", "Балконный блок: окно и дверь справа")],
   },
   shaft: {
     icon: "chase", name: "Короб", mode: "rect", hint: "Протяните прямоугольник или нажмите у стены",

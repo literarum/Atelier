@@ -19,7 +19,11 @@ import * as calibration from "../../src/services/calibration.js";
 const FIRST = "sofa table rug plant bed wardrobe desk chair kitchen fridge stove sink bathtub toilet lamp shelf".split(" ");
 const api = {
   CATALOG: FIRST.map((type) => CATALOG_MAP.get(type)),
-  ...utils, ...constants, ...initial, ...geometry, ...zones, ...walls, ...openings, ...placement, ...occupancy, ...calibration };
+  ...utils, ...constants, ...initial, ...geometry, ...zones, ...walls, ...openings, ...placement, ...occupancy, ...calibration,
+  // Толщина фасада у балкона появилась позже исходного файла: там эта стена считалась внутренней.
+  generateWalls: (rooms) => walls.generateWalls(rooms).map(({ facade, ...wall }) => wall),
+  clearFloor: (data, ...rest) => walls.clearFloor({ ...data, walls: [...(data.walls ?? []), ...walls.generateWalls(data.rooms).filter((w) => w.facade)
+    .map((w) => ({ ...w, thickness: data.settings.wallThickness }))] }, ...rest) };
 const fixture = async (name) => JSON.parse(await readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 
 /** Порядок сложения меняет последние биты double, поэтому сравниваем с точностью 1e-9. */

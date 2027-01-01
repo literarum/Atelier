@@ -1,5 +1,6 @@
 /** Повторяющиеся элементы панели свойств. */
 import { html, icon } from "../../core/html.js";
+import { WINDOW_MAKES } from "../../data/window-makes.js";
 import { surfaceThumb } from "../thumbs.js";
 
 export const numberField = (label, field, value, { min = -200, max = 200, step = 0.001 } = {}) => html`
@@ -20,6 +21,12 @@ export const selectField = (label, control, options, value) => html`
     <select id="control-${control}" data-control="${control}">
       ${options.map(([key, text]) => html`<option value="${key}" ${key === value && html`selected`}>${text}</option>`)}
     </select></div>`;
+
+/** Список с разделами: groups — [название раздела, варианты]; own — вариант вне разделов. */
+export const groupedOptions = (groups, value, own = null) => html`${own && html`<option value="${own[0]}" ${own[0] === value && html`selected`}>${own[1]}</option>`}
+  ${groups.map(([name, options]) => html`<optgroup label="${name}">${options.map(([key, text]) => html`<option value="${key}" ${key === value && html`selected`}>${text}</option>`)}</optgroup>`)}`;
+export const groupedField = (label, control, groups, value, own) => html`
+  <div class="field"><label for="control-${control}">${label}</label><select id="control-${control}" data-control="${control}">${groupedOptions(groups, value, own)}</select></div>`;
 
 export const actionButton = (action, iconName, text, modifier = "") => html`
   <button type="button" class="btn ${modifier}" data-action="${action}">${icon(iconName)}<span>${text}</span></button>`;
@@ -52,6 +59,9 @@ export function optionField([key, label, spec, , on], value, usual = on, prefix 
   return html`<div class="field"><label for="control-${control}">${label}${unit}</label><input id="control-${control}" data-control="${control}" type="number" inputmode="decimal"
     min="${spec.min}" max="${spec.max}" step="${spec.step}" placeholder="по размеру" value="${current ?? ""}"></div>`;
 }
+
+/** Материал рамы стоит отдельно от тонкой настройки: с него обычно начинают. */
+export const makeField = (fit) => selectField("Из чего рама", "fit-make", WINDOW_MAKES, fit?.make ?? WINDOW_MAKES[0][0]);
 
 /** Свёрнутые разделы тонкой настройки: groups — [название, поля], open — ключи раскрытых. */
 export const fitSection = (title, groups, values, usualOf, prefix = "fit") => html`<section><h3 class="label">${title}</h3>

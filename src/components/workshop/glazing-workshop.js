@@ -2,11 +2,11 @@
 import { html } from "../../core/html.js";
 import { millimetres, round } from "../../core/utils.js";
 import { WINDOW_FIT } from "../../data/fit-options.js";
-import { setFit, usualValue } from "../../services/fit.js";
-import { arrange, BLOCK_SASHES, blockWarnings, MAX_SECTIONS, SECTION_LIMITS, sectionsOf, sectionsValid } from "../../services/sections.js";
+import { setFit, windowUsual } from "../../services/fit.js";
+import { arrange, BLOCK_SASHES, blockWarnings, MAX_SECTIONS, SECTION_LIMITS, sectionsOf, sectionsValid, seenFrom } from "../../services/sections.js";
 import { openingMats, openingSlots } from "../../services/slots.js";
 import { buildBlock } from "../render/models/window-block.js";
-import { fitSection, materialRow } from "../inspector/fields.js";
+import { fitSection, makeField, materialRow } from "../inspector/fields.js";
 import { GlazingCanvas } from "./glazing-canvas.js";
 import { PreviewPane, previewPane } from "./preview-pane.js";
 import { Steps, actButton, flagField, mmField, noticeList, pickField, readSetting, stepButtons, tabsRow } from "./workshop-parts.js";
@@ -17,7 +17,7 @@ const KINDS = [["window", "Окно"], ["door", "Дверь"]];
 const FILLS = [["panel", "Глухая панель"], ["glass", "Стекло с поперечиной"]];
 /** Поворот модели, при котором она видна с нужной стороны. */
 const LOOK = { in: 24, out: 204 };
-const FRAME_GROUPS = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => key !== "n" && !key.startsWith("sash"))]);
+const FRAME_GROUPS = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => key !== "n" && key !== "make" && !key.startsWith("sash"))]);
 
 /**
  * @param o {{dialog, title, value: {sections, width, height, fit, mats}, inside, thickness, templates, minHeight, maxHeight, maxWidth, fixed, wall, pickMaterial(row, done), onSave(value), onReset}}
@@ -126,7 +126,7 @@ class GlazingWorkshop {
     else if (act === "scheme") {
       const made = this.templates.find(([key]) => key === value)[2](Math.max(2, Math.round(width / 0.75)));
       // Схема описана так, как её видно из комнаты.
-      this.#commit({ ...this.state, sections: arrange(this.inside > 0 ? made : made.toReversed(), width) }, 0);
+      this.#commit({ ...this.state, sections: arrange(seenFrom(made, this.inside), width) }, 0);
     } else if (act === "add") {
       if (n >= MAX_SECTIONS) throw Error(`Не больше ${MAX_SECTIONS} секций`);
       // «Справа» — на рисунке: порядок вдоль стены зависит от того, с какой стороны смотрят.
@@ -229,7 +229,9 @@ class GlazingWorkshop {
         ${actButton("drop", "trash", "Убрать секцию", { disabled: this.state.sections.length === 1 }, "btn--danger-quiet")}</div></section>`;
   }
   #frame() {
-    return fitSection("Профиль, стекло, откосы, ручки", FRAME_GROUPS, this.state.fit, usualValue);
+    const { fit } = this.state;
+    return html`<section>${makeField(fit)}<p class="hint">От материала зависят обычный профиль и цвет. То, что вы настроили сами, не меняется.</p></section>
+      ${fitSection("Профиль, стекло, откосы, ручки", FRAME_GROUPS, fit, (option) => windowUsual(fit, option))}`;
   }
   #colors() {
     return html`<section><h3 class="label">Материалы и цвет</h3><ul class="list">${openingSlots(this.opening).map((row) => materialRow(row.label, "slot", row, row.slot))}</ul>

@@ -322,8 +322,8 @@ scenario("поиск ведёт туда, где это настраивают: 
   assert.match(await page.locator(".picker, dialog[open]").first().textContent(), /Пол/);
   await page.keyboard.press("Escape");
   await search.fill("балконная дверь");
-  await hint("Окно и балконный блок").click();
-  assert.equal(await page.locator('button[data-tool="window"]').getAttribute("aria-pressed"), "true");
+  await hint("Балконная дверь или блок").click();
+  assert.deepEqual(await inStudio(page, ({ plan }) => [plan.tool, plan.variant.balcony]), ["balcony", "block:right"]);
   await search.fill("канализация");
   await hint("Инженерные сети").click();
   await page.locator("#dialog[open]").waitFor();

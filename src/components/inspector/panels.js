@@ -16,7 +16,7 @@ import { actionButton, checkField, fieldPair, numberField, selectRow, statList, 
 const size = (item) => `${fmt(item.w)} × ${fmt(item.d)} м`;
 const lineLength = (a) => Math.hypot(a.x2 - a.x1, a.y2 - a.y1);
 
-const wallTitle = (w) => (w.free ? "Перегородка" : w.balconyExterior ? "Ограждение балкона" : w.exterior ? "Наружная стена" : "Внутренняя стена");
+const wallTitle = (w) => (w.free ? "Перегородка" : w.balconyExterior ? "Ограждение балкона" : w.facade ? "Стена между комнатой и балконом" : w.exterior ? "Наружная стена" : "Внутренняя стена");
 
 const signature = ({ author, at }) => `${author || "Без имени"}, ${new Date(at).toLocaleString("ru", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`;
 

@@ -4,12 +4,16 @@ import { ring } from "./frames.js";
 export const MULLION = 0.05;
 const BAR = 0.052;
 
-export function pane(k, w, h, y, z, { panes, bars }, grid) {
+export function pane(k, w, h, y, z, { panes, bars }, grid, inside) {
   for (let i = 0; i <= panes; i++) k.box("glass", [0, y, z + (panes ? (i / panes - 0.5) * 0.012 * panes : 0)], [w, h, 0.004], 0.0004);
   // Дистанционная рамка стеклопакета видна по периметру.
   ring(k, "metal", w, h, y, 0.009, 0.01 * panes, z, 0.0005);
   const kind = grid ? "grid" : bars;
-  const rail = (x, from, bw, bh) => k.box("main", [x, from, z], [bw, bh, 0.036], 0.004);
+  const rail = (x, from, bw, bh) => {
+    k.box("main", [x, from, z], [bw, bh, 0.036], 0.004);
+    // Поперечины чуть выше стоек: на перекрестье слои не лежат в одной плоскости.
+    skin(k, [x, from + 0.001], [bw - 0.002, bh - 0.002], z - inside * (bw > bh ? 0.0184 : 0.018), inside, bw > bh ? "x" : "y");
+  };
   if (kind === "cross") {
     rail(0, y, 0.022, h);
     rail(0, y + h * 0.62, w, 0.022);
@@ -53,7 +57,7 @@ export function sash(k, type, { x, z, y0, w, h, dir, inside, fit, grid = false, 
   const { depth } = fit;
   if (type === "fix") {
     k.at([x, 0, slider ? z - inside * 0.02 : z], () => {
-      filled(k, w + 0.006, h + 0.006, y0 - 0.003, fit, grid, low, fill, 0.04);
+      filled(k, w + 0.006, h + 0.006, y0 - 0.003, fit, grid, low, fill, 0.04, inside);
       for (const s of [-1, 1]) ring(k, s === inside ? "main" : "outer", w, h, y0, 0.016, 0.014, s * 0.02, 0.003);
     });
     return;
@@ -71,7 +75,7 @@ export function sash(k, type, { x, z, y0, w, h, dir, inside, fit, grid = false, 
       // Снаружи профиль бывает другого цвета: ламинация лежит отдельным слоем.
       ring(k, "outer", sw - 0.004, h + 2 * extra - 0.004, -extra + 0.002, BAR + extra - 0.004, 0.0024, middle - inside * (d / 2 + 0.0004), 0.0008);
       if (!slide) ring(k, "dark", sw - 0.006, h + 2 * extra - 0.006, -extra + 0.003, 0.006, 0.003, middle - dir * (d / 2 + (dir === inside ? 0.0024 : 0.0004)), 0.0005);
-      k.at([0, 0, 0], () => filled(k, sw - 2 * BAR - 2 * extra + 0.012, h - 2 * BAR + 0.012, BAR - 0.006, slide ? { ...fit, panes: 1 } : fit, grid, Math.max(0, low - BAR), fill, BAR));
+      k.at([0, 0, 0], () => filled(k, sw - 2 * BAR - 2 * extra + 0.012, h - 2 * BAR + 0.012, BAR - 0.006, slide ? { ...fit, panes: 1 } : fit, grid, Math.max(0, low - BAR), fill, BAR, inside));
       const face = slide ? inside * 0.018 : inside * (depth * 0.47 + (dir === inside ? 0.006 : -0.006));
       if (slide) {
         const [long, at] = door ? [0.24, 1] : [0.12, Math.min(h * 0.5, 1)];
@@ -99,15 +103,20 @@ function outside(k, x, y, z, dir, kind) {
     k.box("handle", [x, y - 0.034, z + dir * 0.013], [0.026, 0.012, 0.014], 0.004, { steps: 4 });
   }
 }
+/** Слой рамы со стороны улицы: он бывает другого цвета. [x, низ], [ширина, высота], face — наружная грань бруска, inside — с какой стороны комната. */
+export const skin = (k, [x, y], [w, h], face, inside, grain = "y") => k.box("outer", [x, y, face - inside * 0.0004], [w, h, 0.0024], 0.0008, { grain });
 /** Стекло на всю створку или стекло над глухой панелью с поперечиной между ними. */
-function filled(k, w, h, y, fit, grid, low, fill, bar) {
-  if (low < 0.06) return pane(k, w, h, y, 0, fit, grid);
+function filled(k, w, h, y, fit, grid, low, fill, bar, inside) {
+  if (low < 0.06) return pane(k, w, h, y, 0, fit, grid, inside);
   k.box("main", [0, y + low - bar / 2, 0], [w, bar, 0.05], 0.004, { grain: "x" });
+  skin(k, [0, y + low - bar / 2 + 0.002], [w, bar - 0.004], -inside * 0.025, inside, "x");
   const under = low - bar / 2 + 0.006;
-  if (fill === "glass") pane(k, w, under, y, 0, fit, false);
+  if (fill === "glass") pane(k, w, under, y, 0, fit, false, inside);
   else {
     k.box("main", [0, y, 0], [w, under, 0.024], 0.001);
+    skin(k, [0, y], [w, under], -inside * 0.012, inside);
     ring(k, "main", w - 0.05, under - 0.05, y + 0.025, 0.014, 0.03, 0, 0.003);
+    ring(k, "outer", w - 0.052, under - 0.052, y + 0.026, 0.012, 0.0024, -inside * 0.0154, 0.0008);
   }
-  return pane(k, w, h - low - bar / 2 + 0.006, y + low + bar / 2 - 0.006, 0, fit, grid);
+  return pane(k, w, h - low - bar / 2 + 0.006, y + low + bar / 2 - 0.006, 0, fit, grid, inside);
 }

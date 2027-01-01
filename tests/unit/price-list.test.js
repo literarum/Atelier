@@ -24,7 +24,7 @@ test("в прайсе есть каждый предмет, материал и 
     assert.ok(r.name && r.unit, r.article);
   }
   // Ориентиры целых разделов каталога показаны у самих предметов.
-  for (const key of Object.keys(GUIDE)) if (!/^[mt]:[^.]+$|^g:|^a:|^s:|^o:window|^w:(build|demolish)/.test(key)) assert.ok(known.has(key), `нет в прайсе: ${key}`);
+  for (const key of Object.keys(GUIDE)) if (!/^[mt]:[^.]+$|^g:|^a:|^s:|^w:(build|demolish)/.test(key)) assert.ok(known.has(key), `нет в прайсе: ${key}`);
 });
 
 test("начало с нуля убирает все цены, своя цена действует, заполнение из ориентиров закрепляет их", () => {

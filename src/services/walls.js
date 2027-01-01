@@ -133,6 +133,8 @@ function splitGroup({ axis, coord, angle, intervals }) {
     segments.push({
       axis, coord, ...(axis === "s" && { angle }), start, end, exterior,
       balconyExterior: exterior && covering[0].balcony && !covering[0].shell, ...(exterior && covering[0].shell && { glazed: true }),
+      // Стена между комнатой и балконом — часть фасада: она такая же толстая, как наружные по соседству.
+      ...(!exterior && covering.some((v) => v.balcony) && covering.some((v) => !v.balcony) && { facade: true }),
       id: `${line}_${round(coord, 3)}_${round(start, 3)}_${round(end, 3)}`,
     });
   }
@@ -140,7 +142,7 @@ function splitGroup({ axis, coord, angle, intervals }) {
 }
 
 export const wallThickness = (wall, settings) =>
-  wall.thickness ?? (wall.balconyExterior || wall.glazed ? WALL.balconyThickness : settings.wallThickness * (wall.exterior ? WALL.exteriorFactor : 1));
+  wall.thickness ?? (wall.balconyExterior || wall.glazed ? WALL.balconyThickness : settings.wallThickness * (wall.exterior || wall.facade ? WALL.exteriorFactor : 1));
 
 /** Проём лежит на той же линии, что и стена. */
 export const onWallLine = (opening, wall) => sameLine(opening, wall, WALL.epsilon);
@@ -201,44 +203,6 @@ export function clearFloor(data, rooms = data.rooms.filter((r) => r.kind !== "ba
   return sum(rooms, (r) => roomArea(r) - sum(triangulate(outline(r)), (triangle) =>
     unionArea(blocks.map((block) => clipConvex(block, triangle)))));
 }
-
-/** Концы стен, сгруппированные по общей точке. */
-function nodes(walls) {
-  const ends = new Map();
-  for (const wall of walls) {
-    endpoints(wall).forEach(([x, y], i) => {
-      const key = `${round(x, 2) + 0}:${round(y, 2) + 0}`;
-      if (!ends.has(key)) ends.set(key, { x, y, walls: [], h: {}, v: {} });
-      const node = ends.get(key);
-      node.walls.push(wall);
-      if (wall.axis !== "s") node[wall.axis][i ? "before" : "after"] = wall;
-    });
-  }
-  return [...ends.values()];
-}
-
-/**
- * Прямые L-образные углы. Отрезки стен заканчиваются на осевых линиях, поэтому без заполнения
- * на внешнем углу остаётся квадратная выемка размером с половину толщины стены.
- */
-export function wallCorners(walls, settings) {
-  return nodes(walls).flatMap(({ x, y, h, v, walls: meeting }) => {
-    const horizontal = Object.values(h);
-    const vertical = Object.values(v);
-    if (horizontal.length !== 1 || vertical.length !== 1 || meeting.length !== 2) return [];
-    return [{
-      x, y,
-      w: wallThickness(vertical[0], settings),
-      d: wallThickness(horizontal[0], settings),
-      walls: [horizontal[0], vertical[0]],
-    }];
-  });
-}
-/** Стыки, где сходится наклонная стена: закрываются кругом, потому что прямоугольник туда не встанет. */
-export const wallJoints = (walls, settings) =>
-  nodes(walls).filter((n) => n.walls.length > 1 && n.walls.some((w) => w.axis === "s")).map((n) => ({
-    x: n.x, y: n.y, radius: Math.min(...n.walls.map((w) => wallThickness(w, settings))) / 2, walls: n.walls,
-  }));
 
 /** Помещения по обе стороны стены: a — против нормали, b — по нормали. */
 export function roomsBeside(wall, data) {

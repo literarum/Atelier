@@ -1,8 +1,10 @@
 /** Части сцены: настройки покрытий, точки сетей, мягкая тень под квартирой. */
 import { poseMatrix } from "./pose.js";
-import { Mesh, PlaneGeometry, ShaderMaterial } from "../../../vendor/three.js";
+import { DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial } from "../../../vendor/three.js";
 import { COLORS } from "../../core/constants.js";
 import { finishOf } from "../../services/finish.js";
+import { bounds, outline } from "../../services/geometry.js";
+import { distanceToSegment, edgesOf, pointInside } from "../../services/polygon.js";
 import { frame, middleOf, pointAt } from "../../services/lines.js";
 import { wallThickness } from "../../services/walls.js";
 import { pointModel } from "../../services/furnish.js";
@@ -75,24 +77,47 @@ export function faceStrip(wall, side, settings) {
 }
 
 /** Мягкая тень под квартирой в студийном виде. */
+/** Точек в карте тени по каждой стороне и поле вокруг квартиры, метры. */
+const SHADE = 128;
+const AROUND = 4;
 export function groundShadow() {
+  const map = new DataTexture(new Uint8Array(SHADE * SHADE), SHADE, SHADE, RedFormat);
+  map.magFilter = map.minFilter = LinearFilter;
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { side: { value: [1, 1] }, strength: { value: 0.32 } },
-    vertexShader: "varying vec2 at; void main() { at = (modelMatrix * vec4(position, 1.)).xz - modelMatrix[3].xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec2 at; uniform vec2 side; uniform float strength;
-      void main() { vec2 q = abs(at) - side; float d = length(max(q, 0.)); gl_FragColor = vec4(0., 0., 0., strength * exp(-d * 1.5) * smoothstep(3.4, 0., d)); }`,
+    uniforms: { map: { value: map }, strength: { value: 0.32 } },
+    vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "varying vec2 at; uniform sampler2D map; uniform float strength; void main() { gl_FragColor = vec4(0., 0., 0., strength * texture2D(map, at).r); }",
   });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.renderOrder = -5;
   return mesh;
 }
-export function placeGround(mesh, box) {
-  mesh.scale.set(box.w + 8, box.d + 8, 1);
+/** Тень повторяет очертания помещений и сходит на нет в 3,4 м от них. Карта строится заново, только когда меняются сами помещения. */
+export function placeGround(mesh, rooms) {
+  const shapes = rooms.map(outline);
+  const key = JSON.stringify(shapes);
+  if (mesh.userData.key === key) return;
+  mesh.userData.key = key;
+  const box = bounds(rooms);
+  const [w, d] = [box.w + 2 * AROUND, box.d + 2 * AROUND];
+  mesh.scale.set(w, d, 1);
   mesh.position.set(box.x + box.w / 2, -0.13, box.y + box.d / 2);
-  mesh.material.uniforms.side.value = [box.w / 2, box.d / 2];
+  const { map } = mesh.material.uniforms;
+  for (let j = 0; j < SHADE; j++) for (let i = 0; i < SHADE; i++) {
+    // Первая строка карты — дальний по Y край: плоскость лежит, её верх смотрит в минус.
+    const [x, y] = [box.x - AROUND + ((i + 0.5) / SHADE) * w, box.y + box.d + AROUND - ((j + 0.5) / SHADE) * d];
+    map.value.image.data[j * SHADE + i] = Math.round(255 * shadeAt(shapes, x, y));
+  }
+  map.value.needsUpdate = true;
+}
+function shadeAt(shapes, x, y) {
+  if (shapes.some((points) => pointInside(points, x, y))) return 1;
+  const away = Math.min(...shapes.flatMap(edgesOf).map((edge) => distanceToSegment(x, y, edge)));
+  const t = Math.min(1, away / 3.4);
+  return Math.exp(-away * 1.5) * (1 - t * t * (3 - 2 * t));
 }
 
 /** Убирает группу со сцены вместе с её собственными сетками. */

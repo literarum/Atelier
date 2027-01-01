@@ -8,7 +8,8 @@ import { bounds, corners, outline } from "./geometry.js";
 import { pointAt } from "./lines.js";
 import { doorLeaf, doorFamily, isSwinging, styleOf } from "./openings.js";
 import { blockSweeps, sectionsOf } from "./sections.js";
-import { activeOpenings, insideOf, activeWalls, solidSpans, wallBox, wallCorners, wallThickness } from "./walls.js";
+import { activeOpenings, insideOf, activeWalls, solidSpans, wallBox, wallThickness } from "./walls.js";
+import { wallJunctions } from "./junctions.js";
 import { contour, cutRing, onPlan } from "./worktop.js";
 import { zoneArea } from "./zones.js";
 
@@ -38,7 +39,7 @@ export function planDrawing(data) {
     const thickness = wallThickness(wall, settings);
     for (const [a, b] of solidSpans(wall, openings, 0.001)) shape("WALLS", corners(wallBox(wall, a, b, thickness)), { fill: DRAWING_LAYERS.WALLS.color });
   }
-  for (const c of wallCorners(walls, settings)) shape("WALLS", corners({ ...c, rotation: 0 }), { fill: DRAWING_LAYERS.WALLS.color });
+  for (const { points } of wallJunctions(walls, settings).flatMap((j) => j.fills)) shape("WALLS", points, { fill: DRAWING_LAYERS.WALLS.color });
   for (const o of openings) drawOpening(o, shape, line, items, insideOf(o, data));
   for (const o of data.objects) {
     const box = corners(o);

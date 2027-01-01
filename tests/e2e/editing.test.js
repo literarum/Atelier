@@ -250,6 +250,53 @@ scenario("без мыши: стена выбирается списком, сд�
   assert.match(await page.locator("#liveRegion").textContent(), /Выбрано предметов: 5/);
 });
 
+scenario("рамка помещения в 3D одна и лежит по полу при любом виде, потолке и размере окна", { quality: "low", width: 900, height: 640 }, async (page) => {
+  await loadScene(page);
+  const room = await inStudio(page, ({ store }) => store.data.rooms.find((r) => r.name === "Гостиная").id);
+  await inStudio(page, (studio, id) => studio.select({ kind: "room", id }), room);
+  const sizes = [[1100, 640], [760, 700], [1000, 560]];
+  const looks = [["corner", { ceiling: false, cutaway: true }], ["top", { ceiling: false, cutaway: true }], ["room", { ceiling: true, cutaway: true }], ["corner", { ceiling: true, cutaway: false }]];
+  for (const [n, [view, settings]] of looks.entries()) {
+    const [width, height] = sizes[n % sizes.length];
+    await page.setViewportSize({ width, height });
+    const { far, near, count } = await inStudio(page, async ({ scene, store }, { view, settings, id }) => {
+      const { clearOutline } = await import(new URL("src/services/survey.js", document.baseURI));
+      const { floorLevel } = await import(new URL("src/services/zones.js", document.baseURI));
+      store.commit((project) => void Object.assign(project.settings, settings));
+      scene.show(view);
+      const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+      await pause(900);
+      scene.render({});
+      const { canvas, engine: { camera } } = scene;
+      const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+      const ctx = copy.getContext("2d");
+      ctx.drawImage(canvas, 0, 0);
+      const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+      const target = store.data.rooms.find((r) => r.id === id);
+      const corner = clearOutline(target, store.data).map(([x, y]) => {
+        const p = camera.position.clone().set(x, floorLevel(target), y).project(camera);
+        return [((p.x + 1) / 2) * copy.width, ((1 - p.y) / 2) * copy.height];
+      });
+      const away = (x, y) => Math.min(...corner.map(([ax, ay], i) => {
+        const [bx, by] = corner[(i + 1) % corner.length];
+        const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+      }));
+      const ratio = copy.width / canvas.clientWidth;
+      const found = { far: 0, near: 0, count: 0 };
+      for (let y = 0; y < copy.height; y++) for (let x = 0; x < copy.width; x++) {
+        const k = 4 * (y * copy.width + x);
+        if (data[k + 2] - data[k] < 90) continue;
+        found.count++;
+        found[away(x + 0.5, y + 0.5) < 4 * ratio ? "near" : "far"]++;
+      }
+      return found;
+    }, { view, settings, id: room });
+    assert.ok(near > 100, `${view}: рамка видна (${near})`);
+    assert.ok(far <= count * 0.02, `${view}: вне контура пола ${far} точек из ${count}`);
+  }
+});
+
 scenario("миллиметры, поворот и сторона открывания: поля свойств меняют проект и 3D точно", { quality: "low", skip: BROWSER !== "chromium" }, async (page) => {
   await addItem(page, "fridge");
   const { id } = await selection(page);

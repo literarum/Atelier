@@ -1,5 +1,5 @@
 /** Свойства предметов, групп, проёмов и точек сетей. */
-import { DOOR_PRESETS, LIMITS, OPENING_STATUSES, OPENING_STYLES } from "../../core/constants.js";
+import { DOOR_PRESETS, LIMITS, OPENING_STATUSES } from "../../core/constants.js";
 import { html, icon } from "../../core/html.js";
 import { fmt, millimetres } from "../../core/utils.js";
 import { CATALOG_MAP, KITCHEN_MODULES } from "../../data/catalog.js";
@@ -11,15 +11,16 @@ import { objectWarnings } from "../../services/diagnostics.js";
 import { curtainOf } from "../../services/curtains.js";
 import { foldout } from "../../services/foldout.js";
 import { furnish, modelOf, takesWorktop } from "../../services/furnish.js";
-import { usualValue } from "../../services/fit.js";
+import { OPENING_KINDS, kindKey } from "../../services/opening-kinds.js";
+import { usualValue, windowUsual } from "../../services/fit.js";
 import { usualOptions } from "../../services/usual.js";
 import { gapsOf } from "../../services/gaps.js";
 import { mountOf } from "../../services/mounting.js";
 import { moves, objectSlots, openingSlots, pointSlots } from "../../services/slots.js";
 import { groupBounds } from "../../services/arrange.js";
-import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, sashesOf, standsOpen, styleOf } from "../../services/openings.js";
+import { DOOR_USUAL, doorLeaf, doorPreset, hasLeaf, isSwinging, openingName, sashesOf, standsOpen, styleOf } from "../../services/openings.js";
 import { allWalls, onWall, roomsBeside } from "../../services/walls.js";
-import { actionButton, checkField, fieldPair, fitSection, iconAction, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
+import { actionButton, checkField, fieldPair, fitSection, groupedField, iconAction, makeField, materialRow, numberField, optionField, selectField, statList, textField } from "./fields.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
 
@@ -167,11 +168,12 @@ export function openingPanel(o, data) {
     ${isDoor ? styleOf(o) !== "empty" && doorFit(o, hasLeaf(o)) : windowFit(o)}
     <section>${actionButton("remove", "trash", isDoor ? "Удалить дверь" : "Удалить окно", "btn--danger-quiet")}</section>`;
 }
-const openingKind = (o, isDoor) => html`<section>${selectField("Вид", "style", OPENING_STYLES[o.kind], styleOf(o))}
+const openingKind = (o, isDoor) => html`<section>${groupedField("Вид", "style", OPENING_KINDS, kindKey(o), kindKey(o) === "block" && ["block", `${openingName(o)}: своя схема`])}
+    ${!isDoor && makeField(o.fit)}
     ${selectField("Перепланировка", "status", OPENING_STATUSES, o.status ?? "existing")}
     ${isDoor && hasLeaf(o) && styleOf(o) !== "folding" && selectField("Рисунок полотна", "design", DOOR_DESIGNS, o.design ?? (styleOf(o) === "entry" ? "entry" : "flat"))}</section>
   ${!isDoor && html`<section>${actionButton("glazing", "window", o.sections ? "Конструктор блока" : "Собрать из секций")}
-    <p class="hint">${o.sections ? "Секции, створки, цвет рамы с двух сторон и модель." : "Дверь, окна разной высоты, фрамуги и панели в одной раме."}</p></section>`}`;
+    <p class="hint">${o.sections ? "Ширина секций, открывание, низ окна, панели, цвет рамы с двух сторон и модель." : "Дверь, окна разной высоты, фрамуги и панели в одной раме."}</p></section>`}`;
 
 const openingSize = (o, isDoor) => html`<section><h3 class="label">Размеры</h3>
   ${isDoor && styleOf(o) === "swing" && doorFields(o)}
@@ -203,8 +205,9 @@ function doorFit(o, leaf) {
 function windowFit(o) {
   const n = sashesOf(o).length;
   // У блока створки описаны в секциях, число и вид створок окна к нему не относятся.
-  const groups = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => !(o.sections && (key === "n" || key.startsWith("sash")))).filter(([key]) => !key.startsWith("sash") || Number(key.slice(4)) <= n)]);
-  return fitSection("Точная настройка окна", groups, o.fit, (option) => (option[0] === "n" ? n : usualValue(option)));
+  const groups = WINDOW_FIT.map(([name, list]) => [name, list.filter(([key]) => key !== "make" && !(o.sections &&
+    (key === "n" || key.startsWith("sash")))).filter(([key]) => !key.startsWith("sash") || Number(key.slice(4)) <= n)]);
+  return fitSection("Точная настройка окна", groups, o.fit, (option) => (option[0] === "n" ? n : windowUsual(o.fit, option)));
 }
 const wallNote = (o) => (o.axis === "s" ? "Наклонная стена."
   : `${o.axis === "h" ? "Горизонтальная" : "Вертикальная"} стена, ${o.axis === "h" ? "Y" : "X"} = ${fmt(o.coord)} м.`);

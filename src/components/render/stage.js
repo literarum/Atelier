@@ -69,7 +69,7 @@ export class Stage {
     this.keys.light = lightKey;
     this.dome.visible = view.sky;
     this.ground.visible = !view.sky;
-    if (!view.sky) placeGround(this.ground, bounds(data.rooms));
+    if (!view.sky) placeGround(this.ground, data.rooms);
     return { light: changed };
   }
 
@@ -191,11 +191,10 @@ export class Stage {
         for (const geometry of [full.faces[-1], full.faces[1], full.body]) this.#mesh(casters, geometry, casterMaterial, { receive: false });
       }
     }
-    const jointed = solid.some((w) => w.axis === "s");
-    const posts = (!view.closed || jointed) && cornerPosts([...heights.keys()], s, (w) => heights.get(w));
+    const posts = cornerPosts([...heights.keys()], s, (w) => heights.get(w), { only: view.closed });
     if (posts) this.#mesh(group, posts, cap, { cast: !view.closed });
     if (view.closed) {
-      const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03, true);
+      const full = cornerPosts([...heights.keys()], s, () => s.wallHeight + 0.03, { whole: true });
       if (full) this.#mesh(casters, full, casterMaterial, { receive: false });
     }
   }
@@ -492,6 +491,7 @@ export class Stage {
     this.models.forEach(({ model }) => geometriesOf(model).forEach((g) => g.dispose()));
     this.rooms.forEach((r) => r.dispose());
     this.ground.geometry.dispose();
+    this.ground.material.uniforms.map.value.dispose();
     this.ground.material.dispose();
   }
 }

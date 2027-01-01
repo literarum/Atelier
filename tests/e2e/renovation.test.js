@@ -200,11 +200,11 @@ scenario("обновления: есть новая версия, нет сет�
   await page.route("**/version.json", (route) => route.fulfill({ json: { version: "99.0.0", date: "2027-01-01", changes: ["Проверочная новинка"] } }));
   await inStudio(page, (studio) => studio.updates.open());
   await act(page, "check").click();
-  await page.locator("#dialogBody").getByText("Проверочная новинка").waitFor();
+  await page.locator("#newsBody").getByText("Проверочная новинка").waitFor();
   await page.unroute("**/version.json");
   await page.route("**/version.json", (route) => route.abort());
   await act(page, "check").click();
-  await page.locator("#dialogBody").getByText(/Проверить не удалось/).waitFor();
+  await page.locator("#newsBody").getByText(/Проверить не удалось/).waitFor();
 });
 
 scenario("премиальные анимации идут, когда их не просили убавить", { reducedMotion: "no-preference" }, async (page) => {

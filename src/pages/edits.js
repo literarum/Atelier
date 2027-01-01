@@ -1,5 +1,5 @@
 /** Правки проекта по действиям пользователя: поля, перетаскивание, инструменты, группы, буфер обмена. */
-import { DOOR_PRESETS, OPENING_DEFAULTS } from "../core/constants.js";
+import { DOOR_PRESETS } from "../core/constants.js";
 import { html } from "../core/html.js";
 import { deep, round } from "../core/utils.js";
 import { describeSelection } from "../components/inspector/panels.js";
@@ -10,7 +10,7 @@ import { setCover } from "../services/curtains.js";
 import { alignObjects, distributeObjects, moveObjects, pasteObjects, rotateObjects } from "../services/arrange.js";
 import { renameArticle, setLine } from "../services/budget-edit.js";
 import {
-  applyField, applyOpeningStyle, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
+  applyField, createPolygonRoom, createRoom, createWall, duplicateObject, itemOf, mergeRooms, placeFromCatalog,
   removeItem, setKitchenModules, setWallProp, splitZone, toPolygon,
 } from "../services/editing.js";
 import { freeWorktop, resetParams, resizeFromBack, setCabinet, setMaterial, setOptional, setParam, setWorktop, setZone } from "../services/finishing.js";
@@ -19,7 +19,7 @@ import { trimUsual } from "../services/finish.js";
 import { setFit } from "../services/fit.js";
 import { modelOf } from "../services/furnish.js";
 import { contains } from "../services/geometry.js";
-import { applyDoorPreset, checkOpening, DOOR_USUAL, fitIntoWall, markEstimated, openingError, sashesOf, styleOf, withId } from "../services/openings.js";
+import { applyDoorPreset, changeStyle, checkOpening, DOOR_USUAL, fitIntoWall, joinedBlock, markEstimated, openingError, openingOnWall, sashesOf, styleOf, withId } from "../services/openings.js";
 import { customArticle as articleOf } from "../services/quantities-items.js";
 import { partition } from "../services/repair.js";
 import { insertVertex, moveWall, removeVertex } from "../services/reshape.js";
@@ -97,6 +97,16 @@ export class Edits {
   placeOpening({ opening, error }) {
     if (!opening) this.studio.notify(error);
     else this.#add("opening", "openings", { ...withId(opening), ...(this.studio.repair.building && { status: "new" }) });
+  }
+  /** Дверь, окно или блок в свободном месте выделенной стены. */
+  addOnWall(style) {
+    this.placeOpening(openingOnWall(this.store.selected, style, this.store.data));
+  }
+  /** Дверь и окна выделенной стены становятся одним балконным блоком. */
+  joinOnWall() {
+    const { opening, error, rest } = joinedBlock(this.store.selected, this.store.data);
+    if (!opening) this.studio.notify(error);
+    else if (this.commit((project) => void (project.openings = [...structuredClone(rest), opening]))) this.studio.select({ kind: "opening", id: opening.id });
   }
   placeStructure(object) {
     if (object) this.#add("object", "objects", object);
@@ -395,7 +405,8 @@ const CONTROLS = {
     if (preset) applyDoorPreset(item, preset, project);
   },
   style(item, value, project) {
-    applyOpeningStyle(project, item, value, OPENING_DEFAULTS[value] ?? OPENING_DEFAULTS[item.kind]);
+    // «Своя схема» в списке — это то, что уже есть.
+    if (value !== "block") changeStyle(item, value, project);
   },
   status: (item, value) => setOptional(item, "status", value === "existing" ? "" : value),
   variant(item, value) {

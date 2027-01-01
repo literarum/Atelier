@@ -9,11 +9,11 @@ import { alignObjects, distributeObjects, pasteObjects, rotateObjects } from "..
 import { diagnose } from "../../src/services/diagnostics.js";
 import { svgSheet } from "../../src/components/plan/print-sheet.js";
 import { dxfFile, planDrawing } from "../../src/services/drawing.js";
-import { applyOpeningStyle, createPolygonRoom, createWall, mergeRooms, newObject, placeFromCatalog, removeItem, setKitchenModules, setWallProp, splitZone } from "../../src/services/editing.js";
+import { createPolygonRoom, createWall, mergeRooms, newObject, placeFromCatalog, removeItem, setKitchenModules, setWallProp, splitZone } from "../../src/services/editing.js";
 import { checkComfort, checkPassages, useZones } from "../../src/services/ergonomics.js";
 import { estimate } from "../../src/services/estimate.js";
 import { mergeProjects } from "../../src/services/merge.js";
-import { doorSweeps, openingCandidate, withId } from "../../src/services/openings.js";
+import { changeStyle, doorSweeps, openingCandidate, withId } from "../../src/services/openings.js";
 import { imagePdf } from "../../src/services/pdf.js";
 import { renovationReport } from "../../src/services/renovation.js";
 import { insertVertex, moveVertex, moveWall } from "../../src/services/reshape.js";
@@ -206,9 +206,9 @@ test("удобство: тесный унитаз, кровать в углу, �
 test("виды проёмов: раздвижная дверь без сектора, у двустворчатой два", () => {
   const data = pair();
   const [door] = data.openings;
-  applyOpeningStyle(data, door, "double", { width: 1.31, leafWidth: 1.2 });
+  changeStyle(door, "double", data);
   assert.equal(doorSweeps(door).length, 2);
-  applyOpeningStyle(data, door, "sliding", { width: 0.91, leafWidth: 0.8 });
+  changeStyle(door, "sliding", data);
   assert.equal(doorSweeps(door).length, 0);
   projectValid(data);
 });

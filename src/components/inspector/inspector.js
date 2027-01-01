@@ -34,7 +34,7 @@ export class Inspector {
       $("inspectorTitle").focus();
     });
     // Раскрытые разделы настройки не схлопываются, когда панель обновляется после правки.
-    this.unfolded = new Set();
+    this.unfolded = new Set(["wall:Балконные двери и блоки"]);
     this.body.addEventListener("toggle", ({ target }) => target.dataset?.fold && this.unfolded[target.open ? "add" : "delete"](target.dataset.fold), true);
     this.update();
   }

@@ -13,3 +13,8 @@
 .gz-hit { fill: transparent; stroke: transparent; stroke-width: 2; cursor: pointer; }
 .gz-hit:hover { fill: var(--accent-soft); fill-opacity: 0.4; }
 .gz-hit.is-active { fill: var(--accent-soft); fill-opacity: 0.35; stroke: var(--accent); }
+
+/* --- выбор вида двери или окна для стены --- */
+.opening-icon { flex: none; width: 44px; height: 34px; }
+.opening-icon .gz-open { stroke-width: 1; }
+.opening-kinds { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }

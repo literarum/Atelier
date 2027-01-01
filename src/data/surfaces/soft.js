@@ -253,7 +253,13 @@ export const SOFT = [
     rough: 0.45,
     tones: pickTones(PAINT_TONES, ["black", "white", "graphite", "grey", "sand", "olive", "navy", "terracotta", "mustard", "emerald"]),
   },
-  { id: "plastic", name: "Пластик", group: "Пластик", use: ["metal"], recipe: "flat", rough: 0.4, tones: pickTones(PAINT_TONES, ["white", "lightgrey", "grey", "black", "sage", "mustard", "terracotta", "navy"]) },
+  { id: "plastic", name: "Пластик", group: "Пластик", use: ["metal"], recipe: "flat", rough: 0.4, tones: pickTones(PAINT_TONES,
+    ["white", "lightgrey", "grey", "graphite", "black", "sage", "mustard", "terracotta", "navy"]) },
+  {
+    id: "framefilm", name: "Плёнка на пластиковой раме", group: "Пластик", use: ["front"], recipe: "wood", size: [1.4, 0.7], rough: 0.5, brushed: 0.3,
+    tones: [["oak", "Золотой дуб", "#b17c42", "#7c5026"], ["walnut", "Орех", "#6f4a31", "#472e1e"], ["mahogany", "Махагон", "#74392a", "#4e2319"], ["oakbog", "Морёный дуб", "#443730", "#2b221d"],
+      ["oaklight", "Светлый дуб", "#cfae82", "#a68257"]],
+  },
   {
     id: "porcelain",
     name: "Санфаянс",

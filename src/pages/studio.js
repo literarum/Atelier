@@ -55,6 +55,8 @@ export class Studio {
     /** Мастерская столешницы открывается поверх мастерской мебели, а выбор материала — поверх обеих. */
     this.bench = new Dialog("bench");
     this.picker = new Dialog("picker");
+    /** «Обновления» открываются поверх любого окна и не трогают его правок. */
+    this.news = new Dialog("news");
     this.surfaces = new Shelf(this.preferences.surfaces, (id) => SURFACE_MAP.has(id), (value) => this.savePreference("surfaces", value));
     this.panels = new Panels();
     this.edits = new Edits(this);
@@ -257,9 +259,15 @@ export class Studio {
     this.sceneHost.setDark(dark);
   }
 
-  /** @param action {{label, run}} необязательная кнопка в сообщении */
+  /** @param action {{label, run, over}} необязательная кнопка в сообщении; over — действию не мешают открытые окна */
   notify(text, action) {
-    this.toast.show(text, action);
+    this.toast.show(text, action && { ...action, run: () => (action.over ? action.run() : this.closeDialogs(action.run)) });
+  }
+  /** Закрывает открытые окна сверху вниз и спрашивает о несохранённом. @param then что сделать, когда закроются все */
+  closeDialogs(then) {
+    const top = [this.news, this.picker, this.bench, this.dialog].find((dialog) => dialog.isOpen);
+    if (top) top.leave(() => this.closeDialogs(then));
+    else then();
   }
   async copyText(text) {
     try {

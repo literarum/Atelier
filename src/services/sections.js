@@ -20,12 +20,27 @@ export const BLOCK_TEMPLATES = Object.freeze([
   ["left", "Дверь слева и окно", () => [door(), sash(0.67, "tiltleft"), sash(0.67)]],
   ["middle", "Дверь между окнами", () => [sash(0.7), door(), sash(0.7)]],
   ["single", "Дверь и глухое окно без деления", () => [door(), sash(1.35)]],
-  ["pair", "Двустворчатая дверь", () => [door(0.75, "left"), door(0.75, "right")]],
+  ["pair", "Двустворчатая балконная дверь", () => [door(0.75, "left"), door(0.75, "right")]],
   ["french", "Всё от пола, дверь с краю", () => [door(0.8, "tiltleft", { low: 0 }), sash(1.3, "fix", 0)]],
   ["portal", "Сдвижной портал", () => [door(1.4, "slide", { low: 0 }), sash(1.4, "fix", 0)]],
-  ["door", "Только дверь", () => [door()]],
+  ["door", "Балконная дверь", () => [door(0.8)]],
+  ["glassdoor", "Балконная дверь, стекло во всю высоту", () => [door(0.8, "tiltleft", { low: 0 })]],
+  ["pairwide", "Двустворчатая дверь между окнами", () => [sash(0.6), door(0.7, "left"), door(0.7, "right"), sash(0.6)]],
   ["transom", "Дверь и окно с фрамугами", () => [door(0.75, "tiltleft", { top: 0.45 }), sash(0.67, "tiltleft", 0.85, { top: 0.45, vent: true }), sash(0.67, "fix", 0.85, { top: 0.45, vent: true })]],
 ]);
+/** Схема так, как её видно из комнаты: вдоль стены секции идут в эту же сторону, только если комната за её плюсом. */
+export const seenFrom = (sections, inside) => (inside > 0 ? sections : sections.toReversed());
+const look = (list) => list.map((s) => [Boolean(s.door), s.open ?? "fix", s.foot ?? 0, s.low ?? 0, s.top ?? 0].join()).join("|");
+/** Какая готовая схема узнаётся в секциях: код или undefined. */
+export const templateOf = ({ sections }) => BLOCK_TEMPLATES.find(([, , make]) => [make(), make().toReversed()].some((list) => look(list) === look(sections)))?.[0];
+/** Как назвать блок в списках и смете. */
+export function blockName({ sections }) {
+  const doors = sections.filter((s) => s.door);
+  if (!doors.length) return "Окно из секций";
+  if (doors.some((s) => s.open === "slide")) return "Сдвижной портал";
+  if (doors.length < sections.length) return "Балконный блок";
+  return doors.length === 1 ? "Балконная дверь" : "Двустворчатая балконная дверь";
+}
 const even = (n, open) => Array.from({ length: n }, (_, i) => sash(0.75, open(i, n), 1));
 export const GLAZING_TEMPLATES = Object.freeze([
   ["slide", "Все створки сдвижные", (n) => even(n, () => "slide")],
@@ -46,8 +61,9 @@ export function sectionsOf(o) {
   const soft = list.some((q) => !q.door) ? (q) => !q.door : () => true;
   const share = list.reduce((s, q) => s + (soft(q) ? q.w : 0), 0);
   const factor = Math.max(0.05, (share + o.width - total) / share);
-  // Когда двери шире самого проёма, сжимаются все секции поровну.
-  const all = share + o.width - total < share * 0.05 ? o.width / total : 0;
+  // Когда двери шире самого проёма или окнам рядом остаётся щель, сжимаются все секции поровну.
+  const narrow = factor < 1 && list.some((q) => soft(q) && q.w * factor < SECTION_LIMITS.w[0]);
+  const all = narrow || share + o.width - total < share * 0.05 ? o.width / total : 0;
   let x = -o.width / 2;
   return list.map((q, index) => {
     const w = all ? q.w * all : soft(q) ? q.w * factor : q.w;

@@ -376,7 +376,7 @@ export class PlanView {
   }
   #openingAt(world) {
     const style = this.variant[this.tool];
-    const kind = this.tool in STRUCTURES ? kindOfStyle(style) : this.tool;
+    const kind = kindOfStyle(style);
     return openingCandidate(kind, world.x, world.y, this.store.data, (v) => this.snap(v), style);
   }
 

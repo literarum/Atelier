@@ -291,7 +291,8 @@ export const SHEETS = Object.freeze({
     "papergrid.blush", "papergrid.dark", "papergrid.gold",
   ] },
   "s-plastik": { kind: "surface", group: "Пластик", cell: 96, ids: [
-    "plastic.white", "plastic.lightgrey", "plastic.grey", "plastic.black", "plastic.sage", "plastic.mustard", "plastic.terracotta", "plastic.navy",
+    "plastic.white", "plastic.lightgrey", "plastic.grey", "plastic.graphite", "plastic.black", "plastic.sage", "plastic.mustard", "plastic.terracotta", "plastic.navy", "framefilm.oak",
+    "framefilm.walnut", "framefilm.mahogany", "framefilm.oakbog", "framefilm.oaklight",
   ] },
   "s-pletenie": { kind: "surface", group: "Плетение", cell: 96, ids: [
     "rattan.natural", "rattan.honey", "rattan.white", "rattan.black",

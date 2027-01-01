@@ -24,6 +24,7 @@ import { Pipeline } from "./pipeline.js";
 import { Baker, aim } from "./room-light.js";
 import { Sky, skyState } from "./sky.js";
 import { dimLanding } from "./landing.js";
+import { Outline } from "./outline.js";
 import { SHADE_LAYER } from "./stage-parts.js";
 import { Stage } from "./stage.js";
 
@@ -90,6 +91,7 @@ export class Engine {
     this.sky = new Sky(renderer);
     this.sky.set(skyState(90, { studio: true }), null);
     this.stage = new Stage(this.library, this.sky);
+    this.outline = new Outline();
     this.baker = new Baker(renderer, this.sky, { budget: this.tier.budget, reflect: this.tier.reflect });
     this.pipeline = new Pipeline(renderer, this.tier);
     this.mirrors = new Mirrors(renderer, this.tier);
@@ -224,6 +226,8 @@ export class Engine {
     const size = this.renderer.getDrawingBufferSize(new Vector2());
     this.pipeline.resize(size.x, size.y);
     this.camera.aspect = width / Math.max(1, height);
+    // Поза камеры могла не измениться: без этого первый кадр нового размера рисовался с прежними пропорциями, и рамка выбранного двоилась.
+    this.camera.updateProjectionMatrix();
   }
   /** @param pose {{eye, target, fov}} */
   look({ eye, target, fov, near = 0.05 }) {
@@ -267,7 +271,7 @@ export class Engine {
     const motion = this.#animate(seconds);
     const n = pipeline.count;
     this.#sample(n, moving, motion);
-    if (n === 0) this.#outline(selection);
+    if (n === 0) this.outline.mark(this, selection);
     const adapting = this.#adapt(seconds, n, exposure);
     dimLanding(this.exposure);
     const { closed, walking } = this.view;
@@ -276,7 +280,7 @@ export class Engine {
       moving,
       back,
       accent,
-      outline: this.outlined ? 2 * Math.max(1, this.renderer.getPixelRatio()) : 0,
+      ...this.outline.look(this.camera, this.renderer.getPixelRatio()),
       bloom: closed && walking,
       balance: this.#tone(),
       depth: closed ? 1 - 0.75 * clamp((Math.log2(this.exposure) + 1) / 4, 0, 1) : 1,
@@ -349,13 +353,6 @@ export class Engine {
     pipeline.add(stage.scene, this.camera, (sample * 0.618034) % 97);
     this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
-  }
-  /** Контур выбранного. */
-  #outline(selection) {
-    const meshes = this.stage.meshesOf(selection);
-    this.outlined = meshes.length > 0;
-    if (this.outlined || this.hadMask) this.pipeline.mark(meshes, this.camera);
-    this.hadMask = this.outlined;
   }
   /** Баланс белого: солнце чуть теплее, пасмурный день нейтрален, при лунном свете глаз почти не различает тёплых цветов. */
   #tone() {
@@ -485,6 +482,7 @@ export class Engine {
 
   dispose() {
     this.mirrors.dispose();
+    this.outline.dispose();
     this.baker.dispose();
     this.stage.dispose();
     this.library.dispose();

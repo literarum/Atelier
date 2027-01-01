@@ -148,3 +148,76 @@ scenario("балконный блок: схема, секция, вид снар
   await confirm(page);
   assert.equal((await sections()).length, n + 1);
 });
+
+scenario("сообщение с кнопкой работает поверх открытого окна, плашка о правках ничего не сдвигает", {}, async (page) => {
+  await inStudio(page, (studio) => {
+    studio.select({ kind: "opening", id: studio.store.data.openings.find((o) => o.kind === "window").id });
+    studio.commands.workshops.editGlazing();
+  });
+  await page.locator("#dialog[open]").waitFor();
+  const field = page.locator('#dialogBody input[type="number"]').first();
+  await field.fill("1100");
+  await field.blur();
+  // Обновление пришло, пока окно открыто: кнопка нажимается настоящим щелчком, окно с правками остаётся.
+  await inStudio(page, (studio) => studio.notify("Обновление загружено.", { label: "Что нового", over: true, run: () => studio.updates.open() }));
+  await page.locator("#toastAction").click();
+  await page.locator("#news[open]").waitFor();
+  assert.equal(await page.locator("#dialog[open]").count(), 1);
+  await page.keyboard.press("Escape");
+  await page.locator("#news").waitFor({ state: "hidden" });
+  const boxes = () => page.evaluate(() => ["#dialog", "#dialogBody", "#dialog .dialog__head"].map((q) => {
+    const { x, y, width, height } = document.querySelector(q).getBoundingClientRect();
+    return [x, y, width, height, document.querySelector(q).scrollTop];
+  }));
+  const before = await boxes();
+  await page.keyboard.press("Escape");
+  await page.locator("#dialog .dialog__guard").waitFor();
+  assert.deepEqual(await boxes(), before);
+  assert.equal(await page.evaluate(() => {
+    const [guard, footer] = [".dialog__guard", ".dialog__actions"].map((q) => document.querySelector(`#dialog ${q}`).getBoundingClientRect());
+    return guard.top <= footer.top + 1 && guard.bottom >= footer.bottom - 1;
+  }), true);
+  // Действие, которому окна мешают, сначала спрашивает о правках и выполняется после ответа.
+  await page.locator('#dialog [data-act="stay"]').click();
+  await inStudio(page, (studio) => studio.notify("Проверка", { label: "Дальше", run: () => (document.title = "готово") }));
+  await page.locator("#toastAction").click();
+  await page.locator("#dialog .dialog__guard").waitFor();
+  assert.notEqual(await page.title(), "готово");
+  await page.locator('#dialog [data-act="drop"]').click();
+  await page.waitForFunction(() => document.title === "готово");
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  // Без окон сообщение снова живёт на странице.
+  await inStudio(page, (studio) => studio.notify("Ещё одно"));
+  assert.equal(await page.evaluate(() => document.querySelector("#toast").parentElement === document.body), true);
+});
+
+scenario("стена между комнатой и балконом: блок, дверь и материал рамы выбираются в её свойствах", {}, async (page) => {
+  const wall = await inStudio(page, async (studio) => {
+    const { allWalls, onWall, roomsBeside } = await import(new URL("src/services/walls.js", document.baseURI));
+    const found = allWalls(studio.store.data).find((w) => {
+      const { a, b } = roomsBeside(w, studio.store.data);
+      return a && b && (a.kind === "balcony") !== (b.kind === "balcony");
+    });
+    studio.store.commit((p) => void (p.openings = p.openings.filter((o) => !onWall(o, found))));
+    studio.select({ kind: "room", id: studio.store.data.rooms.find((r) => r.kind === "balcony").id });
+    return found;
+  });
+  await page.locator(`#inspectorBody [data-action="select"][data-id="${wall.id}"]`).click();
+  const last = async () => (await project(page)).openings.at(-1);
+  await page.locator('#inspectorBody [data-action="addOnWall"][data-value="block:right"]').click();
+  assert.deepEqual([(await last()).style, (await last()).sections.length, (await selection(page)).kind], ["block", 3, "opening"]);
+  await page.locator("#control-fit-make").selectOption("wood");
+  assert.equal((await last()).fit.make, "wood");
+  await page.locator("#control-style").selectOption("swing");
+  assert.deepEqual([(await last()).kind, (await last()).fit], ["door", undefined]);
+  await page.locator("#control-style").selectOption("block:portal");
+  assert.deepEqual([(await last()).kind, (await last()).sections[0].open], ["window", "slide"]);
+  await page.keyboard.press("Control+z");
+  assert.equal((await last()).kind, "door");
+  // Тот же перечень есть в инструментах: «Дверь» ставит балконную дверь прямо на плане.
+  await inStudio(page, (studio) => studio.store.commit((p) => void p.openings.pop()));
+  await page.locator('[data-tool="door"]:visible').first().click();
+  await page.locator("#toolOptions select").selectOption("block:door");
+  await clickPlan(page, (wall.start + wall.end) / 2, wall.coord);
+  assert.deepEqual([(await last()).kind, (await last()).sections.length], ["window", 1]);
+});

@@ -3,6 +3,7 @@
  * [ключ, подпись, варианты | {min, max, step, unit, usual}] либо [ключ, подпись] — переключатель.
  * usual — обычное значение: в проект записываются только отличия от него.
  */
+import { WINDOW_MAKES } from "./window-makes.js";
 const mm = (min, max, usual, step = 0.001) => ({ min, max, step, unit: "м", usual });
 const num = (min, max, usual, unit = "", step = 1) => ({ min, max, step, unit, usual });
 
@@ -51,6 +52,7 @@ export const WINDOW_FIT = Object.freeze([
     ["air", "Открывать на проветривание"], ["outward", "Открываются наружу"],
   ]],
   ["Рама и стеклопакет", [
+    ["make", "Из чего рама", WINDOW_MAKES.map(([key, name]) => [key, name])],
     ["profile", "Ширина рамы", mm(0.035, 0.1, 0.058)], ["depth", "Глубина профиля", mm(0.05, 0.1, 0.07)],
     ["panes", "Стёкол в пакете", num(1, 3, 2)],
     ["bars", "Раскладка", [["none", "Без раскладки"], ["cross", "Крест"], ["grid", "Сетка"], ["top", "Полоса сверху"], ["side", "Рамка по краю"]]],

@@ -112,6 +112,7 @@
   <link rel="modulepreload" href="src/services/polygon.js">
   <link rel="modulepreload" href="src/services/zones.js">
   <link rel="modulepreload" href="src/services/fit.js">
+  <link rel="modulepreload" href="src/data/window-makes.js">
   <link rel="modulepreload" href="src/data/fit-options.js">
   <link rel="modulepreload" href="src/services/lines.js">
   <link rel="modulepreload" href="src/services/gaps.js">
@@ -156,6 +157,7 @@
   <link rel="modulepreload" href="src/data/usual.js">
   <link rel="modulepreload" href="src/services/wiring-norms.js">
   <link rel="modulepreload" href="src/services/faces.js">
+  <link rel="modulepreload" href="src/services/junctions.js">
   <link rel="modulepreload" href="src/services/scan-dxf.js">
   <link rel="modulepreload" href="src/services/scan-faces.js">
   <link rel="modulepreload" href="src/services/scan-floor.js">
@@ -260,6 +262,8 @@
   <link rel="modulepreload" href="src/components/render/room-light.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/sky.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/landing.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/outline.js" media="(min-width: 700px)">
+  <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/stage.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/slots.js">
   <link rel="modulepreload" href="src/data/model-slots.js">
@@ -275,7 +279,6 @@
   <link rel="modulepreload" href="src/components/render/models/windows.js">
   <link rel="modulepreload" href="src/components/render/network.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/services/mounting.js">
-  <link rel="modulepreload" href="src/components/render/shell.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/proxies.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/render/barriers.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/fallback-view.js" media="(min-width: 700px)">
@@ -309,6 +312,7 @@
   <link rel="modulepreload" href="src/components/scene/walk-controls.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/scene/walk-hud.js" media="(min-width: 700px)">
   <link rel="modulepreload" href="src/components/dialog.js">
+  <link rel="modulepreload" href="src/components/toast.js">
   <link rel="modulepreload" href="src/components/inspector/inspector.js">
   <link rel="modulepreload" href="src/components/inspector/cost-section.js">
   <link rel="modulepreload" href="src/components/budget/cost-parts.js">
@@ -317,9 +321,11 @@
   <link rel="modulepreload" href="src/data/thumbs.js">
   <link rel="modulepreload" href="src/components/inspector/item-panels.js">
   <link rel="modulepreload" href="src/services/diagnostics.js">
+  <link rel="modulepreload" href="src/services/opening-kinds.js">
   <link rel="modulepreload" href="src/components/inspector/panels.js">
   <link rel="modulepreload" href="src/services/survey.js">
   <link rel="modulepreload" href="src/components/inspector/space-panels.js">
+  <link rel="modulepreload" href="src/components/opening-icon.js">
   <link rel="modulepreload" href="src/components/library/library.js">
   <link rel="modulepreload" href="src/components/library/catalog-view.js">
   <link rel="modulepreload" href="src/services/search.js">
@@ -328,7 +334,6 @@
   <link rel="modulepreload" href="src/components/library/layers-panel.js">
   <link rel="modulepreload" href="src/components/panels.js">
   <link rel="modulepreload" href="src/components/progress.js">
-  <link rel="modulepreload" href="src/components/toast.js">
   <link rel="modulepreload" href="src/components/plan/plan-palette.js">
   <link rel="modulepreload" href="src/components/plan/plan-view.js">
   <link rel="modulepreload" href="src/data/reference-image.js">
@@ -698,6 +703,14 @@
     <div id="pickerBody" class="dialog__body"></div>
     <p id="pickerError" class="dialog__error" role="alert"></p>
     <footer class="dialog__actions"><button type="button" class="btn" id="pickerCancel">Отмена</button><button type="submit" class="btn btn--primary" id="pickerConfirm">Выбрать</button></footer>
+  </form>
+</dialog>
+<dialog id="news" class="dialog" aria-labelledby="newsTitle">
+  <form id="newsForm" class="dialog__form" novalidate>
+    <div class="dialog__head"><h2 id="newsTitle" tabindex="-1"></h2><button type="button" class="btn btn--icon btn--ghost" id="newsClose" aria-label="Закрыть окно"><svg class="icon" aria-hidden="true"><use href="assets/images/icons.svg#close"></use></svg></button></div>
+    <div id="newsBody" class="dialog__body"></div>
+    <p id="newsError" class="dialog__error" role="alert"></p>
+    <footer class="dialog__actions"><button type="button" class="btn" id="newsCancel">Отмена</button><button type="submit" class="btn btn--primary" id="newsConfirm">Закрыть</button></footer>
   </form>
 </dialog>
 <input type="file" id="fileInput" accept=".json,.dxf,application/json" aria-label="Файл проекта или скана" hidden>

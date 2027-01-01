@@ -1,9 +1,10 @@
 /** Настройки активного инструмента над планом: форма комнаты, вид двери, вид точки. */
-import { OPENING_STYLES } from "../../core/constants.js";
 import { $ } from "../../core/dom.js";
 import { html, render } from "../../core/html.js";
 import { BRUSHES, PARTITIONS } from "../../data/repair-options.js";
 import { STRUCTURES } from "../../data/structures.js";
+import { TOOL_KINDS } from "../../services/opening-kinds.js";
+import { groupedOptions } from "../inspector/fields.js";
 import { POINT_GROUPS, POINT_KINDS } from "../../data/utilities.js";
 
 const choice = (items, current) => html`<div class="segment">${items.map(([key, text]) => html`
@@ -32,8 +33,8 @@ export class ToolOptions {
     const content = {
       room: () => choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool),
       polygon: () => html`${choice([["room", "Прямоугольник"], ["polygon", "По точкам"]], tool)}<button type="button" class="btn" data-option="close">Замкнуть</button>`,
-      door: () => list("Вид двери", options(OPENING_STYLES.door, variant.door)),
-      window: () => list("Вид окна", options(OPENING_STYLES.window, variant.window)),
+      door: () => list("Вид двери", groupedOptions(TOOL_KINDS.door, variant.door)),
+      window: () => list("Вид окна", groupedOptions(TOOL_KINDS.window, variant.window)),
       wall: () => list("Из чего стена", options([["", "Стена по обмеру"], ...PARTITIONS.map(([id, name]) => [id, `Новая: ${name.toLowerCase()}`])], variant.wall)),
       paint: () => list("Что отделывать", options(BRUSHES, variant.paint)),
       point: () => list("Вид точки", POINT_GROUPS.map((group) => html`<optgroup label="${group}">
@@ -41,7 +42,8 @@ export class ToolOptions {
       select: () => touch && html`<button type="button" class="btn btn--toggle" data-option="multi" aria-pressed="${String(multi)}">Несколько</button>`,
       scale: () => html`<button type="button" class="btn btn--toggle" data-option="keep" aria-pressed="${String(Boolean(variant.scale))}">Пропорции</button>
         <button type="button" class="btn" data-option="numbers">Числами</button>`,
-      ...(tool in STRUCTURES && { [tool]: () => list(STRUCTURES[tool].name, options(STRUCTURES[tool].variants, variant[tool])) }),
+      balcony: () => list("Что поставить", groupedOptions(TOOL_KINDS.balcony, variant.balcony)),
+      ...(tool in STRUCTURES && tool !== "balcony" && { [tool]: () => list(STRUCTURES[tool].name, options(STRUCTURES[tool].variants, variant[tool])) }),
     }[tool]?.();
     this.element.hidden = !content;
     render(this.element, html`${content}`);

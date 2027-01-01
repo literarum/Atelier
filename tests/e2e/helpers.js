@@ -141,7 +141,7 @@ export const dragPlan = async (page, from, to) => {
   await page.mouse.up();
 };
 export const run = (page, command) => inStudio(page, (studio, name) => studio.commands.run(name), command);
-export const act = (page, name) => page.locator(`#dialog [data-act="${name}"]`);
+export const act = (page, name) => page.locator(`dialog[open] [data-act="${name}"]`);
 export const download = async (page, action) => {
   const [file] = await Promise.all([page.waitForEvent("download"), action()]);
   return { name: file.suggestedFilename(), body: await readFile(await file.path()) };

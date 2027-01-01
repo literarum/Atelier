@@ -2,12 +2,14 @@
  * Что нужно посчитать в смете: проект → строки с количеством. Цен здесь нет.
  * Ключ строки постоянен, пока жив элемент; у отделки в него входит материал, поэтому купленный ламинат не превратится в плитку.
  */
-import { round, sum } from "../core/utils.js";
+import { lowerFirst, round, sum } from "../core/utils.js";
 import { BUDGET_DEFAULTS, CEILING_WORK, FLOOR_WORK, NORMS, TILED, WALL_WORK, WORK_NAMES } from "../data/budget-options.js";
+import { makeOf } from "../data/window-makes.js";
 import { DOOR_DESIGNS } from "../data/opening-options.js";
 import { roomQuantities } from "./estimate.js";
 import { PLAIN_CEILING, finishInfo } from "./finish.js";
 import { contains } from "./geometry.js";
+import { sectionsOf } from "./sections.js";
 import { openingName, styleOf } from "./openings.js";
 import { fitLines } from "./quantities-fit.js";
 import { objectLines } from "./quantities-items.js";
@@ -146,6 +148,20 @@ function trimOf(o, wall, beside) {
   if (beside.some((r) => r.kind === "balcony")) return "balcony";
   return wall?.exterior || o.design === "entry" ? "entry" : styleOf(o);
 }
+/** Остеклённая площадь: простенок под окном блока в неё не входит. */
+const glassArea = (o) => round(o.sections ? sectionsOf(o).reduce((s, q) => s + q.w * (o.sill + o.height - q.foot), 0) : o.width * o.height, 4);
+/** Обычный блок продают целиком: дверь и окно рядом. Порталы, стекло от пола и широкие блоки считаются по площади. */
+const isPlainBlock = (o) => Boolean(o.sections) && o.width <= 2.4 && o.sections.filter((q) => q.door).length === 1 && o.sections.length > 1 && o.sections.every((q) => q.open !== "slide" && (q.door || q.foot > 0.3));
+/** Ориентиры цен найдены только для белого пластика: рама из другого материала остаётся без цены, пока её не впишут. */
+function windowGoods(o) {
+  const size = `${round(o.width, 2)}x${round(o.height, 2)}`;
+  const { name } = makeOf(o.fit);
+  const own = o.fit?.make;
+  const title = `${openingName(o)}${own ? `, ${lowerFirst(name)}` : ""}`;
+  if (own) return { article: `o:window-${own}:${styleOf(o)}:${size}`, name: title, scale: glassArea(o) };
+  if (isPlainBlock(o)) return { article: `o:balcony:${size}`, name: title, guide: "o:balcony", scale: 1 };
+  return { article: `o:window:${styleOf(o)}:${size}`, name: title, guide: "o:window", scale: glassArea(o) };
+}
 const NAMES = { entry: "Входная дверь", balcony: "Балконная дверь" };
 function openingLines(data) {
   const walls = allWalls(data);
@@ -161,9 +177,8 @@ function openingLines(data) {
     const size = `${Math.round(o.width * 1000)} × ${Math.round(o.height * 1000)} мм`;
     const base = { section: "openings", room: sides.length === 1 ? zoneKey(sides[0]) : "", ref: { kind: "opening", id: o.id }, place: size, usual };
     const design = DOOR_DESIGNS.find(([key]) => key === o.design)?.[1];
-    const area = round(o.width * o.height, 4);
     const goods = { ...base, key: `opening:${o.id}`, kind: "goods", waste: 0, unit: "шт.", net: 1, name: (NAMES[style] ?? openingName(o)) + (design && !entry ? `, ${design.toLowerCase()}` : "") };
-    if (o.kind === "window") return [{ ...goods, article: `o:window:${styleOf(o)}:${round(o.width, 2)}x${round(o.height, 2)}`, guide: "o:window", scale: area }, ...fitLines(o, base, 1)];
+    if (o.kind === "window") return [{ ...goods, ...windowGoods(o) }, ...fitLines(o, base, 1)];
     const lines = [{ ...goods, article: `o:${style}${o.design && !entry ? `:${o.design}` : ""}`, guide: `o:${style}` }];
     // Обычная и входная двери в найденных прайсах уже с установкой.
     if (style === "sliding" || style === "double") lines.push(workLine(`opening:${o.id}`, "w:door", { ...base, net: 1, unit: "шт." }));

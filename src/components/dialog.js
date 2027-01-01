@@ -4,6 +4,7 @@
  */
 import { $ } from "../core/dom.js";
 import { html, render } from "../core/html.js";
+import { rehome } from "./toast.js";
 
 export class Dialog {
   /** @param id окон два: основное и поверх него — выбор материала */
@@ -66,20 +67,27 @@ export class Dialog {
     this.guard.addEventListener("click", ({ target }) => {
       const { act } = target.closest("button")?.dataset ?? {};
       if (!act) return;
-      this.#ask(false);
+      // Плашка остаётся до самого закрытия: иначе под ней на миг мелькали бы кнопки окна.
       if (act === "drop") this.close();
       else if (act === "save") this.#confirm();
+      else this.#ask(false);
     });
   }
+  /** Плашка ложится поверх нижних кнопок: окно не меняет ни размера, ни прокрутки. */
   #ask(on) {
     this.guard.hidden = !on;
-    this.element.classList.toggle("dialog--asking", on);
-    if (!on) return;
+    const footer = this.element.querySelector(".dialog__actions");
+    footer.inert = on;
+    if (!on) {
+      this.next = null;
+      return;
+    }
+    this.guard.style.minHeight = `${footer.offsetHeight}px`;
     render(this.guard, html`<p><strong>Изменения не сохранены</strong>Если закрыть окно сейчас, они пропадут.</p>
       <div class="dialog__choices"><button type="button" class="btn btn--danger-quiet" data-act="drop">Не сохранять</button>
         <button type="button" class="btn" data-act="stay">Вернуться</button>
         <button type="button" class="btn btn--primary" data-act="save">${$(`${this.id}Confirm`).textContent}</button></div>`);
-    this.guard.querySelector('[data-act="save"]').focus();
+    this.guard.querySelector('[data-act="save"]').focus({ preventScroll: true });
   }
   get isOpen() {
     return this.element.open;
@@ -124,6 +132,7 @@ export class Dialog {
     this.element.classList.toggle("dialog--wide", wide);
     this.element.classList.toggle("dialog--studio", studio);
     if (!this.isOpen) this.element.showModal();
+    rehome();
     const content = $(`${this.id}Body`);
     content.scrollTop = 0;
     const firstInput = content.querySelector("input:not([type=file]), select, textarea");
@@ -150,11 +159,21 @@ export class Dialog {
   /** Закрытие без сохранения: если работа пропадёт, окно сначала спрашивает. Повторный Esc возвращает к правке. */
   #leave() {
     if (!this.guard.hidden) this.#ask(false);
-    else if (this.isDirty) this.#ask(true);
-    else this.close();
+    else this.leave();
+  }
+  /** То же по просьбе со стороны. @param then что сделать, когда окно закроется; если человек вернётся к правке — ничего */
+  leave(then = null) {
+    if (this.isDirty) this.#ask(true);
+    this.next = then;
+    if (!this.isDirty) this.close();
   }
   close() {
-    if (this.isOpen) this.element.close();
+    if (!this.isOpen) return;
+    const { next } = this;
+    this.next = null;
+    this.element.close();
+    rehome();
+    next?.();
   }
 
   async #run(action) {
@@ -179,7 +198,9 @@ export class Dialog {
     }
     if (this.options !== options) return;
     $(`${this.id}Confirm`).disabled = false;
-    if (error) this.showError(error);
-    else this.close();
+    if (error) {
+      this.#ask(false);
+      this.showError(error);
+    } else this.close();
   }
 }

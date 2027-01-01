@@ -34,6 +34,8 @@ export function fmt(value, digits = 2) {
   }
   return formatters.get(digits).format(Number(value));
 }
+/** «Пластик (ПВХ)» → «пластик (ПВХ)»: аббревиатуры остаются заглавными. */
+export const lowerFirst = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 export const millimetres = (metres) => Math.round(metres * 1000);
 
 /** Выбор формы слова: plural(5, ["дверь", "двери", "дверей"]) → «дверей». */

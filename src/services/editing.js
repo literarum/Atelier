@@ -10,7 +10,6 @@ import { endpoints, lineFields, lineOf, pointAt } from "./lines.js";
 import { checkOpening, doorLeaf, fitIntoWall, hasLeaf, markEstimated, openingError } from "./openings.js";
 import { findPlacement, placementTargets, placeNew } from "./placement.js";
 import { moveRoom, resizeRoom, setPoints, toPolygon } from "./reshape.js";
-import { arrange, BLOCK_TEMPLATES } from "./sections.js";
 import { WALL_PROPS, allWalls, coversMiddle } from "./walls.js";
 import { mainPart, zoneKey, zoneParts } from "./zones.js";
 
@@ -78,19 +77,6 @@ function applyOpeningField(project, opening, field, value) {
   if (field === "width" && opening.kind === "door" && doorLeaf(opening) > value - 0.04) {
     opening.leafWidth = round(Math.max(0.35, value - 0.11));
   }
-  markEstimated(opening);
-  const error = openingError(opening, project);
-  if (error) throw Error(error);
-}
-
-/** Меняет вид проёма вместе с подходящими размерами. */
-export function applyOpeningStyle(project, opening, style, defaults) {
-  Object.assign(opening, defaults, { style });
-  if (style !== "block") delete opening.sections;
-  else opening.sections = arrange(BLOCK_TEMPLATES[0][2](), opening.width);
-  if (!hasLeaf(opening)) delete opening.leafWidth;
-  opening.height = Math.min(opening.height, round(project.settings.wallHeight - opening.sill));
-  fitIntoWall(opening, allWalls(project));
   markEstimated(opening);
   const error = openingError(opening, project);
   if (error) throw Error(error);

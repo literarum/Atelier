@@ -3,7 +3,7 @@ import { fitOf } from "../../../services/fit.js";
 import { runsOf, spanOf } from "../../../services/sections.js";
 import { Kit } from "../kit.js";
 import { ring } from "./frames.js";
-import { MULLION, sash } from "./window-parts.js";
+import { MULLION, sash, skin } from "./window-parts.js";
 import { reveals } from "./windows.js";
 
 /** Поля стены вокруг проёма в окне настройки. */
@@ -35,7 +35,11 @@ export function buildBlock(o, thickness, inside, show = false) {
       const [a, b] = [s.from + (i ? MULLION / 2 : profile), s.to - (last ? profile : MULLION / 2)];
       const y0 = run.foot + base;
       const y1 = top - profile;
-      if (!last && !slider) k.box("main", [s.to, y0 - 0.004, z], [MULLION, y1 - y0 + 0.008, depth], 0.004, { grain: "y" });
+      const face = z - (inside * depth) / 2;
+      if (!last && !slider) {
+        k.box("main", [s.to, y0 - 0.004, z], [MULLION, y1 - y0 + 0.008, depth], 0.004, { grain: "y" });
+        skin(k, [s.to, y0 - 0.002], [MULLION - 0.004, y1 - y0 + 0.004], face, inside);
+      }
       const [cw, cx] = [b - a, (a + b) / 2];
       const cut = s.top > 0.12 ? s.top : 0;
       // Номер задаёт рельс: соседние сдвижные створки ходят в разных плоскостях. Счёт идёт из комнаты.
@@ -43,6 +47,7 @@ export function buildBlock(o, thickness, inside, show = false) {
       const common = { x: cx, z, w: cw, dir, inside, fit, index, slider };
       if (cut) {
         k.box("main", [cx, y1 - cut, z], [cw + 0.008, MULLION, depth], 0.004, { grain: "x" });
+        skin(k, [cx, y1 - cut + 0.002], [cw, MULLION - 0.004], face, inside, "x");
         sash(k, s.vent ? "tilt" : "fix", { ...common, y0: y1 - cut + MULLION, h: cut - MULLION });
       }
       sash(k, s.open, { ...common, y0, h: y1 - y0 - cut, low: s.low > 0 ? Math.max(0, s.low - base) : 0, fill: s.fill, door: s.door });

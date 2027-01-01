@@ -9,6 +9,8 @@
   background: var(--surface);
   color: inherit;
   box-shadow: var(--shadow-3);
+  /* Прокручивается только середина окна: само окно не должно показывать полос, когда внутри что-то выезжает. */
+  overflow: hidden;
 }
 .dialog--wide {
   width: min(720px, 100vw - 24px);
@@ -28,6 +30,7 @@
   }
 }
 .dialog__form {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -68,14 +71,17 @@
 .dialog--long .dialog__body {
   padding-block: var(--space-3);
 }
-.dialog--bare .dialog__actions,
-.dialog--asking .dialog__actions {
+.dialog--bare .dialog__actions {
   display: none;
 }
 .dialog--bare .dialog__body {
   padding-bottom: var(--space-5);
 }
+/* Плашка лежит поверх нижних кнопок и въезжает снизу: содержимое под ней стоит на месте. */
 .dialog__guard:not([hidden]) {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -83,13 +89,13 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-5) var(--space-4);
   border-top: 1px solid var(--line);
-  background: var(--warning-soft);
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--surface);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.12);
   animation: guard var(--normal) var(--ease-in-view);
 }
 @keyframes guard {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(100%);
   }
 }
 .dialog__guard p {
@@ -316,7 +322,8 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dialog[open] {
+  .dialog[open],
+  .dialog__guard:not([hidden]) {
     animation-name: appear;
   }
   .toast,

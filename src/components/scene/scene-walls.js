@@ -6,7 +6,8 @@ import { bounds, corners, polysOverlap } from "../../services/geometry.js";
 import { frame, pointAt } from "../../services/lines.js";
 import { doorFamily, doorLeaf, sashesOf } from "../../services/openings.js";
 import { cutouts } from "../../services/sections.js";
-import { activeOpenings, activeWalls, allWalls, onWallLine, placeOn, solidSpans, wallBox, wallCorners, wallJoints, wallThickness } from "../../services/walls.js";
+import { activeOpenings, activeWalls, allWalls, onWallLine, placeOn, solidSpans, wallBox, wallThickness } from "../../services/walls.js";
+import { wallJunctions } from "../../services/junctions.js";
 
 export const CUT_HEIGHT = 0.13;
 /** Нахлёст соседних участков стены: без него на стыках видны щели в один пиксель. */
@@ -78,11 +79,7 @@ export function addWalls(mesh, data, { cutSides, hidden, selectedId, accent }) {
   }
   const visible = walls.filter((w) => !w.balconyExterior && !hidden.has(w.id));
   const top = (joined) => Math.max(...joined.map(heightOf));
-  for (const c of wallCorners(visible, settings)) mesh.box(c.x, c.y, c.w, c.d, 0, top(c.walls), COLORS.wall);
-  for (const j of wallJoints(visible, settings)) {
-    const ring = Array.from({ length: 10 }, (_, i) => [j.x + Math.cos((i * Math.PI) / 5) * j.radius, j.y + Math.sin((i * Math.PI) / 5) * j.radius]);
-    mesh.slab(ring, 0, top(j.walls), COLORS.wall);
-  }
+  for (const { points, walls: pair } of wallJunctions(visible, settings).flatMap((j) => j.fills)) mesh.slab(points, 0, top(pair), COLORS.wall);
 }
 
 function addRailing(mesh, wall) {
