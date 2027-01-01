@@ -1,6 +1,6 @@
 /** Дополнения к вещам дома: крепления, кейсы, коврики, бирки, полотенца, крючки. Ключ «:вид» — только для этого вида модели. */
 import { ellipse, roundedRect } from "../geometry.js";
-import { cable, pad, tag } from "./extras-kit.js";
+import { cable, label, pad, tag } from "./extras-kit.js";
 
 const Z = { turn: [90, 0, 0] };
 const X = { turn: [0, 0, -90] };
@@ -97,11 +97,12 @@ export const HOBBY = {
           () => k.at(p.cup ? [-w * 0.1, 0.01, d / 2 + 0.16] : [-w * 0.16, h, d * 0.1], () => {
           for (const s of [-1, 1]) { k.tube("metal", ellipse(0.023, 0.018, 36).map(([x, y]) => [s * 0.031 + x, 0.019 + y, 0]), 0.0013, { closed: true, sides: 8 }); k.tube("metal", [[s * 0.054, 0.024, 0],
             [s * 0.056, 0.022, -0.09], [s * 0.054, 0.004, -0.12]], 0.0012, { sides: 8 }); } k.tube("metal", [[-0.008, 0.024, 0], [0, 0.027, 0.002], [0.008, 0.024, 0]], 0.0012, { sides: 8 }); }, { ry: 16 })); },
-              mark(k, { h, d }) { k.sheet("accent", [0, 0, 0], (u, v) => [0.02 + (v - 0.5) * 0.012, h * 0.7 - 0.05 * u, d / 2 - 0.03 + 0.03 * Math.min(1, u * 4) - 0.01 + 0.014 * Math.sin(u * 1.6)], 10, 1, [0.06,
+              mark(k, { h, d }) { k.sheet("accent", [0, 0, 0], (u, v) => [0.02 + (v - 0.5) * 0.012, Math.max(h * 0.7 - 0.05 * u, 0.002), d / 2 - 0.03 + 0.03 * Math.min(1,
+                u * 4) - 0.01 + 0.014 * Math.sin(u * 1.6)], 10, 1, [0.06,
                 0.012]); } },
     ":plaid": { basket(k, { w, d }) { const [a, b] = [w * 0.72, d * 0.74]; k.sheet("cane", [0, 0, 0], (u, v) => { const t = v * 6.2832; return [Math.cos(t) * a * (0.9 + 0.12 * u), u * 0.16,
       Math.sin(t) * b * (0.9 + 0.12 * u)]; }, 10, 72, [0.16, (w + d) * 1.7]); k.tube("cane", ellipse(a * 1.02, b * 1.02, 72).map(([x, z]) => [x, 0.16, z]), 0.008, { closed: true, sides: 14 }); }, tag(k, { w, d,
-        h }) { tag(k, [w * 0.3, h * 0.24, d / 2 - 0.006], 0.05); } },
+        h }) { k.press([0, -1, 0], () => label(k, [w * 0.3, h * 0.6, d * 0.3], 0.05)); } },
     ":tray": { handles(k, { w, d }) { for (const s of [-1, 1]) k.pipe("metal", [[s * (w / 2 - 0.004), 0.02, -d * 0.18], [s * (w / 2 + 0.03), 0.045, -d * 0.18], [s * (w / 2 + 0.03), 0.045, d * 0.18],
       [s * (w / 2 - 0.004), 0.02, d * 0.18]], 0.006, 0.02, { sides: 16 }); }, napkin(k, { w, d }) { k.box("accent", [-w * 0.28, 0.0115, d * 0.2], [w * 0.22, 0.006, d * 0.34], 0.002); } },
   },

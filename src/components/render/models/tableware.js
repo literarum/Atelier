@@ -122,7 +122,7 @@ const KINDS = {
       const [a, q] = [i * 2.4, Math.sqrt((i + 0.5) / 26) * 0.66];
       k.ball(["leaf", "leaf", "pipered", "stem", "ivory"][i % 5], [Math.cos(a) * q * o.w * 0.5, y + h * (0.68 + 0.18 * (1 - q)), Math.sin(a) * q * o.w * 0.5], [o.w * 0.11, h * 0.16, o.w * 0.09], { sides: 18, rows: 12 });
     }
-    if (p.food === "salad") k.lathe("leaf", [0, y, 0], [[0, h * 0.12], [o.w * 0.27, h * 0.24], [o.w * 0.4, h * 0.6], [o.w * 0.3, h * 0.72], [0, h * 0.8]], { sides: 40 });
+    if (p.food === "salad") k.lathe("leaf", [0, y, 0], [[0, h * 0.12], [o.w * 0.3, h * 0.26], [o.w * 0.432, h * 0.6], [o.w * 0.3, h * 0.72], [0, h * 0.8]], { sides: 40 });
     if (p.food === "soup") k.lathe("firebrick", [0, y, 0], [[0, h * 0.14], [o.w * 0.3, h * 0.26], [o.w * 0.432, h * 0.62], [0, h * 0.622]], { sides: 64 });
     if (p.food === "soup") for (let i = 0; i < 9; i++) k.cyl(i % 2 ? "leaf" : "stem", [Math.cos(i * 2.2) * o.w * 0.045 * Math.sqrt(i + 1) * 0.9, y + h * 0.62,
       Math.sin(i * 2.2) * o.w * 0.045 * Math.sqrt(i + 1) * 0.9], 0.004, 0.0012, { sides: 14 });

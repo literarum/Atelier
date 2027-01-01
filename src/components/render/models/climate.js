@@ -73,7 +73,7 @@ export function radiator(k, o, p) {
   // Без труб радиатор держат кронштейны в стене.
   else if (!DRY.has(p.kind)) for (const s of [-1, 1]) k.box("metal", [s * size.w * 0.3, size.h * 0.78, -size.d / 4], [0.03, 0.05, size.d / 2], 0.002);
   // Стоящий на полу — на ножках.
-  if (!DRY.has(p.kind) && o.z === 0) for (const s of [-1, 1]) k.box("main", [s * size.w * 0.34, 0, 0], [0.04, 0.05, Math.min(0.1, size.d * 0.7)], 0.003);
+  if (!DRY.has(p.kind) && p.kind !== "iron" && o.z === 0) for (const s of [-1, 1]) k.box("main", [s * size.w * 0.34, 0, 0], [0.04, 0.05, Math.min(0.1, size.d * 0.7)], 0.003);
   if (p.cover && p.cover !== "none") cover(k, size, p.cover);
   if (p.towel) towel(k, size, p.kind === "tubes" || p.kind === "vertical" ? size.h - 0.0125 : size.h + 0.004);
 }

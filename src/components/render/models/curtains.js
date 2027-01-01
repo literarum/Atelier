@@ -78,7 +78,7 @@ function drape(k, slot, { from, to, top, low, z, amp, pitch, head, gather, side 
       // Подхват собирает ткань к краю окна, выше и ниже она расходится.
       const pull = Math.exp(-(((y - gather) / (y > gather ? 0.75 : 0.28)) ** 2));
       const edge = side < 0 ? from : to;
-      const sag = y > gather ? pull : pull * 0.92;
+      const sag = y > gather ? pull * Math.min(1, u * 4) : pull * 0.92; // у карниза ткань держат кольца
       x = x + (edge + (x - edge) * 0.22 - x) * sag;
       depth *= 1 - 0.25 * sag;
     }
@@ -151,7 +151,7 @@ function clothPanel(k, { w, d, h }, p, { fixed, y, top, low, whole }, { slot, s,
   const start = fixed === "eyelets" || fixed === "wave" ? 0.5 : 0.25;
   k.moves({ kind: "size", to: [target / width, 1, 1], group: "drape" }, [edge, 0, 0], () => {
     const n = drape(k, slot, { from, to, top, low, z, ...own, head: fixed, side: s, gather: held ? h * 0.42 : 0 });
-    for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, from + ((to - from) * (i + start)) / n, y, z, top);
+    for (let i = 0; i < n; i++) FIXINGS[fixed]?.(k, Math.max(from + 0.004, Math.min(to - 0.004, from + ((to - from) * (i + start)) / n)), y, z, top);
   });
   if (held) k.moves({ kind: "away", group: "drape" }, [0, 0, 0], () => holdback(k, p.tie, edge - s * width * 0.11, h * 0.42, z, -d / 2 - 0.02, s));
 }

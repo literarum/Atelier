@@ -49,7 +49,7 @@ export const SOFT = {
     },
   },
   towelrail: { ":snake": {
-    cloth(k, { w, h, d }) { drape(k, "accent", [0, h - 0.008, d * 0.32], w * 0.56, 0.34); },
+    cloth(k, { w, h }) { drape(k, "accent", [0, h + 0.01, 0], w * 0.56, 0.34); },
     valves(k, { w, d }) { for (const s of [-1, 1]) k.at([s * w * 0.42, 0.02, -d * 0.1], () => { k.cyl("metal", [0, -0.055, 0], 0.017, 0.05, { sides: 36, bevel: 0.002 }); k.cyl("metal", [0, -0.034, 0.014],
       0.0135, 0.03, { ...Z, sides: 32, bevel: 0.003 }); }); },
   } },
@@ -113,7 +113,7 @@ export const SOFT = {
       for (let i = 0; i < 22; i++) { const [low, high] = [roundedRect(0.44, 0.32, 0.09, 10), roundedRect(0.524, 0.404, 0.09, 10)].map((list) => list[Math.floor((i / 22) * list.length)]); k.tube("accent",
         [[low[0], 0.004, low[1]], [high[0], 0.229, high[1]]], 0.0055, { sides: 8 }); }
       k.slab("accent", [0, 0, 0], roundedRect(0.44, 0.32, 0.09, 10), 0.01, { r: 0.003 }); k.cushion("accent2", [0, 0.03, 0], [0.41, 0.24, 0.3], { r: 0.07, puff: [0.01, 0.02, 0.01], wrinkle: 0.022 }); }); },
-    pads(k, { w, d }) { for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("rubber", [x * (w / 2 - 0.02), -0.0005, z * (d / 2 - 0.02)], 0.018, 0.012, { sides: 28, bevel: 0.003 }); } },
+    pads(k, { w, d }, p) { if (p.form !== "wall") for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl("rubber", [x * (w / 2 - 0.02), -0.0005, z * (d / 2 - 0.02)], 0.018, 0.012, { sides: 28, bevel: 0.003 }); } },
   },
   ornament: { ":wallart": {
     lamp(k, { w, h, d }) { k.pipe("metal", [[0, h * 0.97, -d / 2], [0, h + 0.07, -d / 2 + 0.01], [0, h + 0.075, d / 2 + 0.1]], 0.0055, 0.03, { sides: 18 }); k.cyl("metal", [-Math.min(0.2, w * 0.24), h + 0.075,
@@ -157,7 +157,7 @@ export const SOFT = {
       h * 0.55 + Math.cos(a) * 0.026, 0]; }), 0.0032, { sides: 10 }); } },
   },
   decor: { ":pillow": { pair(k, { w, d, h }, p) {
-    k.at([w * 0.5, { flange: 0.034, fringe: 0.042 }[p.edge] ?? 0.004, -d * 0.35], () => throwPillow(k, "accent", w * 0.86, { h: (p.shape === "round" ? w : h) * 0.86, t: Math.max(0.1, d), shape: p.shape,
+    k.at([w * 0.5, { flange: 0.034, fringe: 0.042, tassels: 0.065 }[p.edge] ?? 0.004, -d * 0.35], () => throwPillow(k, "accent", w * 0.86, { h: (p.shape === "round" ? w : h) * 0.86, t: Math.max(0.1, d), shape: p.shape,
       edge: p.edge }), {
       rx: ["bolster", "knot"].includes(p.shape) ? 0 : -14, ry: 8 });
   } } },

@@ -10,7 +10,7 @@ const styleFor = ({ w, d, h }) => STYLES[Math.round((w * 7 + d * 13 + h * 29) * 
 const count = (p) => (p.pillows === true ? 2 : (p.pillows ?? 0));
 /** Перед раскладыванием подушки убирают. */
 const foldPillows = (k, o, p, at, span) => k.moves({ kind: "away", group: "bed" }, [0, 0, 0], () =>
-  seatPillows(k, { at, span, y: (p.seat ?? 0.42) + 0.012, z: -o.d / 2 + (p.backD ?? 0.2) + 0.022, lean: 1 }, count(p), p.pillowStyle ?? styleFor(o)));
+  seatPillows(k, { at, span, y: (p.seat ?? 0.42) + 0.012, z: -o.d / 2 + (p.backD ?? 0.2) + 0.022, lean: 1, deep: o.d - (p.backD ?? 0.2) }, count(p), p.pillowStyle ?? styleFor(o)));
 
 /** Механизмы, у которых сиденье выезжает по полу: опора посередине перегородила бы ему дорогу. */
 const blocked = ({ fold = "none" }) => !["none", "book", "click", "cot"].includes(fold);
@@ -117,7 +117,7 @@ export function sofa(k, o, p) {
   }
   if (p.tufted) k.at([0, legs + deck + 0.18, -d / 2 + backD + 0.012], () => tufts(k, inner - 0.02, h - legs - deck - 0.21, 0));
   const back = loose ? { z: -d / 2 + backD + 0.185, lean: 9 } : { z: -d / 2 + backD + 0.012, lean: 1 };
-  seatPillows(k, { at: mid, span: inner, y: legs + deck + 0.178, ...back }, count(p), p.pillowStyle ?? styleFor(o));
+  seatPillows(k, { at: mid, span: inner, y: legs + deck + 0.178, ...back, deep: d - backD }, count(p), p.pillowStyle ?? styleFor(o));
   if (p.throwOver) plaid(k, w / 2 - armW / 2, armW, legs + armH + 0.008);
 }
 /** Плед, перекинутый через подлокотник. */

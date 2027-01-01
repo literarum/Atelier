@@ -34,3 +34,7 @@ test("выключенная обычная настройка сохраняе�
   setParam(sofa, "loose", true);
   assert.equal(sofa.params, undefined);
 });
+
+test("обычное значение известно и у предметов, которые модель сама ставит на опору", () => {
+  for (const [type, key, value] of [["vase", "form", "tall"], ["dumbbells_hex", "n", 2], ["workbench", "drawers", 3], ["sofa_book", "leg", 0.12]]) assert.equal(usualOptions(made(type)).values[key], value, `${type}: ${key}`);
+});

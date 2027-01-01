@@ -1,5 +1,5 @@
 /** Декор с характером: вазы, фигурки, свечи, часы, шкатулки, рамки, настенные панно. */
-import { ellipse, roundedRect } from "../geometry.js";
+import { curve, ellipse, roundedRect } from "../geometry.js";
 import { run } from "./carcass.js";
 import { STATUETTES } from "./statuettes.js";
 
@@ -40,12 +40,13 @@ function bouquet(k, y, r, h, kind) {
     const top = y + h * (0.72 + 0.28 * ((i * 0.38) % 1));
     const tip = [Math.cos(a) * out, top, Math.sin(a) * out];
     const mid = [Math.cos(a) * out * 0.45, y + (top - y) * 0.55, Math.sin(a) * out * 0.45];
-    k.curve(kind === "pampas" || kind === "cotton" ? "bark" : "stem", [[Math.cos(a) * r * 0.2, 0.003, Math.sin(a) * r * 0.2], [Math.cos(a) * r * 0.3, y, Math.sin(a) * r * 0.3], mid, tip], 0.0018, {
+    const stalk = [[Math.cos(a) * r * 0.2, 0.003, Math.sin(a) * r * 0.2], [Math.cos(a) * r * 0.3, y, Math.sin(a) * r * 0.3], mid, tip];
+    k.curve(kind === "pampas" || kind === "cotton" ? "bark" : "stem", stalk, 0.0018, {
       sides: 6, steps: 6 });
     if (kind === "pampas") for (let j = 0; j < 130; j++) { const t = j / 130; const b = j * 2.4; const s = h * 0.075 * Math.sin(Math.PI * Math.min(1,
       t * 0.9 + 0.12)); const c = [mid[0] + (tip[0] - mid[0]) * (0.5 + t * 0.62), mid[1] + (tip[1] - mid[1]) * (0.5 + t * 0.62), mid[2] + (tip[2] - mid[2]) * (0.5 + t * 0.62)]; k.tube("bloom2", [c,
         [c[0] + Math.cos(b) * s * 0.6, c[1] + s * 0.9, c[2] + Math.sin(b) * s * 0.6]], (q) => 0.0046 * (1 - q * 0.75), { sides: 5 }); }
-    else if (kind === "eucalyptus") for (let j = 0; j < 9; j++) { const t = 0.12 + j * 0.1; const c = mid.map((v, q) => v + (tip[q] - v) * t); k.at(c, () => k.ball("leaf", [0.017, 0, 0], [0.0165, 0.0018,
+    else if (kind === "eucalyptus") for (let j = 0; j < 9; j++) { const c = curve(stalk, 10)[21 + j]; k.at(c, () => k.ball("leaf", [0.017, 0, 0], [0.0165, 0.0018,
       0.0145], { sides: 14, rows: 6 }), { ry: j * 137, rz: 24 }); }
     else if (kind === "cotton") { for (let j = 0; j < 4; j++) k.ball("ceramic", [tip[0] + Math.cos(j * 1.57) * 0.012, tip[1], tip[2] + Math.sin(j * 1.57) * 0.012], [0.0155, 0.0165, 0.0155], { sides: 16, rows: 10 }); }
     else if (kind === "tulips") { k.lathe(i % 3 ? "bloom" : "accent", tip, [[0, 0], [0.012, 0.003], [0.0165, 0.018], [0.0145, 0.036], [0.009, 0.041]], { sides: 18, smooth: 3 }); k.at([Math.cos(a) * r * 0.3, y,

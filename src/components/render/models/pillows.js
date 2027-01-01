@@ -89,13 +89,16 @@ export const lookOf = (style, i) => {
  * Подушки в углах сиденья и ближе к середине. at — середина сиденья, span — его ширина, y — верх сиденья,
  * z — лицо спинки у сиденья, lean — её наклон. Крупная стоит в углу, меньшая прислонена к ней спереди.
  */
-export function seatPillows(k, { at, span, y, z, lean = 9 }, count, style) {
+export function seatPillows(k, { at, span, y, z, lean = 9, deep = 1 }, wanted, style) {
+  // На узком сиденье второй ряд подушек не помещается.
+  const count = deep < 0.45 ? Math.min(2, wanted) : wanted;
   const places = [[-1, 0], [1, 0], [-1, 1], [1, 1], [0, 0], [0, 1]].slice(0, count);
   for (const [i, [side, row]] of places.entries()) {
     const { w, slot, ...look } = lookOf(style, row + (side > 0 && row ? 1 : 0));
     const low = ["knot", "bolster"].includes(look.shape);
     const x = at + side * (span / 2 - w * 0.52 - row * Math.min(0.2, span * 0.12)) + (side ? 0 : (row - 0.5) * 0.36);
     const tilt = low ? 0 : lean + 5 + row * 3;
-    k.at([x, y, z + (low ? w * 0.34 : 0.095) + row * 0.13], () => throwPillow(k, slot, w, look), { rx: -tilt, ry: low ? 12 : -side * (13 - row * 4), rz: (side || (i % 2 ? 1 : -1)) * (row ? -5 : 2), order: "YXZ" });
+    k.press([0, -1, 0], () => k.at([x, y, z + (low ? w * 0.34 : 0.095) + row * 0.13], () => throwPillow(k, slot, w, look), { rx: -tilt, ry: low ? 12 : -side * (13 - row * 4),
+      rz: (side || (i % 2 ? 1 : -1)) * (row ? -5 : 2), order: "YXZ" }), 0.03);
   }
 }

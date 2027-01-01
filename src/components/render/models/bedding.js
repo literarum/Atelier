@@ -62,7 +62,7 @@ export function bedding(k, w, d, y, look = {}) {
     const zz = Math.min(t, end);
     const down = Math.max(over, below);
     const fold = 0.008 * Math.sin((over > below ? zz : s) * 19 + Math.sign(s) * 1.7) * Math.min(1, down * 9);
-    const soft = (cover === "none" ? 0.008 : 0.026) * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
+    const soft = (cover === "none" ? 0.014 : 0.026) * Math.max(0, 1 - (s / half) ** 4) ** 0.5 * (foot ? Math.max(0, 1 - Math.max(0, t / end) ** 6) ** 0.5 : 1);
     const wave = down ? 0 : 0.0052 * (Math.sin(s * 11 + zz * 5) + Math.sin(zz * 13 - s * 6)) + 0.0022 * Math.sin(s * 31 - zz * 17);
     return [Math.sign(s) * (Math.min(Math.abs(s), half) + (over ? fold + 0.02 * over : 0)), top + lift + 0.0085 + soft + wave - down, zz + (below ? fold + 0.02 * below : 0)];
   };
@@ -99,9 +99,10 @@ export function bedding(k, w, d, y, look = {}) {
   if (plaid === "corner") {
     // Плед брошен наискосок через угол изножья, край с бахромой.
     const [cos, sin] = [Math.cos(0.5), Math.sin(0.5)];
-    const at = (a, b) => drape(w * 0.2 + a * cos - b * sin, d / 2 - 0.42 + a * sin + b * cos, 0.028 + 0.004 * Math.sin(a * 21) * Math.sin(b * 17), true);
+    const at = (a, b) => drape(w * 0.2 + a * cos - b * sin, d / 2 - 0.42 + a * sin + b * cos, (cover === "none" ? 0.003 : 0.028) + (cover === "none" ? 0.002 : 0.004) * Math.sin(a * 21) * Math.sin(b * 17), true);
     k.sheet("accent", [0, 0, z], (u, v) => at((u - 0.5) * Math.min(1.5, w), (v - 0.5) * 0.72), 60, 34, [1.4, 0.72]);
   }
   if (plaid === "stack") for (const [i, slot] of ["accent", "accent", "accent2"].entries())
-    k.cushion(slot, [(i % 2) * 0.012, top + 0.026 + i * 0.043, z + d / 2 - 0.3], [Math.min(0.62, w * 0.6) - i * 0.03, 0.046, 0.4 - i * 0.02], { r: 0.022, puff: [0.002, 0.004, 0.002], wrinkle: 0.0025, cells: 20 });
+    k.cushion(slot, [(i % 2) * 0.012, top + (cover === "none" ? 0.006 : 0.026) + i * 0.043, z + d / 2 - 0.3], [Math.min(0.62, w * 0.6) - i * 0.03, 0.046, 0.4 - i * 0.02], { r: 0.022, puff: [0.002, 0.004, 0.002],
+      wrinkle: 0.0025, cells: 20 });
 }

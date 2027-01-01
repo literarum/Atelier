@@ -34,7 +34,8 @@ const BATH = {
       k.at([w / 2 + 0.12, 0, -d / 2 + 0.09], () => { k.lathe("metal", [0, 0, 0], [[0, 0], [0.045, 0], [0.046, 0.004], [0.046, 0.11], [0.043, 0.11], [0.043, 0.006], [0, 0.005]], { sides: 48 }); k.cyl("dark", [0,
         0.09, 0], 0.041, 0.006, { sides: 36 }); k.cyl("metal", [0, 0.095, 0], 0.006, 0.28, { sides: 20 }); k.ball("metal", [0, 0.38, 0], [0.011, 0.011, 0.011], { sides: 24 }); });
     },
-    cover(k, { w, d }) { k.slab("accent", [0, 0.426, d * 0.1], ellipse(w * 0.5, d * 0.32, 72), 0.022, { r: 0.01, steps: 5 }); },
+    /** Чехол надет на крышку; когда её поднимают, его снимают. */
+    cover(k, { w, d }) { k.moves({ kind: "away" }, [0, 0, 0], () => k.slab("accent", [0, 0.426, d * 0.1], ellipse(w * 0.5, d * 0.32, 72), 0.022, { r: 0.01, steps: 5 })); },
   },
   basin: {
     towel(k, { w, d, h }) {
@@ -167,7 +168,8 @@ const SCREENS = {
       0.004, -d / 2 - 0.08], [0.02 * i, 0.004, -d / 2 - 0.14]], 0.0027, { sides: 10 }); },
   },
   vanity: {
-    bulbs(k, { w, h, d }) { const y = Math.min(0.77, h); const tall = h >= 1; const r = tall ? Math.min(w * 0.3, (h - y) / 2) : 0.2; if (!tall) k.at([0, y + r + 0.02, -d / 2 + 0.05], () => { k.cyl("mirror", [0,
+    bulbs(k, { w, h, d }, p) { const y = Math.min(0.77, h); const tall = h >= 1 && p.mirror !== false; const r = tall ? Math.min(w * 0.3, (h - y) / 2) : 0.2; if (!tall) k.at([0, y + r + 0.02, -d / 2 + 0.05],
+      () => { k.cyl("mirror", [0,
       0, 0.004], r - 0.008, 0.004, { ...Z, sides: 96 }); ring(k, "metal", [0, 0, 0], r, r, 0.009); k.box("metal", [0, -r - 0.02, 0], [0.12, 0.02, 0.06], 0.003); }); k.at([0, y + r + (tall ? 0.01 : 0.02),
         -d / 2 + 0.05], () => { for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.314; k.ball("glow", [Math.cos(a) * r, Math.sin(a) * r, 0.022], [0.018, 0.018, 0.018], {
           sides: 24 }); } }); k.light([0, y + r, 0.1], { power: 900, kelvin: 3500 }); },

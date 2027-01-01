@@ -63,14 +63,18 @@ const FIXED = [
   ["sofa", { fold: "telescope", arm: "roll", leg: 0.02, seat: 0.3 }], ["sofa", { fold: "cot", arm: "none" }], ["sofa", { throwOver: true, armH: 0.35 }], ["cornersofa", { fold: "panto", leg: 0.25 }],
   ["bed", { mattress: 0.35, cover: "none" }], ["bed", { head: "metal", lift: true }], ["curtain", { rail: "ceiling", pelmet: "arch" }], ["curtain_threads", { beads: true, swag: true }], ["blind_wood", { slat: 0.016 }],
   ["boiler_floor", { front: "soft" }], ["heater_30", { pipes: false, lying: true }], ["fan_ceiling", { chain: true, lamp: false }], ["faucet_wall", { lever: "cross" }], ["grille", { face: "disc", screws: true }],
-  ["knifeblock", { form: "round", scissors: true }], ["niche_wall", { n: 1, rows: 8, arched: true }], ["radiator", { feed: "none", cover: "frame" }], ["radiator", { kind: "electric" }], ["suitcase", { face: "diamond", tag: true }],
-  ["table", { shape: "round", legs: "standing" }], ["table", { shape: "round", legs: "sled", shelf: true }], ["table", { shape: "soft", shelf: true }], ["tablet_flat", { stand: true, cable: true }], ["urinal", { lid: true }],
+  ["knifeblock", { form: "round", scissors: true }], ["niche_wall", { n: 1, rows: 8, arched: true }], ["radiator", { feed: "none", cover: "frame" }], ["radiator_screen", {}], ["radiator", { kind: "electric" }], ["suitcase", { face: "diamond", tag: true }],
+  ["table", { shape: "round", legs: "standing" }], ["table", { shape: "round", legs: "sled", shelf: true }], ["table", { shape: "round", legs: "castors", shelf: true }], ["table", { shape: "soft", shelf: true }], ["tablet_flat", { stand: true, cable: true }], ["urinal", { lid: true }],
   ["vac_dock", { dock: false, tools: true }, "wall"], ["workbench", { drawers: 9 }], ["chair_soft", { base: "steel", seat: 0.38 }], ["gym_bars", { pullup: false, rings: true }], ["hanger_wall", { clothes: false, hook: "flat", bar: true }],
   ["stove", { towel: true }], ["stove", { towel: true, grip: "edge" }], ["basket", { lid: true }], ["pet_hammock", { mat: true }], ["toolbox", { drawer: true, tag: true }], ["dumbbells_disc", { n: 6, stand: "round" }],
   ["ceilingdryer", { linen: true }], ["monitor", { wide: true, lamp: true, notes: true, camera: true }], ["cushion", { edge: "fringe", pair: true }], ["step_one", { n: 24, open: true }], ["aircon_outdoor", { brackets: true }],
+  ["balcony_sofa", { fold: "panto", arm: "none", seat: 0.55, backD: 0.35, leg: 0.25, pillows: 6 }], ["balcony_sofa", { fold: "dolphin", seat: 0.55, backD: 0.35 }], ["bed_minimal", { cover: "none", plaid: "corner", mattress: 0.35 }],
+  ["towelrail_snake_black", { towel: true, cloth: true }], ["office_gaming", { mesh: true, head: true, gaming: false }], ["vase_floor", { form: "round", flowers: "tulips" }], ["vase_floor_big", { form: "cone", bouquet: "eucalyptus" }],
+  ["bowl_stack", { n: 1, food: "salad" }], ["vanity_white", { mirror: false, bulbs: true }], ["toilet", { cover: true }], ["jigsaw", { box: true, battery: true }], ["cushion_tuft", { edge: "tassels", pair: true }],
+  ["table", { shape: "boat", legs: "castors", shelf: true }], ["table", { shape: "live", legs: "slabs", shelf: true }], ["curtain_sill", { head: "eyelets", part: 0.5, sides: "right", tie: "rope" }],
 ];
-/** Ножи открытой подставки вынуты из неё нарочно. */
-const TAKEN = { knifeblock: 6 };
+/** Ножи открытой подставки и крышка бачка вынуты нарочно. */
+const TAKEN = { knifeblock: 6, toilet: 1 };
 
 test("Исправленные сочетания настроек держатся на своих опорах", () => {
   const known = new Set(CATALOG.map(({ type }) => type));

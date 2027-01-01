@@ -175,9 +175,9 @@ const DECORS = {
       for (let i = 0; i < n; i++) {
         const [a, q] = [i * 2.4, 0.03 + 0.09 * Math.sqrt(i / n)];
         const tip = [Math.cos(a) * q, h * 1.5 + (i % 3) * 0.035 - q * 0.4, Math.sin(a) * q];
-        const stalk = [[0, h * 0.5, 0], [tip[0] * 0.3, h * 1.05, tip[2] * 0.3], tip];
+        const stalk = [...(p.form === "ring" ? [[0, h * 0.86, 0]] : [[0, 0.002, 0], [0, h * 0.5, 0]]), [tip[0] * 0.3, h * 1.05, tip[2] * 0.3], tip];
         k.curve("stem", stalk, 0.0022, { sides: 7 });
-        k.at(curve(stalk, 10)[15], () => k.ball("leaf", [0.03, 0, 0], [0.032, 0.0025, 0.011], { sides: 12, rows: 7 }), { ry: -a * 57 + 40, rz: 48, order: "YXZ" });
+        k.at(curve(stalk, 10).at(-6), () => k.ball("leaf", [0.03, 0, 0], [0.032, 0.0025, 0.011], { sides: 12, rows: 7 }), { ry: -a * 57 + 40, rz: 48, order: "YXZ" });
         k.at(tip, () => {
           if (p.flowers === "tulips") for (let j = 0; j < 6; j++) k.at([0, 0, 0], () => k.ball(i % 3 ? tint : "wax", [0.009, 0.02, 0], [0.007, 0.022, 0.013], { sides: 14, rows: 9 }), { ry: j * 60 });
           else if (p.flowers === "roses") { k.ball(tint, [0, 0.014, 0], [0.018, 0.019, 0.018], { sides: 20 }); for (let j = 0; j < 9; j++) k.at([0, 0.006, 0], () => k.ball(tint, [0.017, 0.007, 0], [0.006,

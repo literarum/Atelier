@@ -11,7 +11,7 @@ function row(k, n, [w, h, d], [x, y, z], own = {}) {
 /** Спинка из подушек с каркасом внутри: скруглённые низ спинки и край сиденья не оставляют просвета. */
 function rest(k, f, n, z, own = { puff: [0.004, 0.012, 0.018] }, thick = f.backD, tall = f.rise, dip = 0.05) {
   row(k, n, [f.inner, tall, thick], [0, f.seat, z], own);
-  k.box("main", [0, f.seat - dip, z], [f.inner - 0.004, tall * 0.6, Math.max(0.03, thick * 0.45)], 0.01);
+  k.box("main", [0, f.seat - dip, z], [f.inner - 0.004, tall * 0.6, Math.max(0.03, thick > 0.27 ? thick + 0.008 : thick * 0.45)], 0.01);
 }
 /** Короб для белья: фанерные стенки, дно, одеяло и подушка. */
 function linen(k, f, d, top) {
@@ -119,8 +119,9 @@ function under(k, f, n, d, mode) {
       wheels(k, f, d / 2 - 0.08);
     });
     // Рычаги поднимаются вместе с блоком.
-    for (const z of [mid - 0.18, mid + 0.18]) k.moves(move([{ shift: [0, 0, f.seatD], from: 0, to: 0.6 }, { axis: "x", angle: -62, at: [0, 0.055, z], from: 0.6, to: 1 }]), [0, 0, 0], () => {
-      for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), 0.05, z + 0.1], [0.008, 0.02, 0.22], 0.002);
+    const [off, arm] = [Math.min(0.18, f.seatD * 0.24), Math.min(0.22, f.seatD * 0.3)];
+    for (const z of [mid - off, mid + off]) k.moves(move([{ shift: [0, 0, f.seatD], from: 0, to: 0.6 }, { axis: "x", angle: -62, at: [0, 0.055, z], from: 0.6, to: 1 }]), [0, 0, 0], () => {
+      for (const s of [-1, 1]) k.box("metal", [s * (f.inner / 2 - 0.05), 0.05, z + arm / 2 - 0.01], [0.008, 0.02, arm], 0.002);
     });
     return;
   }

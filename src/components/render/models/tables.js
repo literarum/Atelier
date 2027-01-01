@@ -164,7 +164,7 @@ const LEGS_OFS = {
       k.at(
         [0, 0, 0],
         () =>
-          k.curve(slot, [[0, h * 0.42, 0], [w * 0.16, h * 0.3, 0], [w * 0.34, 0.02, 0], [w * 0.38, 0.012, 0]], (t) => 0.015 - 0.004 * t),
+          k.curve(slot, [[0, h * 0.42, 0], [w * 0.16, h * 0.3, 0], [w * 0.34, 0.024, 0], [w * 0.38, 0.018, 0]], (t) => 0.015 - 0.004 * t),
         { ry: i * 120 + 30 },
       );
     return k.lathe(slot, [0, h * 0.3, 0], [[0, 0], [0.018, 0.004], [0.026, 0.05], [0.017, 0.12], [0.022, h * 0.5], [0.05, h * 0.7]], { sides: 32 });
@@ -223,9 +223,9 @@ export function table(k, o, p) {
     }
   }
   // У круглого стола ножки стоят под столешницей, а не в углах описанного прямоугольника.
-  const round = ["round", "oval"].includes(p.shape) && ["straight", "taper", "turned", "hairpin"].includes(kind) ? 0.78 : 1;
+  const round = kind === "castors" && p.shape === "boat" ? 0.84 : ["round", "oval"].includes(p.shape) && ["straight", "taper", "turned", "hairpin", "castors"].includes(kind) ? 0.78 : 1;
   legsOf(k, kind, w * round, d * round, h - t, kind === "slabs" ? "main" : "legs");
-  if (p.shelf) top(k, ["soft", "boat"].includes(p.shape) || ["sled", "loft"].includes(kind) ? "" : p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
+  if (p.shelf) top(k, ["soft", "boat", "live"].includes(p.shape) || ["sled", "loft", "castors"].includes(kind) ? "" : p.shape, w - 0.1, d - 0.1, h * (p.shelf === true ? 0.22 : p.shelf), 0.016, p.shelfSlot ?? "main");
   if (p.drawers) {
     const n = p.drawers;
     for (let i = 0; i < n; i++) {
@@ -277,7 +277,7 @@ export function cornerdesk(k, o, p) {
 
 /** Уголок для макияжа: стол с ящиком и зеркалом. */
 export function vanity(k, o, p) {
-  const height = p.mirror === false ? o.h : Math.min(0.77, o.h);
+  const height = Math.min(0.77, o.h);
   table(k, { w: o.w, d: o.d, h: height }, { legs: "taper", drawers: 2, ...p });
   if (p.mirror === false || o.h < 1) return;
   const r = Math.min(o.w * 0.3, (o.h - height) / 2);

@@ -33,6 +33,14 @@ for (const name of ["box", "cyl"]) Kit.prototype[name] = function draw(slot, ...
   if (slot === "screen") return real[name].call(this, slot, ...rest);
   return name === "box" && rest[1].some((v) => v <= 0) ? this : this.add(slot, { note: [name, rest] });
 };
+// Посадка на опору и прижатие накладок считаются по вершинам, которых здесь нет, а от настроек зависят только вместе с самими деталями.
+for (const name of ["settle", "lean"]) Kit.prototype[name] = function skip() {
+  return this;
+};
+Kit.prototype.press = function press(dir, build) {
+  build();
+  return true;
+};
 const geometryNote = ({ note, attributes }) => note ?? attributes.position.array;
 Kit.prototype.finish = function finish() {
   const pack = ({ parts }) => [...parts].map(([slot, list]) => [slot, list.map(({ geometry, matrix }) => [geometryNote(geometry), matrix.elements])]);

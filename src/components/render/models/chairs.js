@@ -234,6 +234,8 @@ function officeseat(k, { w, d, h }, p) {
     k.tube("dark", edge.slice(0, -1), 0.01, { closed: true });
   }
   k.curve("dark", [[0, 0.44, -0.06], [0, 0.46, -d * 0.36], [0, 0.62, -d * 0.45], [0, 0.56 + back * 0.55, -d * 0.44]], 0.018);
+  // Подголовник держит стойка от верха спинки.
+  if (p.head) k.tube("dark", [[0, 0.56 + back * 0.5, -d * 0.43], [0, h - 0.09, -d * 0.395]], 0.012);
   if (p.head) k.at([0, h - 0.17, -d * 0.38], () => k.cushion(p.gaming ? "accent" : "main", [0, 0, 0], [w * 0.42, 0.16, 0.07], { r: 0.032, puff: [0.006, 0.006, 0.016] }));
   if (p.gaming) for (const s of [-1, 1]) k.at([s * w * 0.34, 0.6, -d * 0.33], () => k.cushion("accent", [0, 0, 0], [0.09, back * 0.62, 0.11], { r: 0.036, puff: [0.008, 0.008, 0.012] }), { ry: -s * 24 });
   for (const s of [-1, 1]) {
