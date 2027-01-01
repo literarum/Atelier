@@ -6,6 +6,7 @@ import { FRONTS, HANDLES } from "./cabinet-options.js";
 import { EXTRA } from "./options-extra.js";
 import { DAILY_OPTIONS } from "./options-daily.js";
 import { HOME } from "./options-home.js";
+import { GLOW } from "./options-lamps.js";
 import { SMALL } from "./options-small.js";
 import { TECH } from "./options-tech.js";
 
@@ -299,8 +300,8 @@ export const OPTIONS = Object.freeze({
   sconce: [["kind", "Вид", [["shade", "С абажуром"], ["updown", "Вверх и вниз"], ["globe", "Шар"], ["bar", "Линейное"], ["swing", "На кронштейне"], ["reading", "Гибкое для чтения"], ["candles", "Две свечи"],
     ["disc", "Диск"]]],
     SKIN, BULB, ["cord", "Выключатель-шнурок"], ...LIGHT],
-  garland: [BULB, ...LIGHT],
-  glowlamp: LIGHT,
+  garland: [BULB, ["n", "Ламп", { min: 4, max: 40, step: 1 }], ["waves", "Двумя волнами"], ["flags", "Флажки"], ...LIGHT],
+  glowlamp: [...GLOW, ...LIGHT],
   robotvac: [["station", "Станция", [["charge", "Зарядная"], ["empty", "С самоочисткой"], ["wash", "С мойкой салфеток"], ["none", "Без станции"]]],
     ["form", "Корпус", [["round", "Круглый"], ["d", "D-образный"], ["square", "Квадратный"]]], ["tower", "Башня лидара"], ["eye", "Камера спереди"],
     ["mop", "Влажная уборка", [["none", "Нет"], ["disc", "Два диска"], ["roller", "Валик"]]]],

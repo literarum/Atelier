@@ -253,9 +253,15 @@ export function sconce(k, o, p) {
 
 /** Гирлянда ламп по длине предмета. */
 export function garland(k, o, p) {
-  const n = Math.max(4, Math.round(o.w / 0.18));
-  const y = (t) => o.h * (0.2 + 0.8 * (2 * t - 1) ** 2);
-  k.tube("cord", Array.from({ length: n * 3 + 1 }, (_, i) => [-o.w / 2 + (o.w * i) / (n * 3), y(i / (n * 3)), 0]), 0.0024, { sides: 7 });
+  const n = p.n ?? Math.max(4, Math.round(o.w / 0.18));
+  const turns = Math.max(36, n * 3);
+  // Волнами гирлянда висит на трёх крючках, обычно — на двух.
+  const y = (t) => o.h * (0.2 + 0.8 * (p.waves ? 2 * ((t * 2) % 1) - 1 : 2 * t - 1) ** 2);
+  if (p.flags) for (let i = 0; i < n - 1; i++) {
+    const t = (i + 1) / n;
+    k.at([-o.w / 2 + o.w * t, y(t) + 0.001, 0], () => k.slab(i % 2 ? "accent2" : "accent", [0, 0, -0.0006], [[-0.035, 0], [0, 0.085], [0.035, 0]], 0.0012, { turn: [90, 0, 0] }));
+  }
+  k.tube("cord", Array.from({ length: turns + 1 }, (_, i) => [-o.w / 2 + (o.w * i) / turns, y(i / turns), 0]), 0.0024, { sides: 7 });
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
     k.cyl("dark", [-o.w / 2 + o.w * t, y(t) - 0.032, 0], 0.0105, 0.032);

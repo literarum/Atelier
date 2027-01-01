@@ -399,7 +399,7 @@ export const MODEL_SLOTS = Object.freeze({
   conditioner: "main metal accent plate ceramic steel black dark rubber pipeblue mesh", fan: "main legs metal dark", breezer: "main steel black dark paper print",
   appliancebox: "main metal accent plate smoke dark cord paper", robotvac: "main metal clearware smoke dark blackglass pipeblue grass paper",
   pendant: "main metal shade plate clearware shadeglass crystal steel cord paper inside", ceilinglamp: "main legs", floorlamp: "main legs metal shade plate base clearware steel dark cord inside",
-  tablelamp: "main legs metal shade plate clearware steel dark cord inside", sconce: "main metal shade plate clearware steel dark cord paper", garland: "plate clearware steel dark cord",
+  tablelamp: "main legs metal shade plate clearware steel dark cord inside", sconce: "main metal shade plate clearware steel dark cord paper", garland: "accent plate accent2 clearware steel dark cord",
   rug: "main accent fringe", curtain: "main legs metal accent plate tulle clearware steel cord", mirror: "metal", picture: "accent frame accent2 paper canvas",
   plant: "main legs cord leaf stem bloom bloom2 bark soil", treadmill: "main metal black dark pipered print", bike: "main metal accent dark rubber pipered print",
   gym: "main legs metal accent ceramic steel dark rubber pipered rope", outdoor: "main legs metal accent steel black dark rubber leaf stem bloom bark soil fringe",
@@ -410,7 +410,7 @@ export const MODEL_SLOTS = Object.freeze({
   smallware: "main legs metal accent sheet glass plate accent2 base cane towel ceramic clearware steel copper black dark rubber cord pipeblue pipered mesh net leaf stem bloom bloom2 " +
     "bark wax grass paper cardboard canvas ivory lid leather print",
   terrace: "main legs metal accent sheet glass plate accent2 towel ceramic clearware steel dark rubber cord pipeblue pipered leaf stem bloom bloom2 bark soil wax rope paper lid",
-  glowlamp: "legs metal accent glass shade clearware shadeglass steel black dark cord pipeblue leaf wax",
+  glowlamp: "legs metal accent glass shade plate clearware shadeglass steel black dark cord pipeblue leaf wax opal",
   structure: "main top metal accent sheet glass plate accent2 main2 base cane towel steel copper black dark pipeblue pipered insulation mesh leaf paper print",
   pipework: "main front metal accent plate clearware smoke steel copper dark blackglass cord pipe pipegrey pipeblue pipered insulation mesh leaf wax paper print",
   scooter: "main metal accent steel dark rubber cord leather",
