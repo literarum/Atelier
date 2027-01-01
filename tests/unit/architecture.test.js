@@ -29,7 +29,7 @@ test("файлы не разрастаются", async () => {
   for (const file of [...(await list("src", ".js")), ...(await list("assets/styles", ".css"))]) {
     const lines = (await read(file)).split("\n");
     assert.ok(lines.length <= 500, `${file}: ${lines.length} строк`);
-    // Справка и досье — сплошной текст, перенос строк в нём ничего не упростит.
+    // Справка — сплошной текст, перенос строк в нём ничего не упростит.
     // Стрелки элементов управления — картинки прямо в переменных темы.
     if (!file.endsWith("info-dialogs.js")) lines.forEach((line, i) => assert.ok(line.length <= 220 || line.includes('url("data:'), `${file}:${i + 1} слишком длинная`));
   }

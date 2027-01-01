@@ -1,6 +1,7 @@
 /** Проекты, варианты, версии, каталог, группы, вывод на печать, тема и запасные режимы. */
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
+import { INITIAL } from "../../src/data/initial-project.js";
 import { act, addItem, BROWSER, clickPlan, download, dragPlan, emptyProject, inStudio, launch, loadScene, NO_TOUCH, planPoint, project, ready, run, scenarios, selection, toast } from "./helpers.js";
 
 let env;
@@ -38,7 +39,7 @@ scenario("готовая планировка открывается рядом 
   await ready(page);
   assert.deepEqual((await project(page)).rooms, opened.rooms);
   await page.locator(".project__title").click();
-  await page.locator("#dialog").getByText("Квартира № 8").first().waitFor();
+  await page.locator("#dialog").getByText(INITIAL.meta.title).first().waitFor();
 });
 
 scenario("пустой проект подсказывает, с чего начать", {}, async (page) => {
@@ -228,8 +229,8 @@ scenario("новый человек видит приветствие, а не �
   await page.getByText("Добро пожаловать в Atelier").waitFor();
   const empty = await project(page);
   assert.deepEqual([empty.rooms.length, empty.objects.length, empty.meta.title, empty.meta.address], [0, 0, "Новый проект", ""]);
-  assert.doesNotMatch(await page.locator("body").innerText(), /№ ?8|Ульяновск/);
-  assert.equal(await page.locator('[data-command="dossier"]').getAttribute("hidden"), "");
+  assert.ok(!(await page.locator("body").innerText()).includes(INITIAL.meta.title));
+  assert.equal(await page.locator('[data-command="restoreReference"]').getAttribute("hidden"), "");
   // Окно можно закрыть: на пустом плане остаётся подсказка с тем же первым шагом.
   await page.keyboard.press("Escape");
   await page.locator("#planStart").getByRole("button", { name: "Создать проект" }).click();
@@ -247,7 +248,8 @@ scenario("из приветствия открывается пример и с�
   await act(page, "demo").click();
   const demo = await project(page);
   assert.ok(demo.objects.length > 40);
-  assert.doesNotMatch(`${demo.meta.title} ${demo.meta.address}`, /№ ?8|Ульяновск/);
+  assert.notEqual(demo.meta.title, INITIAL.meta.title);
+  assert.equal(demo.meta.address ?? "", "");
   await emptyProject(page);
   await page.locator("#planStart").getByRole("button", { name: "Начертить комнату" }).click();
   assert.equal(await page.locator("#planStart").isVisible(), false);

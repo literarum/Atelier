@@ -159,7 +159,9 @@ export class ProjectFiles {
   }
 
   restoreReference() {
-    this.#replace(normalizeProject(deep(INITIAL)), {
+    const { title, address = "" } = this.store.committed.meta;
+    // Название и адрес человек задал сам: в коде приложения их нет.
+    this.#replace(normalizeProject({ ...deep(INITIAL), meta: { ...INITIAL.meta, title, address } }), {
       title: "Вернуть исходный план?",
       text: "Текущая модель заменится реконструкцией с чертежа. Замену можно отменить до перезагрузки страницы.",
       action: "Вернуть",

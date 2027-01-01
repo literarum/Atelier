@@ -3,7 +3,7 @@ import { STORAGE_KEYS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
 import { uid } from "../core/utils.js";
 import { boundaryDialog, calibrationDialog, measurementDialog, openingDialog, roomDialog } from "../components/dialogs/form-dialogs.js";
-import { dossierDialog, helpDialog, referenceDialog } from "../components/dialogs/info-dialogs.js";
+import { helpDialog, referenceDialog } from "../components/dialogs/info-dialogs.js";
 import { networkDialog } from "../components/dialogs/network-dialog.js";
 import { diagnosticsDialog, estimateDialog, renovationDialog, scheduleDialog } from "../components/dialogs/report-dialogs.js";
 import { sizeDialog } from "../components/dialogs/size-dialog.js";
@@ -43,7 +43,6 @@ export class Commands {
       sync: () => studio.collaboration.open(),
       underlay: () => studio.underlay.open(),
       reference: () => dialog.open(referenceDialog()),
-      dossier: () => dialog.open(dossierDialog()),
       updates: () => studio.updates.open(),
       help: () => dialog.open(helpDialog()),
       onboarding: () => this.#welcome(),

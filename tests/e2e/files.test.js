@@ -149,7 +149,7 @@ scenario("очистка сбрасывает и название, отмена 
   await page.getByRole("button", { name: "Очистить проект" }).click();
   await page.locator("#dialogConfirm").click();
   assert.equal((await project(page)).rooms.length, 0);
-  assert.doesNotMatch(await page.locator("#projectTitle").textContent(), /№ 8/);
+  assert.ok(!(await page.locator("#projectTitle").textContent()).includes(before.meta.title));
   await page.locator("#inspectorBody").getByRole("button", { name: "Калибровать по обмеру" }).click();
   assert.match(await page.locator("#toast").textContent(), /Сначала создайте/);
   await page.keyboard.press("Control+z");

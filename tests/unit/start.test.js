@@ -1,5 +1,6 @@
 /** Первый запуск: новый человек начинает с пустого проекта, прежние сохранения остаются как были. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { STORAGE_KEYS } from "../../src/core/constants.js";
 import { demoProject } from "../../src/data/demo-project.js";
@@ -37,10 +38,17 @@ test("сохранённая квартира открывается как бы
 test("заготовки не называют чужую квартиру и не ссылаются на её чертёж", () => {
   for (const { id, create } of TEMPLATES) {
     const project = create(newObject);
-    assert.doesNotMatch(`${project.meta.title} ${project.meta.address}`, /№ ?8|Ульяновск/, id);
+    assert.notEqual(project.meta.title, INITIAL.meta.title, id);
+    assert.equal(project.meta.address ?? "", "", id);
     assert.equal(hasReference(project), false, id);
   }
   assert.equal(isBlank(demoProject(newObject)), false);
+});
+
+test("в коде нет сведений об исходной квартире: номера, адреса и справки о доме", async () => {
+  assert.deepEqual([INITIAL.meta.title, INITIAL.meta.address], ["Исходный план", ""]);
+  const page = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /data-command="dossier"|Досье/);
 });
 
 test("после очистки проект снова пустой и чертёж к нему не относится", () => {

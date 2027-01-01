@@ -70,9 +70,11 @@ test("удаление помещения убирает его части, ме
 
 test("очистка убирает название и адрес прежней квартиры", () => {
   const data = project();
+  data.meta.address = "Адрес из прежнего проекта";
   const result = clearProject(data) ?? data;
   assert.equal(result.rooms.length, 0);
-  assert.ok(!/8|Ульяновск/.test(`${result.meta?.title ?? ""}${result.meta?.address ?? ""}`));
+  assert.notEqual(result.meta?.title, INITIAL.meta.title);
+  assert.ok(!result.meta?.address);
 });
 
 test("текстовое поле ограничивается, число проверяется", () => {

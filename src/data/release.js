@@ -1,10 +1,13 @@
 /** Версия приложения и что в ней нового. npm run preload переносит это в version.json: по нему открытые копии узнают об обновлении. */
-export const VERSION = "10.3.1";
-export const RELEASED = "2026-12-31";
+export const VERSION = "10.3.2";
+export const RELEASED = "2027-01-01";
 export const HOME = "https://literarum.github.io/Atelier/";
 /** Автономный файл лежит рядом с сайтом. */
 export const DOWNLOAD = "download/atelier-standalone.html";
 export const CHANGES = Object.freeze([
+  ["10.3.2", [
+    "Из приложения убрана справка об исходной квартире. Ваши сохранённые проекты не изменились",
+  ]],
   ["10.3.1", [
     "Предмет, которому сменили вид, встаёт на своё место: раковина на пьедестале — на пол, настенный котёл или вешалка — на стену",
   ]],

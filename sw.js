@@ -3,10 +3,10 @@
  * страница никогда не собирается из модулей разных версий. Новая версия ждёт согласия пользователя.
  * Список и номер версии обновляет npm run preload.
  */
-const VERSION = "76d1a2c5284d";
+const VERSION = "6f114ce5d010";
 const FILES = {
-  "./": "07e6bb82e5bd",
-  "index.html": "07e6bb82e5bd",
+  "./": "54f1641ecdc1",
+  "index.html": "54f1641ecdc1",
   "site.webmanifest": "c4d3abd5f194",
   "src/theme-early.js": "1d7bf24092ea",
   "src/file-guard.js": "290ad97d413b",
@@ -347,7 +347,7 @@ const FILES = {
   "src/components/toast.js": "2b69d3f59be2",
   "src/components/plan/plan-palette.js": "d6f6942bb94f",
   "src/components/plan/plan-view.js": "9c71be4b4b07",
-  "src/data/reference-image.js": "52c36ad70919",
+  "src/data/reference-image.js": "1b1d56feec0c",
   "src/services/underlay.js": "7119c6de5ced",
   "src/services/database.js": "8d4df6e8ea5a",
   "src/components/plan/hit-test.js": "4ae921ab3e3e",
@@ -381,7 +381,7 @@ const FILES = {
   "src/services/storage.js": "0a63ae275ff8",
   "src/data/templates.js": "9e30f6ce557b",
   "src/data/demo-project.js": "19dce52ffd8a",
-  "src/data/initial-project.js": "dddbb1fa4a08",
+  "src/data/initial-project.js": "2165e9119b05",
   "src/state/autosave.js": "136f7c67b96f",
   "src/state/shelf.js": "eb3e782976c3",
   "src/pages/collaboration.js": "2fdbf63ad4d8",
@@ -392,10 +392,10 @@ const FILES = {
   "src/services/sync-peer.js": "d7744e8a0e0b",
   "src/services/share.js": "b8e4ec89689b",
   "src/pages/presence.js": "4df9fe589c7c",
-  "src/pages/commands.js": "b6208bfb938a",
+  "src/pages/commands.js": "ea86fd4194f4",
   "src/components/dialogs/form-dialogs.js": "5d60a358d2a4",
   "src/services/calibration.js": "bd113efab3b9",
-  "src/components/dialogs/info-dialogs.js": "224c7f929d78",
+  "src/components/dialogs/info-dialogs.js": "fc16c403f229",
   "src/components/dialogs/network-dialog.js": "221313c0e4c2",
   "src/components/dialogs/report-dialogs.js": "aad3b77e3e4f",
   "src/components/dialogs/size-dialog.js": "bc1a4f9ee8bb",
@@ -436,9 +436,9 @@ const FILES = {
   "src/services/pdf.js": "9605e9516d01",
   "src/pages/offline.js": "574ea55e0e67",
   "src/components/dialogs/update-dialog.js": "4a819aa0c87f",
-  "src/data/release.js": "9661049e216f",
+  "src/data/release.js": "64cda268e1c1",
   "src/services/updates.js": "b698ab85db43",
-  "src/pages/project-files.js": "b4a54d638123",
+  "src/pages/project-files.js": "22424cfc4672",
   "src/services/drawing.js": "f11a53218f82",
   "src/pages/projects.js": "807bbcc823fd",
   "src/components/dialogs/project-dialogs.js": "3d9c81e45294",
